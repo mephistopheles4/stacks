@@ -26,7 +26,7 @@ import { bookCase, pageBlock } from './binding-case.ts';
 import { fogOutside, fogRange, FOV, frameBookcase } from './framing.ts';
 import { woodSeed, type RoomView } from './shelf-url.ts';
 import { bookcaseBox, frameRoom, lightsPatch, type RoomData, type Slot } from './room-data.ts';
-import { createCentrePick } from './room-anchor.ts';
+import { createCentrePick, warmCentrePick } from './room-anchor.ts';
 import { stripOuterFaces } from './room-cutaway.ts';
 import { createRoomOrbit } from './room-orbit.ts';
 import { BOOKCASE_STANDOFF } from './room-walk.ts';
@@ -1123,6 +1123,7 @@ function assembleShelf(
           room = loaded;
           // every wall drawn from the inside only, before a frame can draw an outer face (#637)
           stripOuterFaces(loaded.group, loaded.data.bounds);
+          warmCentrePick(loaded.group);
           scene.add(loaded.group);
         },
         ready: (loaded) => {
