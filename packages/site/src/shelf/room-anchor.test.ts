@@ -1,6 +1,13 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
-import { chooseAnchor, createCentrePick, panSpeedFor, zoomScaleFor } from './room-anchor.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { meshBvhFor } from './ray-bvh.ts';
+import {
+  chooseAnchor,
+  createCentrePick,
+  panSpeedFor,
+  warmCentrePick,
+  zoomScaleFor,
+} from './room-anchor.ts';
 import type { Box, Vec3 } from './room-data.ts';
 
 const room: Box = { min: [-10, 0, -10], max: [10, 10, 10] };
@@ -93,5 +100,123 @@ describe('createCentrePick (#637)', () => {
     scene.updateMatrixWorld(true);
     camera.updateMatrixWorld();
     expect(createCentrePick(scene, camera)()).toBeCloseTo(8, 9);
+  });
+
+  it('C3: matches THREE.Raycaster across transforms, non-uniform/negative scale, multi-material, and hollow boxes', () => {
+    const scene = new THREE.Scene();
+
+    // High-poly mesh with non-uniform and mirrored (negative) scale
+    const mirrored = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(1.5, 0.4, 48, 12),
+      new THREE.MeshBasicMaterial({ side: THREE.FrontSide }),
+    );
+    mirrored.position.set(1.5, -0.5, -14);
+    mirrored.rotation.set(0.4, 0.9, -0.2);
+    mirrored.scale.set(-2, 0.5, 3);
+
+    // Multi-material high-poly mesh
+    const multiGeo = new THREE.BoxGeometry(3, 3, 3, 8, 8, 8);
+    const multiMat = [
+      new THREE.MeshBasicMaterial(),
+      new THREE.MeshBasicMaterial(),
+      new THREE.MeshBasicMaterial(),
+      new THREE.MeshBasicMaterial(),
+      new THREE.MeshBasicMaterial(),
+      new THREE.MeshBasicMaterial(),
+    ];
+    const multi = new THREE.Mesh(multiGeo, multiMat);
+    multi.position.set(-2, 1, -10);
+
+    // Low-poly mesh (below BVH threshold), visited before `farScaled` so `bestDistance / scale`
+    // runs with finite `bestDistance` and `scale !== 1`.
+    const lowPoly = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 1.5, 1.5),
+      new THREE.MeshBasicMaterial(),
+    );
+    lowPoly.position.set(0.2, 0.1, -6);
+
+    // High-poly non-uniformly scaled mesh behind `lowPoly` along the same sightline
+    const farScaled = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(1.5, 0.4, 48, 12),
+      new THREE.MeshBasicMaterial({ side: THREE.FrontSide }),
+    );
+    farScaled.position.set(0.2, 0.1, -12);
+    farScaled.scale.set(0.5, 2, 0.5);
+
+    // Hollow room surrounding the camera (inward-facing triangles, like cutaway room walls)
+    const roomShell = new THREE.Mesh(
+      new THREE.BoxGeometry(30, 20, 30, 8, 8, 8),
+      new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
+    );
+
+    // Enclosing FrontSide high-poly shell around the camera: rays from inside must cull its back faces
+    // and continue through to roomShell rather than returning a false hit on the exit wall.
+    const enclosingFront = new THREE.Mesh(
+      new THREE.SphereGeometry(5, 24, 16),
+      new THREE.MeshBasicMaterial({ side: THREE.FrontSide }),
+    );
+
+    // Hidden closer high-poly mesh must be ignored
+    const hidden = new THREE.Group();
+    hidden.visible = false;
+    const hiddenMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(2, 24, 16),
+      new THREE.MeshBasicMaterial(),
+    );
+    hiddenMesh.position.set(0, 0, -3);
+    hidden.add(hiddenMesh);
+
+    scene.add(mirrored, multi, lowPoly, farScaled, roomShell, enclosingFront, hidden);
+
+    warmCentrePick(scene);
+    const warmedMirrored = meshBvhFor(mirrored.geometry);
+    expect(warmedMirrored).toBeDefined();
+    expect(mirrored.geometry.boundingBox).not.toBeNull();
+    expect(mirrored.geometry.boundingSphere).not.toBeNull();
+    expect(meshBvhFor(lowPoly.geometry)).toBeUndefined();
+
+    const bvhSpies = [
+      vi.spyOn(mirrored, 'raycast'),
+      vi.spyOn(farScaled, 'raycast'),
+      vi.spyOn(roomShell, 'raycast'),
+      vi.spyOn(hiddenMesh, 'raycast'),
+    ];
+
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    const referenceCaster = new THREE.Raycaster();
+    const centre = new THREE.Vector2(0, 0);
+    const pick = createCentrePick(scene, camera);
+
+    const viewDirections = [
+      new THREE.Vector3(0.2, 0.1, -6),
+      new THREE.Vector3(1.5, -0.5, -14),
+      new THREE.Vector3(-2, 1, -10),
+      new THREE.Vector3(10, 4, 8),
+      new THREE.Vector3(-12, -5, 10),
+    ];
+
+    for (const lookTarget of viewDirections) {
+      camera.position.set(0.5, 0.2, 1.5);
+      camera.lookAt(lookTarget);
+      camera.updateMatrixWorld();
+      scene.updateMatrixWorld(true);
+
+      referenceCaster.setFromCamera(centre, camera);
+      const expected = referenceCaster.intersectObjects(scene.children, true).find((h) => {
+        for (let o: THREE.Object3D | null = h.object; o !== null; o = o.parent) {
+          if (!o.visible) return false;
+        }
+        return true;
+      })?.distance;
+
+      for (const spy of bvhSpies) spy.mockClear();
+      const actual = pick();
+      for (const spy of bvhSpies) expect(spy).toHaveBeenCalledTimes(0);
+
+      expect(actual).toBeDefined();
+      expect(expected).toBeDefined();
+      expect(actual!).toBeCloseTo(expected!, 5);
+    }
+    expect(meshBvhFor(mirrored.geometry)).toBe(warmedMirrored);
   });
 });

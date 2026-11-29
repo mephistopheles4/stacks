@@ -305,11 +305,10 @@ export function createRoomOrbit(
   let zoomAt = -Infinity;
   let zoomLast = 1;
   const zoomScale = (): number => {
-    const t = now();
-    if (t - zoomAt < PICK_EVERY_MS) return zoomLast;
-    zoomAt = t;
+    if (now() - zoomAt < PICK_EVERY_MS) return zoomLast;
     camera.updateMatrixWorld();
     zoomLast = zoomScaleFor(pickAhead());
+    zoomAt = now();
     return zoomLast;
   };
 
@@ -374,7 +373,8 @@ export function createRoomOrbit(
         !holding &&
         controls.enabled &&
         apart !== undefined &&
-        spread !== undefined
+        spread !== undefined &&
+        apart !== spread
       ) {
         walkBy((apart - spread) * WALK_PER_PINCH_PIXEL * zoomScale());
         confineBoth(reachable);

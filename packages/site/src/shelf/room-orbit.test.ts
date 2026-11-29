@@ -328,6 +328,71 @@ describe('the camera in a room (#637)', () => {
     expect(r.counted('pinch')).toBe(2);
   });
 
+  it('C1: a two-finger move that keeps spread constant does not raycast during pointermove', () => {
+    const r = room([1, 5, 8], [1, 5, 5]);
+    r.frames(1);
+    r.clock.t = 1000;
+    r.send('pointerdown', { ...touch, pointerId: 1, clientX: 400, clientY: 400 });
+    r.send('pointerdown', { ...touch, pointerId: 2, clientX: 450, clientY: 400 });
+    r.phase('constant spread');
+    // Pythagorean offsets alternate both fingers while keeping Math.hypot(...) === 50 exactly.
+    const moves: readonly [1 | 2, number, number][] = [
+      [2, 430, 440],
+      [1, 400, 480],
+      [2, 440, 450],
+      [1, 410, 410],
+    ];
+    for (const [pointerId, x, y] of moves) {
+      r.clock.t += 120;
+      r.send('pointermove', { ...touch, pointerId, clientX: x, clientY: y });
+      r.frames(1, 0);
+    }
+    expect(r.counted('constant spread')).toBe(0);
+  });
+
+  it('C2: the 100 ms pinch cooldown starts after pickAhead finishes, not before', () => {
+    const canvas = fakeCanvas();
+    const keyboard = fakeTarget();
+    vi.stubGlobal('window', keyboard.target);
+    const view = new THREE.PerspectiveCamera(FOV, 1.6, 0.1, 100);
+    view.position.set(1, 5, 8);
+    const controls = new OrbitControls(view, canvas.element);
+    controls.target.set(1, 5, 5);
+    controls.update();
+    const clock = { t: 1000 };
+    let phase = 'enter';
+    let pinchPicks = 0;
+    const pick = (): number | undefined => {
+      if (phase === 'pinch') {
+        pinchPicks += 1;
+        // Simulate a slow 150 ms CPU raycast (> PICK_EVERY_MS = 100).
+        clock.t += 150;
+      }
+      return 6;
+    };
+    const orbit = createRoomOrbit(view, controls, pick, { now: () => clock.t });
+    orbit.enter(box, []);
+    orbit.attach(canvas.element);
+    orbit.step();
+
+    canvas.send('pointerdown', { ...touch, pointerId: 1, clientX: 400, clientY: 400 });
+    canvas.send('pointerdown', { ...touch, pointerId: 2, clientX: 500, clientY: 400 });
+    phase = 'pinch';
+    canvas.send('pointermove', { ...touch, pointerId: 2, clientX: 520, clientY: 400 });
+    expect(pinchPicks).toBe(1);
+    expect(clock.t).toBe(1150);
+
+    // 99 ms after the slow pick completed (249 ms after it started): must still be throttled.
+    clock.t += 99;
+    canvas.send('pointermove', { ...touch, pointerId: 2, clientX: 540, clientY: 400 });
+    expect(pinchPicks).toBe(1);
+
+    // At 100 ms after completion: picks again.
+    clock.t += 1;
+    canvas.send('pointermove', { ...touch, pointerId: 2, clientX: 560, clientY: 400 });
+    expect(pinchPicks).toBe(2);
+  });
+
   it('C6: a framing that sets maxDistance after enter does not snap a panned camera in', () => {
     // the pan places the anchor 8 ahead, and the page's framing then says no farther than 3
     const r = room([1, 5, 12], [1, 5, 4], { hit: 8 });

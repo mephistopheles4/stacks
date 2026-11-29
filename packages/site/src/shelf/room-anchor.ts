@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { meshBvhFor, raycastBvh } from './ray-bvh.ts';
 import type { Box, Vec3 } from './room-data.ts';
 
 /**
@@ -76,6 +77,99 @@ export function zoomScaleFor(ahead: number | undefined): number {
   return Math.min(ZOOM_FARTHEST, Math.max(ZOOM_NEAREST, ahead ?? ZOOM_REFERENCE)) / ZOOM_REFERENCE;
 }
 
+const _sphere = new THREE.Sphere();
+const _sphereHit = new THREE.Vector3();
+const _inverse = new THREE.Matrix4();
+const _localRay = new THREE.Ray();
+const _probe = new THREE.Vector3();
+const _hits: THREE.Intersection[] = [];
+
+function isSpecialMesh(mesh: THREE.Mesh): boolean {
+  return (
+    (mesh as THREE.InstancedMesh).isInstancedMesh === true ||
+    (mesh as THREE.SkinnedMesh).isSkinnedMesh === true
+  );
+}
+
+function canUseBvh(mesh: THREE.Mesh): mesh is THREE.Mesh & { material: THREE.Material } {
+  const morphs = (mesh as THREE.Mesh & { morphTargetInfluences?: unknown }).morphTargetInfluences;
+  if (Array.isArray(mesh.material) || morphs !== undefined) return false;
+  const { drawRange } = mesh.geometry;
+  return drawRange.start === 0 && drawRange.count === Infinity;
+}
+
+function raycastFallback(mesh: THREE.Mesh, caster: THREE.Raycaster, bestDistance: number): number {
+  caster.far = bestDistance;
+  _hits.length = 0;
+  mesh.raycast(caster, _hits);
+  let closest = bestDistance;
+  for (const hit of _hits) if (hit.distance < closest) closest = hit.distance;
+  return closest;
+}
+
+function intersectMeshDistance(
+  mesh: THREE.Mesh,
+  caster: THREE.Raycaster,
+  bestDistance: number,
+): number {
+  if (mesh.material === undefined || !mesh.layers.test(caster.layers)) return bestDistance;
+  if (isSpecialMesh(mesh)) return raycastFallback(mesh, caster, bestDistance);
+
+  const { geometry } = mesh;
+  if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
+  if (geometry.boundingSphere !== null) {
+    _sphere.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
+    if (!_sphere.containsPoint(caster.ray.origin)) {
+      if (caster.ray.intersectSphere(_sphere, _sphereHit) === null) return bestDistance;
+      if (caster.ray.origin.distanceToSquared(_sphereHit) > bestDistance * bestDistance) {
+        return bestDistance;
+      }
+    }
+  }
+
+  if (mesh.matrixWorld.determinant() === 0) return bestDistance;
+  _inverse.copy(mesh.matrixWorld).invert();
+  _localRay.copy(caster.ray).applyMatrix4(_inverse);
+  if (geometry.boundingBox === null) geometry.computeBoundingBox();
+  if (geometry.boundingBox !== null && !_localRay.intersectsBox(geometry.boundingBox)) {
+    return bestDistance;
+  }
+
+  if (canUseBvh(mesh)) {
+    const bvh = meshBvhFor(geometry);
+    if (bvh !== undefined) {
+      const scale = _probe
+        .copy(_localRay.origin)
+        .add(_localRay.direction)
+        .applyMatrix4(mesh.matrixWorld)
+        .distanceTo(caster.ray.origin);
+      if (scale === 0) return bestDistance;
+      const tLocal = raycastBvh(bvh, _localRay, mesh.material.side, bestDistance / scale);
+      if (tLocal === undefined) return bestDistance;
+      const tWorld = tLocal * scale;
+      return tWorld < bestDistance ? tWorld : bestDistance;
+    }
+  }
+
+  return raycastFallback(mesh, caster, bestDistance);
+}
+
+/**
+ * Pre-builds bounding volumes and BVHs for eligible meshes under `root` ahead of pointer interaction,
+ * shifting one-time index construction into room load rather than the first `pointerdown`.
+ */
+export function warmCentrePick(root: THREE.Object3D): void {
+  root.traverse((object) => {
+    if ((object as THREE.Mesh).isMesh !== true) return;
+    const mesh = object as THREE.Mesh;
+    if (mesh.material === undefined || isSpecialMesh(mesh) || !canUseBvh(mesh)) return;
+    const { geometry } = mesh;
+    if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
+    if (geometry.boundingBox === null) geometry.computeBoundingBox();
+    meshBvhFor(geometry);
+  });
+}
+
 /**
  * How far ahead the first drawn mesh at the centre of the screen is, if there is one. No global: the
  * orbit is handed this and nothing else of the scene.
@@ -86,17 +180,18 @@ export function createCentrePick(
 ): () => number | undefined {
   const caster = new THREE.Raycaster();
   const centre = new THREE.Vector2(0, 0);
+  const visit = (object: THREE.Object3D, bestDistance: number): number => {
+    if (!object.visible) return bestDistance;
+    let best = bestDistance;
+    if ((object as THREE.Mesh).isMesh === true) {
+      best = intersectMeshDistance(object as THREE.Mesh, caster, best);
+    }
+    for (const child of object.children) best = visit(child, best);
+    return best;
+  };
   return () => {
     caster.setFromCamera(centre, camera);
-    return caster
-      .intersectObjects(scene.children, true)
-      .find((h) => (h.object as THREE.Mesh).isMesh === true && drawn(h.object))?.distance;
+    const distance = visit(scene, Infinity);
+    return Number.isFinite(distance) ? distance : undefined;
   };
-}
-
-/** The renderer skips a hidden group's children, but the raycaster does not: a mesh is drawn only if every ancestor is visible. */
-function drawn(object: THREE.Object3D): boolean {
-  for (let o: THREE.Object3D | null = object; o !== null; o = o.parent)
-    if (!o.visible) return false;
-  return true;
 }
