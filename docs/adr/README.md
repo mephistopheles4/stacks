@@ -187,3 +187,4 @@ Two other files hold what these deliberately do not:
 | [0193](./0193-the-room-is-a-cutaway-the-camera-may-stand-outside-it-and-its-walls-are-drawn-from-the-inside.md) | The room is a cutaway: the camera may stand outside it, and its walls are drawn from the inside (amends ADR-0178 items 4 and 5, departs from #593's S8.2) |
 | [0196](./0196-issues-and-specs-live-on-linear.md) | Issues and specs live on Linear, pull requests stay on GitHub; a spec comment counts from the owner or the Linear app (amends ADR-0145) |
 | [0198](./0198-long-reference-docs-carry-a-generated-table-of-contents.md) | Long reference docs carry a generated table of contents, written and checked by a vendored copy of the pact's script; the word budgets count a doc without it |
+| [0201](./0201-the-word-caps-are-removed.md) | The word caps are removed: G71 and G72 are retired (supersedes the cap in 0148 and the word budget in 0150 and 0198) |

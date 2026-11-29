@@ -6737,7 +6737,7 @@ stayed green under both, which is the reason the gate exists.
 
 ### G71 — `doc-word-budget`
 
-**Gate:** [`gates/doc-word-budget.test.ts`](../../gates/doc-word-budget.test.ts)
+**Gate:** `gates/doc-word-budget.test.ts`, retired 2026-11-29 ([ADR-0201](../adr/0201-the-word-caps-are-removed.md)); the verdicts below are as they stood
 **Date:** 2026-11-12
 **Triaged at landing**, per this rollout's standing rule and enforced by G41.
 
@@ -6751,7 +6751,7 @@ stayed green under both, which is the reason the gate exists.
 
 ### G72 — `threat-model-cap`
 
-**Gate:** [`gates/threat-model-cap.test.ts`](../../gates/threat-model-cap.test.ts)
+**Gate:** `gates/threat-model-cap.test.ts`, retired 2026-11-29 ([ADR-0201](../adr/0201-the-word-caps-are-removed.md)); the verdicts below are as they stood
 **Date:** 2026-11-12
 **Triaged at landing**, per this rollout's standing rule and enforced by G41.
 
