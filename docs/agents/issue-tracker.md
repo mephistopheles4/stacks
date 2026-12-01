@@ -12,6 +12,7 @@ installed. They are not a requirement for contributing** — see
 <!-- toc -->
 
 - [Conventions](#conventions)
+- [Workflow states](#workflow-states)
 - [Whose text counts](#whose-text-counts)
 - [Specs](#specs)
 - [Tickets](#tickets)
@@ -30,14 +31,16 @@ installed. They are not a requirement for contributing** — see
 - **Read an item** with the Linear connector's `get_issue`, then
   `list_comments` for its discussion, every page.
 - **Post** through the connector, as its app, Mephisto's Homunculus: new issues
-  and comments, never a rewrite of posted text. Without the connector, post
-  nothing to Linear.
+  and comments, never a rewrite of posted text (updating `assignee` or workflow
+  `state` with `save_issue` is fine). Without the connector, post nothing to
+  Linear.
 - **Create an issue** with `save_issue`, with that team and project. Search
   first (`list_issues` with `query`), so it is not a duplicate.
 - **Labels:** `save_issue` with `addLabels` or `removeLabels`; `labels`
   replaces the whole set.
-- **Close** by setting the issue's state to done or canceled with `save_issue`,
-  after a comment saying why when it is more than a few words.
+- **Workflow states:** move the issue's state autonomously with `save_issue` as
+  under [Workflow states](#workflow-states); add a comment saying why when
+  closing as `Done` or `Canceled` takes more than a few words.
 - **Names:** an item is `STACKS-<n>`. A pull request that builds one names it in
   its body (`Closes STACKS-<n>`); its title stays the conventional subject G55
   reads. Public text cites the id with no link.
@@ -47,14 +50,34 @@ installed. They are not a requirement for contributing** — see
   repository-relative link is dead outside the repo.
 - **Read every post back**: fetch it and compare it with what you sent. A
   difference is reported to the owner, not fixed by an edit.
-- **Claim an issue**: `save_issue` with `assignee: "me"`, then a one-line
-  comment, `Claimed by <label>`. **The comment's `createdAt` is the claim's
-  age**: the connector shows who holds an issue but not since when. A claim
-  counts while the issue's assignee is still the one the comment names. When a
-  claim is due, what it proves and what to do on finding one is one rule,
-  stated once, under *Working rules for agents* in
+- **Claim an issue**: `save_issue` with `assignee: "me"` and `state: "In Progress"`,
+  then a one-line comment, `Claimed by <label>`. **The comment's `createdAt` is
+  the claim's age**: the connector shows who holds an issue but not since when.
+  A claim counts while the issue's assignee is still the one the comment names.
+  When a claim is due, what it proves and what to do on finding one is one
+  rule, stated once, under *Working rules for agents* in
   [`AGENTS.md`](../../AGENTS.md#working-rules-for-agents), per
   [ADR-0026](../adr/0026-constitution-is-gated-not-duplicated.md).
+
+## Workflow states
+
+Sessions move Linear issue workflow states autonomously across the `STACKS`
+team's workflow with `save_issue` (when the team has that state; skip cleanly
+if not):
+
+- **`Todo`:** when queued for an active run or orchestration (optional; starting
+  from `Backlog` is fine).
+- **`In Progress`:** as soon as a session claims or starts work on the issue
+  (alongside assigning the owner and posting the claim comment).
+- **`In Review`:** as soon as the PR is marked Ready for review (waiting on the
+  owner's review and merge).
+- **`Done`:** when the PR merges (or work finishes with no PR), if GitHub–Linear
+  integration has not already moved it (or `Canceled` when canceled).
+- **Back to `Todo`** (or `Backlog` if it came from there): if work stops before
+  a PR is ready, leaving a note in the record.
+
+Project-specific workflow states or labels can be overridden here in this
+repo's `docs/agents/issue-tracker.md`.
 
 ## Whose text counts
 
