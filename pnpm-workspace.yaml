@@ -59,6 +59,18 @@ verifyDepsBeforeRun: warn
 # window is the only control this hatch removes.
 minimumReleaseAge: 10080
 
+# GHSA-ghv9-86vm-4v8m (CVE-2026-137199, critical): cross-spawn@7.1.2 was
+# published 2026-11-29T03:57:00.653Z, inside the seven-day window until
+# 2026-12-06T03:57:00Z. No version of cross-spawn carries npm provenance
+# (`dist.attestations` is absent across all releases), so `trustPolicy:
+# no-downgrade` checks nothing about publisher identity here; the manual
+# `7.0.6 -> 7.1.2` tarball diff (matching `dist.integrity` below) stands in
+# for the wait, showing only the Windows batch escaping/quoting/PATHEXT/fd-close
+# fixes with identical runtime dependencies and no install script. Remove this
+# entry after 2026-12-06T03:57:00Z once `7.1.2` is seven days old.
+minimumReleaseAgeExclude:
+  - cross-spawn@7.1.2 # sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==
+
 # ⚠️ **This does not do what the issue for it (#459) assumed.** Measured on pnpm
 # 11.18.0 with the key at `false` and read back by `pnpm config get`: a `github:`
 # dependency and a codeload.github.com tarball dependency both still installed.
@@ -438,7 +450,16 @@ trustPolicyExclude:
 # only globs this repo writes reach it; measured on 11.0.3: `athanor run` test,
 # typecheck, lint and build, and `pnpm lint:md`, all pass. Caret, for the nanoid
 # block's reason. [#545](https://github.com/mephistopheles4/stacks/issues/545)
+# GHSA-ghv9-86vm-4v8m (CVE-2026-137199, critical): `cross-spawn` >=7.0.0 <7.1.0
+# allows command injection on Windows when spawning batch files. Arrives via
+# `eslint@10.13.0` and `execa@9.6.1` (`@stryker-mutator/core`,
+# `@stryker-mutator/vitest-runner`) — dev tooling only, not shipped to visitors.
+# Scoped to the `7` major line (8.0.0 is ESM-only and drops `which`) and floored
+# at `^7.1.2` (skipping `7.1.0`/`7.1.1` Windows PATHEXT/%~dp0 regressions while
+# admitting future 7.x patches under the 7-day window). Remove when `eslint` and
+# `execa` raise their floors to `^7.1.2`.
 overrides:
+  'cross-spawn@7': '^7.1.2'
   minimatch: '^11.0.1'
   nanoid: '^3.3.18'
   qs: '6.16.1'
