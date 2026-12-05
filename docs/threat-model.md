@@ -139,8 +139,12 @@ record approves.
 
 - *Repo.* A cover download is bounded: a 15 s timeout, a 20 MB cap counted as
   the body arrives, and an allowlist of three magic-byte signatures, so an SVG or
-  an HTML error page never reaches `sharp` (G18). A flaw in the decoder for an
-  accepted format gets past it, and a cover URL's scheme is not checked and a redirect is followed.
+  an HTML error page never reaches `sharp` (G18). A cover URL must be `https:`,
+  and a redirect is followed by hand, at most three hops, each over `https:` to
+  the starting host or `archive.org`, where Open Library's covers live (G18);
+  anything else is refused with a warning naming the book and the host. A flaw
+  in the decoder for an accepted format gets past it, and so do bytes served by
+  the provider's own host or `archive.org`.
 - *Repo.* Provider ids are opaque, shape-checked and dropped on mismatch, and
   are never URLs, so no provider value lands in an `href`. A well-formed wrong id
   passes.

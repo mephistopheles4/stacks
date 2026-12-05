@@ -188,3 +188,4 @@ Two other files hold what these deliberately do not:
 | [0196](./0196-issues-and-specs-live-on-linear.md) | Issues and specs live on Linear, pull requests stay on GitHub; a spec comment counts from the owner or the Linear app (amends ADR-0145) |
 | [0198](./0198-long-reference-docs-carry-a-generated-table-of-contents.md) | Long reference docs carry a generated table of contents, written and checked by a vendored copy of the pact's script; the word budgets count a doc without it |
 | [0201](./0201-the-word-caps-are-removed.md) | The word caps are removed: G71 and G72 are retired (supersedes the cap in 0148 and the word budget in 0150 and 0198) |
+| [0205](./0205-a-cover-redirect-is-followed-only-to-its-own-host-or-archive-org.md) | A cover download is https only, and a redirect is followed by hand only to its own host or `archive.org` (STACKS-10) |
