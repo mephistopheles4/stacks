@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { download, looksLikeImage } from './cache-cover.ts';
 
 /**
@@ -20,6 +20,7 @@ import { download, looksLikeImage } from './cache-cover.ts';
  */
 
 const URL_UNDER_TEST = 'https://covers.example.test/the-tidal-engine.jpg';
+const BOOK = 'The Tidal Engine';
 
 /** A response with a body stream, as `fetch` actually returns one. */
 function respondWith(
@@ -63,7 +64,7 @@ describe('G18 — download refuses what it should not decode', () => {
     const cover = await realCover();
     stubFetch(respondWith(cover, { 'content-type': 'image/jpeg' }));
 
-    const bytes = await download(URL_UNDER_TEST);
+    const bytes = await download(URL_UNDER_TEST, BOOK);
 
     // Without this the whole suite could pass by refusing everything.
     expect(bytes).toBeDefined();
@@ -75,14 +76,14 @@ describe('G18 — download refuses what it should not decode', () => {
     // header must not cost a legitimate cover.
     stubFetch(respondWith(await realCover()));
 
-    expect(await download(URL_UNDER_TEST)).toBeDefined();
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeDefined();
   });
 
   it('refuses an error page served with HTTP 200', async () => {
     const html = Buffer.from(`<!doctype html><title>Not found</title>${'x'.repeat(2000)}`);
     stubFetch(respondWith(html, { 'content-type': 'text/html; charset=utf-8' }));
 
-    expect(await download(URL_UNDER_TEST)).toBeUndefined();
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
   });
 
   it('refuses non-image bytes even when the header claims an image', async () => {
@@ -90,7 +91,7 @@ describe('G18 — download refuses what it should not decode', () => {
     const html = Buffer.from(`<!doctype html><title>Nope</title>${'x'.repeat(2000)}`);
     stubFetch(respondWith(html, { 'content-type': 'image/jpeg' }));
 
-    expect(await download(URL_UNDER_TEST)).toBeUndefined();
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
   });
 
   it('refuses an SVG, which sharp would otherwise happily rasterise', async () => {
@@ -101,7 +102,7 @@ describe('G18 — download refuses what it should not decode', () => {
     );
     stubFetch(respondWith(svg, { 'content-type': 'image/svg+xml' }));
 
-    expect(await download(URL_UNDER_TEST)).toBeUndefined();
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
   });
 
   it('refuses a declared length over the cap without reading the body', async () => {
@@ -126,7 +127,7 @@ describe('G18 — download refuses what it should not decode', () => {
       }),
     );
 
-    expect(await download(URL_UNDER_TEST)).toBeUndefined();
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
     expect(bodyWasRead, 'body should not be transferred once the header disqualifies it').toBe(
       false,
     );
@@ -147,7 +148,7 @@ describe('G18 — download refuses what it should not decode', () => {
     });
     stubFetch(respondWith(endless, { 'content-type': 'image/jpeg', 'content-length': '4096' }));
 
-    expect(await download(URL_UNDER_TEST)).toBeUndefined();
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
     // Bounded, and bounded near the cap rather than at some accidental point.
     expect(chunksServed).toBeLessThanOrEqual(25);
     expect(chunksServed).toBeGreaterThan(15);
@@ -165,7 +166,7 @@ describe('G18 — download refuses what it should not decode', () => {
         }),
     );
 
-    const pending = download(URL_UNDER_TEST);
+    const pending = download(URL_UNDER_TEST, BOOK);
     await vi.advanceTimersByTimeAsync(30_000);
 
     expect(await pending).toBeUndefined();
@@ -175,23 +176,149 @@ describe('G18 — download refuses what it should not decode', () => {
     const tiny = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(500)]);
     stubFetch(respondWith(tiny, { 'content-type': 'image/jpeg' }));
 
-    expect(await download(URL_UNDER_TEST)).toBeUndefined();
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
   });
 
   it('refuses a non-2xx response', async () => {
     stubFetch(respondWith(await realCover(), { 'content-type': 'image/jpeg' }, 404));
 
-    expect(await download(URL_UNDER_TEST)).toBeUndefined();
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
   });
 
   it('passes an abort signal to fetch, so the timeout is wired to the request', async () => {
     const cover = await realCover();
     stubFetch(respondWith(cover, { 'content-type': 'image/jpeg' }));
 
-    await download(URL_UNDER_TEST);
+    await download(URL_UNDER_TEST, BOOK);
 
     const init = vi.mocked(fetch).mock.calls[0]?.[1];
     expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+/**
+ * G18 — a cover comes only over `https:`, from the address its provider named.
+ *
+ * Each refusal is checked three ways: nothing is decoded, the warning names the
+ * book and the host, and the warning never carries the full URL, whose path or
+ * query can hold an id or a key. Each stub would serve a real cover if asked,
+ * so a removed check turns its test red rather than failing for another reason.
+ */
+describe('G18 — download fetches a cover only over https, from the named host', () => {
+  const SECRET_PATH = '/b/id/private-token-123-L.jpg';
+
+  /** Answers each URL from the table; anything else is a real cover. */
+  function serveRoutes(routes: Readonly<Record<string, Response>>, cover: Buffer): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (url: string) => routes[url] ?? respondWith(cover, { 'content-type': 'image/jpeg' }),
+      ),
+    );
+  }
+
+  function redirectTo(location: string, status = 302): Response {
+    return new Response(null, { status, headers: { location } });
+  }
+
+  function warned(): string {
+    return vi
+      .mocked(console.warn)
+      .mock.calls.map((call) => call.map(String).join(' '))
+      .join('\n');
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('refuses an http: URL before sending anything', async () => {
+    serveRoutes({}, await realCover());
+
+    expect(await download(`http://covers.example.test${SECRET_PATH}`, BOOK)).toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(warned()).toContain(BOOK);
+    expect(warned()).toContain('covers.example.test');
+    expect(warned()).not.toContain(SECRET_PATH);
+  });
+
+  it('refuses a URL that does not parse', async () => {
+    serveRoutes({}, await realCover());
+
+    expect(await download('not a url at all', BOOK)).toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(warned()).toContain(BOOK);
+  });
+
+  it('never lets fetch follow a redirect on its own', async () => {
+    serveRoutes({}, await realCover());
+
+    await download(URL_UNDER_TEST, BOOK);
+
+    const init = vi.mocked(fetch).mock.calls[0]?.[1];
+    expect(init?.redirect).toBe('manual');
+  });
+
+  it('refuses a redirect to a host the provider did not name', async () => {
+    serveRoutes(
+      { [URL_UNDER_TEST]: redirectTo(`https://elsewhere.example.test${SECRET_PATH}`) },
+      await realCover(),
+    );
+
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(warned()).toContain(BOOK);
+    expect(warned()).toContain('covers.example.test');
+    expect(warned()).toContain('elsewhere.example.test');
+    expect(warned()).not.toContain(SECRET_PATH);
+  });
+
+  it('refuses a redirect to http:, even on an allowed host', async () => {
+    serveRoutes(
+      { [URL_UNDER_TEST]: redirectTo(`http://archive.org${SECRET_PATH}`) },
+      await realCover(),
+    );
+
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(warned()).toContain('archive.org');
+    expect(warned()).not.toContain(SECRET_PATH);
+  });
+
+  it("follows Open Library's redirect to archive.org over https", async () => {
+    // The one measured redirect a real cover takes. Without this the suite could
+    // pass by refusing every redirect, and Open Library's covers with it.
+    const start = 'https://covers.openlibrary.org/b/id/1-L.jpg';
+    const cover = await realCover();
+    serveRoutes(
+      {
+        [start]: redirectTo('https://archive.org/download/m_covers/1-L.jpg'),
+        'https://archive.org/download/m_covers/1-L.jpg': redirectTo(
+          'https://ia800100.us.archive.org/view/1-L.jpg',
+        ),
+      },
+      cover,
+    );
+
+    const bytes = await download(start, BOOK);
+
+    expect(bytes?.length).toBe(cover.length);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it('gives up on a redirect loop', async () => {
+    serveRoutes({ [URL_UNDER_TEST]: redirectTo(URL_UNDER_TEST) }, await realCover());
+    // A fresh 302 each time: a Response body can be read only once.
+    vi.mocked(fetch).mockImplementation(async () => redirectTo(URL_UNDER_TEST));
+
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(warned()).toContain(BOOK);
   });
 });
 

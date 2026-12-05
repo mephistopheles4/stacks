@@ -69,7 +69,7 @@ export async function cacheCover(
   let chosen: { bytes: Buffer; url: string } | undefined;
 
   for (const url of candidates) {
-    const bytes = await download(url);
+    const bytes = await download(url, title);
     if (bytes === undefined) continue;
 
     if (await isBlank(bytes)) continue;
@@ -182,12 +182,95 @@ async function readCapped(body: ReadableStream<Uint8Array>): Promise<Buffer | un
   return Buffer.concat(chunks);
 }
 
-export async function download(url: string): Promise<Buffer | undefined> {
+/**
+ * Hosts a cover download may be redirected to, besides the host it started on.
+ *
+ * A cover is fetched only from the address its provider named, with one
+ * measured exception: Open Library's cover host answers with a redirect to
+ * `archive.org`, which holds the bytes (`docs/log/2026-08-20-gate-register.md`
+ * records a real cover fetched from there). Refusing every redirect would cost
+ * every Open Library cover, so a hop is followed only to its starting host or
+ * to one of these, and only over `https:`. An allowlist, for the reason the
+ * magic-byte check is one: a host nobody considered is refused by default.
+ */
+const REDIRECT_HOSTS: readonly string[] = ['archive.org'];
+
+/** Open Library to archive.org to a storage node is two; one spare. */
+const MAX_REDIRECTS = 3;
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+/** The URL if it parses and is `https:`, else `undefined`. */
+function httpsUrl(raw: string, base?: URL): URL | undefined {
+  try {
+    const parsed = new URL(raw, base);
+    return parsed.protocol === 'https:' ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The host alone, for a warning: never the full URL, whose path and query can
+ * carry an id or a key nobody meant to print.
+ */
+function hostFor(raw: string, base?: URL): string {
+  try {
+    return new URL(raw, base).host || 'an address with no host';
+  } catch {
+    return 'an unreadable address';
+  }
+}
+
+function mayRedirectTo(next: URL, start: URL): boolean {
+  if (next.host === start.host) return true;
+  return REDIRECT_HOSTS.some((host) => next.host === host || next.host.endsWith(`.${host}`));
+}
+
+function refuse(book: string, why: string): undefined {
+  console.warn(`stacks: refused the cover for "${book}" — ${why}`);
+  return undefined;
+}
+
+/**
+ * Fetches a cover's bytes, or `undefined` for any failure.
+ *
+ * `book` names the book in a refusal's warning; a refusal names the host and
+ * never the full URL. A non-`https:` URL is refused before anything is sent, and
+ * a redirect is never followed by `fetch` itself: each hop is re-checked against
+ * `https:` and {@link REDIRECT_HOSTS} by hand.
+ */
+export async function download(url: string, book: string): Promise<Buffer | undefined> {
+  const start = httpsUrl(url);
+  if (start === undefined) return refuse(book, `not an https: URL (${hostFor(url)})`);
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS);
 
   try {
-    const response = await fetch(url, { signal: controller.signal });
+    let current = start;
+    let response = await fetch(current.href, { signal: controller.signal, redirect: 'manual' });
+
+    for (let hops = 0; isRedirect(response); hops += 1) {
+      await response.body?.cancel().catch(() => undefined);
+      const location = response.headers.get('location');
+      const from = current.host;
+      if (location === null) return refuse(book, `${from} redirected to no address`);
+
+      const next = httpsUrl(location, current);
+      if (next === undefined) {
+        return refuse(book, `${from} redirected to ${hostFor(location, current)}, not over https:`);
+      }
+      if (!mayRedirectTo(next, start)) {
+        return refuse(book, `${from} redirected to ${next.host}, which is not the provider's host`);
+      }
+      if (hops >= MAX_REDIRECTS)
+        return refuse(book, `${from} redirected more than ${String(MAX_REDIRECTS)} times`);
+
+      current = next;
+      response = await fetch(current.href, { signal: controller.signal, redirect: 'manual' });
+    }
+
     if (!response.ok || response.body === null) return undefined;
 
     // An error page served with HTTP 200 is a documented provider behaviour
@@ -219,6 +302,14 @@ export async function download(url: string): Promise<Buffer | undefined> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * A redirect, whichever way the runtime reports one under `redirect: 'manual'`:
+ * Node hands back the 3xx itself, a browser an opaque response with no status.
+ */
+function isRedirect(response: Response): boolean {
+  return response.type === 'opaqueredirect' || REDIRECT_STATUSES.has(response.status);
 }
 
 /**
