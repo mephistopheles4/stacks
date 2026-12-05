@@ -118,8 +118,8 @@ author remembers to write** — write the observed-red line when you observe it,
 because reconstructing it weeks later is the decay this repo keeps cataloguing.
 
 **Log decisions in the same commit.** When you decide something the brief left
-open — a library, an API quirk, a workaround — it goes in
-[`docs/adr/`](docs/adr/) in the commit that makes the decision, with the *why*.
+open, and it is hard to reverse, surprising without context, and a real
+trade-off, it goes in [`docs/adr/`](docs/adr/) in the commit that makes the decision, with the *why*.
 Not the next commit. Records are append-only: a decision that turned out wrong
 earns a new record saying so, and the correction is usually the more useful
 half. A lesson about a gate goes to [`docs/gates.md`](docs/gates.md) instead.
