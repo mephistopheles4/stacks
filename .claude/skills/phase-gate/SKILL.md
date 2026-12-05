@@ -48,9 +48,9 @@ In the **same commit** as the work:
   produced a narrative worth keeping: what broke, what was measured, what it
   cost. Add one line to the "The log" index in `docs/progress.md` and leave the
   narrative here; `gates/doc-links.test.ts` keeps the links honest.
-- `docs/adr/` — a record for any decision made this phase that
-  the brief left open: library choices, API quirks, workarounds, and **every new
-  dependency with its reason**. Append-only, dated.
+- `docs/adr/` — a record for any decision made this phase that the brief left
+  open, if it is hard to reverse, surprising without context, and a real
+  trade-off. Append-only, dated.
 
 ## 4. Commit
 
