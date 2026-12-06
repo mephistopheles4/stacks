@@ -26,8 +26,9 @@ pnpm install
 pnpm test && pnpm build && pnpm gate:public
 ```
 
-Those three are the contract. What is open is on the tracker, not in a file. CI runs all three on Node 24
-as a single required check called `gates`; `main` takes no direct pushes. A three-device
+Those three are the contract. What is open is on Linear, team `STACKS`, not in
+a file; see [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
+CI runs all three on Node 24 as a single required check called `gates`; `main` takes no direct pushes. A three-device
 BrowserStack check runs after merge, on `main` only, and no contributor needs it
 ([ADR-0171](docs/adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
 
@@ -85,6 +86,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 | [`AGENTS.md`](AGENTS.md) | the invariants and the contracts — the rules that must not break |
 | [`docs/adr/`](docs/adr/) | every choice already made, and why — read before contradicting one |
 | [`docs/gates.md`](docs/gates.md) | which rule each gate protects, and which rules are protected by nothing yet |
+| Linear, team `STACKS` | what is open, in flight or waiting on the owner |
 
 **The rules live in those files, not in this one.** They are deliberately not
 restated here. A rule written down twice is a rule that will be true in one

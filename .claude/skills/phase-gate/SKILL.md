@@ -42,8 +42,9 @@ approaches have failed: write what was tried and why each failed to
 
 In the **same commit** as the work:
 
-- The tracker — move the phase's Linear issue (team `STACKS`); no file restates
-  it. A new environment finding goes to `docs/commands.md`'s *Environment
+- The tracker — move the phase's Linear issue (team `STACKS`) as
+  `docs/agents/issue-tracker.md`'s *Workflow states* says; no file restates its
+  state. A new environment finding goes to `docs/commands.md`'s *Environment
   findings*.
 - `docs/log/<date>-<slug>.md` — **one file per investigation**, if this phase
   produced a narrative worth keeping: what broke, what was measured, what it

@@ -3,7 +3,7 @@
 **Date:** 2026-12-06
 **Status:** accepted.
 **Issue:** STACKS-2
-**Supersedes:** parts of [ADR-0040](0040-the-log-is-one-file-per-episode.md) and [ADR-0150](0150-the-agent-docs-hold-what-holds-now.md), named below. No record is edited.
+**Supersedes:** parts of [ADR-0040](0040-the-log-is-one-file-per-episode.md) and [ADR-0150](0150-the-agent-docs-hold-what-holds-now.md), named below. No record's wording is edited; only link targets were pinned.
 
 ## Decision
 
@@ -19,7 +19,7 @@ Records that linked the file (ADRs, `docs/log/`, the locked specs) now link it a
 
 ## Why
 
-The owner, on the issue (GitHub #638): *"Do we need to hold on to progress.md anymore? I think we should simply nuke it."* Confirmed on 2026-12-06: the backlog and the tracker replace the progress file. Most of the file repeated the open issues, `git log` and the `docs/log/` folder, and every change had to append to it to record itself, which is how it went stale: on the day it was retired, every row it called "in review" had closed.
+The owner, on STACKS-2 (moved from GitHub #638): *"Do we need to hold on to progress.md anymore? I think we should simply nuke it."* Confirmed on 2026-12-06: the backlog and the tracker replace the progress file. Most of the file repeated the open issues, `git log` and the `docs/log/` folder, and every change had to append to it to record itself, which is how it went stale: on the day it was retired, every row it called "in review" had closed.
 
 ## What it costs
 

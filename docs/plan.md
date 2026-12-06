@@ -299,8 +299,8 @@ This repo **deliberately does not opt into its issue-tracker pipeline.**
   `codebase-design`, `domain-modeling`, `resolving-merge-conflicts`, `pr-review`.
   They trigger on their own and conflict with nothing here.
 - **Use when a session runs hot:** `/handoff`, to bail out of a session mid-phase
-  with context intact. Complements the tracker, which covers only the scheduled
-  handoff at phase boundaries.
+  with context intact. Complements the tracker, which says what is open but
+  carries no session context.
 - **Do not run:** `setup-matt-pocock-skills`, `to-prd`, `to-issues`, `triage`,
   `implement`. They publish to an issue tracker this project does not have, and
   their PRD→issues→implement pipeline is a *substitute* for the phase-gate model,

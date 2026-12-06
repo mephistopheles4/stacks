@@ -61,6 +61,11 @@ alone.**
 
 ## The enhanced card, provider provenance, and the merge
 
+> Kept as written. Where this spec names `docs/progress.md`, that file is
+> retired: what is open is on Linear, team `STACKS`, and an environment finding
+> goes to [`docs/commands.md`](../commands.md#environment-findings)
+> ([ADR-0212](../adr/0212-progress-md-is-retired-and-the-tracker-says-what-is-open.md)).
+
 This folder is the output of [Map: the enhanced book card, and the provider
 provenance behind it](https://github.com/mephistopheles4/stacks/issues/88) — 15
 closed decision tickets, assembled into something an implementation session can

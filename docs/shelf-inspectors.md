@@ -194,7 +194,8 @@ says what it does to the phone first.
 **A control must not lie, and that is the whole design.** `applySettings`
 returns an `ApplyReport` — `applied`, `needsRebuild`, `needsReload`, `refused` —
 and the panel renders what the shelf reported rather than what it was asked for.
-This is [the old `docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md)'s rule about instruments,
+This is the old progress file's rule about instruments, kept in
+[ADR-0032](adr/0032-shelf-settings-are-one-object.md),
 *"a probe that silently did nothing would be worse than no probe"*, applied to a
 slider.
 

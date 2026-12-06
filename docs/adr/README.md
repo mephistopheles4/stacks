@@ -191,4 +191,4 @@ Two other files hold what these deliberately do not:
 | [0201](./0201-the-word-caps-are-removed.md) | The word caps are removed: G71 and G72 are retired (supersedes the cap in 0148 and the word budget in 0150 and 0198) |
 | [0205](./0205-a-cover-redirect-is-followed-only-to-its-own-host-or-archive-org.md) | A cover download is https only, and a redirect is followed by hand only to its own host or `archive.org` (STACKS-10) |
 | [0208](./0208-a-published-cover-holds-only-listed-segments-and-chunks.md) | A published cover holds only listed segments and chunks: the stage re-encodes or refuses anything else, and G20 reads the same allowlist (STACKS-15) |
-| [0212](./0212-progress-md-is-retired-and-the-tracker-says-what-is-open.md) | `docs/progress.md` is retired: the tracker says what is open, and the environment findings live in `docs/commands.md` (STACKS-2; supersedes the spine in 0040) |
+| [0212](./0212-progress-md-is-retired-and-the-tracker-says-what-is-open.md) | `docs/progress.md` is retired: the tracker says what is open, and the environment findings live in `docs/commands.md` (STACKS-2; supersedes the spine in 0040 and part of 0150) |
