@@ -2,7 +2,7 @@
 
 Decisions live here, in `docs/adr/`, one file per decision. They were extracted from a 138-entry chronological Decision Log that had grown to 85% of CLAUDE.md by weight.
 
-The log's other genres went where they already belonged: gate observations to [`docs/gates.md`](../gates.md), environment findings to [`docs/progress.md`](../progress.md). Entries are carried verbatim under each decision rather than paraphrased, because the reasoning is the value and several of these were expensive to learn.
+The log's other genres went where they already belonged: gate observations to [`docs/gates.md`](../gates.md), environment findings to [`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md). Entries are carried verbatim under each decision rather than paraphrased, because the reasoning is the value and several of these were expensive to learn.
 
 ## How this was decided
 

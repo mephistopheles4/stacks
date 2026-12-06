@@ -64,4 +64,4 @@ a cause that was not there, on a diagnosis it had not made.
 
 Where this has actually bitten, and what the zone was doing at the time, is an
 environment finding rather than a decision: see **"The deploy check could not
-read the site"** in [`../progress.md`](../progress.md).
+read the site"** in [`../progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md).

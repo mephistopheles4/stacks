@@ -67,7 +67,7 @@ the grounds that the flag's *"only plausible use — skipping a slow suite while
 iterating — is already served better by `--dry-run`, which runs all four gates."*
 
 ⚠️ **That premise is false, and this repo's own log is the counter-example.**
-[`progress.md`](../progress.md) records `pnpm deploy:site --dry-run --skip-gates`
+[`progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md) records `pnpm deploy:site --dry-run --skip-gates`
 as how a planted red was observed against the real 41-book `dist/` — and
 `--dry-run` alone cannot serve that loop, because it *runs* the suite the loop
 exists to skip. The two flags composed, and the composition was useful.

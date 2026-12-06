@@ -6,10 +6,11 @@ A local-first reading tracker where the notes vault IS the database. A CLI (`sta
 
 ## Start here — orientation for a cold session
 
-1. `docs/progress.md` — where the project actually is. Read this first, always.
-   It is a **spine**: current state, environment findings, and an index of every
-   investigation. The narratives live one per file in `docs/log/`; follow a link
-   from the index when you need one.
+1. **The tracker** — Linear, team `STACKS`, its backlog included — is the only
+   answer to what is open, in flight or waiting on the owner. Read it first,
+   always; no file in this repository restates it
+   ([ADR-0212](docs/adr/0212-progress-md-is-retired-and-the-tracker-says-what-is-open.md)).
+   Past investigations live one per file in `docs/log/`, dated by name.
 2. `docs/plan.md` — the approved execution plan, rules of engagement, fixture spec.
 3. `docs/library-brief.md` — full product spec. Read before starting any phase.
 4. `docs/gates.md` — the invariant scoreboard: which rule each gate protects, and
@@ -36,10 +37,8 @@ and adds harness-specific notes. **Nothing project-normative lives there** — i
 rule appears only in `CLAUDE.md`, it is in the wrong file, and G37 fails. Every
 other agent reads this file and is missing nothing.
 
-Update `docs/progress.md` in the same commit as the gate it describes, and
-`docs/gates.md` in the same commit as the gate it scores. A new investigation
-goes to `docs/log/<date>-<slug>.md` with one index line in the spine, never
-appended to `docs/progress.md`.
+Update `docs/gates.md` in the same commit as the gate it scores. A new
+investigation goes to `docs/log/<date>-<slug>.md`, and nothing indexes it.
 
 ## Invariants — never violate these
 
@@ -357,7 +356,7 @@ Read it before proposing anything that contradicts one.
 
 A lesson about a *gate* rather than a decision goes to
 [`docs/gates.md`](docs/gates.md); an environment finding goes to
-[`docs/progress.md`](docs/progress.md).
+[`docs/commands.md`](docs/commands.md#environment-findings).
 
 ## Agent skills
 
@@ -386,7 +385,8 @@ Where a new note belongs:
 | --- | --- |
 | a decision — hard to reverse, surprising without context, a real trade-off | a new record in [`docs/adr/`](docs/adr/), numbered by the rule in its README |
 | a lesson about a gate — what it caught, why it was vacuous | [`docs/gates.md`](docs/gates.md) |
-| where the project is, or a fact about the environment it runs in | [`docs/progress.md`](docs/progress.md) |
+| where the project is — what is open, in flight or waiting | the tracker: a Linear issue in team `STACKS` |
+| a fact about the environment it runs in | [`docs/commands.md`](docs/commands.md#environment-findings) |
 | none of those | a commit message |
 
 Records are append-only: a decision that turned out wrong earns a **new** record saying so, not an edit to the old one, and a new record can be three sentences. If your output contradicts an existing record, surface it (*"Contradicts ADR-0013 on re-hosting cover art, but worth reopening because…"*) rather than silently overriding it.

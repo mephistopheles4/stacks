@@ -1,6 +1,6 @@
 ---
 name: phase-gate
-description: Close out a Stacks phase. Use when a phase's work looks finished and you are about to claim it is done, or when asked to run/verify a phase gate. Runs the gate, records evidence, updates progress and any decision record, and commits.
+description: Close out a Stacks phase. Use when a phase's work looks finished and you are about to claim it is done, or when asked to run/verify a phase gate. Runs the gate, records evidence, moves the tracker issue, writes any decision record, and commits.
 ---
 
 # Closing a phase gate
@@ -42,12 +42,12 @@ approaches have failed: write what was tried and why each failed to
 
 In the **same commit** as the work:
 
-- `docs/progress.md` — update the "Current state" table as a state, and add any
-  new environment findings. Keep it an index; do not restate the plan there.
+- The tracker — move the phase's Linear issue (team `STACKS`); no file restates
+  it. A new environment finding goes to `docs/commands.md`'s *Environment
+  findings*.
 - `docs/log/<date>-<slug>.md` — **one file per investigation**, if this phase
   produced a narrative worth keeping: what broke, what was measured, what it
-  cost. Add one line to the "The log" index in `docs/progress.md` and leave the
-  narrative here; `gates/doc-links.test.ts` keeps the links honest.
+  cost. Nothing indexes it; `gates/doc-links.test.ts` keeps the links honest.
 - `docs/adr/` — a record for any decision made this phase that the brief left
   open, if it is hard to reverse, surprising without context, and a real
   trade-off. Append-only, dated.

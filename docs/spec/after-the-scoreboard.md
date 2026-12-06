@@ -251,7 +251,7 @@ before it.
 | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | a new gate lands with a register entry carrying **five verdicts, a disposition, a date and an observed-red line** |
 | [`SECURITY.md`](../../SECURITY.md) | the pinning line amended — held in shape by a gate, and what the gate does not hold; the *unverifiable* clause extended by one sentence |
 | [`docs/gate-register.md`](../log/2026-08-20-gate-register.md) | entries for all seven rows, **triaged in the commit that lands them**; a category-1 verdict on `auditConfig.ignoreGhsas`; the G19 findings in G19's own entry |
-| [`docs/progress.md`](../progress.md) | updated in the same commit as each gate, per its own rule |
+| [`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md) | updated in the same commit as each gate, per its own rule |
 | `scripts/deploy.ts` | the print block; three refusals; **every refusal states which flags clear it** |
 
 ⚠️ **`docs/gates.md` already carries two stale counts and this spec adds none.**
@@ -275,7 +275,7 @@ records — writing them is implementation work — and **the next free number i
 
 **Everything else is spec, not ADR** — either mechanical, or already carrying its
 reasoning inline. **A lesson about a *gate* goes to [`docs/gates.md`](../gates.md); an
-environment finding goes to [`docs/progress.md`](../progress.md).**
+environment finding goes to [`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md).**
 
 ⚠️ **The changed-lines refusal gets no ADR**, and that is deliberate: its record is the
 amended `docs/gates.md` row, which is where a reader looking for *"why is there no

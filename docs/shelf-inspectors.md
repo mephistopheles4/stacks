@@ -167,8 +167,8 @@ instrument is the **pickup tuner**, onto the ordinary page. None of them exists 
 Everything the shelf looks like is one object — `ShelfSettings` in
 `shelf-settings.ts` — and the panel exports it as JSON you paste back into
 `DEFAULT_SETTINGS`. `shelf-url.ts` owns the query string in both directions: the
-ten historic probes keep their flat spellings because `docs/progress.md`
-documents them with measured results.
+ten historic probes keep their flat spellings because the old progress file,
+[archived in `docs/log/`](log/2026-11-12-progress-before-the-cleanup.md), documents them with measured results.
 `?receivers=all` is an eleventh flat probe, for their reason: it is how
 `?shadows=1` reaches the books reading the shadow map
 ([ADR-0088](adr/0088-one-program-samples-the-shadow-map-in-two-draws.md)), and
@@ -194,7 +194,7 @@ says what it does to the phone first.
 **A control must not lie, and that is the whole design.** `applySettings`
 returns an `ApplyReport` — `applied`, `needsRebuild`, `needsReload`, `refused` —
 and the panel renders what the shelf reported rather than what it was asked for.
-This is [`docs/progress.md`](progress.md)'s rule about instruments,
+This is [the old `docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md)'s rule about instruments,
 *"a probe that silently did nothing would be worse than no probe"*, applied to a
 slider.
 

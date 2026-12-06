@@ -258,7 +258,7 @@ recorded in ADR-0044 to ADR-0049, six records because absent-only has its own.
 Everything else in these four files is spec, not ADR: it is either mechanical
 (field lists, type scales, URL forms) or already carries its reasoning inline. A
 lesson about a *gate* goes to [`docs/gates.md`](../gates.md); an environment
-finding goes to [`docs/progress.md`](../progress.md).
+finding goes to [`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md).
 
 ---
 

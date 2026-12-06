@@ -56,5 +56,5 @@ Implementing [#158](https://github.com/mephistopheles4/stacks/issues/158). The
 spec ([`docs/spec/trend-layer.md`](../spec/trend-layer.md) §1) names `promtool`
 and a local Prometheus and does not say where either comes from; the environment
 finding it rests on was itself measured against `prom/prometheus` in Docker
-([`docs/progress.md`](../progress.md)), which is what made the single-image
+([`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md)), which is what made the single-image
 answer the obvious one to check first.

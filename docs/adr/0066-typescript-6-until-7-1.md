@@ -113,7 +113,7 @@ and is kept as fog on
   the environment, or a live warrant something rests on, is this commit's debt. A
   dated measurement is evidence and stays.*
 
-  **Corrected here.** [`docs/progress.md`](../progress.md) — its
+  **Corrected here.** [`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md) — its
   resolved-versions row, its Stryker environment finding, and its `.astro` row,
   all three descriptions of the environment this commit changed.
   [`docs/gates.md`](../gates.md) — G7's failure-mode column said `astro check`
