@@ -1232,6 +1232,16 @@ of its own.
   back to the shelf's copy, so it leaks nothing.
 - **`cover-metadata`** (#603): a cover within the cap is copied as it is, so
   one carrying EXIF, XMP, IPTC, PNG text or a Photoshop block, or unreadable, refuses a deploy.
+- **`cover-metadata` and `held-metadata` read an allowlist** (STACKS-15,
+  [ADR-0208](./adr/0208-a-published-cover-holds-only-listed-segments-and-chunks.md)):
+  besides sharp's five kinds, every JPEG segment, PNG chunk or WebP chunk not
+  on `unlistedContent`'s list, and any byte after the image's end, refuses a
+  deploy. Eight plants sharp cannot see (a comment, two thumbnails, an MPF
+  index, a `tIME` chunk, trailing bytes in three formats) fire each rule alone.
+  The stage strips the same list, so in a real build these rules catch only a
+  stage that regressed. ⚠️ **The walk reads each segment's kind, length and
+  order, never what a listed one holds**: ADR-0208's four residuals pass both
+  rules, and the observations say only what the walk proved.
 - **The inspector is async**, for `held-oversize` and `held-metadata`: sharp
   reads pixels and metadata and has no synchronous API. They stay in the one
   inspector rather than a helper only the gate calls, because the owner's
