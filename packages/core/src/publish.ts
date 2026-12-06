@@ -1,7 +1,8 @@
-import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp, { type Sharp } from 'sharp';
 import { HELD_COVER_EDGE, MAX_COVER_EDGE, measureCover } from './covers/cover-budget.ts';
+import { NOT_A_COVER_FORMAT, UNREADABLE_STRUCTURE, unlistedContent } from './covers/cover-bytes.ts';
 import { coverFileName, resolveCoverPath } from './covers/cover-path.ts';
 import { buildLibrary, idFor, type Library } from './library.ts';
 import type { BookRecord } from './types.ts';
@@ -443,7 +444,14 @@ async function copyCovers(
     try {
       await stageCover(join(vault.coverDir(), filename), join(outDir, filename));
       copied += 1;
-    } catch {
+    } catch (error) {
+      // A refused cover is named with its reason; the error itself is never
+      // printed, since sharp's can carry the vault path. A file that is not there
+      // is reported through `coversMissing` alone, as it always was.
+      if (error instanceof CoverRefused) {
+        console.warn(`stacks: cover ${filename} not staged: ${error.reason}`);
+      }
+      await rm(join(outDir, filename), { force: true });
       missing.push(filename);
     }
   }
@@ -466,29 +474,74 @@ async function copyCovers(
  * the file this writes, and a stretched cover would be measured as stretched and
  * then drawn that way on the shelf.
  *
- * A cover already inside the cap is copied byte for byte rather than
- * re-encoded, so this never quietly degrades an image it did not need to touch.
- * What it does to the ones it *must* touch is `encoded` below.
+ * A cover already inside the cap, holding only what the cover allowlist lists,
+ * is copied byte for byte rather than re-encoded, so this never quietly degrades
+ * an image it did not need to touch. One carrying anything else (EXIF, a
+ * comment, a thumbnail, bytes after its end) is re-encoded at its own size,
+ * which drops it (STACKS-15, ADR-0208). What it does to the ones it *must*
+ * touch is `encoded` below.
+ *
+ * ⚠️ **A cover the allowlist cannot walk, or sharp cannot read, throws
+ * `CoverRefused`** and is a missing cover, not a copied one: until STACKS-15 an
+ * unreadable file was copied untouched, and nothing could vouch for what it held.
  */
 async function stageCover(from: string, to: string): Promise<void> {
-  const size = await measureCover(from);
+  const bytes = await readFile(from);
+  const kinds = unlistedContent(bytes);
+  const refused = refusedBy(kinds);
+  if (refused !== undefined) throw new CoverRefused(refused);
 
-  // An unreadable file, or one already inside the cap, is copied untouched: a
-  // cover the shelf cannot decode is a missing cover rather than a failed build,
-  // and re-encoding an image that did not need it is a quiet quality loss.
-  if (size === undefined || Math.max(size.width, size.height) <= MAX_COVER_EDGE) {
-    await copyFile(from, to);
+  let metadata;
+  try {
+    metadata = await sharp(bytes).metadata();
+  } catch {
+    throw new CoverRefused('unreadable');
+  }
+  const { width, height, format } = metadata;
+  if (width === undefined || height === undefined) throw new CoverRefused('unreadable');
+
+  // Inside the cap and holding only listed structure: copied untouched, because
+  // re-encoding an image that did not need it is a quiet quality loss (G15 pins it).
+  if (kinds.length === 0 && Math.max(width, height) <= MAX_COVER_EDGE) {
+    await writeFile(to, bytes);
     return;
   }
 
-  const resized = sharp(from).resize({
+  // Anything else is re-encoded, which writes none of what the allowlist named
+  // (STACKS-15, ADR-0208). `rotate()` applies an EXIF orientation before the
+  // re-encode drops it, as `stageHeldCover` does; inside the cap the resize is a no-op.
+  const resized = sharp(bytes).rotate().resize({
     width: MAX_COVER_EDGE,
     height: MAX_COVER_EDGE,
     fit: 'inside',
     withoutEnlargement: true,
   });
+  await encoded(resized, format).toFile(to);
+}
 
-  await encoded(resized, (await sharp(from).metadata()).format).toFile(to);
+/**
+ * Why the stage refused a cover, in words safe for a build log: never the error,
+ * which can carry the vault path (spec S3, D3).
+ */
+type RefusedReason = 'unreadable' | 'not JPEG, PNG or WebP' | 'cannot be read to its end';
+
+/** A cover the stage cannot vouch for: counted missing and staged nowhere (ADR-0208). */
+class CoverRefused extends Error {
+  constructor(readonly reason: RefusedReason) {
+    super(reason);
+  }
+}
+
+/**
+ * Whether the cover allowlist could walk these bytes to their end, and if not,
+ * why. A cover it could not is missing from the build, on the shelf and in the
+ * held tier alike: wrongly missing is seen in a second, wrongly shipped is not
+ * undone.
+ */
+function refusedBy(kinds: readonly string[]): RefusedReason | undefined {
+  if (kinds.includes(NOT_A_COVER_FORMAT)) return 'not JPEG, PNG or WebP';
+  if (kinds.includes(UNREADABLE_STRUCTURE)) return 'cannot be read to its end';
+  return undefined;
 }
 
 /**
@@ -521,7 +574,15 @@ async function stageHeldCovers(
   const wanted = new Set<string>();
   const sizes = new Map<string, number>();
   for (const filename of candidates) {
-    const size = await measureCover(join(vault.coverDir(), filename));
+    const from = join(vault.coverDir(), filename);
+    // A cover the allowlist cannot walk gets no held copy, as the shelf stage
+    // gives it no file: the shelf's warning has already named it.
+    const walkable = await readFile(from).then(
+      (bytes) => refusedBy(unlistedContent(bytes)) === undefined,
+      () => false,
+    );
+    if (!walkable) continue;
+    const size = await measureCover(from);
     if (size === undefined) continue;
     const edge = Math.max(size.width, size.height);
     if (edge <= MAX_COVER_EDGE) continue;

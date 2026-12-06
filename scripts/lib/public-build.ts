@@ -37,6 +37,7 @@ import { extname, join, relative } from 'node:path';
 import type { Metadata } from 'sharp';
 import type { LibraryBook } from '../../packages/core/src/library.ts';
 import type { BookRecord } from '../../packages/core/src/types.ts';
+import { unlistedContent } from '../../packages/core/src/covers/cover-bytes.ts';
 import { walk } from './walk.ts';
 
 /**
@@ -1336,64 +1337,47 @@ function inspectNotes(dir: string, books: readonly ShippedBook[]): PublicBuildRe
 }
 
 /**
- * The five kinds of embedded metadata sharp reports that can name a place or a person: EXIF, XMP,
- * IPTC, PNG text and a Photoshop block. One list for the shelf's covers and the held copies. The
- * shelf's rule adds a JPEG comment segment (`hasJpegComment`); a held copy is always re-encoded, so
- * it needs only these five.
+ * What a published cover file carries besides its picture, in words: the union of the five kinds
+ * sharp reports that can name a place or a person (EXIF, XMP, IPTC, PNG text, a Photoshop block)
+ * and every kind the cover allowlist names (`unlistedContent`, ADR-0208): a JPEG comment, a
+ * thumbnail or a second image, an unlisted segment or chunk, bytes after the end. One list for the
+ * shelf's covers and the held copies. Each kind is said once, and never by a byte from the file.
+ *
+ * The sharp read stays beside the walk (spec D4): the caller has already read the metadata, and it
+ * keeps the five refused even for a format the walk reads wrongly. ICC colour profiles are listed,
+ * and so pass, with ADR-0208's other residuals.
  */
-function embeddedMetadata(metadata: Metadata): string[] {
-  return [
-    metadata.exif === undefined ? undefined : 'EXIF',
-    metadata.xmp === undefined ? undefined : 'XMP',
-    metadata.iptc === undefined ? undefined : 'IPTC',
-    (metadata.comments?.length ?? 0) === 0 ? undefined : 'PNG text',
-    metadata.tifftagPhotoshop === undefined ? undefined : 'a Photoshop block',
-  ].filter((kind): kind is string => kind !== undefined);
-}
-
-/**
- * Whether a JPEG carries a comment (COM) segment, which sharp does not report. A walk over the file's
- * marker segments, through the entropy-coded data between scans: a marker is an 0xFF followed by a
- * byte that is not 0x00, 0xFF or a restart (0xD0 to 0xD7). A file that is not a JPEG has none.
- */
-export function hasJpegComment(bytes: Uint8Array): boolean {
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return false;
-  let at = 2;
-  while (at + 1 < bytes.length) {
-    if (bytes[at] !== 0xff) {
-      at += 1;
-      continue;
-    }
-    const marker = bytes[at + 1] ?? 0;
-    if (marker === 0xff) {
-      at += 1;
-    } else if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd8) || marker === 0x01) {
-      at += 2;
-    } else if (marker === 0xd9) {
-      return false;
-    } else if (marker === 0xfe) {
-      return true;
-    } else {
-      at += 2 + (((bytes[at + 2] ?? 0) << 8) | (bytes[at + 3] ?? 0));
-    }
+function carriedKinds(metadata: Metadata, bytes: Uint8Array): string[] {
+  const kinds = new Set(
+    [
+      metadata.exif === undefined ? undefined : 'EXIF',
+      metadata.xmp === undefined ? undefined : 'XMP',
+      metadata.iptc === undefined ? undefined : 'IPTC',
+      (metadata.comments?.length ?? 0) === 0 ? undefined : 'PNG text',
+      metadata.tifftagPhotoshop === undefined ? undefined : 'a Photoshop block',
+    ].filter((kind): kind is string => kind !== undefined),
+  );
+  for (const kind of unlistedContent(bytes)) {
+    // The walk cannot tell IPTC from a Photoshop block inside APP13; sharp already said which.
+    const sharpSaidIt = kinds.has('IPTC') || kinds.has('a Photoshop block');
+    if (kind === 'IPTC or a Photoshop block' && sharpSaidIt) continue;
+    kinds.add(kind);
   }
-  return false;
+  return [...kinds];
 }
 
 /**
  * The shelf's `covers/` folder, read for embedded metadata: `cover-metadata` (#603, spec S10.7).
  *
- * A cover within the shelf cap is copied **byte for byte**, so a cover the owner photographed
- * reaches the site with whatever its camera wrote, location included; only a cover over the cap is
- * re-encoded, and `held-covers/` always is. Until a wishlist book could publish, the byte copy had
- * only covers a provider supplied. It lives here, in the inspector, so `gate:public` and
- * `deploy:site`'s re-check of the real `dist/` both run it, and a cover that carries any of the
- * five, or a JPEG comment segment, refuses the deploy until it is saved again without it — wishlist
- * or not.
+ * A cover within the shelf cap is copied **byte for byte** when the cover allowlist finds nothing
+ * in it, and re-encoded otherwise (STACKS-15, ADR-0208), so a cover the owner photographed reaches
+ * the site without what its camera wrote. This rule does not trust that: it lives here, in the
+ * inspector, so `gate:public` and `deploy:site`'s re-check of the real `dist/` both run it, and a
+ * cover carrying any kind `carriedKinds` names refuses the deploy, wishlist or not.
  *
  * A file sharp cannot read fails too, for `held-metadata`'s reason: nothing can vouch for what it
- * carries. ⚠️ **It reads what sharp reports, and a JPEG's comment segments**: bytes after the end of
- * the image are still not read.
+ * carries, and it gets that message alone. ⚠️ **It reads the kind and length of each
+ * segment, never what a listed one holds**: ADR-0208's residuals pass it.
  */
 async function inspectCoverMetadata(dir: string): Promise<PublicBuildReport> {
   const coversDir = join(dir, 'covers');
@@ -1415,8 +1399,7 @@ async function inspectCoverMetadata(dir: string): Promise<PublicBuildReport> {
       });
       continue;
     }
-    const carried = embeddedMetadata(metadata);
-    if (hasJpegComment(readFileSync(file))) carried.push('a JPEG comment');
+    const carried = carriedKinds(metadata, readFileSync(file));
     if (carried.length > 0) {
       problems.push({
         rule: 'cover-metadata',
@@ -1431,8 +1414,8 @@ async function inspectCoverMetadata(dir: string): Promise<PublicBuildReport> {
   const observations =
     problems.length === 0 && staged.length > 0
       ? [
-          `${String(staged.length)} cover file(s), none carrying EXIF, XMP, IPTC, PNG text, a ` +
-            'Photoshop block or a JPEG comment',
+          `${String(staged.length)} cover file(s), each holding only listed JPEG segments, PNG ` +
+            'chunks or WebP chunks, nothing after its end',
         ]
       : [];
   return { problems, observations };
@@ -1447,15 +1430,15 @@ async function inspectCoverMetadata(dir: string): Promise<PublicBuildReport> {
  * of a title, so a file no shipped book names — a private book's, a wishlist
  * book's, or one left by a build of another vault — is a leak by its name
  * alone. `held-oversize` holds each to `HELD_EDGE_CAP` on its long edge.
- * `held-metadata` refuses the five kinds of embedded metadata sharp reports
- * that can name a place or a person — EXIF, XMP, IPTC, PNG text and a
- * Photoshop block: a cover the owner photographed carries camera metadata,
- * location included, and only a re-encode drops it. ICC colour profiles are
- * left alone; they describe colour, never a place. ⚠️ **It reads what sharp
- * reports and nothing else**: a JPEG comment segment, bytes after the end of
- * the image, or an HDR gain map are not among those five, so the stage's
- * re-encode is what keeps them off the site, and the observation below names
- * the five rather than claiming all metadata (round 2, the security pair).
+ * `held-metadata` refuses every kind `carriedKinds` names: the five sharp
+ * reports, and anything outside the cover allowlist — a JPEG comment, a
+ * thumbnail, an HDR gain map's MPF index, an unlisted chunk, bytes after the
+ * end (STACKS-15, ADR-0208, closing round 2's note from the security pair). A
+ * cover the owner photographed carries camera metadata, location included, and
+ * only a re-encode drops it. ICC colour profiles are listed; ⚠️ **it reads the
+ * kind and length of each segment, never what a listed one holds**, so
+ * ADR-0208's residuals pass it, and the observation below says only what the
+ * walk proved.
  *
  * ⚠️ **No direction from book to file.** A `heldCover` naming a file that is
  * not there leaks nothing: the enlarged view falls back to the shelf copy, and
@@ -1521,7 +1504,7 @@ async function inspectHeld(dir: string, books: readonly ShippedBook[]): Promise<
       });
     }
 
-    const carried = embeddedMetadata(metadata);
+    const carried = carriedKinds(metadata, readFileSync(file));
     if (carried.length > 0) {
       problems.push({
         rule: 'held-metadata',
@@ -1537,7 +1520,7 @@ async function inspectHeld(dir: string, books: readonly ShippedBook[]): Promise<
     problems.length === 0
       ? [
           `${String(staged.length)} held copy file(s), all named, within ${String(HELD_EDGE_CAP)}px, ` +
-            'none carrying EXIF, XMP, IPTC, PNG text or a Photoshop block',
+            'each holding only listed JPEG segments, PNG chunks or WebP chunks, nothing after its end',
         ]
       : [];
   return { problems, observations };

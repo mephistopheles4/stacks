@@ -5,6 +5,7 @@ import sharp, { type Sharp } from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ObsidianAdapter } from './adapters/obsidian-adapter.ts';
 import type { VaultAdapter } from './adapters/vault-adapter.ts';
+import { unlistedContent } from './covers/cover-bytes.ts';
 import { HELD_COVER_EDGE, MAX_COVER_EDGE } from './covers/cover-budget.ts';
 import { publish } from './publish.ts';
 import {
@@ -763,5 +764,215 @@ describe('publish — the re-encode it imposes', () => {
     } finally {
       await rm(out, { recursive: true, force: true });
     }
+  });
+});
+
+describe('publish — what the stage strips (STACKS-15)', () => {
+  let vaultPath: string;
+  let assets: string;
+  let warn: WarnSpy;
+
+  const EXTENSION = { jpeg: 'jpg', png: 'png', webp: 'webp' } as const;
+
+  /** Every planted kind of the allowlist's tests, by format. Each string invented (ADR-0004). */
+  const PLANTS: readonly (readonly [string, PlantedCoverOptions])[] = [
+    ['EXIF in a JPEG', { format: 'jpeg', exif: true }],
+    ['XMP in a JPEG', { format: 'jpeg', xmp: true }],
+    ['IPTC in a JPEG', { format: 'jpeg', iptc: true }],
+    ['a JPEG comment', { format: 'jpeg', comment: true }],
+    ['a JFIF thumbnail', { format: 'jpeg', thumbnail: 'jfif' }],
+    ['a JFXX thumbnail', { format: 'jpeg', thumbnail: 'jfxx' }],
+    ['an MPF index', { format: 'jpeg', mpf: true }],
+    ['bytes after a JPEG', { format: 'jpeg', trailing: true }],
+    ['EXIF in a PNG', { exif: true }],
+    ['XMP in a PNG', { xmp: true }],
+    ['text in a PNG', { text: true }],
+    ['a tIME chunk', { timeChunk: true }],
+    ['bytes after a PNG', { trailing: true }],
+    ['EXIF in a WebP', { format: 'webp', exif: true }],
+    ['XMP in a WebP', { format: 'webp', xmp: true }],
+    ['bytes after a WebP', { format: 'webp', trailing: true }],
+  ];
+
+  const plantFile = async (name: string, bytes: Buffer | string): Promise<void> => {
+    await mkdir(join(vaultPath, 'Library', 'covers'), { recursive: true });
+    await writeFile(join(vaultPath, 'Library', 'covers', name), bytes);
+    const note = ['---', 'type: book', 'title: Planted', `cover: covers/${name}`, '---', ''];
+    await writeFile(join(vaultPath, 'Library', 'Planted.md'), note.join('\n'), 'utf8');
+  };
+
+  const build = async () => {
+    const adapter = new ObsidianAdapter(vaultPath);
+    return publish(await adapter.listBooks(), adapter, assets, { isPublic: true });
+  };
+
+  /** The file carries nothing unlisted, and none of the five kinds sharp reports. */
+  const expectClean = async (bytes: Buffer): Promise<void> => {
+    expect(unlistedContent(bytes)).toEqual([]);
+    const seen = await sharp(bytes).metadata();
+    expect([seen.exif, seen.xmp, seen.iptc, seen.comments, seen.tifftagPhotoshop]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  };
+
+  beforeEach(async () => {
+    vaultPath = await mkdtemp(join(tmpdir(), 'stacks-strip-vault-'));
+    assets = await mkdtemp(join(tmpdir(), 'stacks-strip-assets-'));
+    warn = spyOnWarn();
+  });
+
+  afterEach(async () => {
+    warn.restore();
+    await rm(vaultPath, { recursive: true, force: true });
+    await rm(assets, { recursive: true, force: true });
+  });
+
+  it.each(PLANTS)(
+    're-encodes a small cover carrying %s, same size, nothing unlisted (C3)',
+    async (_, options) => {
+      const source = await plantedCover(200, 300, options);
+      expect(unlistedContent(source), 'the plant carries its kind').not.toEqual([]);
+      const name = `planted.${EXTENSION[options.format ?? 'png']}`;
+      await plantFile(name, source);
+
+      const result = await build();
+      const staged = await readFile(join(assets, 'covers', name));
+
+      expect(result.coversMissing).toEqual([]);
+      await expectClean(staged);
+      const { width, height } = await sharp(staged).metadata();
+      expect([width, height], 'the same pixels, so G15’s budget is unchanged').toEqual([200, 300]);
+    },
+  );
+
+  it.each(PLANTS)(
+    'stages a large cover carrying %s clean in both tiers (C3)',
+    async (_, options) => {
+      const name = `planted.${EXTENSION[options.format ?? 'png']}`;
+      await plantFile(name, await plantedCover(800, 1200, options));
+
+      await build();
+
+      const shelf = await readFile(join(assets, 'covers', name));
+      const held = await readFile(join(assets, 'held-covers', name));
+      await expectClean(shelf);
+      await expectClean(held);
+      const shelfSize = await sharp(shelf).metadata();
+      const heldSize = await sharp(held).metadata();
+      expect([shelfSize.width, shelfSize.height]).toEqual([341, MAX_COVER_EDGE]);
+      expect([heldSize.width, heldSize.height]).toEqual([800, 1200]);
+    },
+  );
+
+  it('turns a small photographed cover upright before its orientation tag is dropped (C3)', async () => {
+    // A plant with an orientation tag is clean by the allowlist only if its EXIF is; it is not.
+    const source = await plantedCover(300, 200, { format: 'jpeg', orientation: 6 });
+    expect(unlistedContent(source)).toEqual(['EXIF']);
+    await plantFile('turned.jpg', source);
+
+    await build();
+    const staged = await sharp(join(assets, 'covers', 'turned.jpg')).metadata();
+
+    expect([staged.width, staged.height]).toEqual([200, 300]);
+    expect(staged.orientation ?? 1).toBe(1);
+  });
+
+  it('turns a large photographed cover upright on the shelf too (C6)', async () => {
+    // Before STACKS-15 an over-cap cover was resized with its tag dropped and not applied.
+    await plantFile(
+      'turned.jpg',
+      await plantedCover(1200, 800, { format: 'jpeg', orientation: 6 }),
+    );
+
+    await build();
+    const staged = await sharp(join(assets, 'covers', 'turned.jpg')).metadata();
+
+    expect([staged.width, staged.height]).toEqual([341, MAX_COVER_EDGE]);
+    expect(staged.orientation ?? 1).toBe(1);
+  });
+
+  it('still copies a clean small cover byte for byte (C4)', async () => {
+    const source = await plantedCover(200, 300, { format: 'jpeg' });
+    expect(unlistedContent(source)).toEqual([]);
+    await plantFile('clean.jpg', source);
+
+    await build();
+
+    expect((await readFile(join(assets, 'covers', 'clean.jpg'))).equals(source)).toBe(true);
+  });
+
+  it.each([
+    [
+      'unreadable',
+      'pretend.png',
+      async () => Buffer.from('Invented pretend cover'),
+      'not JPEG, PNG or WebP',
+    ],
+    [
+      'truncated',
+      'cut.jpg',
+      async () => (await plantedCover(800, 1200, { format: 'jpeg' })).subarray(0, 400),
+      'cannot be read to its end',
+    ],
+    [
+      'a GIF',
+      'moving.gif',
+      () =>
+        sharp({ create: { width: 800, height: 1200, channels: 3, background: '#2f6d7a' } })
+          .gif()
+          .toBuffer(),
+      'not JPEG, PNG or WebP',
+    ],
+    [
+      'an SVG',
+      'drawn.svg',
+      async () =>
+        Buffer.from(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200"><title>Invented</title></svg>',
+        ),
+      'not JPEG, PNG or WebP',
+    ],
+    [
+      'a JPEG sharp cannot decode',
+      'broken.jpg',
+      async () => Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+      'unreadable',
+    ],
+  ] as const)(
+    'stages nothing for a cover it cannot vouch for: %s (C5)',
+    async (_, name, bytes, reason) => {
+      await plantFile(name, await bytes());
+
+      const result = await build();
+
+      expect(result.coversMissing).toEqual([name]);
+      expect(await readdir(join(assets, 'covers'))).toEqual([]);
+      expect(await readdir(join(assets, 'held-covers')).catch(() => [])).toEqual([]);
+      expect(result.library.books[0]?.heldCover).toBeUndefined();
+      const said = warn.lines.join('\n');
+      expect(warn.lines).toContain(`stacks: cover ${name} not staged: ${reason}`);
+      expect(said, 'the error and the vault path stay out of the log').not.toContain(vaultPath);
+      expect(said).not.toContain('Invented');
+    },
+  );
+
+  it('takes away a copy an earlier build staged once the cover can no longer be vouched for (C5)', async () => {
+    // A build that staged a good cover, then the vault file is cut short: both tiers lose it.
+    const good = await plantedCover(800, 1200, { format: 'jpeg' });
+    await plantFile('swapped.jpg', good);
+    await build();
+    expect(await readdir(join(assets, 'covers'))).toEqual(['swapped.jpg']);
+    expect(await readdir(join(assets, 'held-covers'))).toEqual(['swapped.jpg']);
+
+    await plantFile('swapped.jpg', good.subarray(0, 400));
+    const result = await build();
+
+    expect(result.coversMissing).toEqual(['swapped.jpg']);
+    expect(await readdir(join(assets, 'covers'))).toEqual([]);
+    expect(await readdir(join(assets, 'held-covers')).catch(() => [])).toEqual([]);
   });
 });
