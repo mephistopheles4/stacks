@@ -13,6 +13,7 @@ installed. They are not a requirement for contributing** — see
 
 - [Conventions](#conventions)
 - [Workflow states](#workflow-states)
+- [Stacked pull requests](#stacked-pull-requests)
 - [Whose text counts](#whose-text-counts)
 - [Specs](#specs)
 - [Tickets](#tickets)
@@ -70,7 +71,8 @@ if not):
 - **`In Progress`:** as soon as a session claims or starts work on the issue
   (alongside assigning the owner and posting the claim comment).
 - **`In Review`:** as soon as the PR is marked Ready for review (waiting on the
-  owner's review and merge).
+  owner's review and merge). A stacked PR's item moves with its stack:
+  [Stacked pull requests](#stacked-pull-requests).
 - **`Done`:** when the PR merges (or work finishes with no PR), if GitHub–Linear
   integration has not already moved it (or `Canceled` when canceled).
 - **Back to `Todo`** (or `Backlog` if it came from there): if work stops before
@@ -78,6 +80,15 @@ if not):
 
 Project-specific workflow states or labels can be overridden here in this
 repo's `docs/agents/issue-tracker.md`.
+
+## Stacked pull requests
+
+A stack of pull requests, each based on the branch of the one below it, moves as one unit in the tracker.
+
+- **Ready together.** Keep every pull request in the stack a draft until each one is through Test. Then mark them all ready at once.
+- **In review together.** When the stack is marked ready, move every item the stack works on to its review state at once: `In Review` on Linear. A GitHub issue stays open, with the stack's pull requests linked on it.
+- **Merge together.** Merge the whole stack at once, when all of it is reviewed.
+- **Done together.** When the stack merges, move every item it works on to its done state at once: `Done` on Linear; on GitHub, close each issue the stack's merge did not close.
 
 ## Whose text counts
 
