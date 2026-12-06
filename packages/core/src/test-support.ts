@@ -109,7 +109,7 @@ export function isHost(url: string, host: string): boolean {
 
 /** What a planted cover carries, each kind invented and each read back by the test that plants it. */
 export interface PlantedCoverOptions {
-  readonly format?: 'png' | 'jpeg';
+  readonly format?: 'png' | 'jpeg' | 'webp';
   readonly exif?: boolean;
   readonly xmp?: boolean;
   /** An EXIF orientation tag, applied by nothing until a re-encode turns the copy upright. */
@@ -118,6 +118,16 @@ export interface PlantedCoverOptions {
   readonly text?: boolean;
   /** An IPTC City dataset in a Photoshop APP13 segment, which sharp reports as `iptc`. JPEG only. */
   readonly iptc?: boolean;
+  /** A JPEG comment (COM) segment, which sharp does not report. JPEG only. */
+  readonly comment?: boolean;
+  /** An APP2 `MPF` segment, the index a second image (a gain map) is found by. JPEG only. */
+  readonly mpf?: boolean;
+  /** A JFIF APP0 carrying a 2x2 RGB thumbnail, or a JFXX extension segment. JPEG only. */
+  readonly thumbnail?: 'jfif' | 'jfxx';
+  /** A PNG `tIME` chunk: a chunk sharp does not report and no one listed. PNG only. */
+  readonly timeChunk?: boolean;
+  /** Bytes after the end of the image, in any format. */
+  readonly trailing?: boolean;
 }
 
 /**
@@ -149,22 +159,55 @@ export async function plantedCover(
   if (options.orientation !== undefined) {
     pipeline = pipeline.withMetadata({ orientation: options.orientation });
   }
+  const trailing =
+    options.trailing === true ? [Buffer.from('Invented trailing note', 'latin1')] : [];
+  if (options.format === 'webp') {
+    return Buffer.concat([await pipeline.webp().toBuffer(), ...trailing]);
+  }
   if (options.format === 'jpeg') {
     const jpeg = await pipeline.jpeg().toBuffer();
-    // APP13 right after the start-of-image marker.
-    return options.iptc === true
-      ? Buffer.concat([jpeg.subarray(0, 2), iptcSegment('Invented City'), jpeg.subarray(2)])
-      : jpeg;
+    // Each planted segment goes right after the start-of-image marker, where any segment may go.
+    const segments = [
+      options.thumbnail === 'jfif' ? jfifThumbnailSegment() : undefined,
+      options.thumbnail === 'jfxx' ? jfxxSegment() : undefined,
+      options.iptc === true ? iptcSegment('Invented City') : undefined,
+      options.comment === true
+        ? jpegSegment(0xfe, Buffer.from('Invented planted comment', 'latin1'))
+        : undefined,
+      options.mpf === true
+        ? jpegSegment(0xe2, Buffer.concat([Buffer.from('MPF\0', 'latin1'), Buffer.alloc(8)]))
+        : undefined,
+    ].filter((segment): segment is Buffer => segment !== undefined);
+    return Buffer.concat([jpeg.subarray(0, 2), ...segments, jpeg.subarray(2), ...trailing]);
   }
   const png = await pipeline.png().toBuffer();
   // After the signature (8 bytes) and the IHDR chunk (25), where any chunk may go.
-  return options.text === true
-    ? Buffer.concat([
-        png.subarray(0, 33),
-        pngChunk('tEXt', Buffer.from('Comment\0Invented planted place', 'latin1')),
-        png.subarray(33),
-      ])
-    : png;
+  const chunks = [
+    options.text === true
+      ? pngChunk('tEXt', Buffer.from('Comment\0Invented planted place', 'latin1'))
+      : undefined,
+    // 2001-02-03 04:05:06, an invented moment.
+    options.timeChunk === true ? pngChunk('tIME', Buffer.from([7, 209, 2, 3, 4, 5, 6])) : undefined,
+  ].filter((chunk): chunk is Buffer => chunk !== undefined);
+  return Buffer.concat([png.subarray(0, 33), ...chunks, png.subarray(33), ...trailing]);
+}
+
+/** One JPEG marker segment: `FF`, the marker, a two-byte length counting itself, the payload. */
+function jpegSegment(marker: number, payload: Buffer): Buffer {
+  const length = Buffer.alloc(2);
+  length.writeUInt16BE(payload.length + 2);
+  return Buffer.concat([Buffer.from([0xff, marker]), length, payload]);
+}
+
+/** A JFIF APP0 whose header announces a 2x2 RGB thumbnail, and the twelve bytes of it. */
+function jfifThumbnailSegment(): Buffer {
+  const header = Buffer.from([0x4a, 0x46, 0x49, 0x46, 0x00, 1, 2, 0, 0, 1, 0, 1, 2, 2]);
+  return jpegSegment(0xe0, Buffer.concat([header, Buffer.alloc(12, 0x7f)]));
+}
+
+/** A JFXX APP0 extension holding a 1x1 RGB thumbnail (extension code 0x13). */
+function jfxxSegment(): Buffer {
+  return jpegSegment(0xe0, Buffer.from([0x4a, 0x46, 0x58, 0x58, 0x00, 0x13, 1, 1, 9, 9, 9]));
 }
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {

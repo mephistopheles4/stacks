@@ -31,10 +31,10 @@ import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 import { KTX2_WASM_URL, KTX2_WORKER_URL } from '../packages/site/src/shelf/room-codec.ts';
 import { HELD_COVER_EDGE, MAX_COVER_EDGE } from '../packages/core/src/covers/cover-budget.ts';
+import { unlistedContent } from '../packages/core/src/covers/cover-bytes.ts';
 import { plantedCover, type PlantedCoverOptions } from '../packages/core/src/test-support.ts';
 import {
   CONFINEMENT_PROBE_MARKER,
-  hasJpegComment,
   HELD_EDGE_CAP,
   inspectPublicBuild,
   KTX2_LICENCE_PATH,
@@ -289,6 +289,33 @@ function image(width: number, height: number, options: PlantedCoverOptions = {})
   // The same builder `publish()`'s tests plant with, so the stage is proven to
   // strip exactly what this inspector is proven to refuse.
   return plantedCover(width, height, options);
+}
+
+/**
+ * The kinds only the cover allowlist sees (STACKS-15, ADR-0208): sharp reports none of them, so each
+ * rule's refusal of these is the walk's work alone. One table for `covers/` and `held-covers/`.
+ */
+const ALLOWLIST_ONLY_PLANTS: readonly (readonly [string, PlantedCoverOptions, string])[] = [
+  ['a JPEG comment', { format: 'jpeg', comment: true }, 'a JPEG comment'],
+  ['a JFIF thumbnail', { format: 'jpeg', thumbnail: 'jfif' }, 'a thumbnail'],
+  ['a JFXX thumbnail', { format: 'jpeg', thumbnail: 'jfxx' }, 'a thumbnail'],
+  ['an MPF index', { format: 'jpeg', mpf: true }, 'a second image'],
+  ['a tIME chunk', { timeChunk: true }, 'an unlisted PNG chunk'],
+  ['bytes after a JPEG', { format: 'jpeg', trailing: true }, 'bytes after the end of the image'],
+  ['bytes after a PNG', { trailing: true }, 'bytes after the end of the image'],
+  ['bytes after a WebP', { format: 'webp', trailing: true }, 'bytes after the end of the image'],
+];
+
+/** The plant carries none of the five kinds sharp reports. */
+async function expectSharpSeesNone(bytes: Buffer): Promise<void> {
+  const seen = await sharp(bytes).metadata();
+  expect([seen.exif, seen.xmp, seen.iptc, seen.comments, seen.tifftagPhotoshop]).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]);
 }
 
 /** One file under `held-covers/`, at a path relative to that folder. */
@@ -574,6 +601,21 @@ describe('G20 — every rule goes red', () => {
     exercised.add('held-metadata');
   });
 
+  it.each(ALLOWLIST_ONLY_PLANTS)(
+    'held-metadata: a held copy carrying %s, which sharp does not report (STACKS-15)',
+    async (_, options, kind) => {
+      const bytes = await image(600, 900, options);
+      await expectSharpSeesNone(bytes);
+      expect(unlistedContent(bytes), 'the plant carries it').toContain(kind);
+
+      await writeHeld('a.png', bytes);
+      const problems = (await inspect()).problems;
+      expect(problems.map((problem) => problem.rule)).toEqual(['held-metadata']);
+      expect(problems[0]?.message).toContain(`carries ${kind} — `);
+      expect(problems[0]?.message).not.toContain('Invented');
+    },
+  );
+
   it('held-metadata: a held copy that is not an image', async () => {
     await expectOnly('held-metadata', async () => {
       await writeHeld('a.png', 'pretend png');
@@ -590,8 +632,8 @@ describe('G20 — every rule goes red', () => {
     // The clean build stages one held copy, so the line is owed; a defect
     // takes it away, and so does a build with no held folder at all.
     expect((await inspect()).observations).toContain(
-      '1 held copy file(s), all named, within 1200px, none carrying EXIF, XMP, IPTC, PNG text or a ' +
-        'Photoshop block',
+      '1 held copy file(s), all named, within 1200px, each holding only listed JPEG segments, PNG ' +
+        'chunks or WebP chunks, nothing after its end',
     );
 
     await writeHeld('a.png', await image(1201, 800));
@@ -664,52 +706,49 @@ describe('G20 — every rule goes red', () => {
     exercised.add('cover-metadata');
   });
 
-  it('cover-metadata: a JPEG comment segment sharp does not report (review thread, #616)', async () => {
+  it.each(ALLOWLIST_ONLY_PLANTS)(
+    'cover-metadata: a cover carrying %s, which sharp does not report (#616, STACKS-15)',
+    async (_, options, kind) => {
+      // Each is invisible to sharp's own metadata, which is the whole reason for the walk; each is
+      // first shown in the bytes, and the message names the kind and never what the plant says.
+      const bytes = await image(200, 300, options);
+      await expectSharpSeesNone(bytes);
+      expect(unlistedContent(bytes), 'the plant carries it').toContain(kind);
+
+      await writeFile(join(dist, 'covers', 'a.jpg'), bytes);
+      const problems = (await inspect()).problems;
+      expect(problems.map((problem) => problem.rule)).toEqual(['cover-metadata']);
+      expect(problems[0]?.message).toContain(`covers/a.jpg carries ${kind} — `);
+      expect(problems[0]?.message).not.toContain('Invented');
+    },
+  );
+
+  it('cover-metadata: a JPEG comment after the scan data, just before the end of image', async () => {
+    // The walk reaches a segment by three routes: straight after the start of image (the plants
+    // above), after a segment it skipped by length, and after a scan's entropy-coded data.
     const plain = await image(200, 300, { format: 'jpeg' });
-    expect(hasJpegComment(plain), 'a plain JPEG has none').toBe(false);
-
-    // A COM segment (0xFFFE, a two-byte length, the text) straight after the start of image.
-    const text = Buffer.from('taken at a private place');
-    const comment = Buffer.concat([
-      plain.subarray(0, 2),
-      Buffer.from([0xff, 0xfe, 0x00, text.length + 2]),
-      text,
-      plain.subarray(2),
-    ]);
-    expect(hasJpegComment(comment)).toBe(true);
-
-    // The same segment reached by the other two branches of the walk: after the first segment
-    // (skipped by its length), and after the scan data, just before the end of image.
+    expect(plain.subarray(-2).equals(Buffer.from([0xff, 0xd9])), 'it ends with EOI').toBe(true);
+    const text = Buffer.from('Invented private place', 'latin1');
     const segment = Buffer.concat([Buffer.from([0xff, 0xfe, 0x00, text.length + 2]), text]);
     const firstEnd = 2 + 2 + plain.readUInt16BE(4);
     expect(plain[2], 'a segment follows the start of image').toBe(0xff);
     expect(
-      hasJpegComment(
+      unlistedContent(
         Buffer.concat([plain.subarray(0, firstEnd), segment, plain.subarray(firstEnd)]),
       ),
-    ).toBe(true);
+    ).toEqual(['a JPEG comment']);
     expect(
-      plain.subarray(-2).equals(Buffer.from([0xff, 0xd9])),
-      'it ends with an end of image',
-    ).toBe(true);
-    expect(
-      hasJpegComment(Buffer.concat([plain.subarray(0, -2), segment, plain.subarray(-2)])),
-    ).toBe(true);
+      unlistedContent(Buffer.concat([plain.subarray(0, -2), segment, plain.subarray(-2)])),
+    ).toEqual(['a JPEG comment']);
+  });
 
-    // Every one of them is invisible to sharp's own metadata, which is the whole reason for the walk.
-    const seen = await sharp(comment).metadata();
-    expect([seen.exif, seen.xmp, seen.iptc, seen.comments]).toEqual([
-      undefined,
-      undefined,
-      undefined,
-      undefined,
+  it('cover-metadata: an unreadable cover gets the unreadable message alone', async () => {
+    // A file sharp cannot read is not walked: nothing can vouch for it, and one message says so.
+    await writeFile(join(dist, 'covers', 'a.jpg'), 'pretend jpeg, Invented trailing note');
+    const said = (await inspect()).problems.map((problem) => problem.message);
+    expect(said).toEqual([
+      'covers/a.jpg cannot be read as an image, so nothing can vouch for what it carries',
     ]);
-
-    await writeFile(join(dist, 'covers', 'a.jpg'), comment);
-    const said = (await inspect()).problems.map((problem) => problem.message).join('\n');
-    expect(said).toMatch(/covers\/a\.jpg carries a JPEG comment — /);
-    expect(said).not.toContain('private place');
-    expect(hasJpegComment(Buffer.from('not a jpeg at all'))).toBe(false);
   });
 
   it('cover-metadata: a wishlist book’s cover is held to it as any other is', async () => {
@@ -743,7 +782,8 @@ describe('G20 — every rule goes red', () => {
 
   it('says it read the covers only when there were some and none carried metadata', async () => {
     expect((await inspect()).observations).toContain(
-      '1 cover file(s), none carrying EXIF, XMP, IPTC, PNG text, a Photoshop block or a JPEG comment',
+      '1 cover file(s), each holding only listed JPEG segments, PNG chunks or WebP chunks, nothing ' +
+        'after its end',
     );
 
     await writeFile(join(dist, 'covers', 'a.jpg'), await image(200, 300, { exif: true }));
