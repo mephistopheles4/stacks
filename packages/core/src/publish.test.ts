@@ -954,9 +954,25 @@ describe('publish — what the stage strips (STACKS-15)', () => {
       expect(await readdir(join(assets, 'held-covers')).catch(() => [])).toEqual([]);
       expect(result.library.books[0]?.heldCover).toBeUndefined();
       const said = warn.lines.join('\n');
-      expect(said).toContain(`stacks: cover ${name} not staged: ${reason}`);
+      expect(warn.lines).toContain(`stacks: cover ${name} not staged: ${reason}`);
       expect(said, 'the error and the vault path stay out of the log').not.toContain(vaultPath);
       expect(said).not.toContain('Invented');
     },
   );
+
+  it('takes away a copy an earlier build staged once the cover can no longer be vouched for (C5)', async () => {
+    // A build that staged a good cover, then the vault file is cut short: both tiers lose it.
+    const good = await plantedCover(800, 1200, { format: 'jpeg' });
+    await plantFile('swapped.jpg', good);
+    await build();
+    expect(await readdir(join(assets, 'covers'))).toEqual(['swapped.jpg']);
+    expect(await readdir(join(assets, 'held-covers'))).toEqual(['swapped.jpg']);
+
+    await plantFile('swapped.jpg', good.subarray(0, 400));
+    const result = await build();
+
+    expect(result.coversMissing).toEqual(['swapped.jpg']);
+    expect(await readdir(join(assets, 'covers'))).toEqual([]);
+    expect(await readdir(join(assets, 'held-covers')).catch(() => [])).toEqual([]);
+  });
 });

@@ -11,9 +11,11 @@
  * kind nobody thought of is refused by default. Each kind is named in words and **never by a byte
  * from the file**, not a value and not a chunk type, because these names land in a deploy log.
  *
- * ⚠️ **It reads the kind, the length and the order of each segment, never what a listed one holds.**
- * Text inside an ICC profile, bytes inside compressed picture data, slack inside an APP14, DQT or
- * DHT segment, and a second frame repeated inside listed structure all pass (ADR-0208's residuals).
+ * ⚠️ **It reads the kind and the length of each segment, never what a listed one holds.**
+ * Text inside an ICC profile, bytes inside compressed picture data, slack inside a listed segment
+ * or chunk whose length is not pinned (APP14, DQT, DHT, DAC, DNL, PNG's fixed-size chunks, the
+ * WebP alpha and lossless tails), and a second frame repeated inside listed structure all pass
+ * (ADR-0208's residuals).
  * No camera or editor writes the last three; a provider's crafted file is the threat model's
  * accepted "Provider bytes are trusted".
  *

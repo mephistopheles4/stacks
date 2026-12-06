@@ -586,6 +586,9 @@ describe('G20 — every rule goes red', () => {
       ['XMP in a PNG', await image(600, 900, { xmp: true })],
       ['IPTC in a JPEG', await image(600, 900, { format: 'jpeg', iptc: true })],
       ['text in a PNG', await image(600, 900, { text: true })],
+      ['XMP in a JPEG', await image(600, 900, { format: 'jpeg', xmp: true })],
+      ['EXIF in a WebP', await image(600, 900, { format: 'webp', exif: true })],
+      ['XMP in a WebP', await image(600, 900, { format: 'webp', xmp: true })],
     ] as const;
     for (const [what, bytes] of plants) {
       const planted = await sharp(bytes).metadata();
@@ -690,6 +693,9 @@ describe('G20 — every rule goes red', () => {
       ['XMP in a PNG', await image(200, 300, { xmp: true })],
       ['IPTC in a JPEG', await image(200, 300, { format: 'jpeg', iptc: true })],
       ['text in a PNG', await image(200, 300, { text: true })],
+      ['XMP in a JPEG', await image(200, 300, { format: 'jpeg', xmp: true })],
+      ['EXIF in a WebP', await image(200, 300, { format: 'webp', exif: true })],
+      ['XMP in a WebP', await image(200, 300, { format: 'webp', xmp: true })],
     ] as const;
     for (const [what, bytes] of plants) {
       const planted = await sharp(bytes).metadata();
@@ -737,9 +743,25 @@ describe('G20 — every rule goes red', () => {
         Buffer.concat([plain.subarray(0, firstEnd), segment, plain.subarray(firstEnd)]),
       ),
     ).toEqual(['a JPEG comment']);
-    expect(
-      unlistedContent(Buffer.concat([plain.subarray(0, -2), segment, plain.subarray(-2)])),
-    ).toEqual(['a JPEG comment']);
+    const late = Buffer.concat([plain.subarray(0, -2), segment, plain.subarray(-2)]);
+    expect(unlistedContent(late)).toEqual(['a JPEG comment']);
+
+    // And the rule reads it there: the walk's route, through the inspector.
+    await writeFile(join(dist, 'covers', 'a.jpg'), late);
+    const problems = (await inspect()).problems;
+    expect(problems.map((problem) => problem.rule)).toEqual(['cover-metadata']);
+    expect(problems[0]?.message).toContain('covers/a.jpg carries a JPEG comment — ');
+  });
+
+  it.each([
+    ['held-covers', 'held-metadata'],
+    ['covers', 'cover-metadata'],
+  ] as const)('%s: a truncated file fires %s alone', async (folder, rule) => {
+    const cut = (await image(600, 900, { format: 'jpeg' })).subarray(0, 400);
+    if (folder === 'held-covers') await writeHeld('a.png', cut);
+    else await writeFile(join(dist, 'covers', 'a.jpg'), cut);
+    const fired = new Set((await inspect()).problems.map((problem) => problem.rule));
+    expect([...fired]).toEqual([rule]);
   });
 
   it('cover-metadata: an unreadable cover gets the unreadable message alone', async () => {

@@ -26,11 +26,11 @@ A cover within the shelf cap was copied byte for byte, so a cover the owner phot
 
 A provider cover carrying a harmless unlisted segment is re-encoded once, at quality 90 and 4:4:4. A cover the walk cannot vouch for now draws as a missing cover instead of stopping the deploy. Wrongly missing is visible in a second. Wrongly shipped cannot be called back.
 
-The walk reads each segment's kind, length and order, never what a listed one holds. Four things still pass:
+The walk reads each segment's kind and length, never what a listed one holds, nor the order segments come in. Four things still pass:
 
 - text inside an ICC profile, accepted as colour data, as `held-metadata` already did;
 - bytes inside compressed picture data;
-- slack inside an APP14, DQT or DHT segment;
+- slack inside a listed segment or chunk whose length the walk does not pin: JPEG's APP14, DQT, DHT, DAC and DNL; PNG's fixed-size chunks (`pHYs`, `gAMA`, `sRGB`, `cHRM`, `cICP`, `sBIT`, `bKGD`) and the tail of `iCCP`'s compressed profile; WebP's `ALPH` and `VP8L` tails;
 - a second frame or image chunk repeated inside listed structure.
 
 No camera or editor writes the last three. A crafted provider file is the threat model's accepted "Provider bytes are trusted".

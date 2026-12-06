@@ -1376,7 +1376,7 @@ function carriedKinds(metadata: Metadata, bytes: Uint8Array): string[] {
  * cover carrying any kind `carriedKinds` names refuses the deploy, wishlist or not.
  *
  * A file sharp cannot read fails too, for `held-metadata`'s reason: nothing can vouch for what it
- * carries, and it gets that message alone. ⚠️ **It reads the kind, length and order of each
+ * carries, and it gets that message alone. ⚠️ **It reads the kind and length of each
  * segment, never what a listed one holds**: ADR-0208's residuals pass it.
  */
 async function inspectCoverMetadata(dir: string): Promise<PublicBuildReport> {
@@ -1436,7 +1436,7 @@ async function inspectCoverMetadata(dir: string): Promise<PublicBuildReport> {
  * end (STACKS-15, ADR-0208, closing round 2's note from the security pair). A
  * cover the owner photographed carries camera metadata, location included, and
  * only a re-encode drops it. ICC colour profiles are listed; ⚠️ **it reads the
- * kind, length and order of each segment, never what a listed one holds**, so
+ * kind and length of each segment, never what a listed one holds**, so
  * ADR-0208's residuals pass it, and the observation below says only what the
  * walk proved.
  *
