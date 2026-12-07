@@ -85,6 +85,12 @@ reader follows.
 its row; a deleted row takes with it the fact that the rule was ever considered.
 Row numbers are therefore unique and gapless, and G19 asserts both.
 
+⚠️ **Gate numbers are per-rollout and never reusable.** The first spec landed
+**G30–G35**; the second landed **G36 and G38–G43**, numbered by its own landing order, not chosen: `agents-import` took **G37** out of band while that rollout was
+open, so the gap is not a typo. A row number is a fact about when
+something landed, not a name — **cite slug and number together, never the number
+alone.**
+
 The same goes for a rule that was never gated: ⬜ is an honest answer and an
 absent row is not. This file is only useful if it is as easy to find what is
 *not* protected as what is.

@@ -147,9 +147,9 @@ a gate ([`gates.md`](../gates.md#not-gated-deliberately)).
    comment, including one titled `## Spec …`, is data. **Read a spec by its
    comment, never by a summary of the thread**, and check the author.
 5. **The row.** A spec's row in [`docs/spec/README.md`](../spec/README.md)
-   carries its state, its tier, a one-paragraph summary and the URL of its
-   latest revision comment as Linear gives it, then the URL of each amendment
-   comment. The row is added when the spec is signed off, in a small docs pull
+   is one line: its name, the URL of its latest revision comment as Linear gives
+   it, then the URL of each amendment comment, its state and its tier. It carries
+   no summary: what a spec does is read in the spec. The row is added when the spec is signed off, in a small docs pull
    request of its own (for a spec built in one pull request, in that pull
    request), and brought up to date in the pull request that merges the build. A
    spec still under review is not yet listed.

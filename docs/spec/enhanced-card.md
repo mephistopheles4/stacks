@@ -535,7 +535,7 @@ of what that gate checks; this section is the historical one.
 **Existing gates that move:** none of the card work touches G8, G19 or
 `build-modes` directly — but the three new `LibraryBook` fields do, and that is
 [`provider-provenance.md`](provider-provenance.md) §6's gate. See
-[`README.md`](README.md#gate-roster) for the whole roster.
+[`README.md`](enhanced-card-overview.md#gate-roster) for the whole roster.
 
 **Two viewports, not one.** The sheet and the corner card are different
 presentations of one element and the breakpoint is a fact held in two languages;
