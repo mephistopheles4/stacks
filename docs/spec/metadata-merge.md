@@ -204,7 +204,7 @@ both inherited rather than new:
 that picked this section up later would publish third-party marketing prose under
 the owner's name. An allowlist and never a denylist is what makes this safe to
 state once — but it has to be stated, and the CLAUDE.md edit in
-[`README.md`](README.md#contract-edits) does state it.
+[`README.md`](enhanced-card-overview.md#contract-edits) does state it.
 
 ---
 
@@ -393,7 +393,7 @@ judging the card against real data.
 
 Numbers are deliberately unassigned, per `docs/gates.md`'s own note that a row's
 number is not knowable until it lands. Referred to here as M1–M3; the full roster
-including the provenance and card gates is in [`README.md`](README.md#gate-roster).
+including the provenance and card gates is in [`README.md`](enhanced-card-overview.md#gate-roster).
 
 **M1 — precedence contract seam, both directions.** The documented precedence
 table ([§1](#1-the-shape-one-default-order-named-per-field-exceptions)) against

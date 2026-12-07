@@ -216,7 +216,7 @@ no build can carry it.
 
 ## 7. Gates
 
-Numbers deliberately unassigned; roster in [`README.md`](README.md#gate-roster).
+Numbers deliberately unassigned; roster in [`README.md`](enhanced-card-overview.md#gate-roster).
 
 **P1 — `BookRecord` → `library.json`, both directions.** No gate holds this seam
 today. G8 runs frontmatter ↔ parser ↔ CLAUDE.md and **stops at the parser**;
