@@ -61,6 +61,11 @@ alone.**
 
 ## The enhanced card, provider provenance, and the merge
 
+> Kept as written. Where this spec names `docs/progress.md`, that file is
+> retired: what is open is on Linear, team `STACKS`, and an environment finding
+> goes to [`docs/commands.md`](../commands.md#environment-findings)
+> ([ADR-0212](../adr/0212-progress-md-is-retired-and-the-tracker-says-what-is-open.md)).
+
 This folder is the output of [Map: the enhanced book card, and the provider
 provenance behind it](https://github.com/mephistopheles4/stacks/issues/88) — 15
 closed decision tickets, assembled into something an implementation session can
@@ -258,7 +263,7 @@ recorded in ADR-0044 to ADR-0049, six records because absent-only has its own.
 Everything else in these four files is spec, not ADR: it is either mechanical
 (field lists, type scales, URL forms) or already carries its reasoning inline. A
 lesson about a *gate* goes to [`docs/gates.md`](../gates.md); an environment
-finding goes to [`docs/progress.md`](../progress.md).
+finding goes to [`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md).
 
 ---
 

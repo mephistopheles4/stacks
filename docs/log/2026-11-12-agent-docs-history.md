@@ -336,7 +336,7 @@ different default** since real-time shadows became every visitor's
 
 ### docs/shelf-inspectors.md — replaced text, now near line 184
 
-This is [`docs/progress.md`](../progress.md)'s oldest rule about instruments,
+This is [`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md)'s oldest rule about instruments,
 
 ### docs/shelf-inspectors.md — replaced text, now near line 186
 
@@ -402,7 +402,7 @@ slider. It caught seven real faults; they are listed there.
 
 > That is not hypothetical — it happened here, and went unnoticed for a while
 > because the message read like an edge-propagation delay
-> ([`docs/progress.md`](../progress.md)). A refusal retries like anything else
+> ([`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md)). A refusal retries like anything else
 
 ### docs/commands.md — `pnpm deploy:site` — published Thoughts, and taking them back
 

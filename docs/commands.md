@@ -50,6 +50,9 @@ restated here, because a rule with two homes is a rule that drifts
 - [`athanor run` — the suite in a sealed Linux container](#athanor-run--the-suite-in-a-sealed-linux-container)
   - [The agent guard — `scripts/agent-test-guard.ts`](#the-agent-guard--scriptsagent-test-guardts)
 - [Analytics](#analytics)
+- [Environment findings](#environment-findings)
+  - [The deploy check and the zone](#the-deploy-check-and-the-zone)
+  - [Notes for a cold session](#notes-for-a-cold-session)
 
 <!-- /toc -->
 
@@ -1586,3 +1589,52 @@ time, from the shell or `.env`. Unset is a complete and supported build.
   Plausible. A shared or public Plausible dashboard would expose the `book` values.
 - **Rollback.** Unset the variable and run `deploy:site`. Earlier Pages deployments keep the
   tracker at their own addresses until they are deleted.
+
+## Environment findings
+
+Facts about the machines and services this repository runs on, moved here unedited from `docs/progress.md` when that file was retired ([ADR-0212](./adr/0212-progress-md-is-retired-and-the-tracker-says-what-is-open.md)). What is open or in flight lives on Linear, team `STACKS`, and nowhere in the repository.
+
+| Finding | Status |
+| --- | --- |
+| Node / pnpm / git | ✅ Node 24.14.1, pnpm 11.18.0, git 2.55.0 (Windows) |
+| `@stacks/core` resolves under tsx, vitest, astro and tsc | ✅ |
+| Headless Chrome for Phase 2 | ✅ system Chrome; use `channel: 'chrome'`, no download |
+| **`.astro` files are typechecked and counted by nothing** | `astro check` runs inside `pnpm build` as G50 (`astro-types`), `@astrojs/check@0.9.10` pinned exact on `packages/site` ([ADR-0077](./adr/0077-astro-check-is-the-checker-for-astro-files.md)). It needs TypeScript 6.0.3, pinned exactly ([ADR-0066](./adr/0066-typescript-6-until-7-1.md)); the pin's revisit at TS 7.1 un-runs it, and a G50 clause reads the pin. ⚠️ **Keep logic in `.ts`**: every mutation scope and every complexity population globs `*.ts`, so logic in an `.astro` file earns no score and no series |
+| **`node -e` with ESM top-level await exits silently** | ⚠️ prints nothing, exit 0. Put scripts in a file and run with `pnpm tsx` |
+| **The Bash tool sandbox blocks network** | ⚠️ outbound `fetch` needs `dangerouslyDisableSandbox` |
+| **A worktree cut by anything but `pnpm worktree` has no `node_modules`** | ⚠️ every command fails with `'tsx' is not recognized`, which reads as a broken toolchain. Run `pnpm install` in it first. A root-only install (`pnpm add -w`) also leaves `packages/site/node_modules` missing: `astro` and `three` are the site package's dependencies, so `pnpm test` fails the 8 spec files that import `three`, `pnpm build` dies at `Cannot find module 'three'`, and Stryker's sandbox fails with *"Failed to load tsconfig 'astro/tsconfigs/strict'"*, which names a tsconfig and misleads |
+| Google Books unauthenticated | ⚠️ 429s on a shared quota: a bonus, never a dependable fallback |
+| **Open Library's bare `/api/books` answers 404; `/api/books.json` answers 200** | ⚠️ the docs still show the bare path. The 404 is silent (`HttpGet` returns `undefined` for it as for a miss), so every ISBN lookup would fall through to Google's fuzzy `q=isbn:`. [ADR-0093](./adr/0093-open-library-isbn-lookups-ask-api-books-json.md) |
+| **Fixture-capture scripts need the key in the *environment*** | ⚠️ a script that reads `process.env` without `loadEnv()` records a corpus of 429s when the key is only in `.env`, and G26 goes green against it. Check any capture script's env before trusting what it wrote. See [`gates.md`](gates.md) |
+| **Zone bot protection can refuse the deploy check** | ⚠️ see *The deploy check and the zone*, below: the deploy works, the *verification* does not |
+| **The scripts echo the commands they run** | ℹ️ `gate:public` prints two `$ pnpm …` lines and `pnpm worktree` one. Nothing asserts on that stdout |
+| **Stryker's default plugin glob loads nothing under pnpm** | ⚠️ the child runner reports *"no TestRunner plugins were loaded"*. Name the plugin: `plugins: ["@stryker-mutator/vitest-runner"]`. See [`spec/mutation-scoring.md`](./spec/mutation-scoring.md) §1 |
+| **Stryker's TypeScript checker is not installed** | ℹ️ `@stryker-mutator/typescript-checker`'s peer range `">=3.6"` admits TypeScript 7.0.2 and then fails at runtime. `tsconfigFile` is the real `tsconfig.json`; `checkers` stays `[]` by decision ([ADR-0066](./adr/0066-typescript-6-until-7-1.md)). On TS 7 a tsconfig filename not in the project had been the workaround for `@stryker-mutator/core`'s dynamic `import('typescript')`, which calls `ts.parseConfigFileTextToJson`; on 6.0.3 that function exists again and an absent tsconfig is a checker that cannot start |
+| **`process.chdir()` does not exist in a worker thread** | ⚠️ Stryker's vitest-runner hardcodes `pool: 'threads'`, and `packages/cli/src/env.test.ts` calls `chdir`, so any mutation scope wide enough to pull that spec in dies at the **dry** run. `vitest.stryker.config.ts` drops the one spec |
+| **A Stryker run that crashes leaves its sandbox behind** | ℹ️ `cleanTempDir: true` cleans after a run that *completes*; a failed one leaves a 3 MB `.stryker-tmp/sandbox-*`. Gitignored, so nothing notices: delete it by hand. It cannot pollute `pnpm test`: `vitest.config.ts`'s includes are anchored at `packages/` and `gates/` |
+| **`promtool` rejects a naive concatenation of two `.prom` files, and the whole file dies** | ⚠️ `# EOF` terminates an OpenMetrics document, so a second document after it is *"unexpected data after # EOF"* and **no block is written**. Strip `# EOF` from all but the last file and the blocks ingest with timestamps intact; that is the join `trend:sync` does ([#158](https://github.com/mephistopheles4/stacks/issues/158)) |
+| **CRLF anywhere in a `.prom` file is a parse error** | ⚠️ *"invalid metric type \"gauge\r\""*, met by concatenating records with PowerShell's `Set-Content`. The emitter writes a bare LF |
+| **`promtool` comes out of the Prometheus image, and needs `--entrypoint`** | ℹ️ the image's entrypoint is `prometheus`, so the backfill is `docker run --rm --entrypoint promtool prom/prometheus:<tag> tsdb create-blocks-from openmetrics …`. `pnpm trend:sync` takes both halves from one pinned tag on purpose ([ADR-0058](./adr/0058-the-trend-store-is-a-container.md)): a `promtool` that disagrees with the server about block format fails as *the sync worked and the dashboard is empty*. ⚠️ Set `--storage.tsdb.retention.time` too: the default is 15 days and would delete a fourteen-day replay hours after it landed |
+| **Actions minutes are free here** | ℹ️ `mephistopheles4/stacks` is public, and Actions on standard runners in a public repository has no minute quota. ⚠️ That is a property of the repository's visibility: made private, the nightly costs ~750 min/month against the 3,000 allowance on Pro, and the cadence becomes a real decision. `mutation-run-runtime` is the series that would price it |
+| **A GitHub Actions `schedule:` only fires from the default branch** | ℹ️ `.github/workflows/metrics.yml`'s nightly, and `workflow_dispatch` on it, cannot be observed from a pull-request branch: the file has to be on `main` first. The emitter half is testable locally; the workflow half is observed after merge, by dispatch |
+| **A check that only executes on `main` is a check no pull request can prove** | ⚠️ G17 (`deploy-branch`)'s real-checkout arm has a pull-request twin through a designed stop, and what stays `main`-only is the one decision `--any-branch` skips. The mechanism and what to do on a red `main` are on G17's row in [`gates.md`](gates.md) |
+| **`git checkout -- <path>` discards uncommitted work on a tracked file, and is a no-op on one only the working tree has** | ⚠️ reverting a planted defect takes the real edits with it when the plant and the work are both uncommitted. Commit before planting |
+| **A Cloudflare `HEAD` for a path this build does not have answers 200 with no `content-length`** | ⚠️ not a 404 and no size header. The cover comparison reports such covers `uncomparable`, counted and named, never as zero bytes and never silently dropped. See [the log](./log/2026-08-19-the-reading-half-lands-and-a-count-that-said-three.md) |
+| **After a real context loss, Android Chrome blocks WebGL for the page, and a force-stop clears it** | ⚠️ on the Pixel 10 Pro XL, after `GPU process exited unexpectedly` a new canvas in the same page is refused (`Web page caused context loss and was blocked`) for at least 24 s, and a reload at about 9 s is refused too ([the log](./log/2026-09-25-a-lost-context-falls-back-to-painted.md)). **A run after a loss measures the block, not the shelf**, so `scripts/phone-check.ts` force-stops Chrome before every run and removes the lost-context record the loss left; `--keep` skips the force-stop, for looking rather than measuring |
+| Resolved versions | TypeScript 6.0.3 pinned exactly · Vitest 4 · Astro 7.2.3 · three 0.185.1 · sharp 0.35 · Stryker 9.6.1 pinned exactly · Prometheus 2.55.1 (the trend store's image) |
+
+### The deploy check and the zone
+
+When the zone answers automated requests with a Cloudflare challenge (`403`, `Cf-Mitigated: challenge`), `deploy:site` uploads correctly and then cannot confirm what the site is serving. Allow "definitely automated" traffic and the check reads the site again. The check reports the refusal instead of waiting it out ([ADR-0027](./adr/0027-deploy-check-reports-refusal.md)). Four things to know:
+
+- **Images are exempt, so the loud part of the output stays green.** A run makes one HTML request and thirty-odd cover requests; only the HTML one is challenged. `.json` is challenged too, `.png` and `.jpg` are not.
+- **A refusal reads like the edge propagation delay the check waits out.** It surfaces as "serving a build with no stamp". The check distinguishes the two rather than relying on a setting.
+- **A DNS change is not the first suspect.** `stacks.aymandiab.com` is proxied through the zone, which is the necessary condition for zone rules to apply at all; a setting changed, not the routing.
+- **Only the zone can date a change.** Security → Events names the service that mitigated a request, and the account Audit Log says who changed what and when. Nothing in this repository can see either.
+
+### Notes for a cold session
+
+- **`gate:public` and the fixture build for the device check each stage a fixture vault into `packages/site/public/`.** Running them while `pnpm dev:watch` is up swaps the live site to fixture data until the next vault edit. Rebuild with `pnpm stacks build --public --assets packages/site/public`.
+- **Verify covers by eye, not by counting.** A contact sheet shows a placeholder graphic or a different book that no count distinguishes.
+- Configuration lives in `.env` (gitignored): `STACKS_VAULT`, and `GOOGLE_BOOKS_API_KEY`, without which Google Books 429s on a shared quota. There is exactly one, in the main checkout, and every worktree reads it.
+- Everything in `fixtures/` is invented. No copyrighted material, ever; see `plan.md` §1.

@@ -1,7 +1,7 @@
 # Stacks — Execution Plan (Phases 0–3)
 
 **Status:** awaiting approval of Phase 0. Nothing built yet.
-**Live state:** see [`progress.md`](./progress.md) — that file, not this one, says where we are.
+**Live state:** the tracker (Linear, team `STACKS`), not this file, says what is open ([ADR-0212](./adr/0212-progress-md-is-retired-and-the-tracker-says-what-is-open.md)).
 **Why this project exists:** see [`library-brief.md`](./library-brief.md).
 **Contracts and invariants:** see [`../AGENTS.md`](../AGENTS.md) — invariants there win over anything here.
 
@@ -75,7 +75,7 @@ Read this if you are a session picking this project up cold.
 
 | Question | Answer |
 | --- | --- |
-| Where am I? | `docs/progress.md` — always current, always short |
+| Where am I? | the tracker — Linear, team `STACKS` |
 | What am I building? | this file, the phase below the last green gate |
 | Why? | `docs/library-brief.md` |
 | What must I never break? | Invariants in `AGENTS.md` |
@@ -85,10 +85,10 @@ Read this if you are a session picking this project up cold.
 **Session protocol**
 
 - **One phase per session** where practical. Phases are sized to fit one context.
-- At every green gate, in the same commit: update `progress.md`, append any new
-  decision records to `docs/adr/`, commit with a one-paragraph summary.
-- `progress.md` is an **index, not a narrative**. Gists and links; never restate
-  the plan. A status file that duplicates the plan will drift and then lie.
+- At every green gate, in the same commit: append any new decision records to
+  `docs/adr/`, commit with a one-paragraph summary, and move the issue on the
+  tracker. A status file that duplicates the plan will drift and then lie, which
+  is why there is none.
 - Prefer the gate command as the source of truth over your own belief that
   something works. Show the command output, don't assert success.
 
@@ -299,8 +299,8 @@ This repo **deliberately does not opt into its issue-tracker pipeline.**
   `codebase-design`, `domain-modeling`, `resolving-merge-conflicts`, `pr-review`.
   They trigger on their own and conflict with nothing here.
 - **Use when a session runs hot:** `/handoff`, to bail out of a session mid-phase
-  with context intact. Complements `progress.md`, which covers only the scheduled
-  handoff at phase boundaries.
+  with context intact. Complements the tracker, which says what is open but
+  carries no session context.
 - **Do not run:** `setup-matt-pocock-skills`, `to-prd`, `to-issues`, `triage`,
   `implement`. They publish to an issue tracker this project does not have, and
   their PRD→issues→implement pipeline is a *substitute* for the phase-gate model,
