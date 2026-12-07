@@ -13,7 +13,7 @@ What a spec does is in the spec, never in its row.
 | Complexity on the trend layer — four counts, a cap that only falls, and CRAP kept local | [`complexity-on-the-trend-layer.md`](complexity-on-the-trend-layer.md) | waiting for an implementation session | — |
 | Static analysis and style — one routing rule, a verdict per candidate | [`static-analysis-and-style.md`](static-analysis-and-style.md) | built | — |
 | The woodwork reads as wood — rosewood, a drawn fibre, and per-member variation | [`the-woodwork-reads-as-wood.md`](the-woodwork-reads-as-wood.md); the prose spec is on [#300](https://github.com/mephistopheles4/stacks/issues/300) | waiting for an implementation session | — |
-| Picking a book up — the split gate, the Thoughts extractor, and the motion | [`picking-a-book-up.md`](picking-a-book-up.md) | built, step 4 awaiting its first deploy | security route |
+| Picking a book up — the split gate, the Thoughts extractor, and the motion | [`picking-a-book-up.md`](picking-a-book-up.md) | built, step 4 awaiting its first deploy | — + security pair |
 | A picked-up book arrives closed, and the visitor opens it | [`picking-up-closed.md`](picking-up-closed.md) | built | standard |
 | `smoke:render` waits for state, not for time | [`smoke-render-waits.md`](smoke-render-waits.md) | built | standard |
 | The ratchet tightens — a print line that asks, and never acts | [`the-ratchet-tightens.md`](the-ratchet-tightens.md) | built | standard |
@@ -22,7 +22,7 @@ What a spec does is in the spec, never in its row.
 | The survivor record — every night's survivors, kept past 30 days | [`survivor-record.md`](survivor-record.md) | built | standard |
 | Close the release-age window's remaining side doors | [`release-age-side-doors.md`](release-age-side-doors.md) | built | standard |
 | The deploy reads a full window, the 2026-10-09 renovation preserves, and the armable line rounds down | [`a-full-window-read.md`](a-full-window-read.md) | built | standard |
-| The duplication series, backfilled from history, and a trend page you can read | [`duplication-backfill.md`](duplication-backfill.md) | built | standard, security route |
+| The duplication series, backfilled from history, and a trend page you can read | [`duplication-backfill.md`](duplication-backfill.md) | built | standard + security pair |
 | Ask the library — a chat drawer on the shelf | [`ask-the-library.md`](ask-the-library.md) | built, not deployed | standard + security pair |
 | Ask the library: observability before launch | [`ask-observability.md`](ask-observability.md) | signed off, being built | standard + security pair |
 | Optional Plausible on the shelf, switched on by an environment variable | [`optional-plausible.md`](optional-plausible.md) | built | standard + security pair |
