@@ -176,7 +176,10 @@ exactly that reason — a stale entry fails.
 `main` is protected: pull request required, `gates` must pass, CodeQL must find
 no new high-or-above security alert, no force-push, no deletion, and no bypass
 for anyone including the owner. Branch from `main`, keep
-it current, and let CI report before asking for a merge.
+it current, and let CI report before asking for a merge. A pull request
+merges as one of GitHub's stacked pull requests, never with `gh pr merge`: a
+stack with `gh stack merge`, a single pull request with the asynchronous merge,
+as [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md#merge-it) says.
 
 There is no approval requirement — a sole maintainer cannot approve their own
 work, so the check is the gate. That is a deliberate trade, and it is why the
