@@ -3,7 +3,7 @@
 The merge decides which provider wins each field by **one default order plus a
 short list of named per-field exceptions**, each exception a fixed sequence of
 providers. `packages/core/src/metadata/precedence.ts` holds it as data;
-[`docs/spec/metadata-merge.md`](../spec/metadata-merge.md) §1 holds it as prose;
+[`docs/spec/metadata-merge.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/metadata-merge.md) §1 holds it as prose;
 **G31** holds them to each other in both directions.
 
 ## Why not a rule about the value

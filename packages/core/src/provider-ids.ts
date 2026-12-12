@@ -6,7 +6,7 @@ import type { BookRecord } from './types.ts';
  * **The contributor set *is* the set of these keys present.** There is no
  * `contributors:` list and no winner key — a list would be derivable from these,
  * and a derived value stored beside its source is the drift this repo's gates
- * exist to catch. See docs/spec/provider-provenance.md §2.
+ * exist to catch. See ADR-0047.
  *
  * **Four scalars, and that is forced rather than preferred.** `updateBook`
  * leaves a key whose value is a list exactly as it is (flow collections

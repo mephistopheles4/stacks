@@ -85,9 +85,8 @@ reader follows.
 its row; a deleted row takes with it the fact that the rule was ever considered.
 Row numbers are therefore unique and gapless, and G19 asserts both.
 
-⚠️ **Gate numbers are per-rollout and never reusable.** The enhanced-card spec
-([overview](spec/enhanced-card-overview.md)) landed **G30–G35**; the
-mutation and trend rollout landed **G36 and
+⚠️ **Gate numbers are per-rollout and never reusable.** The enhanced-card
+rollout landed **G30–G35**; the mutation and trend rollout landed **G36 and
 G38–G43**, numbered by its own landing order, not chosen: `agents-import` took
 **G37** out of band while that rollout was open, so the gap in that rollout's
 run of numbers is not a typo; the table itself has none. A row number is a fact about when
@@ -124,7 +123,7 @@ means the two have drifted.
 | **G19** | `constitution-scoreboard` | the constitution ↔ this scoreboard | an invariant nothing scores, a row naming a moved file, a gate nobody recorded | `gates/constitution-scoreboard.test.ts` | ✅ |
 | **G29** | `doc-links` | a document's links ↔ the file tree | a moved or renamed file leaves every route to it a dead end, and nothing says so | `gates/doc-links.test.ts` | ✅ |
 | **G30** | `library-seam` | `BookRecord` ↔ `library.json`, both ways | a field the vault holds and no `keyIfPresent` line ships: the note has it, the shelf never sees it, every other test passes | `gates/library-seam.test.ts` | ✅ |
-| **G31** | `merge-precedence` | the precedence table ↔ the merge | a provider order the code implements and no document names, or the reverse — and the `; ` subjects separator, which two packages hold | `gates/merge-precedence.test.ts` | ✅ |
+| **G31** | `merge-precedence` | the precedence table in the [metadata merge design patterns](spec/metadata-merge/02-design-patterns.md#precedence-is-a-table) ↔ the merge | a provider order the code implements and no document names, or the reverse — and the `; ` subjects separator, which two packages hold | `gates/merge-precedence.test.ts` | ✅ |
 | **G32** | `absent-only` | a key a note already carries is never rewritten | a merge change quietly replacing values on books that were correct — the characteristic failure of this effort, and structurally prevented rather than detected | `gates/absent-only.test.ts` | ✅ |
 | **G33** | `enrich-idempotence` | running `enrich` twice changes nothing the second time | the only gate that reaches the `## About` body insert, since a body section is not a `FILLABLE` key and the absent-only gate cannot see it | `gates/enrich-idempotence.test.ts` | ✅ |
 | **G34** | `enrich-convergence` | a book a provider failed on is filled by the next run | the pacing answer for iTunes' ~20/min is "run it twice", and it rests entirely on an `http.ts` property nothing checked: a success is cached forever, a failure is never cached at all | `gates/enrich-convergence.test.ts` | ✅ |

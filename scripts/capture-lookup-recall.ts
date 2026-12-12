@@ -87,8 +87,8 @@ const recorded = await spliceCapture({
  * there — against 1–5 KB for every other fixture in the folder.
  *
  * **`description` used to be on this list and has come off it.** That was the
- * one entry the comment above was wrong about: the merge now takes descriptions
- * (docs/spec/metadata-merge.md §3), so pruning them would leave the corpus
+ * one entry the comment above was wrong about: the merge now takes descriptions,
+ * so pruning them would leave the corpus
  * unable to say anything about a field the parser reads — the exact failure the
  * removal-not-allowlist rule was written to avoid. It costs roughly 40 KB.
  */

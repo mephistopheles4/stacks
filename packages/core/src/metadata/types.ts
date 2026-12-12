@@ -51,7 +51,7 @@ export interface BookMetadata {
    *
    * The match was always computed — `findRecord` runs `isProbablySameBook`
    * before it returns anything — and until now everything but the artwork URL
-   * was thrown away. See docs/spec/provider-provenance.md.
+   * was thrown away. See ADR-0047.
    */
   readonly appleTrackId?: string;
   /** Open Library's edition id, e.g. `OL26445570M`. */
@@ -66,7 +66,8 @@ export interface BookMetadata {
    * both correct values for this field. Normalising here was considered and
    * rejected as the one irreversible option — undoing it means re-asking every
    * provider — so the note stores what it was told and the card renders the
-   * first four-digit run. See docs/spec/metadata-merge.md §4.
+   * first four-digit run. See "The note keeps what the provider said" in
+   * docs/spec/metadata-merge/02-design-patterns.md.
    */
   readonly published?: string;
   /**
