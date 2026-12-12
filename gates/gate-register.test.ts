@@ -22,8 +22,8 @@
  *
  * **Exempting only G26 would land this gate red on nine rows**, which is
  * *weakening a gate to make it pass* at the worst possible address, or else
- * rewriting nine band-authored verdicts that were marked in place on purpose. **The list is widened to what the file actually holds and closed
- * there**: every entry names its row and the exact bullet, in the `gates/`
+ * rewriting nine band-authored verdicts that were marked in place on purpose.
+ * **The list is widened to what the file actually holds and closed there**: every entry names its row and the exact bullet, in the `gates/`
  * allowlist idiom, and **every one is reverse-asserted** — remove a merged
  * bullet and its exemption goes red, so no entry can outlive the row it exists
  * for. G1's register entry is why: *"the reverse-assert catching both a stale

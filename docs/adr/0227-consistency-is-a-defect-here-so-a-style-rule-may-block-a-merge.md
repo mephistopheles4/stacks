@@ -6,7 +6,7 @@
 
 ## Decision
 
-A check may join `gates` when two things are true. The person who hits the red can clear it with a named command, and the red reports something wrong in the change. Style rules pass the first test easily: `pnpm format` and `pnpm lint:md:fix` are the fix.
+[ADR-0054](0054-a-check-is-a-gate-or-a-trend.md) says what a gate is, and both its clauses still apply. A check that runs on every pull request must also pass two tests. The person who hits the red can apply the remedy, with nothing installed but this repository, and the red reports something wrong in the change. Style rules pass the first test: `pnpm format` or `pnpm lint:md:fix` is the remedy for most, and a small named edit by hand for the rest, such as MD050 ([ADR-0075](0075-the-markdown-fix-flag-is-allowlisted.md)).
 
 The second test is the choice made here: **inconsistent form counts as something wrong**. Several gates read source files as text, so a changed quote style can break one, with a message that does not say so. Inconsistency that breaks no gate counts too.
 
@@ -17,7 +17,7 @@ The second test is the choice made here: **inconsistent form counts as something
 
 ## What it costs
 
-With this reading every style rule passes the second test, so only the first one still sorts them. A rule with no working fix command does not get in.
+With this reading every style rule passes the second test, so only the first one still sorts them. A rule whose red leaves the reader with no clear edit does not get in.
 
 ## How this was decided
 

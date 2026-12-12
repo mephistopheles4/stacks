@@ -911,8 +911,7 @@ export function scoredIn(rows: readonly RunRow[]): RunRow[] {
  * The runs that actually carry counts — what a cap is compared against.
  *
  * ⚠️ **`scoredIn`'s twin, and a different row on a busy week.**
- * The four counts are on
- * **both** halves of `metrics.yml` while only the nightly half scores, so the
+ * The four counts are on **both** halves of `metrics.yml` while only the nightly half scores, so the
  * newest counting run is routinely a merge — exactly the row `scoredIn` drops,
  * because a merge record carries no score and so has an empty `scores`. Reading
  * the caps off `scoredIn`'s newest would report *no count in the record* for
@@ -983,9 +982,8 @@ interface Streak {
  * The streak walk both calibrations do, written once.
  *
  * ⚠️ **The floor and the cap must walk identically, and this is what makes that
- * structural rather than a claim.** ADR-0068 says the cap's window is the floor's,
- * and
- * a second copy of this loop is free to drift in the half nobody re-reads —
+ * structural rather than a claim.** ADR-0068 says the cap's window is the
+ * floor's, and a second copy of this loop is free to drift in the half nobody re-reads —
  * ADR-0028's shape, and the reason `digest` and `samplesOf` are each spelled
  * once in this file too. The only thing a caller varies is **which stamp a row
  * must carry**; everything else about *what counts as a streak* is one rule.
@@ -1843,8 +1841,8 @@ function padded(text: string, width: number): string {
  * scripts             unarmed       7/10 trees, 100 days
  * ```
  *
- * ⚠️ **Every number in this block is illustrative.** One draft armed a scope at the *directory rollup's*
- * score rather than the declared scope's, and gave another a window low 26
+ * ⚠️ **Every number in this block is illustrative.** One draft armed a scope at
+ * the *directory rollup's* score rather than the declared scope's, and gave another a window low 26
  * points off its measured value — one real number borrowed from the wrong
  * population beside one invented outright, in the example an implementer
  * copies. Nothing here carries a literal from it.

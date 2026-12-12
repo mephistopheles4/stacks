@@ -26,7 +26,7 @@ import type { Declarations } from './mutation-score.ts';
 /**
  * The caveat that travels on the same line as the word CRAP.
  *
- * ⚠️ **Not a footnote, and that is a requirement rather than a preference.**
+ * ⚠️ **Not a footnote.**
  * A reader who takes one line out of this table must not be able to read a
  * number without also reading that nobody ever calibrated the exponents — the
  * fact that keeps a ranking a ranking and stops it becoming a verdict.

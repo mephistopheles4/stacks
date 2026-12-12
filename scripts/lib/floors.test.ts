@@ -685,8 +685,8 @@ describe('renderFloorLines', () => {
     return found ?? '';
   }
 
-  // ⚠️ Every number in the example block is illustrative and none is
-  // measured — an earlier draft armed a scope at the directory rollup's score
+  // ⚠️ Every number in the example block above `renderFloorLines` is
+  // illustrative and none is measured — an earlier draft armed a scope at the directory rollup's score
   // and gave another a window low 26 points off its measured value. The numbers
   // come from the record.
   it('gives an armed scope its score, its delta and what one mutant is worth', () => {
@@ -887,9 +887,9 @@ describe('floorRefusals', () => {
     expect(refusal).toContain('0.08');
   });
 
-  // §7, forward: a newly-scored scope with no floor refuses nothing — vacuous
-  // green walking in the front door. It is the direction that looks unnecessary
-  // and is the one the check exists for.
+  // A newly-scored scope with no floor refuses nothing — vacuous green walking
+  // in the front door. It is the direction that looks unnecessary and is the one
+  // the check exists for.
   it('refuses a declared scope no entry accounts for', () => {
     const [refusal] = floorRefusals({ ...CLEAN, declared: [...CLEAN.declared, 'packages/new'] });
 
@@ -1784,9 +1784,9 @@ describe('capCalibration', () => {
 
   // ⚠️ **Nightlies only, exactly like the floor's window — and a draft had this
   // the other way round.** The rule (ADR-0068, ADR-0084): CI nightlies only,
-  // consecutive run_ok 1 runs covering 10 distinct trees, no gap over 3 days. The draft counted merges too, reasoning that
-  // more samples could only raise a derived cap. That was false while the window
-  // was bounded in *runs*: counting merges made twenty runs span two days
+  // consecutive run_ok 1 runs covering 10 distinct trees, no gap over 3 days.
+  // The draft counted merges too, reasoning that more samples could only raise a
+  // derived cap. That was false while the window was bounded in *runs*: counting merges made twenty runs span two days
   // instead of three weeks, so the maximum came from a narrower slice of history
   // and the cap came out **tighter**.
   //
@@ -1901,10 +1901,9 @@ describe('floorRefusals, the cap half', () => {
     expect(floorRefusals(CLEAN)).toEqual([]);
   });
 
-  // ⚠️ **The main plant.** A record counted under a different
-  // rule is refused rather than compared, because an ESLint upgrade that
-  // counted one more construct would breach every cap at once and read as a
-  // regression that nobody caused.
+  // ⚠️ A record counted under a different rule is refused rather than compared,
+  // because an ESLint upgrade that counted one more construct would breach every
+  // cap at once and read as a regression that nobody caused.
   it('refuses a record counted under a different rule, naming both hashes', () => {
     const [refusal] = floorRefusals({
       ...CLEAN,
@@ -2943,7 +2942,7 @@ describe('the tightening clause', () => {
     expect(ask(70.8, 11, unarmed).caps.size).toBe(0);
   });
 
-  // ADR-0111's departure from §S4 (q2): a clause names a value the owner may type
+  // ADR-0111, where it departs from its spec: a clause names a value the owner may type
   // in, so it names nothing while the current reading is already worse than it.
   it('names nothing while the current reading is worse than the value it would name', () => {
     // A merge run counting 13 sits beside a window whose highest is 11; the cap is 14.

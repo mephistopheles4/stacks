@@ -348,7 +348,7 @@ describe('renderReport', () => {
   const rows = [row];
 
   it('carries the never-calibrated caveat on the line that names CRAP', () => {
-    // A requirement, and the reason it is a *line* and not a footnote: a
+    // Why it is a *line* and not a footnote: a
     // reader who sees only the header must not be able to read a number
     // without the caveat that nobody ever calibrated the exponents.
     const header = renderReport(rows, { measured: [], excluded: [], outside: [] })

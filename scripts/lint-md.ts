@@ -125,7 +125,7 @@ async function run(): Promise<void> {
 
   // Literal `:`-prefixed paths from `git ls-files`, not the globs themselves —
   // `markdownFiles` says why, and the short version is that a glob reads the
-  // disk while the spec's population is the tracked files.
+  // disk while the rule's population is the tracked files.
   const files = markdownFiles();
   if (files.length < 50) {
     fail(

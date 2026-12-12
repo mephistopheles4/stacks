@@ -112,7 +112,7 @@ function completeRun(): RunFacts {
     // ⚠️ Present for the same reason, and with a **smaller** `functions` than
     // the complexity rows above: the cognitive rule never visits a class field
     // initialiser or a static block, so its denominator is its own. A fixture
-    // copying the cyclomatic count would assert the opposite of the spec.
+    // copying the cyclomatic count would assert that the two are the same.
     cognitive: [
       { scope: 'packages/core/src', functions: 118, mass: 296, massOver15: 61, max: 24 },
       { scope: 'packages/cli/src', functions: 25, mass: 71, massOver15: 0, max: 11 },

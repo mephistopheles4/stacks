@@ -31,8 +31,8 @@
  * the *covered* variant, which drops `NoCoverage` from the denominator. Dropping
  * it would make deleting an untested file raise the number, which is the shape
  * this whole effort exists to refuse. **Verified against the eight runs
- * committed on `experiment/stryker-cost`**: every per-scope figure was
- * reproduced exactly.
+ * committed on `experiment/stryker-cost`**: every per-scope figure
+ * measured there is reproduced exactly.
  */
 
 import { readFileSync } from 'node:fs';
@@ -104,8 +104,9 @@ export function empty(): Tally {
  * A directory plus `*.ts` is the **non-recursive** scope — the files directly in
  * it — and the same with `**` in front of it is the recursive one. Deliberately
  * not a glob library: those two shapes are the entire vocabulary, the difference
- * between them is the trap ADR-0053 warns about, and a dependency that silently accepted a third shape would hide the next
- * mistake rather than reject it. Anything else throws.
+ * between them is the trap ADR-0053 warns about, and a dependency that silently
+ * accepted a third shape would hide the next mistake rather than reject it.
+ * Anything else throws.
  */
 export function globToRegExp(glob: string): RegExp {
   if (!/^[A-Za-z0-9_@./-]*(\*\*\/)?\*\.ts$/.test(glob)) {

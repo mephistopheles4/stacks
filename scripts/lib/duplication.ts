@@ -760,11 +760,11 @@ export const TREE_POPULATION = 'whole-tree';
  * The six duplication series that take a cap, by the population they resolve in.
  *
  * **The second cap mechanism**, and it exists so the first does not have to
- * weaken ([#269](https://github.com/mephistopheles4/stacks/issues/269)). `CAPPED_SERIES` in `floors.ts` is calibrated under `fixtureHash` and
- * keyed on the ten declared mutation scopes; a duplication number is produced
+ * weaken ([#269](https://github.com/mephistopheles4/stacks/issues/269)).
+ * `CAPPED_SERIES` in `floors.ts` is calibrated under `fixtureHash` and keyed on the ten declared mutation scopes; a duplication number is produced
  * under `duplicationHash`, and three of these six carry no `scope=` label at
- * all. So they are capped here, keyed on this file's eleven populations (the ten scopes and the tree), and
- * `parseCaps` in `floors.ts` keeps rejecting every one of them.
+ * all. So they are capped here, keyed on this file's eleven populations (the
+ * ten scopes and the tree), and `parseCaps` in `floors.ts` keeps rejecting every one of them.
  *
  * **Split by population, not listed once**, because a tree series under a scope
  * key can never resolve a value — the 24 entries that could never be armed are

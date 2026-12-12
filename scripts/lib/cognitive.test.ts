@@ -23,7 +23,7 @@
  * `PropertyDefinition` or `StaticBlock` is never visited at all and **is not**,
  * which is why the repository's cognitive denominator is 1105 against the
  * cyclomatic 1114. Both are pinned below, separately, because collapsing them
- * is precisely the mistake that would make two implementations of this spec
+ * is precisely the mistake that would make two implementations of this count
  * produce different numbers.
  *
  * The real-tree assertions sweep whole populations through ESLint twice, so

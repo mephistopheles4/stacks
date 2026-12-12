@@ -38,9 +38,9 @@
  *
  * ## What this row pins, and what it deliberately does not
  *
- * ⚠️ **The roster, never a flag's reach.** That `--dry-run` runs all four gates
+ * ⚠️ **The roster, never a flag's reach.** That `--dry-run` runs all three gates
  * while `--check-only` never reaches them is not asserted here and cannot be:
- * the four gate commands sit past step 0, and every harness that drives this
+ * the three gate commands sit past step 0, and every harness that drives this
  * script — G17's, G39's, and this file's if it tried — stops the run at step 0
  * so it cannot spend two minutes and a network. What holds reach is the
  * convention `scripts/deploy.ts` adopted at `fail()`: a refusal says which flags

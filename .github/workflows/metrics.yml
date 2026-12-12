@@ -422,8 +422,8 @@ jobs:
       # anyone with write access can fill: a hang ends as a failed commit, which the
       # line names, instead of spending the job's timeout and reddening the night.
       #
-      # ⚠️ The budget (docs/commands.md, the survivor record) is read here and in `commit-metrics.ts`'s output: the
-      # seconds below, and `fetched about N KiB` there (repository growth, absent
+      # ⚠️ The budget (docs/commands.md, "`pnpm metrics:emit` and the trend layer")
+      # is read here and in `commit-metrics.ts`'s output: the seconds below, and `fetched about N KiB` there (repository growth, absent
       # on the night the branch is created). The checkout fetches one ref's history
       # and no other branch, so `survivors` arrives only here, at depth 1; the size
       # line printed first is what the job holds before it. A night past 60 s adds a
@@ -469,7 +469,7 @@ jobs:
           elapsed=$((SECONDS - start))
           echo "survivor record step: $elapsed s"
           if [ "$elapsed" -gt 60 ]; then
-            echo "Survivors: the record step took $elapsed s, past its 60 s budget (docs/commands.md, the survivor record)." >> "$GITHUB_STEP_SUMMARY"
+            echo "Survivors: the record step took $elapsed s, past its 60 s budget (docs/commands.md, the trend layer)." >> "$GITHUB_STEP_SUMMARY"
           fi
           exit 0
 

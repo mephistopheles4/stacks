@@ -334,9 +334,9 @@ function excludedDirectoryFaults(
  * the config *derives* from that file. An edit to the derivation — dropping a
  * scope, adding a negation, losing the test-file negation that once let 2,665
  * mutations of the test suite into a score — leaves every clause above green and
- * empties a scope silently. That is a
- * declaration fault needing no run to detect, and this is what detects it. Found in review of the pull request that landed
- * the row.
+ * empties a scope silently. That is a declaration fault needing no run to
+ * detect, and this is what detects it. Found in review of the pull request that
+ * landed the row.
  *
  * The order is part of the assertion: scope globs in declaration order, then
  * every exclusion as a negation grouped by its scope, then the test negation
