@@ -14,8 +14,8 @@ that builds it brings these up to date.
 
 ## The two documents of a part
 
-- `02-design-patterns.md` explains how the part works and the reasons a person changing it needs. Each
-  section links the decision record behind it.
+- `02-design-patterns.md` explains how the part works and the reasons a person changing it needs.
+  A section with a decision record behind it links the record.
 - `04-claims.md` lists what people rely on, and for each claim names the test that holds it or says
   that none does. A claim starts a line as `**C<n>.**`; cite it as `<part> C<n>`. It keeps its number
   for good, and a removed claim leaves a gap.

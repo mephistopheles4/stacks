@@ -88,9 +88,10 @@ The first to fail ends the request, and none of them calls the model.
 | Five a minute, then 30 a UTC day | 429 | `refused-limit`, with which limit |
 | The library can be read | 503 | `refused-data` |
 
-A check that throws, times out or answers in an unknown form counts as a refusal.
-When Turnstile's service or a counter fails, questions are turned away and none
-goes through unmetered.
+A check that throws or answers in an unknown form counts as a refusal. When
+Turnstile's service or a counter fails, questions are turned away and none goes
+through unmetered. Only the Turnstile check has a timeout. A daily counter that never
+answers leaves the question waiting, with no model call made.
 
 Turnstile is the one check that does not key on an address, so it still works when
 the addresses are many. The Worker checks the success flag, the hostname and the
@@ -113,15 +114,18 @@ function, `runModel` in [`ai.ts`](../../../packages/ask/src/ai.ts), makes every
 call and always names the gateway. G69 (`one-ai-call`) holds that. The call also
 passes `skipCache`, so the gateway keeps no answer.
 
-The gateway's limit is an estimate and a burst can pass it by a little. When it is
-reached, Cloudflare answers error 2045 and the Worker returns plain search
-results. Only 2045 is known as a spent budget. If the account's prepaid credits
+The gateway's limit is an estimate and a burst can pass it by a little. When it was
+reached on a test gateway, on one day, Cloudflare answered error 2045, and the Worker
+then returns plain search results. A run on the deployed Worker still has to
+[confirm it](#what-only-the-deployed-worker-can-show). Only 2045 is known as a spent budget. If the account's prepaid credits
 run out, Cloudflare may send another code. Treating that as a spent budget is not
 built: it would be logged as an ordinary `error` and would fail the daily test.
 
 Strangers can use up the day. A few addresses asking their dearest questions can
 spend the budget, and one IPv6 /48 looks like many visitors. Search results still
-come back, and the bill stays capped.
+come back, and the AI spend stays capped. **The rest of the bill is not.** Plain
+Worker requests on the paid plan are outside the gateway, and what they can cost has
+not been read yet.
 
 `ASK_AI_ENABLED` is the switch. AI runs only when it is exactly `"true"`, so a
 typo turns AI off.
@@ -205,8 +209,9 @@ text.
 
 The model writes its follow-up questions after a marker line. The Worker cuts the
 answer there and keeps at most two. A follow-up has to be a plain question of 8 to
-120 characters, with no address or markup, that names a book on the shelf or one
-of its subjects. A dropped follow-up never costs the answer.
+120 characters, with no `://`, `www.` or markup, that names a book on the shelf or
+shares one word of four or more letters with a subject. That last test is weak, so a
+question about a book that is not here can pass. A dropped follow-up never costs the answer.
 
 The marker is found in two ways: as a line of its own in any letter case, or as
 capitals and a colon inside a line when a list, "none" or nothing follows. The
@@ -243,16 +248,19 @@ become one "unavailable" message. Every word reaches the page through
 
 Turnstile's script loads when the drawer first opens, so a visitor who never opens
 it makes no request to Cloudflare's challenge origin. A token works once, so each
-question asks for a new one. The wait for a token ends after 20 seconds. The
-question itself has no timer in the page: the Worker's own limits end it.
+question asks for a new one. The wait for a token ends 20 seconds after that script
+has loaded. ⚠️ While the script itself is still loading there is no limit, and Send
+stays off. The question has no timer in the page either: the Worker's limits on model
+calls end it.
 
 The drawer and the shelf know each other by two DOM events in
 [`bridge.ts`](../../../packages/site/src/ask/bridge.ts), one each way. The site
 takes no code from `packages/ask`, so a limit that both sides need, such as 300
 and 600, is written in both.
 
-Escape and a click outside close the drawer and do nothing else, so a held book
-stays held. The drawer marks the event as handled and the shelf stands down. What
+With a book in hand, Escape and a click outside close the drawer and do nothing else,
+so the book stays held: the drawer marks the event as handled and the shelf stands
+down. With an empty hand, a click on a book closes the drawer and picks the book up. What
 happens while a notice is open is in the
 [site notices patterns](../site-notices/02-design-patterns.md).
 
@@ -302,7 +310,7 @@ owner has not decided on that yet.
 The records stay on the owner's machine. They never reach the `metrics` branch,
 and G39 (`metrics-freshness`) does not read them.
 
-Compare one day's Neurons with the gateway's own cost for that day before trusting
+Compare one day's Neurons, the unit Workers AI charges in, with the gateway's own cost for that day before trusting
 a run of records. The log should be within 5% of the gateway and not above it. No
 test can do this, and no comparison is recorded yet.
 

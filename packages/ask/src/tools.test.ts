@@ -212,7 +212,7 @@ describe('search_library under the input budget (C28)', () => {
   });
 });
 
-describe('what the model sends is untrusted (C4, C15)', () => {
+describe('what the model sends is untrusted', () => {
   const canary = 'CANARY-QUERY-9d2f';
 
   it.each([

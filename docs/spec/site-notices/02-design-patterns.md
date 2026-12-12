@@ -33,7 +33,8 @@ this way, with `/attribution#credits` as the address.
 The Ask drawer and the shelf each listen for keys on their own, so each asks `noticeIsOpen` before it
 acts. Both also check `event.defaultPrevented`, because the modal may have closed itself before their
 listener runs. Remove either check and one Escape can close the modal and the drawer together, or put
-the held book back. `noticeIsOpen` reads the dialog itself, so there is no second copy of the state.
+the held book back. `noticeIsOpen` reads the dialog itself, so there is no second copy of the state
+([ADR-0146](../../adr/0146-the-notices-open-in-one-modal-over-the-shelf.md)).
 
 The browser's Back button is left alone: opening a notice adds no history entry, so Back does what it
 does without one. A reply that arrives in the drawer while a notice is open is not announced to a

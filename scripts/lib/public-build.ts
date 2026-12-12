@@ -1016,7 +1016,7 @@ export async function inspectPublicBuild(
   //
   // Under `'off'`: no file under `dist/` names `plausible.io`, and neither notice
   // page holds a module script, because an off build starts nothing on them
-  // (site-notices C24). A file that does is a tracker chunk the switch failed to
+  // (site-notices C1 and C24). A file that does is a tracker chunk the switch failed to
   // drop. Reported as `csp` because it is the same claim as the policy's: what
   // this build may talk to.
   if (options.analytics === 'off') {

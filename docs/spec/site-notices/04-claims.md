@@ -5,9 +5,9 @@ Browser behaviour that only the retired headless check read is marked "Held by n
 
 ## The pages and the modal
 
-**C1.** `/attribution` and `/privacy` are real pages that carry `noindex`, and in a build with analytics off neither holds a module script. Test: [`gates/public-build-artifact.test.ts`](../../../gates/public-build-artifact.test.ts), "csp: an off build whose notice page holds a module script". G20 (public-build-artifact) reads `noindex` on every built page; its test, "robots: the shelf would be searchable", plants the defect on the shelf page only.
+**C1.** `/attribution` and `/privacy` are real pages that carry `noindex`, and in a build with analytics off neither holds a module script. Test: [`gates/public-build-artifact.test.ts`](../../../gates/public-build-artifact.test.ts), "csp: an off build whose notice page holds a module script". G20 (public-build-artifact) reads `noindex` on every built page; its test, "robots: the shelf would be searchable", plants the defect on the shelf page only. That both pages are built is held by no test.
 
-**C2.** A plain left click on a link whose `href` is exactly `/attribution`, `/privacy` or `/attribution#credits` opens that notice over the shelf; a modified click, another button, a click already handled and any other address are left to the browser. Test: [`packages/site/src/notice/links.test.ts`](../../../packages/site/src/notice/links.test.ts), "opens the attribution notice for a plain click on /attribution" · "leaves %s to the browser" · "is not a notice link: %s".
+**C2.** A plain left click on a link whose `href` is exactly `/attribution`, `/privacy` or `/attribution#credits` opens that notice over the shelf; a modified click, another button, a click already handled and any other address are left to the browser. Test: [`packages/site/src/notice/links.test.ts`](../../../packages/site/src/notice/links.test.ts), "opens the attribution notice for a plain click on /attribution" · "opens the privacy notice for a plain click on /privacy" · "opens the 3D credits for a plain click on the attribution page’s #credits link (#621)" · "leaves %s to the browser" · "is not a notice link: %s".
 
 **C3.** The click is cancelled only once the dialog is open, so a dialog that will not open leaves the link to navigate. Test: [`packages/site/src/notice/modal.test.ts`](../../../packages/site/src/notice/modal.test.ts), "opens the dialog and cancels the click that opened it" · "leaves the click to the browser when the dialog will not open, so the link navigates".
 
@@ -15,7 +15,7 @@ Browser behaviour that only the retired headless check read is marked "Held by n
 
 **C5.** A notice link inside the open modal swaps the panel, and the dialog's accessible name follows the panel shown. Test: [`packages/site/src/notice/modal.test.ts`](../../../packages/site/src/notice/modal.test.ts), "opens on the credits link from the attribution panel, then comes back by the way back link". Focus moves to the new panel's heading; held by no test.
 
-**C6.** Tab and Shift+Tab wrap inside the modal, and focus that is on none of its controls is pulled to one. Test: [`packages/site/src/notice/focus.test.ts`](../../../packages/site/src/notice/focus.test.ts), "wraps Tab on the last control to the first" · "wraps Shift+Tab on the first control to the last" · "pulls focus in when it is on none of the controls, such as a heading".
+**C6.** Tab and Shift+Tab wrap inside the modal, and focus that is on none of its controls is pulled to one. Test: [`packages/site/src/notice/focus.test.ts`](../../../packages/site/src/notice/focus.test.ts), "wraps Tab on the last control to the first" · "wraps Shift+Tab on the first control to the last" · "pulls focus in when it is on none of the controls, such as a heading". The focus move itself is held by no test.
 
 **C7.** Focus starts on the close button and goes back to the link that opened the modal, however the modal was closed. Held by no test.
 
@@ -39,7 +39,7 @@ Browser behaviour that only the retired headless check read is marked "Held by n
 
 **C16.** In an on build the privacy notice says that Plausible counts page views, source, time on the page, scroll depth, country, device, and the three actions in C29, that it records which book and never a question, and that it sets no cookies and keeps only a daily hash of the address and browser. Held by no test beyond the name in C14. The last part is Plausible's own statement, which nothing here can check.
 
-**C17.** The privacy notice says the picked room is kept in the browser's local storage and stays on the device; what is stored is a room id under one key. Test: [`packages/site/src/shelf/room-mode.test.ts`](../../../packages/site/src/shelf/room-mode.test.ts), "writes the id under one key, and reads it back when it is on the list" · "refuses to remember what is not a room". The sentence is held by no test.
+**C17.** The privacy notice says the picked room is kept in the browser's local storage and stays on the device; what is stored is a room id under one key. The notice does not name one other item kept on the device: after a lost graphics context, `shadow-fallback.ts` stores a time and the graphics card's name. Test: [`packages/site/src/shelf/room-mode.test.ts`](../../../packages/site/src/shelf/room-mode.test.ts), "writes the id under one key, and reads it back when it is on the list" · "refuses to remember what is not a room". The sentence is held by no test.
 
 **C18.** Every asset the room is baked from has a row in the 3D credits, or the build stops. Test: [`packages/site/src/notice/credits.test.ts`](../../../packages/site/src/notice/credits.test.ts), "refuses an input with no entry, naming its page" · G75 (room-inputs), [`gates/room-inputs.test.ts`](../../../gates/room-inputs.test.ts), "on an input whose page has no credits.json entry".
 
@@ -47,21 +47,21 @@ Browser behaviour that only the retired headless check read is marked "Held by n
 
 **C19.** The *powered by Google* graphic and the Attribution link are on the shelf page from the first load, at every window size, under no condition. Held by no test.
 
-**C20.** The graphic is a file in this repository, so showing it sends nothing to Google. Test: [`gates/repo-hygiene.test.ts`](../../../gates/repo-hygiene.test.ts), "tracks every allowlisted brand file". That the file is unchanged from Google's, and that the live site serves it, are held by no test.
+**C20.** The graphic is a file in this repository, so showing it sends nothing to Google. Test: [`gates/repo-hygiene.test.ts`](../../../gates/repo-hygiene.test.ts), "tracks every allowlisted brand file", which holds only that the file is committed. G20 (`public-build-artifact`) pins `img-src` to this site, which is what stops a copy being fetched from Google, and no case plants that defect. That the file is unchanged from Google's, and that the live site serves it, are held by no test.
 
-**C21.** The page of a held book links to Google Books when the book has a `google_volume_id`, and a book whose only id is O'Reilly's gets no provider mark. Test: [`packages/site/src/shelf/provider-links.test.ts`](../../../packages/site/src/shelf/provider-links.test.ts), "ranks them in the merge’s own provider order" · "never renders O’Reilly, however completely the note records it".
+**C21.** The page of a held book links to Google Books when the book has a `google_volume_id`, and a book whose only id is O'Reilly's gets no provider mark. Test: [`packages/site/src/shelf/provider-links.test.ts`](../../../packages/site/src/shelf/provider-links.test.ts), "ranks them in the merge’s own provider order" · "never renders O’Reilly, however completely the note records it". The test holds that a Google link is there; its address is held by no test.
 
 **C22.** The attribution notice carries Apple's two trademark lines, for the Apple logo and for Apple Books, from one source. Held by no test.
 
 ## The analytics switch
 
-**C23.** An unset, empty or blank `PUBLIC_PLAUSIBLE_DOMAIN` is off, a site name is on, and any other value stops the build with a message that names the variable and never the value. Test: [`packages/site/src/analytics/switch.test.ts`](../../../packages/site/src/analytics/switch.test.ts), "is off for %j" · "is on with the trimmed domain" · "throws on %j, naming the variable and never the value".
+**C23.** An unset, empty or blank `PUBLIC_PLAUSIBLE_DOMAIN` is off. Any value of lower-case letters, digits, dots and hyphens is on, ⚠️ `false` and `off` included. Anything else stops the build with a message that names the variable and never the value. Test: [`packages/site/src/analytics/switch.test.ts`](../../../packages/site/src/analytics/switch.test.ts), "is off for %j" · "is on with the trimmed domain" · "throws on %j, naming the variable and never the value".
 
-**C24.** An off build names `plausible.io` in no text file and allows it in no policy; an on build adds that one origin to `connect-src` and changes nothing else. Test: [`gates/public-build-artifact.test.ts`](../../../gates/public-build-artifact.test.ts), "csp: an off build holding plausible.io in any file" · "csp: an on-shape page inspected as off" · "csp: an off-shape page inspected as on" · "csp: the on shape with anything more than plausible.io is refused".
+**C24.** An off build names `plausible.io` in no text file and allows it in no policy; an on build adds that one origin to `connect-src` and changes nothing else. Test: [`gates/public-build-artifact.test.ts`](../../../gates/public-build-artifact.test.ts), "csp: an off build holding plausible.io in any file" · "csp: an on-shape page inspected as off — an origin nobody turned on" · "csp: an off-shape page inspected as on — the origin is missing" · "csp: the on shape with anything more than plausible.io is refused".
 
 **C25.** A build made for a gate is always off, whatever the shell or `.env` holds. Test: [`scripts/lib/analytics-gate.test.ts`](../../../scripts/lib/analytics-gate.test.ts), "removes the switch from a parent that holds it, and keeps the rest" · "holds check-public-build.ts to it on every build it starts". The device check's fixture build does the same; held by no test.
 
-**C26.** `pnpm deploy:site` prints which state it builds and proceeds in either, and after the upload it fails when the live shelf page's `connect-src` is not the one it built. Test for reading and comparing the policy: [`scripts/lib/edge-probe.test.ts`](../../../scripts/lib/edge-probe.test.ts), "reads connect-src and leaves the hashes out" · "matches the built shape in any order, and never a missing or different one". The printed line and the failure itself are held by no test, and the live notice pages are not read.
+**C26.** `pnpm deploy:site` prints which state it builds and proceeds in either, and after the upload it fails when the live shelf page answers with this build's stamp and its `connect-src` is not the one it built. A site it cannot reach is a warning. Test for reading and comparing the policy: [`scripts/lib/edge-probe.test.ts`](../../../scripts/lib/edge-probe.test.ts), "reads connect-src and leaves the hashes out" · "matches the built shape in any order, and never a missing or different one". The printed line and the failure itself are held by no test, and the live notice pages are not read.
 
 ## What analytics sends
 
@@ -81,4 +81,4 @@ Browser behaviour that only the retired headless check read is marked "Held by n
 
 **C34.** `window.__shelf.attempted()` lists the first 200 events asked for, sent or not, in memory only, and nothing sends that list. Test: [`packages/site/src/analytics/events.test.ts`](../../../packages/site/src/analytics/events.test.ts), "drops events before the tracker is ready, but records the attempt". The limit of 200 is held by no test.
 
-**C35.** `_headers` sets `Referrer-Policy: no-referrer` on every path, so a request from the site tells no other host which page it came from. Held by no test.
+**C35.** `_headers` sets `Referrer-Policy: no-referrer` on every path, so no request carries the page's address in its `Referer` header. In an on build, Plausible gets the address in the event itself (C31, C32). Held by no test.

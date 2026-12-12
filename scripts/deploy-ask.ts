@@ -79,7 +79,7 @@ console.log(
   `checked: the installed wrangler is ${wranglerInstalled ?? 'missing'}, equal to its pin`,
 );
 
-// C42: Cloudflare's own per-request records stay off. No flag clears this.
+// ask-the-library C42: Cloudflare's own per-request records stay off. No flag clears this.
 const config = readIfThere(join(REPO_ROOT, CONFIG));
 if (config === undefined || !invocationLogsOff(config)) {
   fail(`${CONFIG} does not pin observability.logs.invocation_logs to false`);
@@ -122,7 +122,7 @@ try {
   );
 
   if (outdir !== undefined) {
-    // C42: the vault path appears nowhere in what would be uploaded.
+    // ask-the-library C42: the vault path appears nowhere in what would be uploaded.
     const bundles = new Map(
       readdirSync(outdir)
         .filter((name) => /\.(?:js|mjs|map)$/.test(name))

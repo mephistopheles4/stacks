@@ -784,8 +784,8 @@ console.log(`        → ${siteUrl}  (Cloudflare Pages project "${project}")`);
 
 // ── 0d. Analytics: which of the two policy shapes this deploy is ───────────
 //
-// site-notices C26. Printed in every mode, and either state proceeds: the
-// switch is a choice, never a refusal. A malformed value is the one failure
+// The state being built is printed in every mode (site-notices C26), and either
+// state proceeds: the switch is a choice, never a refusal. A malformed value is the one failure
 // here, with a message that does not echo it. After the upload a live
 // `connect-src` that differs from this shape also fails the run
 // (`verifyBuildLive`).

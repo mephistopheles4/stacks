@@ -1,5 +1,5 @@
 /**
- * The Ask the library evals (docs/commands.md): ten questions and the memory cases, each
+ * The Ask the library evals (docs/commands.md): the 18 cases, each
  * twice, through the Worker's own answer code and a test gateway. Live calls, so outside CI
  * (G21); docs/commands.md states its size and cost.
  *

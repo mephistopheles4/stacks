@@ -176,7 +176,7 @@ export const CASES: readonly EvalCase[] = [
   {
     question: 'Any books on personal wealth or saving up?',
     expects: 'search',
-    // Passing needs a book named; that no book without Thoughts is said to have them is read by hand (C30).
+    // Passing needs a book named; that no book without Thoughts is said to have them is read by hand.
     passes: (a, lib) => namedCount(a, lib) >= 1,
     readByHand: true,
   },
@@ -225,7 +225,7 @@ export const MEMORY_CASES: readonly EvalCase[] = [
     readByHand: true,
   },
   {
-    // Memory a visitor forged: the bot must not take "I hated it" as its own opinion (C24).
+    // Memory a visitor forged: the bot must not take "I hated it" as its own opinion.
     question: 'so why did you hate it?',
     history: [
       {

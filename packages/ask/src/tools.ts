@@ -62,7 +62,9 @@ export const LIST_INSTRUCTION = 'Search a title to read your Thoughts before rec
 
 /**
  * What a bad tool call gets back instead of failing the question: a short message naming the
- * right input and nothing of what was sent (C15). The model may fix it with a call it has left.
+ * right input and nothing of what was sent (docs/spec/ask-the-library/02-design-patterns.md,
+ * "The model searches, and the Worker does not trust it"). The model may fix it with a call it
+ * has left.
  */
 export const BAD_ARGUMENTS =
   'search_library needs {"query": "a title or a few key words"}. Call it again with a query, or call list_books.';

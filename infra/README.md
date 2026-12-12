@@ -1,8 +1,10 @@
 # infra: Ask the library, edge rules
 
 Terraform for the WAF rate limit, the `stacks-ask` AI Gateway and the Health Check
-with its notification
-([why each is there](../docs/spec/ask-the-library/02-design-patterns.md#the-edge-rules-live-in-infra)).
+with its notification. Why each is there:
+[the rate rule](../docs/spec/ask-the-library/02-design-patterns.md#the-edge-rules-live-in-infra),
+[the gateway](../docs/spec/ask-the-library/02-design-patterns.md#the-spend-limit-is-the-only-hard-cap) and
+[the Health Check](../docs/spec/ask-the-library/02-design-patterns.md#the-daily-test-asks-its-own-question).
 Not created here: the Turnstile widget, which `pnpm turnstile` makes through Cloudflare's API so
 its secret never enters Terraform state (ADR-0135).
 

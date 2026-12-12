@@ -1420,7 +1420,7 @@ describe('G20 — every rule goes red', () => {
     });
   });
 
-  it('csp: the frame origin widened beyond Turnstile (C10)', async () => {
+  it('csp: the frame origin widened beyond Turnstile (ask-the-library C10)', async () => {
     /**
      * The Ask the library drawer adds exactly two things to the policy, and this
      * is the second: `frame-src` holding Turnstile's origin alone. A second frame
@@ -1436,13 +1436,13 @@ describe('G20 — every rule goes red', () => {
     });
   });
 
-  it('csp: the frame directive dropped, which would break the drawer silently (C10)', async () => {
+  it('csp: the frame directive dropped, which would break the drawer silently (ask-the-library C10)', async () => {
     await expectOnly('csp', async () => {
       await writeIndex(indexHtml({ csp: cspMeta({ omit: 'frame-src' }) }));
     });
   });
 
-  it('csp: Turnstile dropped from the script origins (C10)', async () => {
+  it('csp: Turnstile dropped from the script origins (ask-the-library C10)', async () => {
     await expectOnly('csp', async () => {
       await writeIndex(
         indexHtml({

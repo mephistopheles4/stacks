@@ -322,7 +322,7 @@ describe('localRefusals', () => {
     expect(refusals(args(), { shell: {} })).toEqual([]);
   });
 
-  it('T5: refuses a lower-case node_tls_reject_unauthorized=0 on its own', () => {
+  it('refuses a lower-case node_tls_reject_unauthorized=0 on its own', () => {
     const found = refusals(args(), { shell: { node_tls_reject_unauthorized: '0' } });
     expect(found).toHaveLength(1);
     expect(found.join(' ')).toContain('NODE_TLS_REJECT_UNAUTHORIZED');
@@ -623,7 +623,7 @@ describe('runTurnstile: before anything is asked', () => {
   });
 });
 
-describe('the token lifetime boundary (T6)', () => {
+describe('the token lifetime boundary', () => {
   const lasting = (ms: number) => ({
     status: 'active',
     expires_on: new Date(NOW + ms).toISOString(),
@@ -1068,7 +1068,7 @@ describe('what wrangler is run with', () => {
     }
   });
 
-  it('T3: a root .env naming WRANGLER_TOKEN_URL reaches none of the three child environments', async () => {
+  it('a root .env naming WRANGLER_TOKEN_URL reaches none of the three child environments', async () => {
     const h = harness();
     const local: Local = {
       ...GOOD_LOCAL(h.shell),
@@ -1094,7 +1094,7 @@ describe('what wrangler is run with', () => {
   });
 });
 
-describe('the entry’s decisions, kept pure (T7)', () => {
+describe('the entry’s decisions, kept pure', () => {
   it('isInteractive is true only when stdin and stdout are both terminals', () => {
     expect(isInteractive(true, true)).toBe(true);
     for (const [i, o] of [

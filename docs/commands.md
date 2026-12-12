@@ -500,7 +500,7 @@ came back.
 
 ## `pnpm turnstile` — the Ask the library Turnstile widget and its secret
 
-[ADR-0135](adr/0135-the-turnstile-widget-is-made-and-rotated-by-a-script.md).
+Why a script makes the widget: [ADR-0135](adr/0135-the-turnstile-widget-is-made-and-rotated-by-a-script.md).
 **Owner-run at a terminal, and never by an agent**: it needs the owner's API token typed at a prompt and the owner's
 `wrangler login`. It is not a gate, and the agent guard does not refuse it; what stops
 an agent is that it has no token and no terminal.
