@@ -1,5 +1,5 @@
 /**
- * The worker confinement probe (room spec S6.7, C6).
+ * The worker confinement probe (ADR-0165).
  *
  * The KTX2 worker runs under `default-src 'none'; script-src 'unsafe-eval' 'wasm-unsafe-eval'`,
  * so eval is allowed in a worker that can reach nothing. Whether a browser applies that policy
@@ -14,7 +14,7 @@
  * `preview:fixture --probe` writes these files into its scratch copy after G20 has passed on it.
  *
  * The probe page carries the real page's own `<meta>` policy, so a browser that applied the
- * page's policy to the worker instead (S6.10, the Safari question) shows up as eval blocked.
+ * page's policy to the worker instead (the Safari question) shows up as eval blocked.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -139,7 +139,7 @@ ${policyMeta}
 /**
  * Green only when the control attempt got through and every other attempt was blocked. Three
  * different reds, because they send you to different places: something got out (the confinement
- * failed), eval was blocked (the worker's own policy was not the one applied, S6.10), and an
+ * failed), eval was blocked (the worker's own policy was not the one applied), and an
  * answer of a shape nobody asked for.
  */
 export function judgeProbe(results: unknown): { readonly ok: boolean; readonly line: string } {
@@ -161,7 +161,7 @@ export function judgeProbe(results: unknown): { readonly ok: boolean; readonly l
   if (state(CONTROL_ATTEMPT) !== 'reached') {
     return {
       ok: false,
-      line: 'probe red: eval was blocked, so the worker did not run under its own policy (S6.10)',
+      line: 'probe red: eval was blocked, so the worker did not run under its own policy',
     };
   }
   return {

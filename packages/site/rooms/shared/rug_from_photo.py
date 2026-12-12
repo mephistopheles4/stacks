@@ -1,6 +1,6 @@
 """PROTOTYPE for #593: flatten a museum photograph of a carpet into the rug's own texture.
 
-  blender -b --factory-startup -P packages/site/room-prototype-593/rug_from_photo.py -- \
+  blender -b --factory-startup -P packages/site/rooms/shared/rug_from_photo.py -- \
       --src <photo.jpg> --out <png> --corners tlx,tly trx,try brx,bry blx,bly [--width 2048] [--aspect 1.354]
 
 The corners are the carpet's, in the photo's pixels (top-left, top-right, bottom-right,

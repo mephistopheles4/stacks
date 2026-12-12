@@ -2,7 +2,7 @@
 room so they are baked with it. Run by `build_room.py --dress`; dress(scene, repo) returns the
 meshes to join and bake, one atlas each.
 
-The positions are the owner's block-out, kept as data in layout.json beside this file (spec S4.5):
+The positions are the owner's block-out, kept as data in layout.json beside this file (ADR-0161):
 the one-off dump of the untracked layout-study.blend, so no .blend is an input. The helpers it runs
 (desk_dress, side_walls, chandelier, frames, throw, chair_texture, chair_seat, ceiling,
 abandoned_shelf) are in rooms/shared/dress/.

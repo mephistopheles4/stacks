@@ -3,7 +3,7 @@
 **2026-08-30** — [#301](https://github.com/mephistopheles4/stacks/issues/301),
 closing [#296](https://github.com/mephistopheles4/stacks/issues/296). The first
 of the six implementation tickets under
-[`docs/spec/the-woodwork-reads-as-wood.md`](../spec/the-woodwork-reads-as-wood.md),
+[`docs/spec/the-woodwork-reads-as-wood.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-woodwork-reads-as-wood.md),
 and the only one that shares no source file with the other five.
 
 ## What was wrong

@@ -2,7 +2,7 @@ import type { LibraryBook } from '@stacks/core';
 import { cardModel, linksRow } from './card.ts';
 
 /**
- * The held book's two pages: what replaced the card (spec §3.4, ADR-0102).
+ * The held book's two pages: what replaced the card (ADR-0102).
  *
  * The card's content moves onto the open book. The left-hand page carries the
  * title and author, as #371 prototyped. The right-hand page carries the Thoughts
@@ -83,7 +83,7 @@ export function rightPageBlocks(book: LibraryBook, options: RightPageOptions): R
     model.object !== undefined && 'object',
     model.subjects !== undefined && 'subjects',
     'links',
-    // Every book, covered or not: every open book can be closed (#418, S7).
+    // Every book, covered or not: every open book can be closed (#418).
     'close-foot',
   ];
   return blocks.filter((block): block is RightBlock => block !== false);
@@ -105,7 +105,7 @@ export interface HeldPages {
   /**
    * Fills the Thoughts slot, when they arrive: plain text, one `<p>` each, and
    * the rule below them. `fade` for Thoughts that land once the page is
-   * already showing, which fade in at rest rather than pop in (spec §3.1).
+   * already showing, which fade in at rest rather than pop in.
    */
   showThoughts(paragraphs: readonly string[], fade: boolean): void;
   /** Long Thoughts scroll at rest only (#369): on while held, off in motion. */

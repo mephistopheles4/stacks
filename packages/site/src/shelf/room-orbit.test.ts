@@ -6,7 +6,7 @@ import { type Box, frameRoom } from './room-data.ts';
 import { createRoomOrbit } from './room-orbit.ts';
 
 const box: Box = { min: [-7.4, 0.5, -0.2], max: [9.4, 10.5, 12.452] };
-/** How far past the box the camera may go (spec S5.8). */
+/** How far past the box the camera may go (ADR-0192). */
 const OUT = 50;
 
 type Handler = (event: unknown) => void;
@@ -175,7 +175,7 @@ const lift = (r: Room): void => {
 };
 
 describe('the camera in a room (#637)', () => {
-  it('C1: the opening view does not move when the anchor is placed', () => {
+  it('the opening view does not move when the anchor is placed', () => {
     const { position, target } = frameRoom(
       1.6,
       {
@@ -204,7 +204,7 @@ describe('the camera in a room (#637)', () => {
     expect(r.view.position.distanceTo(r.controls.target)).toBeCloseTo(5, 9);
   });
 
-  it('C3: the anchor is placed when S5.4 says and at no other time', () => {
+  it('the anchor is placed when a gesture starts and at no other time', () => {
     const r = room([1, 5, 8], [1, 5, 5]);
     r.frames(1);
     expect(r.counted('enter')).toBe(1);
@@ -272,7 +272,7 @@ describe('the camera in a room (#637)', () => {
     expect(r.counted('hold')).toBe(1);
   });
 
-  it('C3: a right drag with Shift turns in OrbitControls, so it does not place the anchor as a pan does', () => {
+  it('a right drag with Shift turns in OrbitControls, so it does not place the anchor as a pan does', () => {
     // CodeRabbit finding on room-orbit.ts: with Shift held, OrbitControls turns on the right button
     // and pans on the left, so classing every right-button drag as a pan repicked the anchor
     const r = room([1, 5, 8], [1, 5, 5]);
@@ -286,7 +286,7 @@ describe('the camera in a room (#637)', () => {
     expect(r.counted('shift right')).toBe(1);
   });
 
-  it('C3: the finger left after a pan or a pinch turns on a fresh anchor, with the turn rule and not the pan rule', () => {
+  it('the finger left after a pan or a pinch turns on a fresh anchor, with the turn rule and not the pan rule', () => {
     // CodeRabbit finding on room-orbit.ts: lifting one of two fingers makes OrbitControls turn with the
     // other without a new pointerdown, so `panning` stayed set and the turn kept the old anchor
     const r = room([1, 5, 8], [1, 5, 5]);
@@ -302,7 +302,7 @@ describe('the camera in a room (#637)', () => {
     expect(r.counted('one finger left')).toBe(1);
   });
 
-  it('C4: the pan rate for a close hit is set when the pan starts, before its first move can reach OrbitControls', () => {
+  it('the pan rate for a close hit is set when the pan starts, before its first move can reach OrbitControls', () => {
     // CodeRabbit finding on room-orbit.ts: the rate was written once a frame, so a move in the frame the
     // pan began in ran at the rate of the anchor the pan replaced
     const r = room([1, 5, 8], [1, 5, 2]);
@@ -328,7 +328,7 @@ describe('the camera in a room (#637)', () => {
     expect(r.counted('pinch')).toBe(2);
   });
 
-  it('C1: a two-finger move that keeps spread constant does not raycast during pointermove', () => {
+  it('a two-finger move that keeps spread constant does not raycast during pointermove', () => {
     const r = room([1, 5, 8], [1, 5, 5]);
     r.frames(1);
     r.clock.t = 1000;
@@ -350,7 +350,7 @@ describe('the camera in a room (#637)', () => {
     expect(r.counted('constant spread')).toBe(0);
   });
 
-  it('C2: the 100 ms pinch cooldown starts after pickAhead finishes, not before', () => {
+  it('the 100 ms pinch cooldown starts after pickAhead finishes, not before', () => {
     const canvas = fakeCanvas();
     const keyboard = fakeTarget();
     vi.stubGlobal('window', keyboard.target);
@@ -393,13 +393,13 @@ describe('the camera in a room (#637)', () => {
     expect(pinchPicks).toBe(2);
   });
 
-  it('C6: a framing that sets maxDistance after enter does not snap a panned camera in', () => {
+  it('a framing that sets maxDistance after enter does not snap a panned camera in', () => {
     // the pan places the anchor 8 ahead, and the page's framing then says no farther than 3
     const r = room([1, 5, 12], [1, 5, 4], { hit: 8 });
     r.frames(2);
     // `frameCamera` sets this after `enter`, and OrbitControls clamps to it every frame
     r.controls.maxDistance = 3;
-    // the pan comes before the next step (C6's order, and a CodeRabbit finding on this test): OrbitControls
+    // the pan comes before the next step (a CodeRabbit finding on this test): OrbitControls
     // updates inside the pointermove, so the limits must already be put back by then
     pan(r, 100, 0);
     r.frames(10);
@@ -416,7 +416,7 @@ describe('the camera in a room (#637)', () => {
   });
 });
 
-describe('the camera stays within bounds (#637, C7)', () => {
+describe('the camera stays within bounds (#637)', () => {
   const faces: [string, 0 | 1 | 2, 1 | -1][] = [
     ['east', 0, 1],
     ['west', 0, -1],
@@ -429,7 +429,7 @@ describe('the camera stays within bounds (#637, C7)', () => {
     sign > 0 ? box.max[axis] + OUT : box.min[axis] - OUT;
 
   for (const [name, axis, sign] of faces) {
-    it(`C7: a walk toward the ${name} face stops ${String(OUT)} units past it`, () => {
+    it(`a walk toward the ${name} face stops ${String(OUT)} units past it`, () => {
       const ahead: [number, number, number] = [1, 5, 6];
       ahead[axis] += sign * 6;
       const r = room([1, 5, 6], ahead);
@@ -440,7 +440,7 @@ describe('the camera stays within bounds (#637, C7)', () => {
     });
   }
 
-  it('C7: a pan toward the east and west faces stops 50 past them', () => {
+  it('a pan toward the east and west faces stops 50 past them', () => {
     // looking along -z, screen right is +x; the content follows the pointer, so a left drag moves the camera right
     for (const sign of [1, -1] as const) {
       const r = room([1, 5, 6], [1, 5, 0]);
@@ -450,7 +450,7 @@ describe('the camera stays within bounds (#637, C7)', () => {
     }
   });
 
-  it('C7: a pan up and down stops 50 past the ceiling and the floor', () => {
+  it('a pan up and down stops 50 past the ceiling and the floor', () => {
     for (const sign of [1, -1] as const) {
       const r = room([1, 5, 6], [1, 5, 0]);
       r.frames(2);
@@ -460,7 +460,7 @@ describe('the camera stays within bounds (#637, C7)', () => {
     }
   });
 
-  it('C7: Space held past the ceiling and C held past the floor stop 50 past them', () => {
+  it('Space held past the ceiling and C held past the floor stop 50 past them', () => {
     const up = room([1, 5, 6], [1, 5, 0]);
     up.key('keydown', 'Space');
     up.frames(140, 100);
@@ -476,7 +476,7 @@ describe('the camera stays within bounds (#637, C7)', () => {
     const inside = (r: Room): boolean =>
       [0, 1, 2].every((a) => at(r)[a]! > shelves.min[a]! && at(r)[a]! < shelves.max[a]!);
 
-    it('C7: a walk at it stops at its face, however many notches', () => {
+    it('a walk at it stops at its face, however many notches', () => {
       const r = room([1, 5, 8], [1, 5, 4], { keepOut: [shelves] });
       r.frames(2);
       for (let i = 0; i < 30; i += 1) {
@@ -486,7 +486,7 @@ describe('the camera stays within bounds (#637, C7)', () => {
       expect(r.view.position.z).toBeCloseTo(shelves.max[2], 6);
     });
 
-    it('C7: a pinch step longer than the keep-out is thick stops at its near face, not behind it', () => {
+    it('a pinch step longer than the keep-out is thick stops at its near face, not behind it', () => {
       // CodeRabbit finding on room-orbit.ts: only the end of a step was tested against the keep-out, so one
       // that landed beyond the far face was accepted. 400 px of pinch is 8 units; the case is 1.2 thick
       const r = room([1, 5, 8], [1, 5, 4], { keepOut: [shelves] });
@@ -500,7 +500,7 @@ describe('the camera stays within bounds (#637, C7)', () => {
       expect(r.view.position.z).toBeCloseTo(shelves.max[2], 6);
     });
 
-    it('C7: a pan at it stops at its face', () => {
+    it('a pan at it stops at its face', () => {
       // beside the case's west end, looking along -z, so screen right is +x: a drag to the left moves the
       // camera right, into the end face
       const r = room([-6, 5, 2.6], [-6, 5, -3], { keepOut: [shelves] });
@@ -513,7 +513,7 @@ describe('the camera stays within bounds (#637, C7)', () => {
     });
   });
 
-  it('C7: a turn that would leave the outer limit slides along it and is not pulled in toward the anchor', () => {
+  it('a turn that would leave the outer limit slides along it and is not pulled in toward the anchor', () => {
     // standing on the limit, the anchor 20 ahead and outside it: a turn swings the camera over the
     // face, where it is held on the face and not taken along the line to the anchor
     const edge = box.max[0] + OUT;
@@ -530,7 +530,7 @@ describe('the camera stays within bounds (#637, C7)', () => {
 });
 
 describe('a turn held on the outer limit (#637)', () => {
-  it('C7: a turn in place from the limit does not leave the box when OrbitControls has already swung the camera out', () => {
+  it('a turn in place from the limit does not leave the box when OrbitControls has already swung the camera out', () => {
     // CodeRabbit finding on room-orbit.ts: OrbitControls moves the camera inside its pointermove, before
     // the step runs, so the position the turn in place went back to was already past the limit. The
     // anchor is 1 ahead (under TURN_IN_PLACE), so the turn swings the camera 1 unit about it: east or west
@@ -543,7 +543,7 @@ describe('a turn held on the outer limit (#637)', () => {
     }
   });
 
-  it('C7: after a turn slides the camera along the limit it still looks at the anchor', () => {
+  it('after a turn slides the camera along the limit it still looks at the anchor', () => {
     // CodeRabbit finding on room-orbit.ts: confineTurn moved the camera after OrbitControls had pointed
     // it at the anchor, so the centre of the screen and the line to the anchor disagreed until the next update
     const edge = box.max[0] + OUT;
@@ -558,7 +558,7 @@ describe('a turn held on the outer limit (#637)', () => {
   });
 });
 
-describe('the keyboard (#637, C10)', () => {
+describe('the keyboard (#637)', () => {
   /** Holds `code` for `n` frames of 100 ms, as a visitor on the page does. */
   const hold = (r: Room, code: string, n = 5): void => {
     r.key('keydown', code);
@@ -571,7 +571,7 @@ describe('the keyboard (#637, C10)', () => {
     return Math.atan2(before.x * after.z - before.z * after.x, before.dot(after));
   };
 
-  it('C10: each key, by its code, moves or turns the camera as S8.1 says', () => {
+  it('each key, by its code, moves or turns the camera', () => {
     // looking along -z: forward is -z and right is +x
     const moved = (code: string, shift = false): THREE.Vector3 => {
       const r = room([1, 5, 8], [1, 5, 2]);
@@ -598,7 +598,7 @@ describe('the keyboard (#637, C10)', () => {
     expect(turned('KeyE')).toBeCloseTo(-turned('KeyQ'), 6);
   });
 
-  it('C10: nothing moves while typing in an input, with Ctrl, Meta or Alt held, or after a blur', () => {
+  it('nothing moves while typing in an input, with Ctrl, Meta or Alt held, or after a blur', () => {
     const r = room([1, 5, 8], [1, 5, 2]);
     const start = r.view.position.clone();
     for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT']) {
@@ -618,7 +618,7 @@ describe('the keyboard (#637, C10)', () => {
     expect(r.view.position.distanceTo(start)).toBeLessThan(1e-9);
   });
 
-  it('C10: off a room, a Space keydown is not taken and no key is held', () => {
+  it('off a room, a Space keydown is not taken and no key is held', () => {
     // the plain shelf and ?solo never enter a room; a room taken down leaves
     const r = room([1, 5, 8], [1, 5, 2]);
     r.orbit.leave();
@@ -630,7 +630,7 @@ describe('the keyboard (#637, C10)', () => {
     expect(r.view.position.y).toBeCloseTo(5, 9);
   });
 
-  it('C10: Space on a focused button, and any key with a dialog open or a book held, are not taken', () => {
+  it('Space on a focused button, and any key with a dialog open or a book held, are not taken', () => {
     const r = room([1, 5, 8], [1, 5, 2]);
     const start = r.view.position.clone();
     expect(r.key('keydown', 'Space', { target: { tagName: 'BUTTON' } }).prevented).toBe(false);
@@ -648,7 +648,7 @@ describe('the keyboard (#637, C10)', () => {
     expect(r.key('keydown', 'Space', { target: r.element }).prevented).toBe(true);
   });
 
-  it('C10: a key held when a book is picked up is no longer held when it is put back', () => {
+  it('a key held when a book is picked up is no longer held when it is put back', () => {
     const r = room([1, 5, 8], [1, 5, 2]);
     r.key('keydown', 'KeyW');
     r.frames(2, 100);
@@ -685,7 +685,7 @@ describe('the keyboard (#637, C10)', () => {
     expect(Math.abs(q.view.position.z - first.z)).toBeLessThan(1e-9);
   });
 
-  it('S9.3: a wheel walk queued when a book is picked up is dropped, not played out over the held book', () => {
+  it('a wheel walk queued when a book is picked up is dropped, not played out over the held book', () => {
     const r = room([1, 5, 8], [1, 5, 5]);
     r.frames(1);
     const start = r.view.position.clone();
@@ -695,7 +695,7 @@ describe('the keyboard (#637, C10)', () => {
     expect(r.view.position.distanceTo(start)).toBeLessThan(1e-9);
   });
 
-  it('S9.3: a wheel notch that lands after the last held frame is not walked when the book is put back', () => {
+  it('a wheel notch that lands after the last held frame is not walked when the book is put back', () => {
     // CodeRabbit finding on room-orbit.ts: onWheel queued while `holding`, and the first step after the
     // book went back played that one notch out
     const r = room([1, 5, 8], [1, 5, 5]);
@@ -708,13 +708,13 @@ describe('the keyboard (#637, C10)', () => {
     expect(r.view.position.distanceTo(start)).toBeLessThan(1e-9);
   });
 
-  it('S9.3: the wheel is taken in a room, so the page does not scroll under it', () => {
+  it('the wheel is taken in a room, so the page does not scroll under it', () => {
     // OrbitControls' own zoom is off in a room, so only the walk's listener can have prevented it
     const r = room([1, 5, 8], [1, 5, 5]);
     expect(r.send('wheel', { deltaY: -100, deltaMode: 0 }).prevented).toBe(true);
   });
 
-  it('S5.6 and S5.7: a notch walks a share of a close hit, and a pan takes the speed for its reach', () => {
+  it('a notch walks a share of a close hit, and a pan takes the speed for its reach', () => {
     const r = room([1, 5, 8], [1, 5, 5], { hit: 0.5 });
     r.frames(1);
     const start = r.view.position.clone();
@@ -729,7 +729,7 @@ describe('the keyboard (#637, C10)', () => {
     expect(q.controls.panSpeed).toBeCloseTo(4, 6);
   });
 
-  it('C10: a key pressed on the body and let go with a button focused, or a dialog open, is no longer held', () => {
+  it('a key pressed on the body and let go with a button focused, or a dialog open, is no longer held', () => {
     const r = room([1, 5, 8], [1, 5, 2]);
     r.key('keydown', 'KeyW');
     r.key('keyup', 'KeyW', { target: { tagName: 'BUTTON' } });
@@ -745,8 +745,8 @@ describe('the keyboard (#637, C10)', () => {
   });
 });
 
-describe('leaving a room puts every field back (#637, C16)', () => {
-  it('C16: after enter then leave each OrbitControls field the room changed is what it was', () => {
+describe('leaving a room puts every field back (#637)', () => {
+  it('after enter then leave each OrbitControls field the room changed is what it was', () => {
     const r = room([1, 5, 8], [1, 5, 5], {
       before: (c) => {
         c.enableZoom = true;

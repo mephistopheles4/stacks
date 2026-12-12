@@ -1,5 +1,5 @@
 /**
- * What `stacks build --public --list-new-wishlist` prints (#603, spec S10.1).
+ * What `stacks build --public --list-new-wishlist` prints (#603, ADR-0170).
  *
  * The one-off that lets the owner read, before the first deploy that ships wishlist books, which of
  * them that deploy publishes. **It is computed from the folder the same run staged**: it reads that

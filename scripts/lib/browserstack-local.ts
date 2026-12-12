@@ -1,5 +1,5 @@
 /**
- * The BrowserStack Local launcher's decisions (room spec S13, C14).
+ * The BrowserStack Local launcher's decisions (ADR-0165).
  *
  * `scripts/browserstack-local.ts` is the owner's to run: BrowserStack Local is a download and a
  * long-running process that opens one port of this machine to a device cloud. It builds the

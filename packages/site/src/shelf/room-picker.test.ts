@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 //
-// The visible picker (spec S15.2, C15): a visitor chooses a room, the choice is remembered, and while
+// The visible picker (ADR-0180): a visitor chooses a room, the choice is remembered, and while
 // the list holds one room nothing is built at all. Proved with a test room that is only ever on a
 // catalogue handed in here; the page's own list holds one.
 import { beforeEach, describe, expect, it, vi } from 'vitest';

@@ -247,7 +247,7 @@ for (let i = 0; written < BOOK_COUNT; i += 1) {
 /**
  * One fixed book after the generated ones, in every vault of every size: a
  * long `## Thoughts`, so every test that opens a held book meets a page that
- * really scrolls (#599, S6). It follows the loop and draws nothing from
+ * really scrolls (#599). It follows the loop and draws nothing from
  * `random()`, so every other book is what it was before it. Written, it is the
  * generated books plus one: a count is read from `library.json`, never assumed.
  */

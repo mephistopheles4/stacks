@@ -1,6 +1,6 @@
 /**
  * How a closed book in your hand is turned: the rules, with no `three` and no
- * DOM, so each one is a unit test (#418, spec S3).
+ * DOM, so each one is a unit test (#418).
  *
  * A turn is a yaw and a pitch, in radians, about the camera's own axes — the
  * screen's vertical and horizontal — never a roll. **Yaw is free** all the way

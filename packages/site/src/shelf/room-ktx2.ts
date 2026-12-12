@@ -3,7 +3,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { KTX2_WASM_URL, KTX2_WORKER_URL } from './room-codec.ts';
 
 /**
- * three's KTX2Loader, with its transcoder worker started from a file of its own (#601, spec S6).
+ * three's KTX2Loader, with its transcoder worker started from a file of its own (#601, ADR-0163).
  *
  * `KTX2Loader.init()` builds the worker from a `blob:` URL, and a `blob:` worker takes the page's
  * Content-Security-Policy. The transcoder's glue builds functions with `new Function`, which that
@@ -22,7 +22,7 @@ import { KTX2_WASM_URL, KTX2_WORKER_URL } from './room-codec.ts';
  * policy to the worker and not its own, the transcoder's eval is refused inside the worker: nothing
  * reaches the page, no `error` event fires, and every transcode waits for ever (measured in a real
  * Chrome). So the first worker's first message is waited for `KTX2_STALL_MS`, and silence is a
- * failure, which is how spec S6.10's fallback to WebP happens there.
+ * failure, which is how the fallback to WebP happens there.
  */
 
 /** How long the first KTX2 worker may stay silent before KTX2 is given up for this page load. */

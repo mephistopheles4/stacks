@@ -7,7 +7,7 @@ import { PICKUP_MOTION } from './shelf-settings.ts';
 /**
  * The real GSAP, stepped by hand as the shelf steps it from its frame.
  *
- * Written first in #531's build (spec S4): the track stops at closed going
+ * Written first in #531's build: the track stops at closed going
  * forward and passes that stop going backward, which `addPause` was assumed to
  * do and nobody had run. A fake timeline could not say.
  */

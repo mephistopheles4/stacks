@@ -2,14 +2,13 @@
 
 Picking a book up off the shelf and reading what you thought of it.
 
-This is the design the locked spec rests on, and both halves are built.
+This is the design the picked-up book rests on, and both halves are built.
 
-> **Specified and built.** The locked spec is
-> [`docs/spec/picking-a-book-up.md`](spec/picking-a-book-up.md). Build and change
-> from that file, not from this one; this one is the reasoning the spec rests on,
-> and where the two differ, the spec is the later word. Three places differ: the
-> heading is locked (below), the held tier is capped at 1200 px rather than the
-> vault original, and releasing the other covers on pickup is deferred (§2).
+> **Built.** [The picked-up book's design patterns](spec/picked-up-book/02-design-patterns.md)
+> say how it works now. This file is the reasoning it rests on, and where the two
+> differ, that one is the later word. Three places differ: the heading is locked
+> (below), the held tier is capped at 1200 px rather than the vault original, and
+> releasing the other covers on pickup is deferred (§2).
 
 Two separable pieces:
 
@@ -176,7 +175,7 @@ Releasing every other cover on pickup is deferred: it waits for G15
 ## Deliberately not decided
 
 - **The heading name** is decided: `## Thoughts`, exact and case-sensitive,
-  carried in [the spec](spec/picking-a-book-up.md).
+  held by [claims C27 and C28](spec/picked-up-book/04-claims.md).
 - **Highlights as distinct from thoughts.** The brief lists Readwise-style
   highlight import separately. Imported highlights are someone else's text —
   quoted from the book — and whether they may be republished is a different

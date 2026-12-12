@@ -775,8 +775,8 @@ export type Bezier = readonly [number, number, number, number];
  * the motion is tuned once and shipped, not dialled per visit.
  *
  * Durations are seconds; distances are world units (a book is about 0.23 tall).
- * The open angle is not here: the spread rests at 180° by construction, a
- * done-criterion of the spec's §3.6, so nothing may tune it away.
+ * The open angle is not here: the spread rests at 180° by construction, which
+ * is what makes both pages lie flat, so nothing may tune it away.
  */
 export interface PickupMotion {
   /** Out of the shelf, straight towards the room. */

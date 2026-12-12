@@ -58,11 +58,11 @@ export const PUBLIC_BUILD_RULES = [
   'foreign-cover',
   'orphan-cover',
   // A cover within the shelf cap is copied byte for byte, so it can carry what a camera wrote. Read in
-  // `covers/` as `held-metadata` reads `held-covers/` (#603, spec S10.7).
+  // `covers/` as `held-metadata` reads `held-covers/` (#603, ADR-0208).
   'cover-metadata',
   'orphan-note',
   'notes-shape',
-  // The held tier: one larger cover per book, in `held-covers/` (spec §3.3).
+  // The held tier: one larger cover per book, in `held-covers/`.
   // Size and metadata are two rules because they fail for different reasons and
   // send you to different fixes — a resize that did not happen, or a copy that
   // was not re-encoded.
@@ -170,7 +170,7 @@ export const WISHLIST_SHIP_PHRASE = 'WISHLIST SHIP PHRASE must reach the page';
  * `dist/notes/`, each as its path under `dist/` and its text.
  *
  * Stage on, the ship phrase must reach one of them, or the split shipped
- * nothing. Stage off (spec §4's undo), there must be none at all, so the
+ * nothing. Stage off (the undo), there must be none at all, so the
  * takedown deploy passes its own gate and a stage that ignored its switch does
  * not. Never a rule in the inspector, for `THOUGHTS_SHIP_PHRASE`'s reason; a
  * function rather than inline in the script so each refusal can be watched
@@ -240,7 +240,7 @@ const SAME_ORIGIN_COVER = /^covers\/[^/\\]+$/;
 /**
  * Where a build stages a book's held copy, as `held-covers/<name>`: a sibling of
  * `covers/`, never a folder inside it, so G15 (`cover-budget`), the covers
- * prune and `orphan-cover` never see it (spec §3.3).
+ * prune and `orphan-cover` never see it.
  */
 const HELD_DIR = 'held-covers';
 
@@ -297,10 +297,8 @@ export const HELD_EDGE_CAP = 1200;
  * Where a build stages a book's published Thoughts, as `notes/<id>.json`.
  *
  * `publish()`'s notes stage writes here, through the adapter's
- * `readPublicSection`
- * ([`docs/spec/picking-a-book-up.md`](../../docs/spec/picking-a-book-up.md),
- * step 2). The two rules that read it landed first, so they were watched going
- * red before the first real file existed
+ * `readPublicSection`. The two rules that read it landed first, so they were
+ * watched going red before the first real file existed
  * ([#367](https://github.com/mephistopheles4/stacks/issues/367)).
  */
 const NOTES_DIR = 'notes';
@@ -310,13 +308,13 @@ const NOTES_DIR = 'notes';
  *
  * The extractor withholds a section over 8,000 code points; at four bytes each
  * in UTF-8, plus room for the JSON around them, nothing it emits can reach this.
- * It exists so a bug that bypassed the first cap still fails the build (spec
- * §3.1). Counted in bytes, never in `.length`, which counts UTF-16 units.
+ * It exists so a bug that bypassed the first cap still fails the build. Counted
+ * in bytes, never in `.length`, which counts UTF-16 units.
  */
 const MAX_NOTES_FILE_BYTES = 40_000;
 
 /**
- * A URL scheme in a notes file: the four the spec names, in any case.
+ * A URL scheme in a notes file: the four named here, in any case.
  *
  * Links are flattened to their text before a section ships, so a scheme left
  * over is an address the flattening never saw — a bare URL or an autolink.
@@ -326,7 +324,7 @@ const MAX_NOTES_FILE_BYTES = 40_000;
  * ordinary prose ("Note: …"), and a rule that fires on prose gets switched off.
  * `://` covers every hierarchical scheme. `javascript:` and `data:` are not
  * named because nothing on the page can follow one: the text is set through
- * `textContent` and never lands in an `href` (spec §3.4).
+ * `textContent` and never lands in an `href`.
  */
 const URL_SCHEME = /:\/\/|\b(?:file|obsidian|mailto):/i;
 
@@ -341,8 +339,7 @@ const URL_SCHEME = /:\/\/|\b(?:file|obsidian|mailto):/i;
  * otherwise publish an aside the owner never saw on screen. Added on #411 by
  * owner decision, from #410's review, and widened to `<!` and `<?` by #411's
  * own review and to any tag start by its second; bare home paths and "File:"
- * prose were left as the spec has them, since either would move the extractor
- * too.
+ * prose were left alone, since either would move the extractor too.
  *
  * ⚠️ **Kept apart from its twin deliberately; move one and move the other.**
  * `COMMENT_MARKER` and `HTML_START` in
@@ -354,8 +351,8 @@ const HIDDEN_MARKER = /%%|<[A-Za-z/!?]|--!?>/;
 
 /**
  * The rest of the extractor's output check, as this rule's own list: every
- * pattern of spec §3.1.1's step 7 but the cap, which the extractor reads on the
- * section and again on each paragraph that ships (step 10). A correct build
+ * pattern of the extractor's output check but the cap, which the extractor
+ * reads on the section and again on each paragraph that ships. A correct build
  * never writes a file holding one, so each refuses only an extractor regression
  * (#411's round 3, adversarial F7).
  *
@@ -473,7 +470,7 @@ const CSP_DIRECTIVES: ReadonlyMap<string, readonly string[]> = new Map([
       "'self'",
       // The room's meshopt decoder and KTX2 transcoder compile WebAssembly. This keyword is not
       // `'unsafe-eval'`: it admits `WebAssembly.compile` and nothing that turns a string into
-      // JavaScript. Astro emits one policy for the site, so it reaches every page (spec S6.1).
+      // JavaScript. Astro emits one policy for the site, so it reaches every page (ADR-0163).
       "'wasm-unsafe-eval'",
       'https://static.cloudflareinsights.com',
       'https://challenges.cloudflare.com',
@@ -483,7 +480,7 @@ const CSP_DIRECTIVES: ReadonlyMap<string, readonly string[]> = new Map([
   ['frame-src', ['https://challenges.cloudflare.com']],
   ['style-src', ["'self'"]],
   // The KTX2 transcoder's dedicated worker, loaded from its own same-origin file and never from a
-  // `blob:` URL, which would hand it this policy (spec S6.3). Its own policy is the `_headers`
+  // `blob:` URL, which would hand it this policy (ADR-0163). Its own policy is the `_headers`
   // block `KTX2_WORKER_PATH` names.
   ['worker-src', ["'self'"]],
 ]);
@@ -493,7 +490,7 @@ const CSP_DIRECTIVES: ReadonlyMap<string, readonly string[]> = new Map([
  *
  * three's basis transcoder glue builds functions with `new Function`. That code runs in a dedicated
  * worker loaded from this file: a worker loaded from a URL takes its policy from its own response,
- * where a `blob:` worker inherits the page's (spec S6.2, S6.4). **`default-src 'none'` is what
+ * where a `blob:` worker inherits the page's (ADR-0163). **`default-src 'none'` is what
  * confines it**: it can fetch nothing, so the page fetches the wasm and posts the bytes in. The
  * `/*` block's `frame-ancestors` policy also reaches this path, and both apply.
  *
@@ -515,7 +512,7 @@ export const KTX2_WORKER_POLICY = "default-src 'none'; script-src 'unsafe-eval' 
 
 /**
  * What the confinement probe's script carries, so G20 can refuse it in a production build
- * (spec S6.7). The probe tries `fetch`, a second worker and `importScripts` from the worker's own
+ * (ADR-0163). The probe tries `fetch`, a second worker and `importScripts` from the worker's own
  * path, and is served from a scratch folder alone: **a production `dist/` that holds it has a
  * worker that tries to reach out, under a policy that admits eval.** The ticket that writes the
  * probe (T6) puts this string in it; a file under `rooms/` named `*probe*` is refused as well.
@@ -621,9 +618,9 @@ const RECORD_KEYS = [
  * across rebuilds; `coverAspect` is measured from the cover file at build time,
  * because a square audiobook cover forced onto a print face is squashed;
  * `thoughts` is `true` when the build wrote the book's `notes/<id>.json`, so the
- * page knows to fetch it (spec §3.1) — a flag set by the notes stage, never
+ * page knows to fetch it — a flag set by the notes stage, never
  * text, and `orphan-note` refuses any value but `true`; `heldCover` is the path
- * of the held copy the build staged, `held-covers/<name>` (spec §3.3) — a path
+ * of the held copy the build staged, `held-covers/<name>` — a path
  * and never text, held to that one-segment shape by `foreign-cover` and to a
  * staged file by `orphan-held`. All four are `library.json`'s own, and G30
  * names the same four.
@@ -670,7 +667,7 @@ interface ShippedBook {
  * Async for one reason: a held copy's size and metadata are read with sharp,
  * which has no synchronous API, and those two rules must run on a real deploy
  * as well as on the gate's fixture build — the owner's photographed covers
- * exist only in the real one (spec §3.3, ADR-0028).
+ * exist only in the real one (ADR-0028).
  */
 export async function inspectPublicBuild(
   dir: string,
@@ -995,7 +992,7 @@ export async function inspectPublicBuild(
 
   // ── No confinement probe in a production build ────────────────────────────
   //
-  // The probe (spec S6.7) is served from a scratch folder in place of the worker, to show in a
+  // The probe (ADR-0163) is served from a scratch folder in place of the worker, to show in a
   // browser that the worker can reach nothing. In a production `dist/` it would be a worker that
   // tries to, under a policy that admits eval. Refused by name and by the marker it carries.
   for (const file of walk(dir)) {
@@ -1011,7 +1008,7 @@ export async function inspectPublicBuild(
       'csp',
       `${where} is a confinement probe — it is served from a scratch folder, never from a ` +
         'production build, where it would be a worker that tries to reach out under a policy ' +
-        'that admits eval (spec S6.7)',
+        'that admits eval',
     );
   }
 
@@ -1117,7 +1114,7 @@ export async function inspectPublicBuild(
     }
 
     // Eval, granted once. `'unsafe-eval'` may appear in exactly one block of this file, the
-    // worker's, keyed on exactly its path, under exactly its policy (spec S6.4, S6.6). Read from
+    // worker's, keyed on exactly its path, under exactly its policy (ADR-0163). Read from
     // the raw lines and not from `blocks`, because that map keeps one entry per key and a second
     // block for the same path would overwrite the first and go unseen.
     const grants = evalGrants(headers);
@@ -1177,7 +1174,7 @@ export async function inspectPublicBuild(
       ],
       // JSON already gets max-age=0 by default; the block says so on purpose,
       // so a withdrawn section cannot outlive the deploy that pruned it in a
-      // browser cache if that default ever changes (spec §3.3).
+      // browser cache if that default ever changes.
       [
         NOTES_PATTERN,
         "notes would rest on Pages' default, which this repo does not control",
@@ -1251,11 +1248,11 @@ function readBooks(dir: string): ShippedBook[] | undefined {
  * The one place a note's body may ship (invariant 2), so both rules read the
  * bytes rather than trust the extractor. `orphan-note` is `orphan-cover` for
  * notes: an id is a slug of a title, so a file no listed book is named for is a
- * leak by its name alone. `notes-shape` holds every file to spec §3.1's schema,
- * so a file can carry paragraphs and nothing else. Messages name the file and
- * never quote it: what is inside is the owner's prose.
+ * leak by its name alone. `notes-shape` holds every file to the one schema the
+ * page reads, so a file can carry paragraphs and nothing else. Messages name
+ * the file and never quote it: what is inside is the owner's prose.
  *
- * **Both directions of spec §3.1**, held through the `thoughts: true` mark a
+ * **Both directions**, held through the `thoughts: true` mark a
  * book carries in `library.json` when its file was written: every file is
  * named for a marked book, which is what refuses a stale file for a book that
  * is still listed, and every marked book has its file. A mark that is anything
@@ -1367,7 +1364,7 @@ function carriedKinds(metadata: Metadata, bytes: Uint8Array): string[] {
 }
 
 /**
- * The shelf's `covers/` folder, read for embedded metadata: `cover-metadata` (#603, spec S10.7).
+ * The shelf's `covers/` folder, read for embedded metadata: `cover-metadata` (#603).
  *
  * A cover within the shelf cap is copied **byte for byte** when the cover allowlist finds nothing
  * in it, and re-encoded otherwise (STACKS-15, ADR-0208), so a cover the owner photographed reaches
@@ -1425,11 +1422,11 @@ async function inspectCoverMetadata(dir: string): Promise<PublicBuildReport> {
  * The `held-covers/` folder: `orphan-held`, `held-oversize` and `held-metadata`.
  *
  * A held copy is a second published file per book, larger than the shelf's,
- * so it is held three ways on the bytes rather than trusted of the stage (spec
- * §3.3, #377). `orphan-held` is `orphan-cover`'s twin: every filename is a slug
- * of a title, so a file no shipped book names — a private book's, a wishlist
- * book's, or one left by a build of another vault — is a leak by its name
- * alone. `held-oversize` holds each to `HELD_EDGE_CAP` on its long edge.
+ * so it is held three ways on the bytes rather than trusted of the stage
+ * (#377). `orphan-held` is `orphan-cover`'s twin: every filename is a slug of a
+ * title, so a file no shipped book names — a private book's, a wishlist book's,
+ * or one left by a build of another vault — is a leak by its name alone.
+ * `held-oversize` holds each to `HELD_EDGE_CAP` on its long edge.
  * `held-metadata` refuses every kind `carriedKinds` names: the five sharp
  * reports, and anything outside the cover allowlist — a JPEG comment, a
  * thumbnail, an HDR gain map's MPF index, an unlisted chunk, bytes after the
@@ -1529,7 +1526,7 @@ async function inspectHeld(dir: string, books: readonly ShippedBook[]): Promise<
 /**
  * What is wrong with a notes file's contents, or `undefined` when it is exactly
  * `{ "paragraphs": string[] }`, non-empty, every string non-empty, and free of
- * any URL scheme (spec §3.1) and of any hidden-text marker (#411), in exactly
+ * any URL scheme and of any hidden-text marker (#411), in exactly
  * the bytes the build writes.
  *
  * Named keys rather than a schema library, for `unknown-key`'s reason: an

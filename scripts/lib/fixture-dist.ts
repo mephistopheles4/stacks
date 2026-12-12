@@ -1,5 +1,5 @@
 /**
- * The fixture build, made by the tool and not assumed (room spec S13.2).
+ * The fixture build, made by the tool and not assumed (ADR-0165).
  *
  * The tunnel launcher and `pnpm preview:fixture` each build the 50-book fixture vault into a
  * scratch `dist/` **of their own**, run G20's rules on it, refuse a `library.json` that does not

@@ -14,7 +14,7 @@ import {
 /**
  * The Thoughts extractor, case by case.
  *
- * Every boundary and withhold shape from spec §3.1, #367 and #368 has a test
+ * Every boundary and withhold shape from #367 and #368 has a test
  * here with the canary placed **where it would leak** — below the section, in
  * the hidden part, past the line a wrong boundary would stop at. A test that
  * only checked the happy output could pass over an extractor that also shipped
@@ -25,7 +25,7 @@ import {
 
 const CANARY = 'PRIVATE_REMAINDER_canary';
 
-/** Step 6's reason, which every fence and backtick run now gives (spec §3.1.3). */
+/** Step 6's reason, which every fence and backtick run now gives. */
 const FENCE_RUN = 'a run of three backticks or tildes sits in or above the section';
 
 /** Every token type the parser reads in `text`, at any depth. */
@@ -122,7 +122,7 @@ describe('the section boundary', () => {
 
   it('does not count a fenced `## Thoughts` as a heading, and the fence above withholds the real one', () => {
     // Since #411's parser amendment, any fence run above the section withholds
-    // it (spec §3.1.1, step 6): Obsidian may draw a block's extent differently.
+    // it: Obsidian may draw a block's extent differently.
     const source = note(
       '## Notes',
       '',
@@ -418,7 +418,7 @@ describe('hidden text withholds the whole section', () => {
     });
 
     it('withholds, and ships nothing, when the heading itself is lost in lone CRs', () => {
-      // Line endings are read before the heading is looked for (spec §3.1.1, step 2).
+      // Line endings are read before the heading is looked for.
       const source = note(['## Thoughts', 'Kept.', '## Notes', CANARY].join(CR));
       expect(extractThoughts(source)).toEqual({
         kind: 'withheld',

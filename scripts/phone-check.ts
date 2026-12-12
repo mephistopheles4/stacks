@@ -265,7 +265,7 @@ const READ = `JSON.stringify({
 /**
  * Starts the shelf's pickup loop once the page is ready, without waiting for it:
  * the run watches the context while books are picked up. A function on
- * `window.__shelf`, not an address switch, so no link can start it (spec §4).
+ * `window.__shelf`, not an address switch, so no link can start it.
  */
 function startPickups(rounds: number): string {
   // `void`, so the evaluate that sends this resolves at once rather than

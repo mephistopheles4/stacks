@@ -482,7 +482,7 @@ describe('writeSettings writes the diff into ?debug', () => {
   });
 });
 
-describe('a link made in a room (spec S15.3, S15.4)', () => {
+describe('a link made in a room', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -737,7 +737,7 @@ describe('writeSettings and the pickup', () => {
     vi.unstubAllGlobals();
   });
 
-  it("passes the held book's history state through, so dialling never erases it (spec §3.9)", () => {
+  it("passes the held book's history state through, so dialling never erases it", () => {
     const held = { pickup: 'the-quiet-orchard-1k2j3h' };
     let kept: unknown = 'not written';
     vi.stubGlobal('window', {

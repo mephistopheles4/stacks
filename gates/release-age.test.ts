@@ -523,7 +523,7 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
     // The site deploy calls both Turnstile key checks, which are tested on their own (integrity N1).
     expect(read('scripts/deploy.ts')).toContain('siteKeyProblem(html)');
     expect(read('scripts/deploy.ts')).toContain('keyProblem(process.env');
-    // Room T6 (S13.4): `preview:fixture` runs wrangler in three places, the upload, the list and the
+    // ADR-0165: `preview:fixture` runs wrangler in three places, the upload, the list and the
     // delete, each as `'exec', 'wrangler'`, behind the same refusal and the same narrowed environment,
     // and it never reads the owner's login. G67 holds its one form of call.
     expect(

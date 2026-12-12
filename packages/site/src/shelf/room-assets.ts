@@ -10,12 +10,14 @@ import type { PreparedRoom, RoomSource } from './room-load.ts';
 import { roomFolder, roomGlbUrl, type RoomEntry, type RoomId } from './room-mode.ts';
 
 /**
- * The half of a room's load that touches three and the network (#602, spec S3, S4, S7): the GLB, its
- * meshopt decoder, the textures through the codec the page chose, and the room's data off its
- * empties. `room-load.ts` decides what a failure here means.
+ * The half of a room's load that touches three and the network (#602,
+ * docs/spec/room/02-design-patterns.md, "How a room loads, and how it fails"): the GLB, its meshopt
+ * decoder, the textures through the codec the page chose, and the room's data off its empties.
+ * `room-load.ts` decides what a failure here means.
  *
- * The room is unlit: each mesh is a `MeshBasicMaterial` with its light baked in (S7.1), which reads
- * no light and no shadow map, so the one program that samples it stays the bookcase's woodwork.
+ * The room is unlit: each mesh is a `MeshBasicMaterial` with its light baked in
+ * (docs/spec/room/02-design-patterns.md, "The room is unlit"), which reads no light and no shadow
+ * map, so the one program that samples it stays the bookcase's woodwork.
  */
 
 export interface LoadedRoom extends PreparedRoom {
@@ -93,7 +95,7 @@ async function prepare(
   });
   const data = readRoomData(empties);
 
-  // ---- textures: one codec for the page load, WebP behind KTX2 (spec S5) -----------------------
+  // ---- textures: one codec for the page load, WebP behind KTX2 -----------------------------------
   const manager = new THREE.LoadingManager();
   const session = codecSession(chooseCodec(search), warn);
   const webp = new THREE.TextureLoader(manager);
@@ -106,7 +108,7 @@ async function prepare(
     });
 
   // The screen lifts once every texture is ON the room, not once its file has arrived: a KTX2 file
-  // still has to go through the transcoder's worker (spec S3.2).
+  // still has to go through the transcoder's worker.
   let resolveSettled: () => void = () => undefined;
   const settled = new Promise<void>((resolve) => {
     resolveSettled = resolve;
@@ -133,7 +135,7 @@ async function prepare(
           material.needsUpdate = true;
         },
         () => {
-          // A texture that fails counts as settled, and says which (spec S3.3).
+          // A texture that fails counts as settled, and says which.
           warn(`room: the texture ${path} did not load`);
         },
       )

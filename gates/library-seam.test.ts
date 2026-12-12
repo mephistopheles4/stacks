@@ -79,9 +79,9 @@ const NOT_PUBLIC: readonly (keyof BookRecord)[] = ['sourcePath'];
  * across rebuilds; `coverAspect` is measured from the cover file at build time,
  * because books are not one shape and a square audiobook cover forced onto a
  * print face is squashed; `thoughts` is `true` when the build wrote the book's
- * `notes/<id>.json`, a flag the notes stage sets and never text (spec §3.1);
+ * `notes/<id>.json`, a flag the notes stage sets and never text;
  * `heldCover` is the path of the held copy the held stage staged,
- * `held-covers/<name>`, a path and never text (spec §3.3). Like `coverAspect`,
+ * `held-covers/<name>`, a path and never text. Like `coverAspect`,
  * `publish()` adds it after `buildLibrary`, so the trace below never sees it
  * produced; it is named here for the parity the next paragraph asks for.
  *

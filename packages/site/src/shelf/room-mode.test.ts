@@ -47,7 +47,7 @@ function memoryStore(initial: Record<string, string> = {}) {
   };
 }
 
-describe('pageMode (spec S2)', () => {
+describe('pageMode', () => {
   it('draws the room by default', () => {
     expect(DEFAULT_PAGE_MODE).toBe('room');
     expect(pageMode('', false)).toBe('room');
@@ -67,13 +67,13 @@ describe('pageMode (spec S2)', () => {
     expect(pageMode('?solo=x', false)).toBe('room');
   });
 
-  it('draws the bookcase alone for a visitor who asked for reduced data (S2.6)', () => {
+  it('draws the bookcase alone for a visitor who asked for reduced data', () => {
     expect(pageMode('', true)).toBe('shelf');
     expect(pageMode('?room=reading-corner', true)).toBe('shelf');
   });
 });
 
-describe('the room id (S2.7, S15.3)', () => {
+describe('the room id', () => {
   it('is the default when absent, empty or unknown', () => {
     expect(roomIdFrom('')).toBe(DEFAULT_ROOM_ID);
     expect(roomIdFrom('?room')).toBe(DEFAULT_ROOM_ID);
@@ -124,7 +124,7 @@ describe('addressFor (the debug panel)', () => {
   });
 });
 
-describe('the room list and the picker (S15.2)', () => {
+describe('the room list and the picker', () => {
   it('lists every room by id and label, in the catalogue order', () => {
     expect(roomsListed(TEST_ROOMS).map((r) => [r.id, r.label])).toEqual([
       ['reading-corner', ROOMS['reading-corner'].label],
@@ -147,7 +147,7 @@ describe('the room list and the picker (S15.2)', () => {
   });
 });
 
-describe('which room a page loads (S15.3)', () => {
+describe('which room a page loads', () => {
   it('takes a room on the list from ?room=, from the debug link, then from storage', () => {
     expect(roomIdFrom('?room=test-room', undefined, TEST_ROOMS)).toBe('test-room');
     expect(roomIdFrom('?debug=%7B%22room%22%3A%22test-room%22%7D', undefined, TEST_ROOMS)).toBe(
@@ -195,7 +195,7 @@ describe('which room a page loads (S15.3)', () => {
   });
 });
 
-describe('the remembered room (S15.3)', () => {
+describe('the remembered room', () => {
   it('writes the id under one key, and reads it back when it is on the list', () => {
     const store = memoryStore();
     remember(store, 'test-room', TEST_ROOMS);
@@ -279,7 +279,7 @@ describe('addressForRoom (the picker and the debug pane)', () => {
   });
 });
 
-describe('the room a page opens with (C15)', () => {
+describe('the room a page opens with', () => {
   it('keeps a pick across a reload: the bare address reads it back', () => {
     const store = memoryStore();
     remember(store, 'test-room', TEST_ROOMS);

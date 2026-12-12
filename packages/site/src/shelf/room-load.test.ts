@@ -44,7 +44,7 @@ function harness(): {
   };
 }
 
-describe('runRoomLoad (spec S3, S2.5)', () => {
+describe('runRoomLoad', () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });

@@ -13,7 +13,8 @@ import type { LibraryBook } from '@stacks/core';
  * Pure functions of `LibraryBook` fields, in a site module, because the site may
  * only `import type` from `@stacks/core`.
  *
- * See ADR-0047 and ADR-0050.
+ * See ADR-0047, ADR-0050 and docs/spec/picked-up-book/02-design-patterns.md,
+ * "The links out".
  */
 
 export interface ProviderLink {

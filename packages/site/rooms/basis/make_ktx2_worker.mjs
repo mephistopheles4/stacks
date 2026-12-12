@@ -1,4 +1,4 @@
-// three's KTX2 transcoder worker, written out as a file of its own (#601, spec S6.5).
+// three's KTX2 transcoder worker, written out as a file of its own (#601, ADR-0163).
 //
 //   node packages/site/rooms/basis/make_ktx2_worker.mjs
 //

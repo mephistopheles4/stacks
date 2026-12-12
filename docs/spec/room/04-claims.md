@@ -1,0 +1,87 @@
+# The room and the bookcase: the claims
+
+What must stay true of the default page's room and bookcase, each with the test that holds it. The reasons are in [the design patterns](02-design-patterns.md). `%s` in a title stands for the case's own name.
+
+## Which page is drawn
+
+**C1.** The default page draws the room, `?shelf` draws the bookcase alone, and `?solo` wins over both. Test: [`packages/site/src/shelf/room-mode.test.ts`](../../../packages/site/src/shelf/room-mode.test.ts), "draws the room by default", "draws the bookcase alone for ?shelf, with or without a value", "leaves ?solo as it was, and ahead of ?shelf".
+
+**C2.** A browser that reports `prefers-reduced-data: reduce` gets the bookcase alone. Test: [`packages/site/src/shelf/room-mode.test.ts`](../../../packages/site/src/shelf/room-mode.test.ts), "draws the bookcase alone for a visitor who asked for reduced data".
+
+**C3.** A room id is one of the keys of `ROOMS` or it is ignored, and the default room loads. Test: [`packages/site/src/shelf/room-mode.test.ts`](../../../packages/site/src/shelf/room-mode.test.ts), "never lets an id that is not a room reach a path", "loads the default room for an id that is not on the list, wherever it came from".
+
+**C4.** The room comes from `?room=`, then the `?debug` link, then the remembered pick, and a link with a diff and no room id opens the default room. Test: [`packages/site/src/shelf/room-mode.test.ts`](../../../packages/site/src/shelf/room-mode.test.ts), "takes a room on the list from ?room=, from the debug link, then from storage", "opens a debug link with a diff and no room id against the default room, not the remembered one".
+
+**C5.** The room picker is built only when the list holds two or more rooms, and a pick still works when storage is blocked. Test: [`packages/site/src/shelf/room-picker.test.ts`](../../../packages/site/src/shelf/room-picker.test.ts), "builds nothing while the list holds one room", "still opens the room when storage is blocked".
+
+**C6.** Lighting and fog belong to the room: the debug link and the panel's reset treat them as differences from the room, and a change of room drops them. Test: [`packages/site/src/shelf/shelf-url.test.ts`](../../../packages/site/src/shelf/shelf-url.test.ts), "writes lighting and scene as differences from the room, not from the shelf" · [`packages/site/src/shelf/panel-model.test.ts`](../../../packages/site/src/shelf/panel-model.test.ts), "resets lighting and scene to the room, and every other group to the shelf" · [`packages/site/src/shelf/room-mode.test.ts`](../../../packages/site/src/shelf/room-mode.test.ts), "drops a room the debug link carries, and the lighting and scene that were that room's".
+
+## Loading and failing
+
+**C7.** The loading screen lifts when the last texture is applied or has failed, never on a fetch. Test: [`packages/site/src/shelf/room-loading.test.ts`](../../../packages/site/src/shelf/room-loading.test.ts), "lifts only once the last texture is applied, never on a fetch".
+
+**C8.** A GLB that fails to fetch or parse, or a load that has not settled after 60 seconds, leaves the plain shelf and exactly one warning. Test: [`packages/site/src/shelf/room-load.test.ts`](../../../packages/site/src/shelf/room-load.test.ts), "draws the plain shelf, with one warning, when the GLB fails to fetch or parse", "counts a load that never settled as failed after 60 seconds, however far it got".
+
+**C9.** A room with no opening camera, no box or no ambient, key or fill light is refused; a room with no lamp puts the shelf's own lamp out. Test: [`packages/site/src/shelf/room-data.test.ts`](../../../packages/site/src/shelf/room-data.test.ts), "with no lamp, a room still reads: the lamp is optional", "puts the shelf’s own lamp out in a room that has none", and the cases of "readRoomData refuses a room that is missing what the page needs".
+
+**C10.** After a lost context the page draws the plain shelf with painted shadows and does not load the room again. Held by no test.
+
+## Textures and the worker
+
+**C11.** KTX2 is the default set, and the first KTX2 failure moves the page load to WebP with one warning. Test: [`packages/site/src/shelf/room-codec.test.ts`](../../../packages/site/src/shelf/room-codec.test.ts), "is KTX2, the owner having flipped it", "drops KTX2 to WebP once and warns once, however many loads fail".
+
+**C12.** The transcoder's worker starts from its own same-origin file, and the page fetches the wasm and posts it in. Test: [`packages/site/src/shelf/room-ktx2.test.ts`](../../../packages/site/src/shelf/room-ktx2.test.ts), "starts a plain Worker from the same-origin file and fetches the wasm from the same-origin constant", "starts each worker from the same-origin file and posts it the wasm, because it may fetch nothing".
+
+**C13.** The `_headers` file grants `'unsafe-eval'` to the worker's path alone, and the page's policy never holds it. Test: [`gates/public-build-artifact.test.ts`](../../../gates/public-build-artifact.test.ts), "headers: the worker's policy is not exactly ADR-0163's", "csp: the page gains 'unsafe-eval', which belongs to the worker's response alone".
+
+**C14.** The packed GLB is at most 5 MB, the GLB with either texture set at most 40 MB, and no served file is over 25 MiB. Test: [`gates/room-budget.test.ts`](../../../gates/room-budget.test.ts), "%s: the GLB, each texture set and every file are inside the caps".
+
+## The room's camera
+
+**C15.** The anchor is placed when a gesture starts and never while one runs. Test: [`packages/site/src/shelf/room-orbit.test.ts`](../../../packages/site/src/shelf/room-orbit.test.ts), "the anchor is placed when a gesture starts and at no other time".
+
+**C16.** The camera goes at most 50 units past any face of the room's box, and a turn at that limit slides along it. Test: [`packages/site/src/shelf/room-orbit.test.ts`](../../../packages/site/src/shelf/room-orbit.test.ts), "a pan toward the east and west faces stops 50 past them", "a pan up and down stops 50 past the ceiling and the floor", "a turn that would leave the outer limit slides along it and is not pulled in toward the anchor".
+
+**C17.** The camera stops in front of the main bookcase, whether it walks or pans there. Test: [`packages/site/src/shelf/room-orbit.test.ts`](../../../packages/site/src/shelf/room-orbit.test.ts), "a walk at it stops at its face, however many notches", "a pan at it stops at its face".
+
+**C18.** The keyboard moves the camera only in a room, and not while a book is held, a dialog is open or a field has the focus. Test: [`packages/site/src/shelf/room-orbit.test.ts`](../../../packages/site/src/shelf/room-orbit.test.ts), "each key, by its code, moves or turns the camera", "nothing moves while typing in an input, with Ctrl, Meta or Alt held, or after a blur", "off a room, a Space keydown is not taken and no key is held", "Space on a focused button, and any key with a dialog open or a book held, are not taken".
+
+**C19.** Leaving a room puts back every `OrbitControls` field the room changed, and the far plane and the fog. Test: [`packages/site/src/shelf/room-orbit.test.ts`](../../../packages/site/src/shelf/room-orbit.test.ts), "after enter then leave each OrbitControls field the room changed is what it was" · [`packages/site/src/shelf/scene-mount.test.ts`](../../../packages/site/src/shelf/scene-mount.test.ts), "puts the far plane and the fog back after the camera stood 30 units outside it".
+
+**C20.** The walls, the ceiling and the floor draw no face that looks out of the room, and no other mesh is cut. Test: [`packages/site/src/shelf/room-cutaway.test.ts`](../../../packages/site/src/shelf/room-cutaway.test.ts), "keeps the faces that look into the room and drops the ones that look out, on every wall, the ceiling and the floor", "a mesh under any other name, and one named room_floor_rug, is not cut".
+
+## The books in the room
+
+**C21.** At most four wishlist books lie on each floor stack, the same ones on every load, the rest are not drawn, and none stands on a bookcase. Test: [`packages/site/src/shelf/books.test.ts`](../../../packages/site/src/shelf/books.test.ts), "leaves wishlist books off the shelf — you do not own them" · [`packages/site/src/shelf/room-wishlist.test.ts`](../../../packages/site/src/shelf/room-wishlist.test.ts), "of eleven wishlist books four lie on each stack and three are not drawn", "the stacks are the same on every load, whatever order the library comes in".
+
+**C22.** A click on a baked stack base picks nothing up. Held by no test.
+
+**C23.** In a room the abandoned books leave the main bookcase; under `?shelf` they stay on it. Test: [`packages/site/src/shelf/room-abandoned.test.ts`](../../../packages/site/src/shelf/room-abandoned.test.ts), "in a room the abandoned books leave the main bookcase and every other one stays", "outside a room the main bookcase keeps them: `?shelf`, and the plain shelf a failure ends on".
+
+**C24.** The abandoned bookcase holds two rows, all spine out, of the books given up most recently, and stops at the first that does not fit. Test: [`packages/site/src/shelf/room-abandoned.test.ts`](../../../packages/site/src/shelf/room-abandoned.test.ts), "of books that overflow two rows it keeps the most recent, and the rest are not drawn", "stops at the first book that does not fit, so no older book takes a newer one’s place", "every book is spine out, and a face_out book is no exception".
+
+**C25.** The abandoned bookcase and its books cast no shadow and do not read the shadow map. Held by no test.
+
+**C26.** A book held in a room is lit by a key and a fill that travel with the camera, and the room's lights fade out of its pass. Held by no test.
+
+**C27.** In a room the main bookcase never stands lower than the baked one its shadow came from. Test: [`packages/site/src/shelf/room-data.test.ts`](../../../packages/site/src/shelf/room-data.test.ts), "stands at the baked caster’s height, however small the library".
+
+## The bookcase and its wood
+
+**C28.** The planks and uprights are one mesh, and a member without its tint is refused instead of drawn alone. Test: [`packages/site/src/shelf/woodwork.test.ts`](../../../packages/site/src/shelf/woodwork.test.ts), "is one geometry holding every member, with no groups", "refuses a member without its tint, first or later, rather than falling back".
+
+**C29.** The joined woodwork and the backboard are the only two draws that read the shadow map; no book part does. Test: [`packages/site/src/shelf/shadow-receivers.test.ts`](../../../packages/site/src/shelf/shadow-receivers.test.ts), "reads the map nowhere by default: all five materials of a hardback are shielded" (the books). No test counts the two draws.
+
+**C30.** No two faces of the bookcase share a plane where they overlap, at any row count. Test: [`gates/coplanar-faces.test.ts`](../../../gates/coplanar-faces.test.ts), "clears every pair at every row count", "insets the planks and the backboard, and leaves the uprights alone".
+
+**C31.** The grain runs along a plank, up an upright and up the backboard, whichever way the sheet's figure was photographed. Test: [`packages/site/src/shelf/woodwork.test.ts`](../../../packages/site/src/shelf/woodwork.test.ts), "runs the grain along a plank's length, on the faces that show", "runs the grain up an upright's height, on the faces that show", "lands the grain vertical from either direction a sheet could measure".
+
+**C32.** A sheet that fails to load leaves the flat colour; one that loads is drawn under white. Test: [`packages/site/src/shelf/woodwork.test.ts`](../../../packages/site/src/shelf/woodwork.test.ts), "leaves a failed load showing the flat colour and no map", "binds the map and switches to white when it decodes".
+
+**C33.** Two members of one bookcase get different boards, and a new root moves them all, the backboard included. Test: [`packages/site/src/shelf/woodwork.test.ts`](../../../packages/site/src/shelf/woodwork.test.ts), "gives two members of one bookcase different boards", "moves the whole set when the root moves", "carries the root on the backboard".
+
+**C34.** A rebuild keeps the boards it had, because the root is drawn once per page load. Held by no test.
+
+**C35.** An unknown species draws the default and is reported, and a species change is reported as waiting for a rebuild. Test: [`packages/site/src/shelf/woodwork.test.ts`](../../../packages/site/src/shelf/woodwork.test.ts), "refuses an unrecognised species out loud, and still renders something", "says a species change is waiting for a rebuild, naming both halves" · [`gates/woodwork-readback.test.ts`](../../../gates/woodwork-readback.test.ts), "calls `describeWoodwork` in `applyLive` and pushes both of its lists".
+
+**C36.** A default page fetches one woodwork sheet and the backboard's, and no other species. Test: [`gates/one-sheet.test.ts`](../../../gates/one-sheet.test.ts), "resolves the default settings to one sheet, and names which", "keeps every non-default species out of what a default page fetches".

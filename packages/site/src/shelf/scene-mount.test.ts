@@ -21,7 +21,7 @@ const three = vi.hoisted(() => ({
   refuse: false,
 }));
 
-/** What a mount's room load is handed, when a test stages one (spec #637, C16). */
+/** What a mount's room load is handed, when a test stages one (#637). */
 const staged = vi.hoisted(() => ({ room: undefined as (() => unknown) | undefined }));
 
 vi.mock('./room-assets.ts', () => ({
@@ -225,7 +225,7 @@ describe('a mount that succeeds, and is disposed', () => {
   });
 });
 
-describe('a mount asked for a room that throws (spec S16)', () => {
+describe('a mount asked for a room that throws', () => {
   it('starts no room: nothing is fetched, no screen is raised, and no listener is left', () => {
     const fetched: unknown[] = [];
     vi.stubGlobal('fetch', (url: unknown) => {
@@ -261,8 +261,8 @@ describe('a context the browser refused', () => {
   });
 });
 
-describe('a room taken down (#637, C16)', () => {
-  it('C16: puts the far plane and the fog back after the camera stood 30 units outside it', async () => {
+describe('a room taken down (#637)', () => {
+  it('puts the far plane and the fog back after the camera stood 30 units outside it', async () => {
     const THREE = await import('three');
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.stubGlobal(

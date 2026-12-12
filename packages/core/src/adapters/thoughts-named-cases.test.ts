@@ -6,7 +6,7 @@ import {
 } from './thoughts-section.ts';
 
 /**
- * Spec §3.1.4's named cases, one test or one table row per id.
+ * The named cases, one test or one table row per id.
  *
  * - **Each asserts the result's kind, and a withhold its exact reason**, so the
  *   rule meant to catch a shape is the one proven (round 3's integrity F9).
@@ -913,12 +913,13 @@ describe('added by #424: an `## About` that loses its heading', () => {
   });
 
   /**
-   * The probe of the spec's §2, rerun after the change (#424, criterion 1).
+   * What an `## About` that loses its heading ships, after #424.
    * Two rows moved or stayed on purpose: a demoted plain heading now withholds
-   * (N88), and a deleted plain heading line still ships the blurb, the accepted
-   * residual of §10, which only a quote written by the writer closes.
+   * (N88), and a deleted plain heading line still ships the blurb, the one case
+   * left open (claim C34 in docs/spec/picked-up-book/04-claims.md), which only
+   * a quote written by the writer closes.
    */
-  describe('the probe of §2', () => {
+  describe('an `## About` that loses its heading, shape by shape', () => {
     const PLAIN = 'A plain blurb.';
     const QUOTED = ['> A quoted blurb.', '>', `> ${CANARY}`];
 
@@ -932,7 +933,7 @@ describe('added by #424: an `## About` that loses its heading', () => {
       expectWithheld(source, R.about);
     });
 
-    it('a plain blurb whose heading line is deleted: still ships, the residual of §10', () => {
+    it('a plain blurb whose heading line is deleted: still ships, the one case left open', () => {
       expect(ships(note('## Thoughts', '', '', PLAIN, '', '## Notes'))).toEqual([PLAIN]);
     });
 

@@ -1,7 +1,7 @@
 /**
  * The decisions of `scripts/ios-swipe-check.ts` that need no device: its
  * arguments, the scripts it runs in the page, and how it reads what came back
- * (#599, S3 and S8). Pure, so a test reaches all of it.
+ * (#599). Pure, so a test reaches all of it.
  */
 
 import { isFixtureTitle } from './fixture-books.ts';
@@ -89,8 +89,8 @@ export function servedLibraryUrl(port: number): string {
 }
 
 /**
- * Whether the build about to be served through the tunnel is the fixture build
- * (S8): every title in its `library.json` is one the generator could have
+ * Whether the build about to be served through the tunnel is the fixture build:
+ * every title in its `library.json` is one the generator could have
  * written (`isFixtureTitle`), and there is at least one. A tunnel serves what is
  * on the port to a device cloud, so a real vault's covers and titles must never
  * be what answers. The line counts and never quotes: a title that is not a
@@ -182,7 +182,7 @@ var until = async function (test, ms) {
 `;
 
 /**
- * The premise (S3): deep-clones the open book's right page into a flat layer of
+ * The premise: deep-clones the open book's right page into a flat layer of
  * its own and hides the original. `CSS3DRenderer` re-appends the original to
  * its layer on every frame, so the original is hidden by a rule in a
  * constructed stylesheet that outranks the `visibility` the pose writes each
@@ -255,7 +255,7 @@ return {
 
 /**
  * Puts the book back and reports the shelf's fallback once it is down, so a run
- * judges the context across an open and a close (C10). Runs as an async script.
+ * judges the context across an open and a close. Runs as an async script.
  */
 export const CLOSE_AND_READ_FALLBACK = `
 var done = arguments[arguments.length - 1];
@@ -433,7 +433,7 @@ export function judge(
     held.opened &&
     Math.abs(held.yaw) < 0.5 &&
     Math.abs(held.pitch) < 0.5;
-  // A build run also holds the shelf to no fallback across the open and the close (C10).
+  // A build run also holds the shelf to no fallback across the open and the close.
   const kept = after.fallback === 'none' && closing === 'none';
   const scrolled = rose >= SCROLL_MIN_PX && (premise || (after.events > 0 && stayed && kept));
   const parts = [

@@ -134,7 +134,7 @@ describe('publish', () => {
 
 /**
  * The notes stage: `notes/<id>.json` for every book a public build would
- * publish, in both builds (spec §3.1, §3.2).
+ * publish, in both builds.
  *
  * G2 holds the split against the fixture vault; this holds the stage's own
  * rules against vaults built for each case, every word invented (ADR-0004).
@@ -354,7 +354,7 @@ describe('publish — the notes stage', () => {
 /**
  * The held stage: a copy of each cover over the shelf cap, at most
  * `HELD_COVER_EDGE` on its long edge, in `held-covers/`, named by `heldCover`
- * (spec §3.3, #377, ADR-0105).
+ * (#377, ADR-0105).
  *
  * Held to vaults built for each case, every image generated here (ADR-0004).
  * `gate:public` and G20 hold the same tier on a real build; this holds the
@@ -590,7 +590,7 @@ describe('publish — the held stage', () => {
   });
 
   it('stages them in a local build, which shelves every book', async () => {
-    // Held copies follow the shelf covers, not the notes (spec §3.2): a larger
+    // Held copies follow the shelf covers, not the notes: a larger
     // copy of a cover a local shelf already shows exposes nothing new.
     await cover('kept.png', await image(1400, 2100));
     await cover('wanted.png', await image(1400, 2100));
@@ -626,7 +626,7 @@ describe('publish — the held stage', () => {
   });
 
   it('switched off, stages no copy and names none, and prunes what an earlier build left', async () => {
-    // Spec §4's undo, driven through the option so it runs whatever
+    // The undo, driven through the option so it runs whatever
     // `PUBLISH_HELD_COVERS` says: this build, then a deploy, takes every held
     // copy off the site.
     await cover('big.png', await image(1400, 2100));

@@ -143,8 +143,9 @@ export function toRows(books: readonly LibraryBook[], settings: BooksSettings): 
 }
 
 /**
- * The wishlist, for the room's floor stacks (#603, spec S9): the books `toRows` leaves off the shelf,
- * made as the shelf makes a book so they lie at its scale.
+ * The wishlist, for the room's floor stacks (#603, docs/spec/room/02-design-patterns.md, "Floor
+ * stacks"): the books `toRows` leaves off the shelf, made as the shelf makes a book so they lie at
+ * its scale.
  *
  * **In title order, then id, whatever order the library came in**, so the same library deals the same
  * books to the same stacks on every load. The title is compared lower-cased with `toLowerCase`, never

@@ -33,6 +33,12 @@ The baked scene round the bookcase on the default page, a committed GLB chosen b
 **Abandoned bookcase**:
 In the room, the second bookcase the abandoned books stand on: two rows, spine out, the most recent kept ([ADR-0175](docs/adr/0175-the-abandoned-books-leave-the-main-bookcase-for-one-of-their-own-in-the-room.md)).
 
+**Floor stack**:
+A pile on the room's floor whose base is baked into the room and whose top holds up to four wishlist books ([ADR-0170](docs/adr/0170-private-is-the-only-control-on-a-wishlist-book.md)).
+
+**Slot**:
+A named empty in a room's GLB that says where the page puts something ([ADR-0164](docs/adr/0164-the-room-is-the-default-page-and-the-glb-carries-its-camera-and-lights.md)).
+
 **Anchor**:
 The point the room's camera turns about, picked at the centre of the screen ([ADR-0192](docs/adr/0192-the-room-turns-pans-and-zooms-with-orbitcontrols-about-an-anchor-at-the-centre-of-the-screen.md)).
 *Avoid*: pivot.
@@ -403,15 +409,15 @@ The part of a note body under the heading `## Thoughts`, and the only body text
 any build ships, as `notes/<id>.json`. Everything else in the body is the
 **private remainder**, which never leaves the adapter. Locked as a heading by
 [map #366](https://github.com/mephistopheles4/stacks/issues/366); the boundary
-rules are in [`docs/spec/picking-a-book-up.md`](docs/spec/picking-a-book-up.md).
+rules are in [its claims](docs/spec/picked-up-book/04-claims.md).
 *Avoid*: public notes, public section (both suggest a key or a flag), notes
 (that is `## Notes`, the heading under it).
 
 **Withheld**:
 Said of a **Thoughts section** the extractor refused to ship whole, for its
 shape or because its note could not be read safely — [invariant 2](AGENTS.md),
-[ADR-0106](docs/adr/0106-thoughts-ship-only-plain-prose.md) and the spec's
-[§3.1.1 steps](docs/spec/picking-a-book-up.md) hold every reason. A withheld
+[ADR-0106](docs/adr/0106-thoughts-ship-only-plain-prose.md) and the comments of
+`packages/core/src/adapters/thoughts-section.ts` hold every reason. A withheld
 section emits no file, so the page shows the book as if it had none; only the
 build's warning says otherwise.
 *Avoid*: skipped (that is a bad note, by invariant 3), stripped (that is what

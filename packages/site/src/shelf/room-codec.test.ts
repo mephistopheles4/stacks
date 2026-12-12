@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { chooseCodec, codecSession, DEFAULT_ROOM_CODEC, loadWithFallback } from './room-codec.ts';
 
-describe('the default set (spec S5.2)', () => {
+describe('the default set', () => {
   it('is KTX2, the owner having flipped it', () => {
     expect(DEFAULT_ROOM_CODEC).toBe('etc1s');
   });
 });
 
-describe('?tex (spec S5.3)', () => {
+describe('?tex', () => {
   it.each([
     ['?tex=webp', 'webp'],
     ['?tex=etc1s', 'etc1s'],
@@ -36,7 +36,7 @@ describe('?tex (spec S5.3)', () => {
   });
 });
 
-describe('the codec session (spec S5.4)', () => {
+describe('the codec session', () => {
   it('drops KTX2 to WebP once and warns once, however many loads fail', () => {
     const warn = vi.fn();
     const session = codecSession('etc1s', warn);
@@ -59,7 +59,7 @@ describe('the codec session (spec S5.4)', () => {
   });
 });
 
-describe('loadWithFallback (spec S5.4)', () => {
+describe('loadWithFallback', () => {
   it('reads the set the session names and touches nothing else', async () => {
     const load = vi.fn((codec: string) => Promise.resolve(`texture-${codec}`));
     const warn = vi.fn();

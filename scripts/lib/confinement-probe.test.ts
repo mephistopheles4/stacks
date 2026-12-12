@@ -1,5 +1,5 @@
 /**
- * The confinement probe (room spec S6.7, C6): red when the worker can get out, and the files it
+ * The confinement probe (ADR-0165): red when the worker can get out, and the files it
  * writes are the ones G20 refuses in a production build.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

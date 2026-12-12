@@ -1,5 +1,6 @@
 /**
- * The room's loading screen (#593, spec S3), as the prototype dressed it.
+ * The room's loading screen (#593, docs/spec/room/02-design-patterns.md, "How a
+ * room loads, and how it fails"), as the prototype dressed it.
  *
  * The baked room is a GLB of about 3 MB and some 50 textures beside it,
  * and without a cover the visitor watches the bookcase float in the dark, then the room arrive
@@ -79,7 +80,7 @@ function mark(size: number): SVGSVGElement {
 
 /**
  * The cover, built here rather than in markup: it exists only while a room loads, so a page
- * drawn with `?shelf` or `?solo` never has one (spec S3.5). Styled through the CSSOM, which the site's CSP
+ * drawn with `?shelf` or `?solo` never has one. Styled through the CSSOM, which the site's CSP
  * allows where an inline `style` attribute would not; dressed as the page's own header is.
  */
 export function showLoadingScreen(): LoadingScreen {
@@ -175,7 +176,7 @@ export function showLoadingScreen(): LoadingScreen {
 }
 
 /**
- * The loading screen's own rule, apart from any DOM (spec S3.2, S3.3): it lifts when every texture
+ * The loading screen's own rule, apart from any DOM: it lifts when every texture
  * the walk asked for has been applied **and** the walk is done, never on a file's fetch. A texture
  * that failed still settles, so no failure holds the screen up. `ask` before a load starts, `settle`
  * when it ends either way, `walked` once the last has been asked for.

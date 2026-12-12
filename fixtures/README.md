@@ -119,7 +119,7 @@ hit. It is planted in `The Undelivered Manuscript.md` too — the note that gets
 ## The Thoughts split
 
 A note's `## Thoughts` section is the one part of a body a build may ship, as
-`notes/<id>.json` (invariant 2; [`docs/spec/picking-a-book-up.md`](../docs/spec/picking-a-book-up.md)).
+`notes/<id>.json` (invariant 2; [the claims](../docs/spec/picked-up-book/04-claims.md)).
 Seven existing notes plant the cases G2 (`public-build`) holds the split to, chosen
 on [#367](https://github.com/mephistopheles4/stacks/issues/367) and, for the last, [#424](https://github.com/mephistopheles4/stacks/issues/424). Existing notes
 rather than new ones, so the book count above does not move.
@@ -147,7 +147,7 @@ Never paste a real note's Thoughts in to make a case.
 
 A public build stages a 1200px **held copy** of every published cover over the
 shelf's 512px, in `held-covers/` beside `covers/`
-([`docs/spec/picking-a-book-up.md`](../docs/spec/picking-a-book-up.md) §3.3).
+([ADR-0105](../docs/adr/0105-a-cover-has-a-shelf-tier-and-a-held-tier.md)).
 `pnpm gate:public` refuses to run unless all four cases below are planted,
 because a check over a property no fixture exhibits passes by construction.
 

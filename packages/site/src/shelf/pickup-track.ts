@@ -23,7 +23,7 @@
  * which is why the callback resumes one. A plain callback was tried and
  * overshoots on a large step, and a pause called from it re-fires from the stop.
  *
- * **GSAP's slice is declared here** (spec §3.8). The repo's type-aware lint
+ * **GSAP's slice is declared here**. The repo's type-aware lint
  * cannot resolve the timeline type `gsap/gsap-core` returns, and every call on
  * it then reads as unsafe (#371). The cost of a local slice is that an upgrade
  * can drift from it silently; this module's test runs the real library.

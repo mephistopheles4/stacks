@@ -1,5 +1,5 @@
 /**
- * Where the BrowserStack key may and may not be (room spec S13.6, C14).
+ * Where the BrowserStack key may and may not be (ADR-0165).
  *
  * The key belongs in the tunnel launcher's own environment, set for that one
  * command, and in nothing the repository's root `.env` reaches: **wrangler loads

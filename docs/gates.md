@@ -127,7 +127,7 @@ means the two have drifted.
 | **G32** | `absent-only` | a key a note already carries is never rewritten | a merge change quietly replacing values on books that were correct — the characteristic failure of this effort, and structurally prevented rather than detected | `gates/absent-only.test.ts` | ✅ |
 | **G33** | `enrich-idempotence` | running `enrich` twice changes nothing the second time | the only gate that reaches the `## About` body insert, since a body section is not a `FILLABLE` key and the absent-only gate cannot see it | `gates/enrich-idempotence.test.ts` | ✅ |
 | **G34** | `enrich-convergence` | a book a provider failed on is filled by the next run | the pacing answer for iTunes' ~20/min is "run it twice", and it rests entirely on an `http.ts` property nothing checked: a success is cached forever, a failure is never cached at all | `gates/enrich-convergence.test.ts` | ✅ |
-| **G35** | `enhanced-card` | picking a book up, as a real device does it (spec §3.5) | A real tap on a book on a real Pixel, a real iPhone and Windows Chrome reaches the held state with that book's title and **`location.href` unchanged**, and ten seconds held lose no WebGL context ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)). ⚠️ **That is the whole row since #618.** The smoke gate's cells for it left with the gate and are held by nothing in CI now: the closed arrival and its angle, turning the closed book, the close controls, the open spread, the page layer and its flat layer at rest, the notices over a held book, the Ask drawer's tables over one, a lost context with a book held, the floor stacks (#603) and the abandoned bookcase (#604). The pure decisions behind them are still unit-specced in `packages/site/src/shelf/`. ⚠️ **No status above ⬜ yet**: the gate is written and has not been observed red on a real device, and *a gate never observed failing is not yet a gate* | `scripts/check-devices.ts` over `scripts/lib/device-check.ts`'s `judgeDevice`, run after merge by `.github/workflows/devices.yml`; the key rules in `scripts/lib/key-job.test.ts` and `scripts/lib/browserstack-local.test.ts` | ⬜ |
+| **G35** | `enhanced-card` | picking a book up, as a real device does it | A real tap on a book on a real Pixel, a real iPhone and Windows Chrome reaches the held state with that book's title and **`location.href` unchanged**, and ten seconds held lose no WebGL context ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)). ⚠️ **That is the whole row since #618.** The smoke gate's cells for it left with the gate and are held by nothing in CI now: the closed arrival and its angle, turning the closed book, the close controls, the open spread, the page layer and its flat layer at rest, the notices over a held book, the Ask drawer's tables over one, a lost context with a book held, the floor stacks (#603) and the abandoned bookcase (#604). The pure decisions behind them are still unit-specced in `packages/site/src/shelf/`. ⚠️ **No status above ⬜ yet**: the gate is written and has not been observed red on a real device, and *a gate never observed failing is not yet a gate* | `scripts/check-devices.ts` over `scripts/lib/device-check.ts`'s `judgeDevice`, run after merge by `.github/workflows/devices.yml`; the key rules in `scripts/lib/key-job.test.ts` and `scripts/lib/browserstack-local.test.ts` | ⬜ |
 | **G36** | `trend-layer` | the series CI writes ↔ the `## Trends` table | a number nobody was told to read, a row promising a line that will never be drawn, or a trend named after a gate slug — which G19 structurally cannot see, because `slugByRow()` reads three hardcoded tables and the Trends table is a fourth | `gates/trend-layer.test.ts` — asserted against the rendered OpenMetrics text, not against the declaration list | ✅ |
 | **G37** | `agents-import` | the rules ↔ the file Claude Code opens by name | `AGENTS.md` carries the rules and Claude Code reads only `CLAUDE.md`, so the stub's `@AGENTS.md` import is the whole mechanism — and a rule pasted into the stub is the second constitution [ADR-0026](adr/0026-constitution-is-gated-not-duplicated.md) refused, per [ADR-0056](adr/0056-the-constitution-is-agents-md.md) | `gates/agents-import.test.ts` — the import line is also the control the absences rest on | ✅ |
 | **G38** | `mutation-scope` | the declared mutation scopes ↔ the tree they claim to score | excluding a directory takes it out of numerator and denominator together, so the score does not move — it stops covering that code, and the change is invisible in the instrument built to catch changes. `git mv packages/core/src/covers packages/core/src/cover` resets a floor and reads as a refactor in review | `gates/mutation-scope.test.ts` — **and `scripts/deploy.ts`; this row runs on two surfaces**, see below | ✅ |
@@ -327,7 +327,7 @@ renumbered, and a row's number is not knowable until it lands.
 | **G71** | `doc-word-budget` | an agent-facing doc growing past what an agent should read whole | Retired (STACKS-19, [ADR-0201](adr/0201-the-word-caps-are-removed.md)): the owner removed the word caps. Nothing counts a doc's words | ⚪ |
 | **G72** | `threat-model-cap` | a threat model too long to be read | Retired (STACKS-19, [ADR-0201](adr/0201-the-word-caps-are-removed.md)): the owner removed the word caps. Nothing counts the threat model's words, and review holds its template, boundaries first | ⚪ |
 | **G73** | `room-build-record` | a room serving files its `build.json` does not describe: a texture swapped in by hand, or left behind by a rebake that renamed it. The record holds the bake command, the tool versions and the SHA-256 of every input and served file, and the row holds it and the disk to each other **both ways**: an unlisted file in the room's folder is red, and so is a listed file that is not served, and so is a served file the GLB does not name (a cover copied in and refreshed into the record). It also refuses an absolute path, drive letter, `~` or `..` in the record, a bake command without `--factory-startup` or with an auto-run flag, and an input hash that is not `inputs.json`'s. ⚠️ **It proves the files are the recorded ones, not that the bake would make them again** ([ADR-0161](adr/0161-the-room-is-committed-baked-with-a-record-and-fetchable-inputs.md)). The remedy for a red is `node packages/site/rooms/shared/record_build.mjs <room>` | `gates/room-build-record.test.ts` — the real record against the real folder, floors of ten files and ten inputs, and each judgement planted red on a copy | ✅ |
-| **G74** | `room-budget` | a room growing past what a phone should download. Three caps read from the committed files: the packed GLB at most **5 MB**, the GLB with **either texture set** at most **40 MB each** so the cap holds whichever is the default, and no served file over **25 MiB**. ⚠️ **MB is decimal and MiB binary**, as the room spec writes them. ⚠️ **A file the GLB names that is not served is red**, never counted as zero. ⚠️ **It reads committed bytes, not the transfer size**, which the Pages fixture preview reads in T6 | `gates/room-budget.test.ts` — the three caps over the real room, the GLB's image list floored at ten, each cap planted red on numbers | ✅ |
+| **G74** | `room-budget` | a room growing past what a phone should download. Three caps read from the committed files: the packed GLB at most **5 MB**, the GLB with **either texture set** at most **40 MB each** so the cap holds whichever is the default, and no served file over **25 MiB**. ⚠️ **MB is decimal and MiB binary**, as `gates/room-budget.test.ts` reads them. ⚠️ **A file the GLB names that is not served is red**, never counted as zero. ⚠️ **It reads committed bytes, not the transfer size**, which `pnpm preview:fixture` reads | `gates/room-budget.test.ts` — the three caps over the real room, the GLB's image list floored at ten, each cap planted red on numbers | ✅ |
 | **G75** | `room-inputs` | a bake input nobody can trace. Every `inputs.json` entry carries an https page URL with no query string and nothing that reads as a signed link, a licence of CC0, public domain or CC BY, a SHA-256, a destination `fetch_inputs.py` would not refuse, and either `manual: true` or a fetch URL on a host that script allows (read from it, so the list is in one place); a CC BY entry is credited in `SOURCES.md` by author and page. **And every input has a credit row in the 3D credits modal** ([#621](https://github.com/mephistopheles4/stacks/issues/621)): `credits.json` beside `inputs.json` holds one entry per page the inputs name and none for a page they do not, read through the page's own `buildCredits`, and a CC BY row says what the bake changed. The creator, link and licence are read from `inputs.json`, never typed twice. ⚠️ **It holds that a note exists and is not empty, not that it is true**: what the bake changed is the author's word. ⚠️ **It reads what the file claims, not what a host says**: the audit against each host's API ran once, by hand, on 2026-11-16 | `gates/room-inputs.test.ts` — every entry of the real room, floors of ten entries, one CC BY and three hosts, each rule planted red on a copy; and the credit clauses over the real room, shown red on an input with no `credits.json` entry and on a new input added with none | ✅ |
 | **G76** | `doc-toc` | a long reference doc whose table of contents is missing or names headings it no longer has, so a model that reads only part of it is misled about what it holds ([ADR-0198](adr/0198-long-reference-docs-carry-a-generated-table-of-contents.md)). Covered docs are tracked Markdown over 100 lines, outside the exclusions in `scripts/toc.config.json`; a table in an excluded doc, or anything else between the markers, is red too. The remedy is `node scripts/toc.mjs`. ⚠️ **The script is a vendored copy** of the pact's, and its tests live there, not here. ⚠️ **Nothing here holds the config or the step**: an added exclusion, or a deleted step, passes every other gate | the `style` job in `.github/workflows/gates.yml`, running `pnpm gate:toc` | ✅ |
 
@@ -1090,9 +1090,10 @@ rules cover that.
 ### The Thoughts split, armed before the extractor exists
 
 A note's `## Thoughts` ships as `notes/<id>.json`
-([`docs/spec/picking-a-book-up.md`](spec/picking-a-book-up.md)). The gate was
-written before the extractor, so the extractor is held to a gate rather than the
-other way round. G2's row carries the split; it has no row of its own.
+([`docs/spec/picked-up-book/04-claims.md`](spec/picked-up-book/04-claims.md)).
+The gate was written before the extractor, so the extractor is held to a gate
+rather than the other way round. G2's row carries the split; it has no row of
+its own.
 
 **The gate:**
 
@@ -1139,10 +1140,9 @@ other way round. G2's row carries the split; it has no row of its own.
   `--!>` and any tag start. The extractor withholds any section holding one, so
   this refuses nothing a correct build ships; it is the byte cap's reasoning
   applied to hidden text. G20 plants seven forms and the message never quotes
-  what it found. Bare home paths and "File:" prose are left as the spec has
-  them, since either would move the extractor too. It also refuses a file that
-  is not byte for byte what the writer emits, which a repeated key would
-  otherwise hide behind.
+  what it found. Bare home paths and "File:" prose are left alone, since either
+  would move the extractor too. It also refuses a file that is not byte for byte
+  what the writer emits, which a repeated key would otherwise hide behind.
 - **The private duplicate** — same title, same ISBN, so the same id — is a
   `publish()` unit test in both builds: only a book `isPublishable` admits is
   ever read, and an id two publishable books share gets no file at all.
@@ -1185,16 +1185,16 @@ unit tests hold each shape, each with the canary where a misread would leak it.
   with a warning naming it; `publish()` reports a count of notes files, which
   `stacks build --public` prints.
 - **The notes stage has a switch**, `PUBLISH_THOUGHTS` in `publish.ts`: off, it
-  reads nothing and still prunes (spec §4's undo). See
+  reads nothing and still prunes (the undo). See
   [`docs/commands.md`](commands.md). **The gates follow the switch**, so the
   takedown deploy can run: G2's presence and mark tests and `gate:public`'s
-  presence check read `PUBLISH_THOUGHTS`, and their switched-off twins assert that
-  nothing ships and no note is read. A G2 case drives the off path through
+  presence check read `PUBLISH_THOUGHTS`, and their switched-off twins assert
+  that nothing ships and no note is read. A G2 case drives the off path through
   `publish()`'s `publishThoughts` option whatever the constant says.
 
 **Tests that hold it.**
 
-- **Spec §3.1.4's named cases**, N1 to N67, are extractor unit tests (with N17,
+- **The named cases**, N1 to N67, are extractor unit tests (with N17,
   N58 and N66 through the adapter, N60 under G20, N65 and N67 beside the
   parser); N68 to N94 are extractor and `## About` writer cases added since. N91
   holds that `publish()` does not print a caught error, N88 the Obsidian-mark
@@ -1231,7 +1231,7 @@ unit tests hold each shape, each with the canary where a misread would leak it.
 
 The held tier stages a 1200px copy of every published cover over the shelf's
 512px into `held-covers/`, named by `heldCover` in `library.json`
-([`docs/spec/picking-a-book-up.md`](./spec/picking-a-book-up.md)). A second,
+([ADR-0105](adr/0105-a-cover-has-a-shelf-tier-and-a-held-tier.md)). A second,
 larger published file per book is "anything published", so it is gated: the
 inspector rules ride G20, the rest extends `gate:public` and G5. It has no row
 of its own.
@@ -1321,7 +1321,7 @@ holds `heldCover` to `held-covers/`, and the page's CSP admits images from
 **The held stage has a switch**, `PUBLISH_HELD_COVERS` in `publish.ts`, on the
 notes stage's pattern: `false` stages no copy and names none but still prunes,
 so the next build empties `held-covers/` and the next deploy takes every copy off
-the site (spec §4). `gate:public`'s held checks follow it, and switched off they
+the site. `gate:public`'s held checks follow it, and switched off they
 require that no copy and no `heldCover` ships, so the takedown deploy passes its
 own gate; with `PUBLISH_THOUGHTS` off it still runs its held checks. A
 `publish()` test drives the off path through an option.
@@ -1394,7 +1394,7 @@ What the gate still enforces regardless: no orphans, no private books, and
 same-origin covers only.
 
 **The held tier re-hosts the same art larger**: up to 1200px in `held-covers/`
-beside the 512px copy in `covers/` (spec §3.3), so a takedown request covers
+beside the 512px copy in `covers/`, so a takedown request covers
 both folders — `PUBLISH_HELD_COVERS` takes every held copy down at once
 ([`docs/commands.md`](./commands.md)).
 
@@ -1791,7 +1791,7 @@ failure in this file.
 | **Where a new spec lives** (a Linear document on its issue, [ADR-0220](adr/0220-a-spec-is-a-linear-document-on-its-issue.md)) | **A spec on the tracker is read over the network and no gate holds it.** G21 (`no-live-network`) forbids a gate that asked the tracker. The rule that only a document the owner's account or the sessions' app created, edited last and approved counts is a written convention in [`docs/agents/issue-tracker.md`](agents/issue-tracker.md#specs): nothing in a clone reads a document's author or its edit history. Accepted: a cold session without the network learns what was decided from the docs the build changed, not from the spec. Not gated because the check would read the tracker, which is the claim row's reason above |
 | **The survivor record keeps arriving** | **Nothing watches, by the owner's choice.** The nightly's `record the survivors` step is warn-only ([ADR-0117](adr/0117-survivors-are-matched-by-content-and-recorded-on-their-own-orphan-branch.md)): a failure to write or push the record leaves the night's verdict alone, and the one signal that it stopped is the summary line, which names the reason or the step that failed. It is not a trend, because G36 holds the `## Trends` table to emitted series in both directions and a record file is a set, not a series; it is not a gate, because a good night turned red by a secondary record is the cost the owner declined. ⚠️ **A record that stops arriving shows only as a gap on the `survivors` branch and a *not recorded* line on that night's run page.** C9 (`scripts/commit-metrics.test.ts`) and the pure record tests hold the code; no live run is forced to fail, because forcing one would also write a failed night to `metrics`. Not gated because the check would read a branch the nightly writes for the absence of a night, which a pull request's gates cannot see |
 | **iOS scrolls the open book under a finger** ([ADR-0151](adr/0151-the-open-book-reads-in-a-flat-layer.md)) | **It needs a real iPhone, and CI has none.** iOS WebKit will not start a native overflow scroll inside a 3D subtree, no desktop engine shows it, and G35's held-at-rest check set `scrollTop` from script, which scrolls where a finger cannot. G35's flat-layer cells held the *structure* that lets a finger scroll and left with the smoke gate (#618), so **nothing gated holds the structure or says the finger scrolls**. `scripts/ios-swipe-check.ts` is the manual check: it swipes the open book on a BrowserStack iPhone and reads `scrollTop`, and it is a tool run by hand rather than a `pnpm` script, since it needs the owner's BrowserStack account and a tunnel the owner starts ([`ios-swipe-check.md`](ios-swipe-check.md)). Run it before merging anything that touches `held-flat.ts`, the held pages' stacking, or `CSS3DRenderer`'s layer. ⚠️ **A browser other than iOS WebKit is no stand-in**: Chrome on iOS is WebKit, and every other engine scrolls the old layout too |
-| **The room draws on real devices, and the worker is confined where it is served** ([ADR-0165](adr/0165-the-fixture-preview-and-the-tunnel-launcher-carry-a-fixture-build-only.md)) | **It needs a device cloud and a preview, and CI has neither.** G20 reads `_headers`, never the served response. `pnpm preview:fixture --probe` shows what the worker can reach on a Pages preview (`--control` must come back red), and `scripts/browserstack-local.ts` runs the device matrix. Run by hand before the KTX2 default flips, and when the worker, its `_headers` block, three or the codec changes |
+| **The room draws on real devices, and the worker is confined where it is served** ([ADR-0165](adr/0165-the-fixture-preview-and-the-tunnel-launcher-carry-a-fixture-build-only.md)) | **It needs a device cloud and a preview, and CI has neither.** G20 reads `_headers`, never the served response. `pnpm preview:fixture --probe` shows what the worker can reach on a Pages preview (`--control` must come back red), and `scripts/browserstack-local.ts` runs the device matrix. Run by hand when the worker, its `_headers` block, three or the codec changes |
 
 ## What building these gates taught
 

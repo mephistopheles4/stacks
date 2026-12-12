@@ -500,7 +500,7 @@ describe('claim 8 — resync after a reset, and the base() rule', () => {
   });
 });
 
-describe('a room is a theme: its lighting and scene are the panel defaults (spec S15.1, S15.4)', () => {
+describe('a room is a theme: its lighting and scene are the panel defaults', () => {
   const roomSettings = resolveSettings({
     lighting: { key: { intensity: 3.25 } },
     scene: { background: 0x0d0b09 },

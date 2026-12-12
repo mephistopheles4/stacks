@@ -4,8 +4,8 @@ import { type Box, CUTAWAY_NAMES } from './room-data.ts';
 /**
  * Drops the faces of the room's walls, panelling, trim, ceiling and floor that point out of the room, so
  * every wall is drawn from the inside only and a camera outside sees through the ones between it and the
- * room (#637, spec S6). A face points out when it points away from the room's centre on its own axis:
- * a vertical face by its horizontal normal, a horizontal one by its vertical normal.
+ * room (#637, ADR-0193). A face points out when it points away from the room's centre on its own
+ * axis: a vertical face by its horizontal normal, a horizontal one by its vertical normal.
  *
  * **It changes geometry only**: no mesh is added or removed and no material changes, so the draw count and
  * the shadow-map readers are what they were. Which meshes are cut is `CUTAWAY_NAMES`' rule. It runs once,

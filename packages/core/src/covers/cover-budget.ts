@@ -37,7 +37,7 @@ export const MAX_COVER_EDGE = 512;
 
 /**
  * Longest edge of a **held copy**, in pixels: the one larger cover a book will
- * load when it is picked up (spec §4, step 4) and the enlarged-cover viewer
+ * load when it is picked up and the enlarged-cover viewer
  * shows today, staged beside the shelf's copy in `held-covers/`.
  *
  * 1200 because #369 measured that a held copy on a phone is drawn about 1192

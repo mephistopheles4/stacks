@@ -1,5 +1,5 @@
 /**
- * The room's candle flames (#593, spec S7.6), kept as the prototype drew them.
+ * The room's candle flames (#593), kept as the prototype drew them.
  *
  * The candle flames, drawn live so they move. The bake keeps the light they
  * throw on the wax and the table (a still pool: baked light cannot flicker);

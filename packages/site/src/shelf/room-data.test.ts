@@ -60,7 +60,7 @@ const box = { min: [-7.4, 0.5, 0.8] as Vec3, max: [9.4, 10.5, 18] as Vec3 };
  */
 const closed = { min: [-7.4, 0.5, -0.2] as Vec3, max: [9.4, 10.5, 12.452] as Vec3 };
 
-describe('the committed room (spec S7.2, S7.3, S8)', () => {
+describe('the committed room', () => {
   const data = readRoomData(committedEmpties());
 
   it('carries its camera, its box and its live lights in the GLB', () => {
@@ -136,7 +136,7 @@ describe('readRoomData refuses a room that is missing what the page needs', () =
   });
 });
 
-describe('clampInto (spec S8.2, S8.3)', () => {
+describe('clampInto', () => {
   it('leaves a point inside the box where it is', () => {
     expect(clampInto(box, [0, 5, 10])).toEqual([0, 5, 10]);
   });
@@ -249,7 +249,7 @@ describe('pullIn (#620)', () => {
   });
 });
 
-describe('frameRoom (spec S8.1, S8.4)', () => {
+describe('frameRoom', () => {
   it('stands on the owner’s line of sight, at the distance the window needs', () => {
     const wide = frameRoom(16 / 9, view, box, FOV);
     const [tx, ty, tz] = view.target;
@@ -299,7 +299,7 @@ describe('frameRoom (spec S8.1, S8.4)', () => {
   });
 });
 
-describe('lightsPatch (spec S7.3)', () => {
+describe('lightsPatch', () => {
   const lights = readRoomData(committedEmpties()).lights;
 
   it('puts the room’s lights into the settings the panel shows', () => {

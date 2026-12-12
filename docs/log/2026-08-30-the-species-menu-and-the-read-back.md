@@ -2,7 +2,7 @@
 
 **2026-08-30** — [#306](https://github.com/mephistopheles4/stacks/issues/306),
 the last of six implementation tickets under
-[`docs/spec/the-woodwork-reads-as-wood.md`](../spec/the-woodwork-reads-as-wood.md).
+[`docs/spec/the-woodwork-reads-as-wood.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-woodwork-reads-as-wood.md).
 Two gate rows: **G53** (`one-sheet`) and **G54** (`woodwork-readback`).
 
 ## What landed

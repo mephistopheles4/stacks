@@ -13,13 +13,14 @@ import { markFor } from './provider-marks.ts';
  *
  * Eight blocks — cover, title, author, reading line, tags, object line,
  * subjects, links — ordered *what you brought to the book, then what the book
- * is, then the exit*.
+ * is, then the exit*. See docs/spec/picked-up-book/02-design-patterns.md, "What
+ * the pages carry".
  *
- * **The overlay that drew them retired with picking a book up** (spec §3.4,
- * ADR-0102): the same lines now sit on the held book's pages, laid out by
- * `held-page.ts`. What stays here is the model, the announcement and the links
- * row, built with `textContent`, never `innerHTML`: every value comes from the
- * vault, so a title containing markup renders as text.
+ * **The overlay that drew them retired with picking a book up** (ADR-0102): the
+ * same lines now sit on the held book's pages, laid out by `held-page.ts`. What
+ * stays here is the model, the announcement and the links row, built with
+ * `textContent`, never `innerHTML`: every value comes from the vault, so a
+ * title containing markup renders as text.
  */
 
 export function announcement(book: LibraryBook): string {
@@ -48,7 +49,7 @@ export interface CardModel {
   readonly cover: string | undefined;
   /**
    * The held copy, `held-covers/<name>`: what the enlarged view shows when the
-   * build staged one, larger than the 512px shelf copy (spec §3.4, #377).
+   * build staged one, larger than the 512px shelf copy (#377).
    */
   readonly heldCover: string | undefined;
   readonly title: string;

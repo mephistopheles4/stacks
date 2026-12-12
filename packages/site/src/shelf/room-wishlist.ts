@@ -1,5 +1,6 @@
 /**
- * The wishlist on the room's floor stacks (#603, spec S9, S11).
+ * The wishlist on the room's floor stacks (#603,
+ * docs/spec/room/02-design-patterns.md, "Floor stacks").
  *
  * The baked room marks each stack's top with a `slot_wishlist_<n>` empty (`desk_dress.dress_floor_books`),
  * and the wishlist books are laid on them flat and cover up, taking turns: the first book on the first
@@ -18,7 +19,7 @@ import type { ShelfBook } from './books.ts';
 import { hashUnit } from './hash.ts';
 import type { Slot } from './room-data.ts';
 
-/** At most this many wishlist books lie on one stack; the rest are not drawn (S9.3). */
+/** At most this many wishlist books lie on one stack; the rest are not drawn. */
 export const STACK_CAP = 4;
 
 /** The baked piles the stack books lie on, a node of the committed room: decoration, never pickable. */

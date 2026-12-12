@@ -1,19 +1,19 @@
 /**
  * G74 — a room stays inside its download budget.
  *
- * Three caps from the room spec (#593, S14), read from the committed files and
- * never from a bake:
+ * Three caps (#593; docs/spec/room/04-claims.md, C14), read from the committed
+ * files and never from a bake:
  *
  * - the packed GLB is at most **5 MB**;
  * - the files a room fetches, **the GLB with either texture set**, are at most
  *   **40 MB each**, so the cap holds whichever set is the default (the default
- *   is a constant that moves from WebP to KTX2 when the owner flips it);
+ *   is the constant `DEFAULT_ROOM_CODEC`, KTX2 today);
  * - no served file is over **25 MiB**, Cloudflare Pages' per-file limit.
  *
  * The files a room fetches are the GLB plus every image its extras name: the
  * WebP set as named, and the KTX2 set at `ktx-etc1s/<same path>.ktx2`.
  *
- * ⚠️ **MB is decimal here and MiB is binary**, as the spec writes them.
+ * ⚠️ **MB is decimal here and MiB is binary**.
  *
  * ## The vacuous green
  *

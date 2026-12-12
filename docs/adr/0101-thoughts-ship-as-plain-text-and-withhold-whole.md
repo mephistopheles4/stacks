@@ -1,7 +1,7 @@
 # ADR-0101 — Thoughts ship as plain paragraphs stripped by hand, and anything hidden withholds the whole section
 
 **Date:** 2026-10-09
-**Status:** accepted, built in [#411](https://github.com/mephistopheles4/stacks/issues/411); amended by [ADR-0106](0106-thoughts-ship-only-plain-prose.md) and [ADR-0107](0107-thoughts-are-read-by-a-commonmark-parser.md) — [`docs/spec/picking-a-book-up.md`](../spec/picking-a-book-up.md)
+**Status:** accepted, built in [#411](https://github.com/mephistopheles4/stacks/issues/411); amended by [ADR-0106](0106-thoughts-ship-only-plain-prose.md) and [ADR-0107](0107-thoughts-are-read-by-a-commonmark-parser.md) — [`docs/spec/picking-a-book-up.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md)
 **Issue:** [#368](https://github.com/mephistopheles4/stacks/issues/368)
 
 ## Decision
@@ -27,7 +27,7 @@ section holds anything Obsidian hides or the extractor cannot vouch for:**
 The full rule list, and the unit test each rule gets, is on
 [#368](https://github.com/mephistopheles4/stacks/issues/368), with the
 additions the spec's security review made in
-[§3.1](../spec/picking-a-book-up.md#31-the-notesidjson-schema). **One of them
+[§3.1](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md#31-the-notesidjson-schema). **One of them
 replaces a #368 rule:** #368 stripped HTML tags and kept the text between them;
 raw HTML can hide text in reading view, so a tag now withholds. #368 counted no
 HTML in the real vault, so this costs nothing today.

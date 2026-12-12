@@ -38,7 +38,7 @@ const dated = (
     }),
   );
 
-describe('mainShelfBooks (S12.1, S12.5)', () => {
+describe('mainShelfBooks', () => {
   const library = [
     book('a'),
     book('r', { status: 'read' }),
@@ -57,7 +57,7 @@ describe('mainShelfBooks (S12.1, S12.5)', () => {
   });
 });
 
-describe('compareRecency (S12.3)', () => {
+describe('compareRecency', () => {
   it('puts the latest finished first', () => {
     const books = [
       book('old', { finished: '2019-03-01' }),
@@ -102,7 +102,7 @@ describe('compareRecency (S12.3)', () => {
   });
 });
 
-describe('abandonedShelf (S12.2, S12.3)', () => {
+describe('abandonedShelf', () => {
   it('lays a few abandoned books in one row and leaves none off', () => {
     const out = shelf(dated(5));
     expect(out.rows).toHaveLength(1);
@@ -115,7 +115,7 @@ describe('abandonedShelf (S12.2, S12.3)', () => {
     expect(shelf([])).toEqual({ rows: [], left: 0 });
   });
 
-  it('C10: of books that overflow two rows it keeps the most recent, and the rest are not drawn', () => {
+  it('of books that overflow two rows it keeps the most recent, and the rest are not drawn', () => {
     const library = dated(OVERFLOW);
     const out = shelf(library);
     const drawn = out.rows.flatMap((row) => row.books.map((e) => e.book.id));
@@ -130,7 +130,7 @@ describe('abandonedShelf (S12.2, S12.3)', () => {
     expect([...drawn].sort()).toEqual([...newest].sort());
   });
 
-  it('C10: stops at the first book that does not fit, so no older book takes a newer one’s place', () => {
+  it('stops at the first book that does not fit, so no older book takes a newer one’s place', () => {
     const library = dated(OVERFLOW);
     const out = shelf(library);
     const drawn = new Set(out.rows.flatMap((row) => row.books.map((e) => e.book.id)));
@@ -140,7 +140,7 @@ describe('abandonedShelf (S12.2, S12.3)', () => {
     for (const id of order.slice(firstOff)) expect(drawn.has(id)).toBe(false);
   });
 
-  it('C10: every book is spine out, and a face_out book is no exception', () => {
+  it('every book is spine out, and a face_out book is no exception', () => {
     const library = dated(OVERFLOW, (i) => (i === OVERFLOW - 1 ? { faceOut: true } : {}));
     // The newest book carries the face_out.
     expect(ids(library)[0]).toBe(`a${String(OVERFLOW - 1).padStart(3, '0')}`);
@@ -157,7 +157,7 @@ describe('abandonedShelf (S12.2, S12.3)', () => {
     expect(marked?.book.faceOut).toBe(true);
   });
 
-  it('C10: `?shelf` still shows every abandoned book, and honours face_out, on the main bookcase', () => {
+  it('`?shelf` still shows every abandoned book, and honours face_out, on the main bookcase', () => {
     const library = dated(40, (i) => (i === 39 ? { faceOut: true } : {}));
     const rows = toRows(mainShelfBooks(library, false), DEFAULT_SETTINGS.books);
     const entries = rows.flatMap((row) => row.books);

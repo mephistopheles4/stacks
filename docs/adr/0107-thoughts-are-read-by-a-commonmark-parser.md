@@ -13,7 +13,7 @@ than to lines of text. Where the section starts and ends, and which blocks and
 inline shapes it holds, are the parser's answers. Any token outside the
 allowlist withholds the whole section, as before. The full rule list, and the
 named case each rule gets, is in
-[spec §3.1.1](../spec/picking-a-book-up.md#311-how-the-section-is-read).
+[spec §3.1.1](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md#311-how-the-section-is-read).
 
 **The packages, pinned exactly in `packages/core/package.json`:**
 

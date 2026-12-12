@@ -1,5 +1,5 @@
 /**
- * What `pnpm preview:fixture` decides (room spec S13.4, C14).
+ * What `pnpm preview:fixture` decides (ADR-0165).
  *
  * The command uploads the fixture site, and only that, to a Cloudflare Pages **preview branch** so
  * that three things can be read where the local server cannot show them: the `_headers` block on

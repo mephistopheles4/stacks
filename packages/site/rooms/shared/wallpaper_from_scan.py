@@ -1,6 +1,6 @@
 """PROTOTYPE for #593: cut one seamless repeat out of a museum scan of a wallpaper sheet.
 
-  blender -b --factory-startup -P packages/site/room-prototype-593/wallpaper_from_scan.py -- \
+  blender -b --factory-startup -P packages/site/rooms/shared/wallpaper_from_scan.py -- \
       --src <scan.jpg> --out <png> --crop x0,y0,x1,y1 --period-y <px> [--period-x <px>]
       [--sheet-height-cm 65.4] [--width 768]
 

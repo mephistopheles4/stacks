@@ -681,7 +681,7 @@ describe('G20 — every rule goes red', () => {
     expect(said).toMatch(message);
   });
 
-  it('cover-metadata: a cover within the shelf cap carrying EXIF, XMP, IPTC or PNG text (S10.7)', async () => {
+  it('cover-metadata: a cover within the shelf cap carrying EXIF, XMP, IPTC or PNG text', async () => {
     // A cover within the shelf cap is copied byte for byte, never re-encoded, so
     // a photographed one carries its camera metadata to the site (#603). Held
     // copies are always re-encoded and have their own rule; this one reads the
@@ -842,7 +842,7 @@ describe('G20 — every rule goes red', () => {
     await expectOnly('orphan-note', async () => {
       // The stale file the prune exists for: `idFor` is stable, so a section
       // the owner withdrew leaves a file still named for a listed book. Only
-      // the mark tells the two apart (spec §3.1).
+      // the mark tells the two apart.
       await writeLibrary([{ ...CLEAN_BOOK, thoughts: undefined }]);
     });
   });
@@ -863,7 +863,7 @@ describe('G20 — every rule goes red', () => {
   });
 
   it('notes-shape: a notes file that is not the shape the page reads', async () => {
-    // One plant per clause of the schema (spec §3.1), each in the clean book's
+    // One plant per clause of the schema, each in the clean book's
     // own file, so `orphan-note` stays quiet and the shape is the only defect.
     const plants: readonly (readonly [string, unknown])[] = [
       ['not JSON', '{"paragraphs": ["truncated'],
@@ -905,7 +905,7 @@ describe('G20 — every rule goes red', () => {
   });
 
   it('notes-shape: a notes file carrying a URL scheme', async () => {
-    // The four the spec names, in the case a vault might write them. A link is
+    // The four the rule names, in the case a vault might write them. A link is
     // flattened to its text before anything ships, so a scheme left over is an
     // address the flattening never saw.
     for (const address of [
@@ -966,7 +966,7 @@ describe('G20 — every rule goes red', () => {
   });
 
   // The twin of the extractor's step 10, beyond the comment and tag marks
-  // above (spec §3.1.1): a correct build never writes one, so each plant is an
+  // above: a correct build never writes one, so each plant is an
   // extractor regression the deploy must still refuse. Built from code points
   // where the mark is invisible. One row each, so each is seen red alone.
   it.each([
@@ -1454,7 +1454,7 @@ describe('G20 — every rule goes red', () => {
     });
   });
 
-  describe('#601 — WebAssembly and the KTX2 worker (spec S6)', () => {
+  describe('#601 — WebAssembly and the KTX2 worker', () => {
     const scriptSrcWith = (extra: string): string =>
       `'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com https://challenges.cloudflare.com ${extra}`;
 
@@ -1471,7 +1471,7 @@ describe('G20 — every rule goes red', () => {
       });
     });
 
-    it("csp: the page gains 'unsafe-eval', which belongs to the worker's response alone (C5)", async () => {
+    it("csp: the page gains 'unsafe-eval', which belongs to the worker's response alone", async () => {
       await expectOnly('csp', async () => {
         await writeIndex(
           indexHtml({ csp: cspMeta({ scriptSrc: scriptSrcWith("'unsafe-eval'") }) }),
@@ -1491,7 +1491,7 @@ describe('G20 — every rule goes red', () => {
       });
     });
 
-    it('csp: worker-src gains blob:, which would hand the worker the page policy (C5)', async () => {
+    it('csp: worker-src gains blob:, which would hand the worker the page policy', async () => {
       await expectOnly('csp', async () => {
         await writeIndex(indexHtml({ csp: cspMeta({ workerSrc: "'self' blob:" }) }));
       });
@@ -1509,7 +1509,7 @@ describe('G20 — every rule goes red', () => {
       );
     });
 
-    it("headers: the worker's policy is not exactly S6.4's", async () => {
+    it("headers: the worker's policy is not exactly ADR-0163's", async () => {
       await expectOnly('headers', () =>
         writeFile(
           join(dist, '_headers'),
@@ -1567,17 +1567,17 @@ describe('G20 — every rule goes red', () => {
       await expectOnly('headers', () => rm(join(dist, ...KTX2_LICENCE_PATH.split('/'))));
     });
 
-    it('csp: a confinement probe script served at the worker path in a production build (S6.7)', async () => {
+    it('csp: a confinement probe script served at the worker path in a production build', async () => {
       await expectOnly('csp', () => writeWorker(`/* ${CONFINEMENT_PROBE_MARKER} */`));
     });
 
-    it('csp: a probe page under rooms/ in a production build (S6.7)', async () => {
+    it('csp: a probe page under rooms/ in a production build', async () => {
       await expectOnly('csp', async () => {
         await writeFile(join(dist, 'rooms', 'confinement-probe.html'), indexHtml());
       });
     });
 
-    it('csp: the probe marker in a script outside rooms/ in a production build (S6.7)', async () => {
+    it('csp: the probe marker in a script outside rooms/ in a production build', async () => {
       await expectOnly('csp', () =>
         writeFile(join(dist, 'probe-loader.js'), `/* ${CONFINEMENT_PROBE_MARKER} */`),
       );
@@ -1690,7 +1690,7 @@ describe('G20 — every rule goes red', () => {
 
   it('headers: notes that do not revalidate', async () => {
     await expectOnly('headers', async () => {
-      // A withdrawn section must not live on in a browser cache (spec §3.3).
+      // A withdrawn section must not live on in a browser cache.
       await writeFile(join(dist, '_headers'), headersFile({ notes: 'stale' }));
     });
   });
@@ -1707,7 +1707,7 @@ describe('G20 — every rule goes red', () => {
   it('headers: held copies that do not revalidate', async () => {
     await expectOnly('headers', async () => {
       // Images, so Pages' four-hour default applies: a cover taken down would
-      // linger in browsers that long after the prune (spec §3.3).
+      // linger in browsers that long after the prune.
       await writeFile(join(dist, '_headers'), headersFile({ held: 'stale' }));
     });
   });

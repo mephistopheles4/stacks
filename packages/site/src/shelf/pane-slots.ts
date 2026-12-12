@@ -24,7 +24,7 @@ export function startsExpanded(viewportWidth: number, previousDied = false): boo
 }
 
 /**
- * The slice of Tweakpane's API the instruments use, declared (`docs/spec/picking-a-book-up.md` §3.8).
+ * The slice of Tweakpane's API the instruments use, declared here.
  *
  * `Pane` extends a class from `@tweakpane/core`, which is bundled into
  * `tweakpane` and not resolvable under pnpm's strict layout, so its methods

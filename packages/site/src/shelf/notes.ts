@@ -1,16 +1,16 @@
 /**
- * A held book's Thoughts, fetched from `notes/<id>.json` (spec §3.1).
+ * A held book's Thoughts, fetched from `notes/<id>.json`.
  *
  * **Asked for only when `library.json` says the file exists** (`thoughts:
  * true`), so most pickups make no request at all. The path is built from the
  * `LibraryBook` the click resolved to, and only from an id of the slug-and-hash
  * shape `idFor` writes, so nothing a history entry or an address carries can
- * steer the fetch (§3.9).
+ * steer the fetch.
  *
  * **Anything but the exact shape is no Thoughts.** A 404, a failed request, a
  * body that is not JSON or not `{ "paragraphs": string[] }` with every string
  * non-empty: each leaves the page showing the card's lines, with no error shown,
- * which is what the shelf showed before this existed (§3.1). The text is plain
+ * which is what the shelf showed before this existed. The text is plain
  * and is put on the page with `textContent` (`held-page.ts`), never parsed as
  * markup.
  */

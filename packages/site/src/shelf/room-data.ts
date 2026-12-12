@@ -2,14 +2,14 @@ import type { Framing } from './framing.ts';
 import type { SettingsPatch } from './shelf-settings.ts';
 
 /**
- * What the page reads off a room's GLB, and what it does with it (#602, spec S7.2, S7.3, S8).
+ * What the page reads off a room's GLB, and what it does with it (#602, ADR-0164).
  *
  * **Code never hard-codes a room position.** The room's GLB carries named empties: `slot_*` place
  * live things, `view_open` is where the camera opens, `bounds_min` and `bounds_max` are the room's
  * box (the camera may stand up to 50 units outside it), and `live_ambient`, `live_key`, `live_fill`
  * and `live_lamp` are the live lights, placed from the lights that baked it (`packages/site/rooms/<room>/room-data.json` is where a person
  * writes them; `shared/add_room_data.mjs` puts them in the GLB). A GLB missing one the page needs
- * is a room that failed, and the page draws the plain shelf (S2.5): `RoomDataError` says which.
+ * is a room that failed, and the page draws the plain shelf: `RoomDataError` says which.
  *
  * No `three` and no DOM, so vitest's node environment runs every rule here.
  */
@@ -17,9 +17,10 @@ import type { SettingsPatch } from './shelf-settings.ts';
 export type Vec3 = readonly [number, number, number];
 
 /**
- * Which of a room's meshes are cut away (#637, spec S6.4): `stripOuterFaces` drops the faces of every mesh
- * under a node named like this that point out of the room, so the camera can stand outside it. The name
- * read is the mesh's parent's (in a GLB a mesh always has one, even an unnamed one), else its own.
+ * Which of a room's meshes are cut away (#637, ADR-0193): `stripOuterFaces` drops the faces of
+ * every mesh under a node named like this that point out of the room, so the camera can stand
+ * outside it. The name read is the mesh's parent's (in a GLB a mesh always has one, even an unnamed
+ * one), else its own.
  *
  * **A theme room's GLB must use these names to be cut away**: `room_shell*`, `room_walls*`,
  * `room_ceiling*`, `room_wallpaper*`, or exactly `room_floor`. There is no per-mesh flag.
@@ -277,7 +278,7 @@ function between(a: Vec3, b: Vec3): number {
 /**
  * Where the camera opens: along the owner's line of sight from `view_open`, as close as both the
  * span and the height allow, so a wide window comes in until the room fills its height and the
- * corner is not left small in dark floor. **No special portrait framing** (spec S8.4): a window
+ * corner is not left small in dark floor. **No special portrait framing** (ADR-0164): a window
  * narrower than the one the view was framed in opens as that one does, and a stand that falls
  * outside the box is pulled in along the line of sight until it is inside (`pullIn`), a closer
  * view accepted.

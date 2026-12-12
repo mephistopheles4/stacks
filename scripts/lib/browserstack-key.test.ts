@@ -1,5 +1,5 @@
 /**
- * The key rules T6 adds (room spec S13.6, C14): the BrowserStack key lives in the
+ * The key rules T6 adds (ADR-0165): the BrowserStack key lives in the
  * launcher's own environment and nowhere the repo's root `.env` reaches, because
  * wrangler reads that file itself on every run.
  */

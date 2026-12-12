@@ -11,8 +11,9 @@ import { hashUnit } from './hash.ts';
  * plank, upright and backboard was one flat `MeshStandardMaterial` with no map
  * in any slot. This is the pigment half of the answer, chosen on a live build
  * across nine decision tickets under map
- * [#280](https://github.com/mephistopheles4/stacks/issues/280) and locked in
- * [`docs/spec/the-woodwork-reads-as-wood.md`](../../../../docs/spec/the-woodwork-reads-as-wood.md).
+ * [#280](https://github.com/mephistopheles4/stacks/issues/280) and decided in the
+ * two records below. How it works now is in
+ * [`docs/spec/room/02-design-patterns.md`](../../../../docs/spec/room/02-design-patterns.md).
  *
  * ## The two decisions behind this file
  *

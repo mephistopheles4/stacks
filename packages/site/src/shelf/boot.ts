@@ -137,7 +137,7 @@ declare global {
       /**
        * The latest book in motion, whatever its phase, with its timeline's own
        * progress: the one reading that outlives `held()` while a book goes back,
-       * for the gate to see the return play (#553, C5). Read-only.
+       * for the gate to see the return play (#553). Read-only.
        */
       current(): ReturnType<Pickup['tunable']['state']>;
       /** Picks up the book at this index, as a click on it would. */
@@ -145,7 +145,7 @@ declare global {
       /** Opens the book in hand, as the Open button would: a gate need not aim at it. */
       open(): void;
       putBack(): void;
-      /** §3.6's numbers for the open spread at rest, desktop only. */
+      /** The open spread's numbers at rest, desktop only. */
       spread(): SpreadReading | undefined;
       /** The id of the book under a viewport point, as a click there would pick: for the gate. */
       bookAt(x: number, y: number): string | undefined;
@@ -153,10 +153,10 @@ declare global {
        * The phone loop: picks up, opens and puts back `rounds` books in turn, and
        * resolves with how many rounds reached the closed rest and how many reached
        * open. A function, not an address switch, so no
-       * link a visitor is sent can start it on their device (spec §4).
+       * link a visitor is sent can start it on their device.
        */
       pickupLoop(rounds: number): Promise<LoopResult>;
-      /** Each held cover's upload time and the texture count after it (spec §8). */
+      /** Each held cover's upload time and the texture count after it. */
       swaps(): readonly SwapReading[];
     };
   }
@@ -173,7 +173,10 @@ export interface PageHandles {
   readonly controls: HeldControls;
 }
 
-/** What the panel says of a `?debug` link that does not name this room but carries lighting or scene (S15.4). */
+/**
+ * What the panel says of a `?debug` link that does not name this room but carries lighting or
+ * scene (ADR-0180).
+ */
 const FOREIGN_LINK_NOTICE =
   'This link was not made in this room: its lighting and scene are ignored and the room keeps its own.';
 
@@ -251,16 +254,17 @@ export async function boot(
   let failure = UNAVAILABLE_MESSAGE;
 
   /**
-   * The room this page asks for, until it is given up (#602, spec S2). `?shelf`, `?solo` and a browser
-   * that asked for reduced data ask for none. **It is asked for once and never again after a loss:**
-   * a lost context, and a room that failed, end with the plain shelf painted and no room, and the
-   * page does not reload the room (S2.5, C13). The panel's rebuild keeps it.
+   * The room this page asks for, until it is given up (#602, docs/spec/room/02-design-patterns.md,
+   * "How a room loads, and how it fails"). `?shelf`, `?solo` and a browser that asked for reduced
+   * data ask for none. **It is asked for once and never again after a loss:** a lost context, and a
+   * room that failed, end with the plain shelf painted and no room, and the page does not reload
+   * the room. The panel's rebuild keeps it.
    */
   const mode = pageMode(
     window.location.search,
     matchMedia('(prefers-reduced-data: reduce)').matches,
   );
-  // Which room (spec S15.3): `?room=`, then a `?debug` link's, then the visitor's last pick, then the
+  // Which room (ADR-0180): `?room=`, then a `?debug` link's, then the visitor's last pick, then the
   // default, each checked against the one list before it is used. A link that carries a diff and no
   // room id skips the last pick and opens the default room (`roomIdFrom`).
   const chosen = startingRoom(window.location.search, store);
@@ -281,7 +285,7 @@ export async function boot(
           onDressed: () => {
             if (handle !== undefined) showPanel?.(handle);
           },
-          // The plain shelf, painted, as after a lost context (S2.5, C13) — drawn again once the
+          // The plain shelf, painted, as after a lost context — drawn again once the
           // failing load has finished with its own mount. No record is written: a room that would
           // not load says nothing about this GPU, so the next visit tries the room again.
           onFailed: () => {
@@ -311,8 +315,7 @@ export async function boot(
         },
         onContextLost: (running) => {
           // A held book goes back as a hard cut: the recovery rebuilds the
-          // shelf with nothing held, and nothing resumes a pickup across it
-          // (spec §3.4).
+          // shelf with nothing held, and nothing resumes a pickup across it.
           held.pickup?.drop();
           const loss = {
             sampling: samplesShadowMap(running),
@@ -537,7 +540,7 @@ export async function boot(
   if (handle === undefined) return undefined;
 
   const host = surface.parentElement ?? document.body;
-  // The visible picker (spec S15.2): built only for a page that draws a room, and only while the
+  // The visible picker (ADR-0180): built only for a page that draws a room, and only while the
   // list holds more than one. A pick opens the page again at the room it asks for.
   if (mode === 'room') {
     mountRoomPicker({
