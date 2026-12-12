@@ -279,7 +279,8 @@ Create a Linear issue in team `STACKS`, project `stacks`.
 
 ## When a skill says "fetch the relevant ticket"
 
-`get_issue` with its `STACKS-<n>` id, then `list_comments`.
+`get_issue` with its `STACKS-<n>` id, then `list_comments` and each document
+`get_issue` lists. For a sub-issue, read the parent and its documents too.
 
 ## What this repo expects of a change, whatever opened it
 
