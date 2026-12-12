@@ -435,10 +435,10 @@ const CSP_META = /<meta\s+http-equiv="content-security-policy"\s+content="([^"]*
  * without comment.
  *
  * ⚠️ **Two origins were added for the Ask the library drawer** (#532,
- * docs/spec/ask-the-library.md S8, approved in S14 Q2): `challenges.cloudflare.com`
- * in `script-src`, and a new `frame-src` holding it alone. Turnstile's script
- * loads only when the drawer first opens. Any further change to the policy still
- * reddens this rule, which is C10.
+ * ADR-0128): `challenges.cloudflare.com` in `script-src`, and a new `frame-src`
+ * holding it alone. Turnstile's script loads only when the drawer first opens. Any
+ * further change to the policy still reddens this rule, which is ask-the-library
+ * C10.
  *
  * `script-src` carries the first exception, and the reason it is named rather than
  * merely allowed: `static.cloudflareinsights.com` is Cloudflare Web Analytics,
@@ -526,7 +526,7 @@ export const CONFINEMENT_PROBE_MARKER = 'stacks-confinement-probe';
  * `https://plausible.io` to `connect-src` and changes nothing else, because the
  * tracker is bundled from npm and served from `'self'`. What the on shape admits
  * is every Plausible account, not only the owner's: a CSP source cannot name an
- * account. The owner accepted that (docs/spec/optional-plausible.md S16 Q2).
+ * account. The owner accepted that (ADR-0139).
  */
 export function cspDirectives(analytics: 'on' | 'off'): ReadonlyMap<string, readonly string[]> {
   if (analytics === 'off') return CSP_DIRECTIVES;
@@ -1016,9 +1016,9 @@ export async function inspectPublicBuild(
   //
   // Under `'off'`: no file under `dist/` names `plausible.io`, and neither notice
   // page holds a module script, because an off build starts nothing on them
-  // (docs/spec/optional-plausible.md S5, claim C2). A file that does is a tracker
-  // chunk the switch failed to drop. Reported as `csp` because it is the same
-  // claim as the policy's: what this build may talk to.
+  // (site-notices C1 and C24). A file that does is a tracker chunk the switch failed to
+  // drop. Reported as `csp` because it is the same claim as the policy's: what
+  // this build may talk to.
   if (options.analytics === 'off') {
     for (const file of walk(dir)) {
       if (!TEXTUAL.has(extname(file))) continue;
@@ -1044,12 +1044,12 @@ export async function inspectPublicBuild(
 
   // ── What the privacy page says it counts with ─────────────────────────────
   //
-  // C9: `/privacy` names Cloudflare Web Analytics in every build, and Plausible
-  // only in a build with the switch on, so the page cannot describe a tracker the
-  // build does not carry or omit one it does. Judged only when the page is in the
-  // build: the synthetic folder some specs plant has none.
+  // site-notices C14: `/privacy` names Cloudflare Web Analytics in every build,
+  // and Plausible only in a build with the switch on, so the page cannot describe
+  // a tracker the build does not carry or omit one it does. Judged only when the
+  // page is in the build: the synthetic folder some specs plant has none.
   //
-  // #536 (docs/spec/notice-modals.md C8): the shelf page holds the same notice as a modal
+  // #536 (site-notices C15): the shelf page holds the same notice as a modal
   // panel, `notice-privacy`, and says no less and no more. The rule reads that element alone,
   // sliced out of `index.html`, so text elsewhere on the shelf page cannot satisfy it. Judged
   // only when the page carries the modal.
@@ -1340,9 +1340,9 @@ function inspectNotes(dir: string, books: readonly ShippedBook[]): PublicBuildRe
  * thumbnail or a second image, an unlisted segment or chunk, bytes after the end. One list for the
  * shelf's covers and the held copies. Each kind is said once, and never by a byte from the file.
  *
- * The sharp read stays beside the walk (spec D4): the caller has already read the metadata, and it
- * keeps the five refused even for a format the walk reads wrongly. ICC colour profiles are listed,
- * and so pass, with ADR-0208's other residuals.
+ * The sharp read stays beside the walk: the caller has already read the metadata, and it keeps the
+ * five refused even for a format the walk reads wrongly. ICC colour profiles are listed, and so
+ * pass, with ADR-0208's other residuals.
  */
 function carriedKinds(metadata: Metadata, bytes: Uint8Array): string[] {
   const kinds = new Set(

@@ -1,7 +1,8 @@
 ---
 // "Ask the library": a walnut drawer on the shelf page that sends a question to
-// the Worker at /api/chat (docs/spec/ask-the-library.md S7). Markup and styles
-// only; all logic lives in ./*.ts, which is typechecked and counted.
+// the Worker at /api/chat (docs/spec/ask-the-library/02-design-patterns.md).
+// Markup and styles only; all logic lives in ./*.ts, which is typechecked and
+// counted.
 //
 // The Turnstile site key is public by design. Unset in a plain local build, the
 // drawer opens, finds no key, and answers with the unavailable message.
@@ -55,9 +56,9 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     <p class="ask-fine">
       This is an AI answering from my notes. It can be wrong.
       <!--
-        Opens the privacy notice in the modal over the shelf (docs/spec/notice-modals.md N6).
-        `target="_blank" rel="noopener"` stays as the failure fallback: if the modal cannot open,
-        the page opens in a new tab and the conversation, which lives in this page, survives.
+        Opens the privacy notice in the modal over the shelf (site-notices C4). `target="_blank"
+        rel="noopener"` stays as the failure fallback: if the modal cannot open, the page opens
+        in a new tab and the conversation, which lives in this page, survives.
       -->
       <a href="/privacy" target="_blank" rel="noopener" aria-haspopup="dialog">Privacy</a>
     </p>

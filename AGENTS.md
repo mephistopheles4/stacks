@@ -20,9 +20,10 @@ A local-first reading tracker where the notes vault IS the database. A CLI (`sta
    it before changing invariant 2, the publisher, or the cover cap.
 6. **The spec of your change** — a Linear document on its issue
    ([how it is created, approved and whose counts](docs/agents/issue-tracker.md#specs)).
-   [`docs/spec/README.md`](docs/spec/README.md) lists the older specs, which are
-   files there or comments on their issues. An older spec is decided end to end:
-   read it *instead of* re-deciding.
+   [`docs/spec/README.md`](docs/spec/README.md) lists the documents that say how
+   five parts work now: the metadata merge, the picked-up book, the room, Ask the
+   library and the site's notices. Read a part's before you change it, and bring
+   it up to date in the same pull request.
 7. `docs/blockers.md` — only if it exists; records gates that defeated 3 approaches.
 
 Claude Code sessions also load [`CLAUDE.md`](CLAUDE.md), which imports this file
@@ -224,7 +225,7 @@ pnpm gate:public         # phase 3 gate: the public build leaks nothing
 pnpm deploy:site         # gates, then build from the real vault, then publish
 pnpm deploy:ask          # the Ask the library Worker: main only   (--dry-run, --ai-off, --ai-on, --gateway <id>)
 pnpm preview:fixture     # the fixture site on a Pages preview   (--probe, --control, --delete)
-pnpm evals:ask           # the S9 evals, live, through a test gateway   (--gateway <id>, --site <dir>)
+pnpm evals:ask           # the Ask the library evals, live, through a test gateway   (--gateway <id>, --site <dir>)
 pnpm ask:status          # the Worker's daily totals, from Workers Logs   (--record, --day <date>)
 pnpm turnstile           # the Ask widget: create it once, rotate its secret later   (--create, --sync, --dry-run)
 pnpm duplication:report  # jscpd over the ten scopes and the whole tree, as a table   (--history)

@@ -1,5 +1,6 @@
-# Ask the library: edge protection and monitoring (docs/spec/ask-the-library.md S5, S8, S11).
-# Nothing here creates the Turnstile widget; the owner does that by hand (S14 Q4).
+# Ask the library: edge protection and monitoring
+# (docs/spec/ask-the-library/02-design-patterns.md, "The edge rules live in infra/"). Nothing
+# here creates the Turnstile widget; `pnpm turnstile` does that (ADR-0135).
 
 terraform {
   required_version = "= 1.17.1"
@@ -29,7 +30,7 @@ variable "zone_id" {
 variable "alert_recipient" {
   type        = string
   sensitive   = true
-  description = "Where Health Check alerts are sent. Pass as TF_VAR_alert_recipient or an ignored .tfvars; never committed (C16)."
+  description = "Where Health Check alerts are sent. Pass as TF_VAR_alert_recipient or an ignored .tfvars; never committed."
   # No default, on purpose.
 }
 
@@ -37,7 +38,7 @@ locals {
   host = "stacks.aymandiab.com"
 }
 
-# 1. WAF rate limit (S5 step 1).
+# 1. WAF rate limit.
 # Docs: https://registry.terraform.io/providers/cloudflare/cloudflare/5.28.1/docs/resources/ruleset
 #       https://developers.cloudflare.com/waf/rate-limiting-rules/  (Pro limits)
 #
@@ -50,11 +51,10 @@ locals {
 # ip.src (the API requires cf.colo.id, so a count is per address per data centre), period
 # 60 s allowed, mitigation timeout 600 s allowed (Pro takes the supported values up to 1 h), counting_expression not
 # available (so none is set), 2 rate-limit rules per zone (this uses 1).
-# Numbers are the spec's, unchanged.
 #
-# The expression: an exact Worker route catches only the bare path (S12), so the
-# rule matches anything starting with /api/chat, case-insensitively, which
-# covers /api/chat?x=1, /api/chat/, /api/chat/x and /API/chat. It also matches
+# The expression: an exact Worker route catches only the bare path, so the rule
+# matches anything starting with /api/chat, case-insensitively, which covers
+# /api/chat?x=1, /api/chat/, /api/chat/x and /API/chat. It also matches
 # /api/chat/health. Every method is covered because no method is tested.
 # Unverified until the plan: whether lower() and starts_with() are accepted in a
 # Pro rate-limiting expression. If the API refuses them, plan/apply fails and
@@ -80,16 +80,16 @@ resource "cloudflare_ruleset" "ask_rate_limit" {
   }]
 }
 
-# 2. AI Gateway (S5 step 5).
+# 2. AI Gateway.
 # Docs: https://registry.terraform.io/providers/cloudflare/cloudflare/5.28.1/docs/resources/ai_gateway
 #       https://developers.cloudflare.com/ai-gateway/features/spend-limits/
 #
 # authentication on, logging off (collect_logs false), cache off (cache_ttl 0).
 # cache_ttl, cache_invalidate_on_update, collect_logs and the rate_limiting_*
 # arguments are required by the schema. The gateway's own request rate limit is
-# not part of the spec, so interval and limit are 0, which I read as "off";
-# that reading is unverified, so the plan and read-back must be checked
-# (README.md "Open items").
+# not used, so interval and limit are 0, which I read as "off"; that reading is
+# unverified, so the plan and read-back must be checked (README.md "Open
+# items").
 #
 # spend_limits: the provider schema HAS the block (enabled, rules[] with limit,
 # limit_type "cost", window, technique). What is NOT documented anywhere I could
@@ -97,12 +97,12 @@ resource "cloudflare_ruleset" "ask_rate_limit" {
 # "dollars"; a third-party SDK says cents and seconds. Chosen so a wrong unit
 # fails SAFE: limit 0.09, window 86400. If the unit is cents this is 0.09 cent
 # and blocks almost every call, which is loud, not a leak. The read-back after
-# apply (C16) must show $0.09 per day, sliding; fix the number then.
-# Measured 2026-11-05 (S12, early results): a gateway limit of 0.01 over 86400 s,
-# sliding, read back as "cost limit 0.01 per 86400s", so the unit is dollars and
-# seconds, and calls through a Worker's AI binding with the gateway option did trip
-# it with error 2045. The changelog names only Unified Billing and BYOK requests,
-# so this is one gateway on one day: C7 on the deployed Worker still decides.
+# apply must show $0.09 per day, sliding; fix the number then. Measured 2026-11-05:
+# a gateway limit of 0.01 over 86400 s, sliding, read back as "cost limit 0.01 per
+# 86400s", so the unit is dollars and seconds, and calls through a Worker's AI
+# binding with the gateway option did trip it with error 2045. The changelog names
+# only Unified Billing and BYOK requests, so this is one gateway on one day: a run
+# on the deployed Worker still decides.
 resource "cloudflare_ai_gateway" "ask" {
   account_id = var.account_id
   id         = "stacks-ask"
@@ -135,14 +135,14 @@ resource "cloudflare_ai_gateway" "ask" {
   }
 }
 
-# 3. Health Check (S5, S11).
+# 3. Health Check.
 # Docs: https://registry.terraform.io/providers/cloudflare/cloudflare/5.28.1/docs/resources/healthcheck
 #
 # Interval 60 s is the Pro minimum (from Cloudflare docs mirrors; the official
 # page was not reachable). One region keeps the probe rate far under the WAF's
 # 10 per 60 s per IP. The rate-limit rule also covers this path, so the probe
 # is counted by it like any caller; whether a Health Check reaches a Worker
-# route at all is S12's test.
+# route at all is checked on the live Worker.
 resource "cloudflare_healthcheck" "ask" {
   zone_id     = var.zone_id
   name        = "stacks-ask-health"
@@ -176,7 +176,7 @@ resource "cloudflare_healthcheck" "ask" {
 }
 
 # Docs: https://registry.terraform.io/providers/cloudflare/cloudflare/5.28.1/docs/resources/notification_policy
-# The destination is the sensitive variable only (C16: infra/ holds no address).
+# The destination is the sensitive variable only (ask-the-library C16: infra/ holds no address).
 resource "cloudflare_notification_policy" "ask_health" {
   account_id  = var.account_id
   name        = "stacks-ask health"

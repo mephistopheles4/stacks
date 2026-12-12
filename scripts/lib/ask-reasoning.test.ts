@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { capture, neuronsOf, reasoningOf, responseKeys } from './ask-reasoning.ts';
 
-describe("reasoningOf: the model's reasoning, kept for the evals (S9)", () => {
+describe("reasoningOf: the model's reasoning, kept for the evals", () => {
   it("reads reasoning_content or reasoning on a chat reply's message", () => {
     expect(
       reasoningOf({
@@ -54,7 +54,7 @@ describe("reasoningOf: the model's reasoning, kept for the evals (S9)", () => {
     expect(c.keys).toEqual(['response', 'reasoning']);
   });
 
-  it('reads the Neurons the response reports in its usage, or says there are none (M4)', () => {
+  it('reads the Neurons the response reports in its usage, or says there are none', () => {
     expect(neuronsOf({ usage: { neurons: 12.5 } })).toBe(12.5);
     expect(neuronsOf({ usage: { neurons: 0 } })).toBe(0);
     expect(neuronsOf({ usage: { prompt_tokens: 5 } })).toBeUndefined();

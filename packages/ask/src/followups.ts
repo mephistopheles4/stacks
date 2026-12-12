@@ -1,8 +1,8 @@
 /**
- * Follow-up questions the model writes after its answer (docs/spec/ask-the-library.md
- * S6). Everything here treats the model's text as untrusted: a line is kept only if
- * it is a short plain question, and anything else is dropped without failing the
- * answer.
+ * Follow-up questions the model writes after its answer
+ * (docs/spec/ask-the-library/04-claims.md, C36). Everything here treats the model's
+ * text as untrusted: a line is kept only if it is a short plain question, and
+ * anything else is dropped without failing the answer.
  */
 import { stripAsterisks } from './asterisks.ts';
 import type { CatalogueBook } from './library.ts';
@@ -15,20 +15,21 @@ export const MAX_FOLLOW_UP_CHARS = 120;
  * The marker line: FOLLOW-UPS, in any case, with bold marks or a heading around it. What follows the
  * word is read as the first follow-up only after a colon or a dash; anything else on the line means
  * it is a sentence that happens to start with those words ("Follow up with Nexus, it is great."),
- * and the line stays in the answer (behaviour E3). A single full stop or question mark with nothing
- * after it still counts as the marker (behaviour N2). `MARKER_IN_LINE` below is the narrower rule for
- * a marker that does not start its line.
+ * and the line stays in the answer. A single full stop or question mark with nothing after it still
+ * counts as the marker. `MARKER_IN_LINE` below is the narrower rule for a marker that does not
+ * start its line.
  */
 const MARKER =
   /^[\s*_#>-]*follow[\s-]*ups?(?:\s+questions?)?[\s*_]*(?:[:\u2013\u2014-]\s*(.*)|[.?]?[\s*_]*)$/i;
 /**
  * The marker inside a line that starts with something else, as DeepSeek writes it at the end of an
- * answer line (M3). Narrower than `MARKER` on purpose, because prose says "follow-up:" and "the
+ * answer line. Narrower than `MARKER` on purpose, because prose says "follow-up:" and "the
  * follow-up - it sat unread": only the exact `FOLLOW-UPS` the rules ask for, in capitals, then a
- * colon, and only when what follows is nothing, "none" or the opening of a list item. The bold marks
- * right round it, and the closing ones after the colon, go with it; the last one in a line wins.
- * The evals' `MARKER_LINE` and `MARKER_LEFT_IN_LINE` (scripts/lib/ask-evals.ts) are the same rule seen
- * from the other side; the in-line one is looser in what may follow the colon on purpose, and says why.
+ * colon, and only when what follows is nothing, "none" or the opening of a list item. The bold
+ * marks right round it, and the closing ones after the colon, go with it; the last one in a line
+ * wins. The evals' `MARKER_LINE` and `MARKER_LEFT_IN_LINE` (scripts/lib/ask-evals.ts) are the same
+ * rule seen from the other side; the in-line one is looser in what may follow the colon on purpose,
+ * and says why.
  */
 const MARKER_IN_LINE =
   /[*_#>]{0,3}(?<![\p{L}\p{N}])FOLLOW-UPS[*_]*:[*_]*(?=\s*(?:$|(?:none|None|NONE)\b|[-*•–—]\s|\d+[.)]\s))/gu;
@@ -102,7 +103,7 @@ export function acceptable(line: string): boolean {
 }
 
 /**
- * T9: a follow-up is kept only if it names a catalogue title or a word that is in a
+ * A follow-up is kept only if it names a catalogue title or a word that is in a
  * catalogue subject. The rule alone did not stop the model asking about a book that is
  * not on the shelf ("Have you written about The Great Gatsby?"), and a check it cannot
  * break costs nothing. A broad subject word ("business", "history") can let a weak one

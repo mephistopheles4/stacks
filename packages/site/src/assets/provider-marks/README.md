@@ -41,7 +41,7 @@ returns."** It does, so it has.
 
 | | |
 | --- | --- |
-| `books.google.com/googlebooks/images/poweredby.png` | **200, 62×30, 3441 bytes** — vendored **unaltered** at `packages/site/public/poweredby-google.png`. ⚠️ The spec assumed 144×26; that figure was a guess and this is the measurement. |
+| `books.google.com/googlebooks/images/poweredby.png` | **200, 62×30, 3441 bytes** — vendored **unaltered** at `packages/site/public/poweredby-google.png`. ⚠️ 144×26 was first assumed; this is the measurement. |
 | `openlibrary.org/static/images/openlibrary-logo-tighter.svg` | 200, 7.7 KB — their full lockup at 4:1, a wordmark plus an illustration. Unusable as a 22px mark and not shipped. |
 | Apple Books icon | **404** at every path tried. Apple publishes its assets behind a marketing-resources flow rather than at a stable URL. |
 

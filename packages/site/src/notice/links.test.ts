@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { noticeFor, type ClickRead } from './links.ts';
 
-/** A plain left-click, which is what opens a notice (C7). */
+/** A plain left-click, which is what opens a notice (site-notices C2). */
 const plain: ClickRead = {
   button: 0,
   ctrlKey: false,

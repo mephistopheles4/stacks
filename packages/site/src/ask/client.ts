@@ -1,11 +1,11 @@
 /**
  * The drawer's one network call: a question to the Worker at `/api/chat`
- * (docs/spec/ask-the-library.md S6). Same origin, so `connect-src 'self'` stays
- * as it is.
+ * (docs/spec/ask-the-library/04-claims.md, C52). Same origin, so `connect-src
+ * 'self'` stays as it is.
  *
  * Whatever comes back is read as untrusted: a WAF block page, a 1027 error and
  * a non-JSON 429 all become the one "unavailable" message, and a JSON reply
- * keeps only the fields S6 names. The text reaches the page through
+ * keeps only the fields the Worker sends. The text reaches the page through
  * `textContent` and never as markup.
  */
 
@@ -62,7 +62,7 @@ export function readFollowUps(value: unknown): string[] {
   return kept;
 }
 
-/** Keeps a reply only if it has the Worker's shape, and only the fields S6 names. */
+/** Keeps a reply only if it has the Worker's shape, and only the fields the Worker sends. */
 export function readReply(value: unknown): AskResult {
   if (typeof value !== 'object' || value === null) return unavailable;
   const { mode, answer, books, followUps } = value as Record<string, unknown>;
@@ -93,7 +93,7 @@ export async function askLibrary(
     const response = await fetchImpl('/api/chat', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      // Earlier exchanges ride along only when there are some (memory spec D1).
+      // Earlier exchanges ride along only when there are some.
       body: JSON.stringify({ question, token, ...(history.length > 0 && { history }) }),
       credentials: 'omit',
       referrerPolicy: 'no-referrer',

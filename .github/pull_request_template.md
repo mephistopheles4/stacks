@@ -50,8 +50,8 @@ tooling; say so rather than leaving this blank.
 ## Which gate would catch this breaking again?
 
 <!--
-Name the row from docs/gates.md, or the spec file. If the answer is "nothing
-would", say that plainly — it is useful information and sometimes the correct
+Name the row from docs/gates.md, or the claim in docs/spec/. If the answer is
+"nothing would", say that plainly — it is useful information and sometimes the correct
 outcome. It is never a reason to skip the question.
 
 If you added or changed a gate: how did you observe it failing? A gate never

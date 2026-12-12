@@ -1,7 +1,8 @@
 /**
- * The pure half of `pnpm ask:status` (docs/spec/ask-observability.md S3): which days a run
- * reads, what it asks Workers Observability, and how the replies become a day's totals.
- * Nothing here touches the network or the disk, so the suite holds all of it.
+ * The pure half of `pnpm ask:status` (docs/spec/ask-the-library/04-claims.md, C43 and
+ * C44): which days a run reads, what it asks Workers Observability, and how the replies
+ * become a day's totals. Nothing here touches the network or the disk, so the suite holds
+ * all of it.
  *
  * ⚠️ **The reply shape is Cloudflare's documented one, corrected where the first deployed
  * day's replies differed (#548: `groupKey`, and how several grouped keys drop lines).** Every
@@ -15,7 +16,7 @@ import { DAILY_LIMIT } from '../../packages/ask/src/limits.ts';
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
-/** Workers Logs keep 3 days, and 7 for logs written from this date (spec S3). */
+/** Workers Logs keep 3 days, and 7 for logs written from this date. */
 export const RETENTION_CHANGE = Date.UTC(2026, 11, 1);
 
 /** How long the logs of the day starting at `dayStart` are kept. */

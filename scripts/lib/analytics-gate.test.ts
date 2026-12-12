@@ -12,7 +12,7 @@ import {
 } from './analytics-gate.ts';
 
 describe('the production host', () => {
-  it('is the one host the Ask widget is registered for (S10)', () => {
+  it('is the one host the Ask widget is registered for', () => {
     // If the two drift, the tracker quietly never starts, so they are held equal.
     expect(PRODUCTION_HOST).toBe(WIDGET_DOMAIN);
   });
@@ -39,7 +39,7 @@ describe('judgeAnalyticsCalls', () => {
   const picked = (book: string): Attempt => ({ name: 'Book Picked Up', book });
   const opened = (book: string): Attempt => ({ name: 'Book Opened', book });
 
-  /** The walk S6 describes, built so a test can break one step at a time. */
+  /** The walk of site-notices C29, built so a test can break one step at a time. */
   function walk(overrides: Partial<Record<'click' | 'chat' | 'again' | 'open', Attempt[]>> = {}) {
     const drawer = [ask, ask];
     const click = overrides.click ?? [picked('dune-abc123')];
@@ -59,7 +59,7 @@ describe('judgeAnalyticsCalls', () => {
     } satisfies AnalyticsWalk;
   }
 
-  it('is quiet for the walk S6 describes', () => {
+  it('is quiet for a walk that fires each event once', () => {
     expect(judgeAnalyticsCalls(walk())).toEqual([]);
   });
 
@@ -130,7 +130,7 @@ describe('foreignRequests', () => {
   });
 });
 
-describe('the gate scripts name gateBuildEnv at the calls that start a build (S5, C13), read from source', () => {
+describe('the gate scripts name gateBuildEnv at the calls that start a build (site-notices C25), read from source', () => {
   const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
   it('finds a build call that passes the parent environment through', () => {

@@ -1,5 +1,5 @@
 /**
- * Publishing the Ask the library Worker (docs/spec/ask-the-library.md S8).
+ * Publishing the Ask the library Worker (docs/commands.md).
  *
  * Owner-run, and the same shape as `deploy.ts`'s upload: main only, the
  * lockfile's wrangler refused unless it matches its pin, and an environment
@@ -8,9 +8,9 @@
  *
  *   pnpm deploy:ask               deploy the Worker, leaving AI as it is live
  *   pnpm deploy:ask --dry-run     bundle and check, upload nothing
- *   pnpm deploy:ask --ai-off      deploy with AI off, with no commit (S5)
+ *   pnpm deploy:ask --ai-off      deploy with AI off, with no commit
  *   pnpm deploy:ask --ai-on       deploy with AI on, over a switched-off Worker
- *   pnpm deploy:ask --gateway <id>  deploy main against a test gateway, for C7 only
+ *   pnpm deploy:ask --gateway <id>  deploy main against a test gateway, to trip its spend limit
  *   pnpm deploy:ask --any-branch  deliberately publish a branch other than main
  *
  * Which flags clear which refusal is stated beside each, as in `deploy.ts`.
@@ -79,7 +79,7 @@ console.log(
   `checked: the installed wrangler is ${wranglerInstalled ?? 'missing'}, equal to its pin`,
 );
 
-// C15: Cloudflare's own per-request records stay off. No flag clears this.
+// ask-the-library C42: Cloudflare's own per-request records stay off. No flag clears this.
 const config = readIfThere(join(REPO_ROOT, CONFIG));
 if (config === undefined || !invocationLogsOff(config)) {
   fail(`${CONFIG} does not pin observability.logs.invocation_logs to false`);
@@ -92,9 +92,9 @@ if (!fullSampling(config)) {
 }
 console.log('checked: observability.head_sampling_rate is 1');
 
-// The AI switch (S5). A dry run reads nothing live: it uploads nothing, so it
-// cannot undo anything. Every other path reads the live value first, and
-// `--ai-off` and `--ai-on` say what they want without it.
+// The AI switch. A dry run reads nothing live: it uploads nothing, so it cannot
+// undo anything. Every other path reads the live value first, and `--ai-off`
+// and `--ai-on` say what they want without it.
 const env = uploadEnv(process.env, loadedEnvKeys);
 const live = flags.dryRun || flags.aiOff || flags.aiOn ? 'none' : readLiveAi(env);
 const decision = decideAi(flags, live);
@@ -122,7 +122,7 @@ try {
   );
 
   if (outdir !== undefined) {
-    // C15: the vault path appears nowhere in what would be uploaded.
+    // ask-the-library C42: the vault path appears nowhere in what would be uploaded.
     const bundles = new Map(
       readdirSync(outdir)
         .filter((name) => /\.(?:js|mjs|map)$/.test(name))
@@ -135,7 +135,7 @@ try {
     console.log(`checked: ${String(bundles.size)} bundle file(s) hold no vault or checkout path`);
     console.log('\n--dry-run: not uploading.');
     // Not `wrangler deploy`: only this script reads the live off switch, and a bare deploy would
-    // put `ASK_AI_ENABLED: "true"` back (S5).
+    // put `ASK_AI_ENABLED: "true"` back.
     console.log('to publish: pnpm deploy:ask');
   } else {
     console.log('\ndeployed the Ask the library Worker');

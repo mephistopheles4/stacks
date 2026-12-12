@@ -1,7 +1,6 @@
 /**
  * What `pnpm deploy:ask` decides, with no process, file or network in it, so each
- * decision can be tested (docs/spec/ask-the-library.md S5 "Off switch", S8
- * "Deploy", C12, C15, C18).
+ * decision can be tested (docs/spec/ask-the-library/04-claims.md, C18 and C42).
  */
 
 export interface AskFlags {
@@ -9,7 +8,7 @@ export interface AskFlags {
   readonly aiOff: boolean;
   readonly aiOn: boolean;
   readonly anyBranch: boolean;
-  /** `--gateway <id>`: deploy against a test gateway, for C7 only. */
+  /** `--gateway <id>`: deploy against a test gateway, to see its spend limit stop the Worker. */
   readonly gateway?: string;
 }
 
@@ -70,10 +69,10 @@ export interface AiDecision {
 }
 
 /**
- * S5: `--ai-off` deploys with AI off and no commit. A plain deploy reads the live
+ * `--ai-off` deploys with AI off and no commit. A plain deploy reads the live
  * value first and refuses to turn AI back on without `--ai-on`, so a later deploy
- * cannot undo the switch by surprise. A value that cannot be read refuses too:
- * a check that cannot run counts as a refusal.
+ * cannot undo the switch by surprise. A value that cannot be read refuses too: a
+ * check that cannot run counts as a refusal.
  */
 export function decideAi(flags: AskFlags, live: LiveAi): AiDecision {
   if (flags.aiOff) return { value: 'false' };
@@ -96,7 +95,7 @@ export function decideAi(flags: AskFlags, live: LiveAi): AiDecision {
   return {};
 }
 
-/** Every path form of each vault location found in a bundle, for the dry run's check (C15). */
+/** Every path form of each vault location found in a bundle, for the dry run's check (C42). */
 export function bundleLeaks(
   bundles: ReadonlyMap<string, string>,
   vaults: readonly string[],
@@ -114,7 +113,7 @@ export function bundleLeaks(
   );
 }
 
-/** Whether the config pins `observability.logs.invocation_logs` to false (C15). */
+/** Whether the config pins `observability.logs.invocation_logs` to false (C42). */
 export function invocationLogsOff(jsonc: string): boolean {
   const code = jsonc.replace(/^\s*\/\/.*$/gm, '');
   return /"observability"\s*:\s*\{[^}]*"logs"\s*:\s*\{[^}]*"invocation_logs"\s*:\s*false\b/.test(
@@ -124,8 +123,8 @@ export function invocationLogsOff(jsonc: string): boolean {
 
 /**
  * Whether the config keeps every log line: `observability.head_sampling_rate` set to 1, and no
- * rate anywhere set to anything else (observability spec S2). A sampled log makes every count
- * `pnpm ask:status` prints wrong, and nothing would show it.
+ * rate anywhere set to anything else (C42). A sampled log makes every count `pnpm ask:status`
+ * prints wrong, and nothing would show it.
  */
 export function fullSampling(jsonc: string): boolean {
   // Every `//` and `/* */` comment, wherever it starts, but never one inside a string (a URL).
@@ -158,7 +157,7 @@ const TURNSTILE_TEST_KEY = /^[123]x0{20}[A-Za-z]{2}$/;
 /**
  * Why this Turnstile site key must not ship, or undefined when it may. An empty key makes a drawer
  * that answers every visitor with the unavailable message, and Cloudflare's test key makes one whose
- * token any client can earn (behaviour E7).
+ * token any client can earn.
  */
 export function keyProblem(key: string): string | undefined {
   const trimmed = key.trim();

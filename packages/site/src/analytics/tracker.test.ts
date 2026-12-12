@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 //
-// C7: the real, pinned tracker, with only the network stubbed. A tracker update
-// that changes what it sends turns this red (docs/spec/optional-plausible.md
-// S10). `// @vitest-environment` selects the DOM for this file alone; every
-// other test keeps `node`.
+// The real, pinned tracker, with only the network stubbed (site-notices C28,
+// C30 and C31). A tracker update that changes what it sends turns this red. The
+// first line selects the DOM for this file alone.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const ALLOWED = [
@@ -82,7 +81,7 @@ describe('the real tracker, behind the module', () => {
     expect(pageview?.u).toBe('https://stacks.aymandiab.com/?utm_source=x');
     expect(pageview?.r).toBe('https://news.example/post?utm_campaign=c');
 
-    // No property outside C8's: the book id, and only on the book event.
+    // The only property is the book id, and only on the book event.
     expect(bodies.find((body) => body.n === 'Book Opened')?.p).toEqual({ book: 'dune-abc123' });
     expect(bodies.find((body) => body.n === 'Ask Opened')?.p).toBeUndefined();
     expect(pageview?.p).toBeUndefined();

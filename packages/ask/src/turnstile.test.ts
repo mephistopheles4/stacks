@@ -9,7 +9,7 @@ const input = {
 };
 const reply = (body: unknown): typeof fetch => vi.fn(async () => Response.json(body));
 
-describe('verifyTurnstile (S5 step 3)', () => {
+describe('verifyTurnstile', () => {
   const good = { success: true, hostname: 'stacks.example', action: 'ask' };
 
   it('accepts success with the right hostname and action', async () => {

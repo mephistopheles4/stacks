@@ -1,11 +1,11 @@
 /**
  * What the gates share about analytics, as pure functions: what a gate's build
  * child may inherit, and how the events the shelf asked for are judged
- * (docs/spec/optional-plausible.md S5, S10, C8).
+ * (site-notices C25 and C29).
  *
  * ⚠️ **The browser half left with the smoke gate (#618, ADR-0171)**: the judgement
- * of the events and of the foreign requests has no caller now, and stays as the
- * spec for it says, with the tests that have watched it fail.
+ * of the events and of the foreign requests has no caller now, and stays with the
+ * tests that have watched it fail.
  */
 import { PRODUCTION_HOST, type Attempt } from '../../packages/site/src/analytics/events.ts';
 import { SWITCH_VARIABLE } from '../../packages/site/src/analytics/switch.ts';
@@ -20,7 +20,7 @@ export type { Attempt };
  * `deploy:site` runs would otherwise reach a gate's build and turn it into an
  * on build. The gates check the shape they were asked to, so the variable is
  * removed, and `analyticsOn` is the one way in: it sets the variable to the
- * production host for the child it is given and nothing else (S5, X6).
+ * production host for the child it is given and nothing else.
  */
 export function gateBuildEnv(parent: NodeJS.ProcessEnv, analyticsOn = false): NodeJS.ProcessEnv {
   const { [SWITCH_VARIABLE]: _removed, ...rest } = parent;
@@ -50,7 +50,7 @@ function added(before: readonly Attempt[], after: readonly Attempt[]): readonly 
   return kept ? after.slice(before.length) : after;
 }
 
-/** Each event fired as S6 says, once per action; the only property is a book id. */
+/** Each event fired once per action (site-notices C29); the only property is a book id. */
 export function judgeAnalyticsCalls(walk: AnalyticsWalk): string[] {
   const failures: string[] = [];
   const drawer = walk.drawer;
@@ -102,13 +102,13 @@ export function judgeAnalyticsCalls(walk: AnalyticsWalk): string[] {
 /**
  * The Ask drawer's Turnstile script host. A build with `PUBLIC_TURNSTILE_SITE_KEY`
  * set loads it whatever analytics says, and `deploy:site` builds the gates with
- * the real `.env`, so counting it failed every deploy since #562. C11 asks
- * whether analytics adds a host; this one predates analytics. Matched as the
- * exact host, so a subdomain, a look-alike or another port still counts.
+ * the real `.env`, so counting it failed every deploy since #562. The question is
+ * whether analytics adds a host; this one predates analytics. Matched as the exact
+ * host, so a subdomain, a look-alike or another port still counts.
  */
 const TURNSTILE_HOST = 'challenges.cloudflare.com';
 
-/** Requests to any host other than the page itself and Turnstile's, for C11's count of zero. */
+/** Requests to any host other than the page itself and Turnstile's. */
 export function foreignRequests(urls: readonly string[], pageOrigin: string): string[] {
   const home = new URL(pageOrigin).host;
   return urls.filter((url) => {
@@ -122,8 +122,8 @@ export function foreignRequests(urls: readonly string[], pageOrigin: string): st
 /**
  * The text of every call to `opener` in `source` (its parenthesised arguments)
  * that does not contain `marker`. Used to hold the two gate scripts to stripping
- * the switch from the build they start (S5, C13): those scripts run on import,
- * so a test cannot call them, and reads their source instead.
+ * the switch from the build they start: those scripts run on import, so a test
+ * cannot call them, and reads their source instead.
  */
 export function callsMissing(source: string, opener: string, marker: string): string[] {
   const missing: string[] = [];

@@ -1,6 +1,6 @@
 /**
- * Where Tab sends focus while a notice is open (docs/spec/notice-modals.md N7, claim C2), as a
- * decision with no DOM in it so it can be tested and the glue stays thin.
+ * Where Tab sends focus while a notice is open (site-notices C6), as a decision with no DOM in
+ * it so it can be tested and the glue stays thin.
  *
  * A native modal dialog lets Tab leave for the browser's own chrome, which does not meet "focus
  * stays in the modal". The modal wraps it by hand: this says which control takes focus, or

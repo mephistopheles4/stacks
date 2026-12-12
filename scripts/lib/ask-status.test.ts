@@ -92,7 +92,7 @@ function fixtureDay(): Record<QueryName, unknown> {
   };
 }
 
-describe('which days a run reads (spec S3, C7)', () => {
+describe('which days a run reads (C44)', () => {
   it('keeps 3 days of logs before 2026-12-01 and 7 from then', () => {
     expect(retentionDays(Date.UTC(2026, 10, 30))).toBe(3);
     expect(retentionDays(Date.UTC(2026, 11, 1))).toBe(7);
@@ -172,7 +172,7 @@ describe('which days a run reads (spec S3, C7)', () => {
   });
 });
 
-describe('the queries (spec S3)', () => {
+describe('the queries', () => {
   it('asks the stacks-ask service for one day, with an explicit group limit', () => {
     for (const name of Object.keys(QUERIES) as QueryName[]) {
       const body = queryBody(name, NOV_5) as {
@@ -213,7 +213,7 @@ describe('the queries (spec S3)', () => {
   });
 });
 
-describe("a day's totals from the replies (spec C6)", () => {
+describe("a day's totals from the replies (C43)", () => {
   it('turns the documented shape into the totals', () => {
     const totals = dayTotals(fixtureDay());
     expect(totals.questions).toBe(14);
@@ -568,7 +568,7 @@ describe("a day's totals from the replies (spec C6)", () => {
   });
 });
 
-describe('a refused query (spec S3)', () => {
+describe('a refused query', () => {
   it('is named by the query and its status alone', () => {
     expect(new Refused('outcomes', 403).message).toBe('the outcomes query was refused (403)');
     expect(new Refused('time', 'unreachable').message).toBe(
@@ -580,7 +580,7 @@ describe('a refused query (spec S3)', () => {
   });
 });
 
-describe('a run over the days (spec C7)', () => {
+describe('a run over the days (C44)', () => {
   const NOV_4 = NOV_5 - DAY;
   const rig = (options: {
     record: boolean;
@@ -649,7 +649,7 @@ describe('a run over the days (spec C7)', () => {
   });
 });
 
-describe("a day's record (spec S3)", () => {
+describe("a day's record", () => {
   it('renders the stacks_ask_ series at the day start, and no account or endpoint', () => {
     const document = renderAskDay(dayTotals(fixtureDay()), NOV_5 / 1000);
     const at = String(NOV_5 / 1000);
@@ -660,7 +660,7 @@ describe("a day's record (spec S3)", () => {
     expect(document).toContain(`stacks_ask_visitors_reaching{question="30"} 0 ${at}`);
     expect(document).toContain(`stacks_ask_tokens_in 20000 ${at}`);
     expect(document).toContain(`stacks_ask_tokens_cached 15000 ${at}`);
-    // S3's series, and no others: names are permanent once imported.
+    // The page's series, and no others: names are permanent once imported.
     const families = [...document.matchAll(/^# TYPE (\S+) gauge$/gm)].map((m) => m[1]);
     expect(families).toEqual(
       [
@@ -689,7 +689,7 @@ describe("a day's record (spec S3)", () => {
   });
 });
 
-describe('one store (spec S3, C7)', () => {
+describe('one store (C44)', () => {
   it('knows a linked worktree from the main checkout', () => {
     expect(isLinkedWorktree('/r/.git/worktrees/x', '/r/.git')).toBe(true);
     expect(isLinkedWorktree('/r/.git', '/r/.git')).toBe(false);
@@ -714,7 +714,7 @@ describe('one store (spec S3, C7)', () => {
   });
 });
 
-describe('the Ask page (spec S4, C8)', () => {
+describe('the Ask page', () => {
   interface Panel {
     title: string;
     type: string;
@@ -729,7 +729,7 @@ describe('the Ask page (spec S4, C8)', () => {
     };
   };
 
-  it("holds S4's panels in S4's order, read-only, after a note on how to read it", async () => {
+  it('holds the panels in their order, read-only, after a note on how to read it', async () => {
     const page = await load();
     expect(page.uid).toBe('stacks-ask');
     expect(page.editable).toBe(false);
@@ -769,7 +769,7 @@ describe('the Ask page (spec S4, C8)', () => {
   });
 });
 
-describe('what a run writes (spec C7)', () => {
+describe('what a run writes (C44)', () => {
   it('writes only with --record, and never over a day already on disk', () => {
     expect(writeDecision({ record: false, onDisk: false })).toBe('print');
     expect(writeDecision({ record: false, onDisk: true })).toBe('print');

@@ -8,13 +8,13 @@ const NAMES: readonly NoticeName[] = ['attribution', 'privacy', 'credits'];
 const FOCUSABLE = 'button:not([disabled]), a[href]';
 
 /**
- * The notice modal (docs/spec/notice-modals.md N1, N4, N5, N7, N8, N9): one native `<dialog>`
- * holding both notices as panels, opened by a plain click on a link to either page.
+ * The notice modal (ADR-0146; docs/spec/site-notices): one native `<dialog>` holding both
+ * notices as panels, opened by a plain click on a link to either page.
  *
  * Browser-only glue. `focus.ts` and `links.ts` hold the decisions about which click opens and
- * where Tab goes; `modal.test.ts` (happy-dom) holds the two that stay here, N4 and N9, and
- * the rest is browser glue that no check drives. Every failure here is the same
- * safe state: the link is left alone and navigates, as it did before the modal existed.
+ * where Tab goes; `modal.test.ts` (happy-dom) holds the two that stay here, C3 and C9, and
+ * the rest is browser glue that no check drives. Every failure here is the same safe state:
+ * the link is left alone and navigates, as it did before the modal existed.
  */
 export function mountNotices(doc: Document, win: Window): void {
   const dialog = doc.getElementById(NOTICE_DIALOG_ID);
@@ -46,7 +46,7 @@ export function mountNotices(doc: Document, win: Window): void {
     );
 
   // A plain left-click on a link to either page. Capture, so it runs before any listener of the
-  // page's own, and `preventDefault` only once the dialog is really open (N4).
+  // page's own, and `preventDefault` only once the dialog is really open (C3).
   doc.addEventListener(
     'click',
     (event) => {
@@ -91,7 +91,7 @@ export function mountNotices(doc: Document, win: Window): void {
     if (hit) dialog.close();
   });
 
-  // Keys while a notice is open belong to the modal (N8). Escape is taken here, with
+  // Keys while a notice is open belong to the modal (C8). Escape is taken here, with
   // `preventDefault`, and closes the dialog itself, so the drawer and the shelf, which stand
   // down on `defaultPrevented`, never see an Escape that was meant for this.
   win.addEventListener(

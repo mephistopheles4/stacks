@@ -4,7 +4,7 @@ import { acceptable, onTheShelf, splitFollowUps } from './followups.ts';
 const NL = String.fromCharCode(10);
 const lines = (...l: string[]): string => l.join(NL);
 
-describe('splitFollowUps (S6, C4, C15)', () => {
+describe('splitFollowUps (C36)', () => {
   it('splits a well-formed reply', () => {
     const out = splitFollowUps(
       lines(
@@ -93,7 +93,7 @@ describe('splitFollowUps (S6, C4, C15)', () => {
   });
 });
 
-describe('splitFollowUps: asterisks (memory spec, C25)', () => {
+describe('splitFollowUps: asterisks', () => {
   it('keeps an asterisk inside a title in a follow-up and drops markup asterisks', () => {
     const out = splitFollowUps(
       lines('A.', 'FOLLOW-UPS:', '- What did you think of **The Art of Not Giving a F*ck**?'),
@@ -115,7 +115,7 @@ describe('acceptable', () => {
   });
 });
 
-describe('onTheShelf (T9, C31)', () => {
+describe('onTheShelf (C36)', () => {
   const cat = [
     {
       id: 'n',
@@ -142,7 +142,7 @@ describe('onTheShelf (T9, C31)', () => {
   });
 });
 
-describe('splitFollowUps: the marker closing an answer line, or the list on its own line (M3, C36)', () => {
+describe('splitFollowUps: the marker closing an answer line, or the list on its own line (C36)', () => {
   const nl = String.fromCharCode(10);
   const NEXUS = 'What did you think of Nexus?';
   const CO = 'What did you think of Co-Intelligence?';
@@ -239,13 +239,13 @@ describe('splitFollowUps: the marker closing an answer line, or the list on its 
     expect(out.followUps).toEqual(['What did you think of Dune - Part Two?', NEXUS]);
   });
 
-  it('leaves the word with no colon or dash after it in the answer, mid-line too (behaviour E3)', () => {
+  it('leaves the word with no colon or dash after it in the answer, mid-line too', () => {
     const text = 'I liked Nexus. Follow up with Nexus, it is great.';
     expect(splitFollowUps(text)).toEqual({ answer: text, followUps: [] });
   });
 });
 
-describe('splitFollowUps: a sentence that starts like the marker stays in the answer (behaviour E3)', () => {
+describe('splitFollowUps: a sentence that starts like the marker stays in the answer', () => {
   it.each([
     'Follow up with Nexus, it is great.',
     'Followup reading: Nexus is good.',
@@ -272,7 +272,7 @@ describe('splitFollowUps: a sentence that starts like the marker stays in the an
     expect(out.followUps).toEqual(['What did you think of Nexus?']);
   });
 
-  it('still takes the marker forms the spec names, with a dash too', () => {
+  it('still takes the marker forms the rules allow, with a dash too', () => {
     for (const marker of [
       'FOLLOW-UPS:',
       '**Follow-ups:**',
@@ -289,7 +289,7 @@ describe('splitFollowUps: a sentence that starts like the marker stays in the an
     }
   });
 
-  it('reads the questions under a marker that ends in a full stop or a question mark (behaviour N2)', () => {
+  it('reads the questions under a marker that ends in a full stop or a question mark', () => {
     for (const marker of ['FOLLOW-UPS.', 'Follow-ups?']) {
       const out = splitFollowUps(
         ['A.', marker, '- What did you think of Nexus?'].join(String.fromCharCode(10)),

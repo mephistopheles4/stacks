@@ -10,9 +10,9 @@ import { catalogueLine, estimateTokens, plain } from './prompt.ts';
 import { namesTitle, rankLibrary, topRated, usableTerms } from './search.ts';
 
 /**
- * The two read-only tools the model has (docs/spec/ask-the-library.md S5, S6; T1, T14).
- * Both read public build output only, and the Worker runs them: the model asks, the
- * Worker answers, and every result goes back as data.
+ * The two read-only tools the model has (ADR-0132). Both read public build output only,
+ * and the Worker runs them: the model asks, the Worker answers, and every result goes
+ * back as data.
  */
 export const SEARCH_TOOL: ToolDefinition = {
   type: 'function',
@@ -62,18 +62,20 @@ export const LIST_INSTRUCTION = 'Search a title to read your Thoughts before rec
 
 /**
  * What a bad tool call gets back instead of failing the question: a short message naming the
- * right input and nothing of what was sent (C32). The model may fix it with a call it has left.
+ * right input and nothing of what was sent (docs/spec/ask-the-library/02-design-patterns.md,
+ * "The model searches, and the Worker does not trust it"). The model may fix it with a call it
+ * has left.
  */
 export const BAD_ARGUMENTS =
   'search_library needs {"query": "a title or a few key words"}. Call it again with a query, or call list_books.';
 export const UNKNOWN_TOOL =
   'No such tool. Use search_library with {"query": "a title or a few key words"}, or list_books with no input.';
 
-/** What a result says when it shows fewer books than matched (T5). */
+/** What a result says when it shows fewer books than matched. */
 export const showing = (shown: number, matched: number): string =>
   `Showing ${String(shown)} of ${String(matched)} matches. Search with more specific words to narrow this down.`;
 
-/** What one question's tool calls share: the library, and the books already returned (T6). */
+/** What one question's tool calls share: the library, and the books already returned. */
 export interface ToolSession {
   readonly catalogue: readonly CatalogueBook[];
   readonly source: LibrarySource;
@@ -82,7 +84,7 @@ export interface ToolSession {
   /**
    * The books a search actually matched. The top-rated books a miss or an empty query offers are
    * in `returned` (so a second search skips them) but not here: they are an offer, not a match, and
-   * only a match may give an answer a pill from memory (behaviour E4).
+   * only a match may give an answer a pill from memory.
    */
   readonly matched: Set<string>;
 }
@@ -118,10 +120,10 @@ const wireFor = (call: ToolCall, name: string, args: unknown): WireCall => ({
 
 /**
  * Runs one tool call. `room` is how many estimated tokens the result may take so the
- * next call stays inside the input budget (T8). An unknown tool or bad arguments do not
- * fail the question: they come back as a short message naming the right input, and the
- * call still counts against the model's two. The name and arguments the model sent are
- * never echoed, so what goes back to it is always one of this file's own sentences.
+ * next call stays inside the input budget. An unknown tool or bad arguments do not fail
+ * the question: they come back as a short message naming the right input, and the call
+ * still counts against the model's two. The name and arguments the model sent are never
+ * echoed, so what goes back to it is always one of this file's own sentences.
  */
 export async function runTool(
   call: ToolCall,
@@ -144,7 +146,7 @@ export async function runTool(
   };
 }
 
-/** Every book, highest rated first then shelf order, with the Thoughts mark (T14, C33). */
+/** Every book, highest rated first then shelf order, with the Thoughts mark (C33). */
 function listBooks(catalogue: readonly CatalogueBook[], room: number): string {
   const lines = catalogue
     .map((book, position) => ({ book, position }))
@@ -160,20 +162,21 @@ function listBooks(catalogue: readonly CatalogueBook[], room: number): string {
 }
 
 /**
- * A search result (T5, T6, T8): up to 6 books as catalogue lines, each marked, then the
- * owner's Thoughts for up to 3 of them within 1,500 estimated tokens. Past `room`, Thoughts
- * drop a whole book at a time, from the last, and then the whole result.
+ * A search result: up to 6 books as catalogue lines, each marked, then the owner's Thoughts
+ * for up to 3 of them within 1,500 estimated tokens. Past `room`, Thoughts drop a whole
+ * book at a time, from the last, and then the whole result.
  */
 async function searchBooks(session: ToolSession, query: string, room: number): Promise<string> {
   const matches = await rankLibrary(session.catalogue, session.source, query, session.returned);
   let hits = matches.slice(0, MAX_SEARCH_BOOKS);
-  // A query that names a book an earlier search already returned still matched it, though T6's
-  // exclude leaves it out of this result (behaviour N1).
+  // A query that names a book an earlier search already returned still matched it, though the
+  // `exclude` leaves it out of this result.
   if (usableTerms(query).length > 0)
     for (const book of session.catalogue)
       if (session.returned.has(book.id) && namesTitle(book.title, query))
         session.matched.add(book.id);
-  // A usable word that matched nothing: the top-rated books, said to be that (T6's exclude holds).
+  // A usable word that matched nothing: the top-rated books, said to be that (the `exclude` still
+  // holds).
   const missed = hits.length === 0 && usableTerms(query).length > 0;
   if (missed) hits = await topRated(session.catalogue, session.source, session.returned);
   if (hits.length === 0) return session.returned.size > 0 ? NO_OTHER_MATCH : NO_MATCH;

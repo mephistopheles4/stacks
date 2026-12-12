@@ -12,7 +12,7 @@ function post(body: BodyInit | null, headers: Record<string, string> = {}): Requ
 }
 const json = (value: unknown): string => JSON.stringify(value);
 
-describe('readRequest (S5 step 2)', () => {
+describe('readRequest', () => {
   it('accepts a well-formed question and trims it', async () => {
     const r = await readRequest(post(json({ question: '  hi  ', token: 't' })), ORIGIN);
     expect(r).toEqual({ ok: true, question: 'hi', token: 't', history: [] });
@@ -68,7 +68,7 @@ describe('readRequest (S5 step 2)', () => {
   });
 });
 
-describe('readRequest: history (memory spec D4, C22)', () => {
+describe('readRequest: history (C47)', () => {
   const ex = (q = 'What did you think of Nexus?', a = 'I liked it.') => ({
     question: q,
     answer: a,

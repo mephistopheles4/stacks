@@ -128,7 +128,7 @@ describe('the daily test and the health address (C19)', () => {
   });
 });
 
-describe("the daily test's spend, in the log (observability C2)", () => {
+describe("the daily test's spend, in the log (C39)", () => {
   const logged = async (ai: () => Promise<unknown>, down = false): Promise<unknown[]> => {
     const out: unknown[] = [];
     vi.spyOn(console, 'log').mockImplementation((line: unknown) => {

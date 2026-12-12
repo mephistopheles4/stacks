@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The repo-side half of C16 (docs/spec/ask-the-library.md): `infra/` holds no
- * email address and pins its tools exactly. What Cloudflare holds after an apply
- * is read back by the owner at S13 step 8.
+ * The repo-side half of C16 (docs/spec/ask-the-library/04-claims.md): `infra/`
+ * holds no email address and pins its tools exactly. What Cloudflare holds after
+ * an apply is read back by the owner.
  */
 const DIR = 'infra';
 // The committed files, from git: a new tracked file holding an address is read too, and local
@@ -34,7 +34,7 @@ describe('infra/ (C16, repo side)', () => {
     const main = read('main.tf');
     expect(main).toMatch(/required_version\s*=\s*"=\s*\d+\.\d+\.\d+"/);
     // Every provider `source =` has its own exact `version =`, so a second, unpinned provider fails
-    // too, on one line or on several (integrity F12).
+    // too, on one line or on several.
     const sources = main.match(/(?<![\w-])source\s*=/g) ?? [];
     const versions = main.match(/(?<![\w-])version\s*=\s*[^,}\n]*/g) ?? [];
     expect(sources.length).toBeGreaterThan(0);

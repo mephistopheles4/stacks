@@ -3,7 +3,8 @@
  *
  * `astro.config.mjs`, `scripts/deploy.ts` and vitest all import this file, and
  * none of them has the `__PLAUSIBLE_DOMAIN__` define, so it must never name it.
- * See docs/spec/optional-plausible.md S3.
+ * See docs/spec/site-notices/02-design-patterns.md, "Analytics is one switch,
+ * read once".
  */
 export const SWITCH_VARIABLE = 'PUBLIC_PLAUSIBLE_DOMAIN';
 

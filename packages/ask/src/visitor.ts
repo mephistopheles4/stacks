@@ -4,7 +4,7 @@ import { DAILY_LIMIT } from './limits.ts';
  * Reduces an address to what is counted: an IPv4 address as itself, an IPv6
  * address to its /64 (the first four groups, zero-padded, lower case), and an
  * IPv4-mapped IPv6 address to the IPv4 address. `undefined` for anything else,
- * which refuses (S5 step 4: a missing address refuses).
+ * a missing address included, which refuses.
  */
 export function normaliseAddress(address: string | null | undefined): string | undefined {
   if (!address) return undefined;
@@ -58,7 +58,7 @@ export function utcDay(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
 
-/** HMAC-SHA-256, hex, of the counted address and the UTC day (S4). */
+/** HMAC-SHA-256, hex, of the counted address and the UTC day. */
 export async function visitorKey(address: string, day: string, secret: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     'raw',

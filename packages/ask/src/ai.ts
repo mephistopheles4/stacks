@@ -99,15 +99,15 @@ export type ChatMessage =
 export interface RunOptions {
   /** Offered to the model. Leave it out, and the key is left out of the request. */
   readonly tools?: readonly ToolDefinition[];
-  /** How long this call may take: what is left of the question's deadline (T11). */
+  /** How long this call may take: what is left of the question's deadline. */
   readonly timeoutMs?: number;
 }
 
 /**
  * The one place this Worker calls the model (C8). It always passes the gateway
  * option and `skipCache`, runs under the time it is given (the question's 30-second
- * deadline, T11), treats an answer with neither text nor a tool call as a failure
- * and cleans the text the model emits despite the rules. A gate fails the build if
+ * deadline), treats an answer with neither text nor a tool call as a failure and
+ * cleans the text the model emits despite the rules. A gate fails the build if
  * `AI.run` appears anywhere else.
  */
 export async function runModel(
@@ -173,7 +173,7 @@ interface RawCall {
 /**
  * The tool calls in a reply: `choices[0].message.tool_calls` in the OpenAI shape, or a
  * `tool_calls` list at the top. A call with no usable name is skipped here, and an unknown
- * name is answered with guidance by `runTool` (T10, narrowed); nothing in a call is trusted.
+ * name is answered with guidance by `runTool`; nothing in a call is trusted.
  */
 function extractToolCalls(out: unknown): ToolCall[] {
   const o = (out ?? {}) as {
@@ -192,7 +192,7 @@ function extractToolCalls(out: unknown): ToolCall[] {
   return calls;
 }
 
-/** Non-breaking hyphens become hyphens and `*` marks go (S6). */
+/** Non-breaking hyphens become hyphens and `*` marks go. */
 export function cleanAnswer(text: string): string {
   return stripAsterisks(text)
     .replace(/[‐‑‒–]/g, '-')

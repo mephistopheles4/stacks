@@ -1,6 +1,7 @@
 /**
  * G69 — the Worker calls the model from one function, and that call always
- * names the gateway and skips the cache (C8 of docs/spec/ask-the-library.md).
+ * names the gateway and skips the cache
+ * (docs/spec/ask-the-library/04-claims.md, C8).
  *
  * The AI Gateway spend limit only counts calls that go through the gateway, and
  * the prototype measured that a call made without the `gateway` option is not

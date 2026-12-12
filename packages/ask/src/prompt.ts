@@ -87,7 +87,7 @@ export interface Exchange {
  * The user message: the question alone, or with earlier exchanges from the page
  * above it, labelled as data. Memory rides in the user message and never as
  * `assistant` turns, because a visitor can forge it and a forged `assistant`
- * turn reads to the model as its own words (memory spec D5).
+ * turn reads to the model as its own words (ADR-0130).
  */
 export function userMessage(question: string, history: readonly Exchange[] = []): string {
   if (history.length === 0) return question;
@@ -114,9 +114,9 @@ function statusCounts(catalogue: readonly CatalogueBook[]): string {
 }
 
 /**
- * The system message: the rules and one line of counts (T7). The model cannot count
- * books it has not seen, and without this line it answered "all 61" to "how many have
- * you read?".
+ * The system message: the rules and one line of counts. The model cannot count books
+ * it has not seen, and without this line it answered "all 61" to "how many have you
+ * read?".
  */
 export function systemMessage(catalogue: readonly CatalogueBook[], rules: string = RULES): string {
   const n = catalogue.length;

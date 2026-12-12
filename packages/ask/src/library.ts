@@ -72,8 +72,8 @@ export interface LibrarySource {
 
 /**
  * Reads public build output over HTTPS from the site's own hostname and nothing
- * else (S4). The catalogue is cached for at most 5 minutes, each note for at
- * most 5 minutes from its own fetch, and a note is used only while the current
+ * else. The catalogue is cached for at most 5 minutes, each note for at most 5
+ * minutes from its own fetch, and a note is used only while the current
  * catalogue marks the book as having Thoughts. After expiry a failed refresh
  * serves nothing old (C14).
  */
@@ -123,7 +123,7 @@ export function createLibrarySource(
     notes.delete(book.id);
     const read = await fetchNote(current.id);
     // A read that failed or timed out says nothing about the note, so it is not kept as "no
-    // Thoughts" for five minutes (behaviour E1).
+    // Thoughts" for five minutes.
     if (read.settled) notes.set(book.id, { value: read.paragraphs, at: now() });
     return read.paragraphs;
   }
@@ -136,7 +136,7 @@ export function createLibrarySource(
         headers: { accept: 'application/json' },
         signal: AbortSignal.timeout(timeoutMs),
       });
-      // A missing note is the home page with status 200 (S12 results).
+      // A missing note is the home page with status 200.
       if (!response.ok) return { settled: false, paragraphs: undefined };
       if (!isJson(response)) return { settled: true, paragraphs: undefined };
       const body = (await response.json()) as { paragraphs?: unknown };

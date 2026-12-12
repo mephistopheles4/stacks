@@ -1,7 +1,7 @@
 /**
- * The only thing this Worker logs: one fixed code per request (S11). The type
- * admits no free text, so a question, an answer or an address cannot be passed
- * in by accident (C15).
+ * The only thing this Worker logs: one fixed code per request. The type admits
+ * no free text, so a question, an answer or an address cannot be passed in by
+ * accident (C15).
  */
 export type Outcome =
   | 'ai'
@@ -24,7 +24,7 @@ export interface OutcomeDetail {
   /** The AI platform's four-digit error code, when it gave one. */
   readonly code?: number;
   readonly ms?: number;
-  /** Tool calls the model made: a count, never a query (T13, C32). */
+  /** Tool calls the model made: a count, never a query (C15). */
   readonly toolCalls?: number;
   readonly tokensIn?: number;
   readonly tokensOut?: number;
@@ -37,10 +37,10 @@ export interface OutcomeDetail {
   readonly tokensCached?: number;
   /**
    * How many questions this visitor has asked today, this one included: the daily
-   * counter's count, a number only (observability spec S2).
+   * counter's count, a number only (C38).
    */
   readonly question?: number;
-  /** Which limit refused: a fault in either counter is `error`, still a refusal (C3). */
+  /** Which limit refused: a fault in either counter is `error`, still a refusal (C40). */
   readonly limit?: 'minute' | 'day' | 'error';
 }
 

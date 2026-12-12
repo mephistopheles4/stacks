@@ -137,7 +137,7 @@ describe('events', () => {
     expect(track).not.toHaveBeenCalled();
     expect(attempted()).toEqual([{ name: 'Book Picked Up', book: 'dune-abc123' }]);
     // Starting afterwards does not replay it: an event before the tracker is
-    // ready is dropped, not queued (S10).
+    // ready is dropped, not queued.
     startWith(prod, 'stacks.aymandiab.com');
     await settle();
     expect(track).not.toHaveBeenCalled();

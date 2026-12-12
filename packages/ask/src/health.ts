@@ -4,7 +4,7 @@ import { HEALTH_MAX_AGE_MS } from './limits.ts';
 import type { LibrarySource } from './library.ts';
 import { logOutcome, type OutcomeDetail } from './outcome.ts';
 
-/** The one question the daily test asks (S11). Fixed, so nothing visitors type reaches it. */
+/** The one question the daily test asks. Fixed, so nothing visitors type reaches it. */
 export const DAILY_QUESTION = 'What have you read about finance?';
 
 export interface HealthResult {
@@ -20,7 +20,7 @@ export interface HealthStorage {
 
 /**
  * Holds only the daily test's pass or fail and the time, in an object separate
- * from the per-visitor one (S11). It saves no answer text.
+ * from the per-visitor one. It saves no answer text.
  */
 export class HealthState {
   constructor(private readonly state: { readonly storage: HealthStorage }) {}
@@ -36,7 +36,7 @@ export class HealthState {
   }
 }
 
-/** What the daily test spent, so the day's Neurons in the logs include it (observability S2). */
+/** What the daily test spent, so the day's Neurons in the logs include it. */
 function spendOf(detail: OutcomeDetail): OutcomeDetail {
   const { neurons, tokensCached, tokensIn, tokensOut } = detail;
   return {
@@ -76,7 +76,7 @@ export async function runDailyTest(
   return ok;
 }
 
-/** 200 or 503 from the saved result, with no AI call and nothing but up or down (S11). */
+/** 200 or 503 from the saved result, with no AI call and nothing but up or down. */
 export async function handleHealth(
   request: Request,
   env: Env,

@@ -7,7 +7,7 @@ const html = (status: number): Response =>
 const via = (response: () => Response | Promise<Response>): typeof fetch =>
   vi.fn(async () => response());
 
-describe('askLibrary (C4: the drawer text for every row)', () => {
+describe('askLibrary (C52: the drawer text for every row)', () => {
   it('posts the question and token as JSON to /api/chat, with no credentials or referrer', async () => {
     const spy = vi.fn(async () => json({ mode: 'ai', answer: 'Hi', books: [] }));
     await askLibrary('q?', 'tok', [], spy);
@@ -80,7 +80,7 @@ describe('askLibrary (C4: the drawer text for every row)', () => {
 });
 
 describe('readReply', () => {
-  it("keeps only S6's fields and well-formed books, at most 6", () => {
+  it("keeps only the Worker's fields and well-formed books, at most 6", () => {
     const books = Array.from({ length: 9 }, (_, i) => ({
       id: `b-${String(i)}`,
       title: `T${String(i)}`,
@@ -109,7 +109,7 @@ describe('readReply', () => {
   });
 });
 
-describe('follow-ups in a reply (S6, C4, C15)', () => {
+describe('follow-ups in a reply (C52)', () => {
   const reply = (followUps: unknown) =>
     readReply({ mode: 'ai', answer: 'x', books: [], followUps });
 

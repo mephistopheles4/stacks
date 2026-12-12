@@ -2,18 +2,18 @@ import { defineConfig } from 'astro/config';
 import { tunerCssPlugin } from '../../scripts/lib/tuner-css-plugin.ts';
 import { readSwitch } from './src/analytics/switch.ts';
 
-// The analytics switch (docs/spec/optional-plausible.md S3), decided once, here.
-// Read from `process.env` only: a value in packages/site/.env* is ignored, so the
-// config and the page cannot disagree. A malformed value throws and fails the
-// build, with a message that never echoes it.
+// The analytics switch (ADR-0139), decided once, here. Read from `process.env`
+// only: a value in packages/site/.env* is ignored, so the config and the page
+// cannot disagree. A malformed value throws and fails the build, with a message
+// that never echoes it.
 const analytics = readSwitch(process.env.PUBLIC_PLAUSIBLE_DOMAIN);
 
 // ADR-0139 amends ADR-0065 and ADR-0128, which kept `connect-src 'self'`. There
 // are exactly two policy shapes. Off is today's policy. On adds
 // `https://plausible.io` to `connect-src` and nothing else, because the tracker
 // is bundled from npm and served from 'self'. The on shape admits every Plausible
-// account, not only the owner's; the owner accepted that (S16 Q2). G20 holds the
-// two shapes and refuses anything else.
+// account, not only the owner's; the owner accepted that. G20 holds the two
+// shapes and refuses anything else.
 const connectSrc = analytics.on ? "connect-src 'self' https://plausible.io" : "connect-src 'self'";
 
 // Static output only. The `--public` build has to be a plain deployable folder
@@ -79,11 +79,10 @@ export default defineConfig({
         "base-uri 'none'",
         "form-action 'none'",
         // Turnstile's challenge frame, for the Ask the library drawer
-        // (docs/spec/ask-the-library.md S8, approved by the owner in S14 Q2).
-        // The one frame origin this site admits. The drawer loads Turnstile's
-        // script only when it is first opened, so a visitor who never opens it
-        // makes no request here; the policy is site-wide because Astro emits
-        // one.
+        // (ADR-0128, approved by the owner). The one frame origin this site
+        // admits. The drawer loads Turnstile's script only when it is first
+        // opened, so a visitor who never opens it makes no request here; the
+        // policy is site-wide because Astro emits one.
         'frame-src https://challenges.cloudflare.com',
         // The KTX2 transcoder's dedicated worker (#601, ADR-0163), loaded from
         // its own same-origin file `public/rooms/basis/ktx2-worker.js` and never
@@ -120,12 +119,12 @@ export default defineConfig({
         // /_astro/*.js — a black canvas with the page otherwise intact.
         //
         // `challenges.cloudflare.com` is the second named origin: Turnstile's
-        // script (S8 of the Ask the library spec). It is the first origin this
-        // project chose to add rather than one Cloudflare injects.
-        // `'wasm-unsafe-eval'` (#601, ADR-0163): the meshopt decoder and the
-        // basis transcoder compile WebAssembly, which a CSP refuses without it.
-        // It is not `'unsafe-eval'`: it admits `WebAssembly.compile` and nothing
-        // that turns a string into JavaScript, and the hashes still keep out any
+        // script (ADR-0128). It is the first origin this project chose to add
+        // rather than one Cloudflare injects. `'wasm-unsafe-eval'` (#601,
+        // ADR-0163): the meshopt decoder and the basis transcoder compile
+        // WebAssembly, which a CSP refuses without it. It is not
+        // `'unsafe-eval'`: it admits `WebAssembly.compile` and nothing that
+        // turns a string into JavaScript, and the hashes still keep out any
         // script they do not name. Astro emits one policy for the site, so it
         // reaches every page, Turnstile's and the analytics script's included.
         // The page never gains `'unsafe-eval'`; the worker's own response does.

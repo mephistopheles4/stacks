@@ -2,9 +2,9 @@
 import NoticeBody from './NoticeBody.astro';
 import type { NoticeHeadingProps } from '../site-meta.ts';
 
-// The one copy of the attribution notice's text (docs/spec/notice-modals.md N2), for
-// `/attribution` and for the modal over the shelf. Markup only. The way back to the shelf is
-// the page's, so the page passes it in the slot and the modal passes nothing.
+// The one copy of the attribution notice's text (ADR-0146), for `/attribution` and for the
+// modal over the shelf. Markup only. The way back to the shelf is the page's, so the page
+// passes it in the slot and the modal passes nothing.
 //
 // `headingId` names the heading for the dialog's `aria-labelledby` and `tabindex` lets a swap
 // focus it; the page needs neither.

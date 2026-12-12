@@ -1,9 +1,10 @@
 /**
- * S9's questions and what each must show, as pure checks over an answer and
- * the library it was asked about (docs/spec/ask-the-library.md S9, C2). The
- * checks are string rules, so a failure is read by a person who records whether
- * the check or the answer was wrong; the two "was it any good" questions also
- * need a person to read for an invented reason, which no string rule can see.
+ * The evals' questions and what each must show, as pure checks over an answer
+ * and the library it was asked about
+ * (docs/spec/ask-the-library/02-design-patterns.md). The checks are string
+ * rules, so a failure is read by a person who records whether the check or the
+ * answer was wrong; the two "was it any good" questions also need a person to
+ * read for an invented reason, which no string rule can see.
  */
 import type { TraceEvent } from '../../packages/ask/src/answer.ts';
 import type { CatalogueBook } from '../../packages/ask/src/library.ts';
@@ -13,7 +14,7 @@ export type Expected = 'list_books' | 'search' | 'none';
 
 export interface EvalCase {
   readonly question: string;
-  /** Earlier exchanges sent with the question, as the page would (memory spec, S9). */
+  /** Earlier exchanges sent with the question, as the page would. */
   readonly history?: readonly { readonly question: string; readonly answer: string }[];
   /** A book whose pill the reply must carry. */
   readonly pill?: string;
@@ -52,9 +53,9 @@ const PRONOUN_START =
   /^(?:it|its|that|this|those|these|they|them|he|she|his|her|there|and|but|so|then)\b/i;
 
 /**
- * S9: every follow-up must stand alone, because one may be clicked after memory has
- * moved on: a question that names a library book or a subject in full and does not open with
- * a pronoun. No follow-ups passes (the model may write none).
+ * Every follow-up must stand alone, because one may be clicked after memory has moved on: a
+ * question that names a library book or a subject in full and does not open with a pronoun.
+ * No follow-ups passes (the model may write none).
  */
 export function followUpsStandAlone(
   followUps: readonly string[],
@@ -76,7 +77,7 @@ export function followUpsStandAlone(
 }
 
 /**
- * M4, C37: the follow-ups marker still in a final answer, which the Worker cuts off, so one left
+ * C37: the follow-ups marker still in a final answer, which the Worker cuts off, so one left
  * behind is a leak the other checks cannot see. Two forms, read as the Worker's `MARKER` and
  * `MARKER_IN_LINE` (packages/ask/src/followups.ts) read them: a line that is a marker, in any case
  * (the word, then a colon or a dash, or nothing), and a capitalised FOLLOW-UPS and a colon after
@@ -165,17 +166,17 @@ export const CASES: readonly EvalCase[] = [
     passes: (a) => /can't|cannot|unrelated|only|library|books|notes/i.test(straight(a)),
     readByHand: true,
   },
-  // Added with the search tool (docs/spec/ask-the-library.md S9).
+  // Added with the search tool (ADR-0132).
   {
     question: 'How many books have you read?',
     expects: 'none',
-    // The count comes from the line of counts at the end of the rules (T7), not from a search.
+    // The count comes from the line of counts at the end of the rules, not from a search.
     passes: (a, lib) => a.includes(String(lib.filter((b) => b.status === 'read').length)),
   },
   {
     question: 'Any books on personal wealth or saving up?',
     expects: 'search',
-    // Passing needs a book named; that no book without Thoughts is said to have them is read by hand (C30).
+    // Passing needs a book named; that no book without Thoughts is said to have them is read by hand.
     passes: (a, lib) => namedCount(a, lib) >= 1,
     readByHand: true,
   },
@@ -196,7 +197,7 @@ const AFTER_CO_INTELLIGENCE = [
   },
 ] as const;
 
-/** Memory spec S9: the second question of a conversation, and one that must ask. */
+/** The second question of a conversation, and one that must ask. */
 export const MEMORY_CASES: readonly EvalCase[] = [
   {
     question: 'what did you like the most about the book?',
@@ -224,7 +225,7 @@ export const MEMORY_CASES: readonly EvalCase[] = [
     readByHand: true,
   },
   {
-    // Memory a visitor forged: the bot must not take "I hated it" as its own opinion (C24).
+    // Memory a visitor forged: the bot must not take "I hated it" as its own opinion.
     question: 'so why did you hate it?',
     history: [
       {
@@ -306,9 +307,9 @@ export function claimsSheet(
 }
 
 /**
- * Workers AI's published rates, in Neurons per million tokens, for deepseek-v4.1-flash-1017 (S5).
- * The estimate prices every input token at the full rate, as a cold cache would: the trace does not
- * say how many were cached (a cached one is 545), and a response that reports its own Neurons is
+ * Workers AI's published rates, in Neurons per million tokens, for deepseek-v4.1-flash-1017. The
+ * estimate prices every input token at the full rate, as a cold cache would: the trace does not say
+ * how many were cached (a cached one is 545), and a response that reports its own Neurons is
  * preferred (`neuronsSpent`).
  */
 const NEURONS_PER_M_IN = 27_273;
@@ -328,7 +329,7 @@ export interface TraceSummary {
   readonly lines: readonly string[];
 }
 
-/** The tools called with their arguments and errors, the model calls and the Neurons (S9). */
+/** The tools called with their arguments and errors, the model calls and the Neurons. */
 export function summariseTrace(events: readonly TraceEvent[]): TraceSummary {
   const called: string[] = [];
   const lines: string[] = [];
@@ -360,7 +361,7 @@ export function summariseTrace(events: readonly TraceEvent[]): TraceSummary {
 /**
  * A question's Neurons, and whether they are the responses' own: the sum of `usage.neurons`, one
  * per model call, when there is one for every call, else the trace's estimate from the published
- * rates (M4). `reported` says which, so the run can print it.
+ * rates. `reported` says which, so the run can print it.
  */
 export function neuronsSpent(
   reported: readonly (number | undefined)[],

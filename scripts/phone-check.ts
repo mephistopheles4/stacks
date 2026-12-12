@@ -280,8 +280,8 @@ function startPickups(rounds: number): string {
  * Starts opening a notice over the shelf once the page is ready, without waiting for it (a
  * phone's boot can outlast one evaluate), and leaves the answer, `open` or why not, on
  * `window.__notice` for `noticeAnswer` to read. So the watched window that follows reads the
- * context with the modal showing (#536, notice-modals.md C4). Clicks on the page's own links, as
- * a visitor makes them.
+ * context with the modal showing (#536, site-notices C13). Clicks on the page's own links, as a
+ * visitor makes them.
  */
 function startNotice(notice: 'attribution' | 'privacy'): string {
   const swap =

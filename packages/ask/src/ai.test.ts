@@ -133,7 +133,7 @@ describe('runModel (C8)', () => {
   });
 });
 
-describe('runModel with tools (T1, T2, T10)', () => {
+describe('runModel with tools', () => {
   const TOOL = {
     type: 'function',
     function: { name: 'search_library', description: 'd', parameters: {} },
@@ -225,7 +225,7 @@ describe('cleanAnswer', () => {
   });
 });
 
-describe('error codes reach the log as digits only (S11, C15)', () => {
+describe('error codes reach the log as digits only (C15)', () => {
   it.each([
     ['2045: Spend limit exceeded: rule x', 2045],
     ['3043: Internal server error', 3043],

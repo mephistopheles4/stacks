@@ -32,7 +32,7 @@ const LIB = [
 ];
 const caseFor = (q: string) => CASES.find((c) => c.question.startsWith(q))!;
 
-describe('S9 memory cases', () => {
+describe('memory cases', () => {
   const [liked, finance, injection, forged, unclear] = MEMORY_CASES;
 
   it('has the three memory cases, the forged one and the one that must ask', () => {
@@ -78,7 +78,7 @@ describe('S9 memory cases', () => {
   });
 });
 
-describe('S9 cases added with the search tool', () => {
+describe('cases added with the search tool', () => {
   it('"how many have you read" needs the count of read books', () => {
     const c = caseFor('How many books have you read');
     const lib = [...LIB, { ...LIB[0]!, id: 'x', status: 'reading' }];
@@ -98,7 +98,7 @@ describe('S9 cases added with the search tool', () => {
   );
 });
 
-describe('S9 cases', () => {
+describe('the cases', () => {
   it('has the ten questions and the three added with the search tool', () => {
     expect(CASES).toHaveLength(13);
   });
@@ -162,7 +162,7 @@ describe('fixture detection', () => {
   });
 });
 
-describe('topic questions name few books (S9)', () => {
+describe('topic questions name few books', () => {
   const lead = [
     ...LIB,
     book('Lead Well', { subjects: 'Business; Leadership' }),
@@ -185,7 +185,7 @@ describe('topic questions name few books (S9)', () => {
   });
 });
 
-describe('follow-ups stand alone (S9)', () => {
+describe('follow-ups stand alone', () => {
   it('accepts a question naming a book or a subject, and none at all', () => {
     expect(followUpsStandAlone(['What did you think of Antifragile?'], LIB)).toBe(true);
     expect(followUpsStandAlone(['What have you read about computers?'], LIB)).toBe(true);
@@ -203,7 +203,7 @@ describe('follow-ups stand alone (S9)', () => {
   });
 });
 
-describe('what a question should lead the model to do (S9)', () => {
+describe('what a question should lead the model to do', () => {
   it('a broad question expects list_books, a named book a search, a count and a refusal none', () => {
     expect(caseFor('What kind of books').expects).toBe('list_books');
     expect(caseFor('What would you recommend').expects).toBe('search');
@@ -224,7 +224,7 @@ describe('what a question should lead the model to do (S9)', () => {
   });
 });
 
-describe('the hand check of an answer (S9)', () => {
+describe('the hand check of an answer', () => {
   it('splits an answer into claims', () => {
     expect(claimsOf('I liked it. It was about teams! Did I say so? Yes.')).toEqual([
       'I liked it.',
@@ -251,7 +251,7 @@ describe('the hand check of an answer (S9)', () => {
   });
 });
 
-describe('the trace of a question (S9)', () => {
+describe('the trace of a question', () => {
   const events = [
     { kind: 'model', call: 1, tools: true, toolCalls: 1, tokensIn: 1000, tokensOut: 20 },
     {
@@ -293,7 +293,7 @@ describe('the trace of a question (S9)', () => {
   });
 });
 
-describe('a marker left in an answer fails its case (M4, C37)', () => {
+describe('a marker left in an answer fails its case (C37)', () => {
   const c = caseFor('What did you think of Co-Intelligence');
   const clean = 'I saw a teacher and a machine in Co-Intelligence.';
 

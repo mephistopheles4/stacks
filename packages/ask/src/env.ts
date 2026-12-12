@@ -1,7 +1,7 @@
 /**
  * The Worker's bindings, declared by hand so the package takes no dependency on
- * `@cloudflare/workers-types` (an ask-first item in docs/spec/ask-the-library.md
- * S13). Only the methods the Worker calls are named.
+ * `@cloudflare/workers-types` (ADR-0127). Only the methods the Worker calls are
+ * named.
  */
 export interface AiBinding {
   run(model: string, input: unknown, options?: unknown): Promise<unknown>;

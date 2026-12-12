@@ -9,7 +9,7 @@ const reply = (mode: AskResult['mode'], answer = 'An answer.'): AskResult => ({
   followUps: [],
 });
 
-describe('the page remembers the conversation (memory spec D1 to D4)', () => {
+describe('the page remembers the conversation', () => {
   it('starts empty', () => {
     expect(createMemory().recent()).toEqual([]);
   });

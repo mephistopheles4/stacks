@@ -1,7 +1,6 @@
 /**
- * The seam between the shelf and the Ask the library drawer
- * (docs/spec/ask-the-library.md S7, S8): two DOM events and nothing else, so
- * neither side imports the other's logic.
+ * The seam between the shelf and the Ask the library drawer: two DOM events and
+ * nothing else, so neither side imports the other's logic.
  *
  * - `stacks:held` goes from the shelf when a book is picked up, from any source.
  *   The drawer closes on it: a signal, not a timer.

@@ -4,7 +4,7 @@ import type { Exchange } from './prompt.ts';
 
 /**
  * Which catalogue books a text names, for the pills under an answer and for the memory
- * fallback (S6, S7).
+ * fallback.
  *
  * Four things a model's text does that a plain substring match gets wrong:
  * it writes a curly apostrophe where the title has a straight one (or the other

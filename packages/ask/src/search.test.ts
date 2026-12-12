@@ -40,7 +40,7 @@ function source(notes: Record<string, string[] | 'fail'> = NOTES): LibrarySource
 const ids = async (query: string, exclude?: ReadonlySet<string>, s = source()): Promise<string[]> =>
   (await searchLibrary(CAT, s, query, exclude)).map((h) => h.book.id);
 
-describe('searchLibrary (T3, T4, C27)', () => {
+describe('searchLibrary (C35)', () => {
   it('matches whole words, case-insensitively, in title, author and subjects', async () => {
     expect(await ids('MONEY')).toEqual(['money', 'spend']);
     expect(await ids('mollick')).toEqual(['ai']);
@@ -87,7 +87,7 @@ describe('searchLibrary (T3, T4, C27)', () => {
     expect(await ids('computers')).toEqual(['ai', 'wave']);
   });
 
-  it('leaves out the books it is told have been returned (T6)', async () => {
+  it('leaves out the books it is told have been returned', async () => {
     expect(await ids('money', new Set(['money']))).toEqual(['spend']);
   });
 
@@ -123,7 +123,7 @@ describe('namesTitle', () => {
   });
 });
 
-describe('"like" and "most" are ignored words (S6)', () => {
+describe('"like" and "most" are ignored words', () => {
   const cat = [
     b('state', 'Seeing Like a State', { subjects: 'Political Science' }),
     b('most', 'The Most Human Human', { subjects: 'Computers' }),
@@ -146,7 +146,7 @@ describe('"like" and "most" are ignored words (S6)', () => {
   });
 });
 
-describe('the search fallback: nothing usable in the query (S6)', () => {
+describe('the search fallback: nothing usable in the query', () => {
   const rated = [
     b('low', 'Low One', { thoughts: true, rating: 2 }),
     b('none', 'No Thoughts', { thoughts: false, rating: 5 }),
@@ -170,7 +170,7 @@ describe('the search fallback: nothing usable in the query (S6)', () => {
     expect((await run('recommend')).map((h) => h.book.id)).not.toContain('none');
   });
 
-  it('leaves out books already returned, so a second fallback gets the next ones (T6)', async () => {
+  it('leaves out books already returned, so a second fallback gets the next ones', async () => {
     const hits = await run('recommend', new Set(['top', 'mid-a', 'mid-b']));
     expect(hits.map((h) => h.book.id)).toEqual(['x1', 'x2', 'low', 'unrated']);
   });
@@ -203,7 +203,7 @@ describe('usableTerms', () => {
   });
 });
 
-describe('topRated: what a miss offers (S6)', () => {
+describe('topRated: what a miss offers', () => {
   const rated = [
     b('a', 'A', { thoughts: true, rating: 3 }),
     b('b', 'B', { thoughts: true, rating: 5 }),
@@ -268,7 +268,7 @@ describe('"favourite" and "favorite" are one word to the search, and nothing els
   });
 });
 
-describe('what the words say, and nothing more (S6)', () => {
+describe('what the words say, and nothing more', () => {
   it('a finance search finds no book filed only under Business & Economics', async () => {
     const cat = [b('econ', 'Money Unlocked', { subjects: 'Business & Economics' })];
     const hits = await searchLibrary(

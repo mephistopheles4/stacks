@@ -28,20 +28,20 @@ export const WAITING = 'Looking through the shelf';
 const MAX_INPUT_SHARE = 0.4;
 
 /**
- * The drawer's behaviour (docs/spec/ask-the-library.md S7). Everything a visitor
- * can read arrives through `textContent`: a question, an answer and a book's
- * title are text nodes and never markup (C15).
+ * The drawer's behaviour (docs/spec/ask-the-library/02-design-patterns.md).
+ * Everything a visitor can read arrives through `textContent`: a question, an
+ * answer and a book's title are text nodes and never markup (C52).
  */
 export function mountAsk(ui: AskElements): { open(): void; close(reason: CloseReason): void } {
   const { panel, launcher, input, thread } = ui;
   let open = false;
   let busy = false;
-  // The last two answered exchanges: a page variable, gone on reload (memory spec D2).
+  // The last two answered exchanges: a page variable, gone on reload.
   const memory = createMemory();
 
   const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const motion = createPanelMotion(panel, reduced);
-  // An entry or a pill is new until its rise ends (S7).
+  // An entry or a pill is new until its rise ends.
   thread.addEventListener('animationend', (event) => {
     if (event.target instanceof Element) event.target.classList.remove('ask-new');
   });
@@ -87,7 +87,7 @@ export function mountAsk(ui: AskElements): { open(): void; close(reason: CloseRe
   window.addEventListener(
     'keydown',
     (event) => {
-      // A notice open over the shelf takes this Escape (notice-modals.md N8). Both tests,
+      // A notice open over the shelf takes this Escape (site-notices C8). Both tests,
       // because the modal's listener may run before or after this one: after, it is still
       // open; before, it has closed and marked the key handled.
       if (noticeIsOpen(document) || event.defaultPrevented) return;
@@ -99,8 +99,8 @@ export function mountAsk(ui: AskElements): { open(): void; close(reason: CloseRe
   );
 
   const outside = createOutsideClick();
-  // A link to a notice counts as inside (N9): opening Attribution from the shelf with the
-  // drawer open must leave the drawer open.
+  // A link to a notice counts as inside (site-notices C10): opening Attribution from the
+  // shelf with the drawer open must leave the drawer open.
   const inside = (target: EventTarget | null): boolean =>
     target instanceof Node &&
     (panel.contains(target) ||
@@ -237,7 +237,7 @@ export function mountAsk(ui: AskElements): { open(): void; close(reason: CloseRe
       const link = document.createElement('button');
       link.type = 'button';
       link.className = 'ask-book ask-new';
-      // Each pill appears a beat after the one above it (S7); only the newest answer's are new.
+      // Each pill appears a beat after the one above it; only the newest answer's are new.
       link.style.setProperty('--i', String(index));
       // The whole title stays in the text, so a screen reader reads it all and
       // the pill only clips what it draws; the tooltip shows it too.

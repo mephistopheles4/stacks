@@ -47,7 +47,7 @@ const session = (s = source(), catalogue = CAT): ToolSession => ({
 const search = (query: unknown, id = 'c1') => ({ id, name: 'search_library', arguments: query });
 const ROOM = 100_000;
 
-describe('list_books (T14, C33)', () => {
+describe('list_books (C33)', () => {
   it('lists every book, highest rated first, each marked either way', async () => {
     const out = await runTool({ id: 'l', name: 'list_books', arguments: {} }, session(), ROOM);
     expect(out.content.split(NL)).toEqual([
@@ -87,7 +87,7 @@ describe('list_books (T14, C33)', () => {
     expect(out.content).not.toContain('CANARY');
   });
 
-  it('does not count as a search for T6: a listed title can still be searched with its Thoughts', async () => {
+  it('does not count as a search: a listed title can still be searched with its Thoughts', async () => {
     const s = session();
     await runTool({ id: 'l', name: 'list_books', arguments: {} }, s, ROOM);
     expect(s.returned.size).toBe(0);
@@ -113,13 +113,13 @@ describe('list_books (T14, C33)', () => {
     ).toBe(NO_ROOM);
   });
 
-  it('is left out whole when there is no room for it (T8)', async () => {
+  it('is left out whole when there is no room for it', async () => {
     const out = await runTool({ id: 'l', name: 'list_books', arguments: {} }, session(), 5);
     expect(out.content).toBe(NO_ROOM);
   });
 });
 
-describe('search_library (T5, T6)', () => {
+describe('search_library', () => {
   it('returns marked catalogue lines, then the Thoughts of the books that have them', async () => {
     const out = await runTool(search({ query: 'business' }), session(), ROOM);
     const [lines, ...blocks] = out.content.split(NL + NL);
@@ -158,7 +158,7 @@ describe('search_library (T5, T6)', () => {
     expect(blocksIn(out.content)).toBe(3);
   });
 
-  it('stops at 1,500 estimated tokens of Thoughts, exactly (integrity F10)', async () => {
+  it('stops at 1,500 estimated tokens of Thoughts, exactly', async () => {
     // Three blocks of this size cost exactly 1,500 and fit; two characters a block more cost 1,503 and do not.
     const fits = await runTool(search({ query: 'topic' }), topicSession(1_472), ROOM);
     expect(blocksIn(fits.content)).toBe(3);
@@ -166,7 +166,7 @@ describe('search_library (T5, T6)', () => {
     expect(blocksIn(over.content)).toBe(2);
   });
 
-  it('returns no book a first search already returned, and says so when none are left (T6)', async () => {
+  it('returns no book a first search already returned, and says so when none are left', async () => {
     const s = session();
     const first = await runTool(search({ query: 'business' }), s, ROOM);
     expect(first.content).toContain('Money Unlocked');
@@ -183,7 +183,7 @@ describe('search_library (T5, T6)', () => {
   });
 });
 
-describe('search_library under the input budget (T8, C28)', () => {
+describe('search_library under the input budget (C28)', () => {
   const room = (n: number): Promise<{ content: string }> =>
     runTool(search({ query: 'business' }), session(), n);
 
@@ -212,7 +212,7 @@ describe('search_library under the input budget (T8, C28)', () => {
   });
 });
 
-describe('what the model sends is untrusted (T10, C29, C32)', () => {
+describe('what the model sends is untrusted', () => {
   const canary = 'CANARY-QUERY-9d2f';
 
   it.each([
@@ -267,7 +267,7 @@ describe('what the model sends is untrusted (T10, C29, C32)', () => {
   });
 });
 
-describe('results that guide the model (T5, T10)', () => {
+describe('results that guide the model', () => {
   it('an empty result with no top-rated book to offer says to try other words or call list_books', async () => {
     const bare = [b('x', 'Plain', { rating: 5 })];
     const s: ToolSession = {
@@ -316,7 +316,7 @@ describe('results that guide the model (T5, T10)', () => {
   });
 });
 
-describe('a query with nothing to search for gets the top-rated books as a normal result (S6)', () => {
+describe('a query with nothing to search for gets the top-rated books as a normal result', () => {
   it('returns marked lines and Thoughts for up to 3, like any search', async () => {
     const out = await runTool(search({ query: 'what would you recommend?' }), session(), ROOM);
     const [lines, ...blocks] = out.content.split(NL + NL);
@@ -344,7 +344,7 @@ describe('a query with nothing to search for gets the top-rated books as a norma
   });
 });
 
-describe('a search with a usable word and no match offers the top-rated books (S6, owner 2026-11-05)', () => {
+describe('a search with a usable word and no match offers the top-rated books', () => {
   it('says nothing matched and that these are not about it, then up to 5 top-rated books with Thoughts', async () => {
     const out = await runTool(search({ query: 'zymurgy' }), session(), ROOM);
     expect(MISS).toBe(
@@ -362,7 +362,7 @@ describe('a search with a usable word and no match offers the top-rated books (S
     expect(out.content).not.toContain('Money Unlocked');
   });
 
-  it('a book already returned is left out, and the message says "other" (T6)', async () => {
+  it('a book already returned is left out, and the message says "other"', async () => {
     const s = session();
     await runTool(search({ query: 'Wealth Of Notes' }), s, ROOM);
     const out = await runTool(search({ query: 'zymurgy' }, 'c2'), s, ROOM);

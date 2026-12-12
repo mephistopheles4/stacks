@@ -1,9 +1,9 @@
 /**
- * The panel's slide in and out (docs/spec/ask-the-library.md S7). The panel keeps its
- * `hidden` attribute as the one truth about whether it is there: opening clears it at
- * once and a class plays the slide; closing sets a class, and `hidden` follows when the
- * slide ends. Under `prefers-reduced-motion` nothing plays and `hidden` is set at once,
- * so closing takes effect in the same call and focus can return in it.
+ * The panel's slide in and out. The panel keeps its `hidden` attribute as the one truth
+ * about whether it is there: opening clears it at once and a class plays the slide;
+ * closing sets a class, and `hidden` follows when the slide ends. Under
+ * `prefers-reduced-motion` nothing plays and `hidden` is set at once, so closing takes
+ * effect in the same call and focus can return in it.
  *
  * No timer: a slide ends on `animationend`, which cannot fire when there is no
  * animation, so the reduced-motion case never waits for one.

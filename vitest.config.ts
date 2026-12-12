@@ -23,7 +23,7 @@ export default defineConfig({
   plugins: [cliResolveConditions()],
   // `analytics/events.ts` and `analytics/on.ts` read this build literal. Tests
   // run with it empty (analytics off) and pass the domain as an argument when
-  // they need "on" (docs/spec/optional-plausible.md S3).
+  // they need "on".
   define: { __PLAUSIBLE_DOMAIN__: '""' },
   test: {
     // `gates/` holds the repo-level gates: rules about the shape of the whole

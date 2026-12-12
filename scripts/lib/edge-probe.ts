@@ -59,9 +59,9 @@ export function stampMeta(name: string): string {
  *
  * Read from the meta tag for the reason the stamp is: its content survives edge
  * transforms. `deploy:site` compares it with the shape it built, so a `current`
- * build whose live policy differs is caught (docs/spec/optional-plausible.md S8).
- * The pattern is `CSP_META`'s in `public-build.ts`, which this module does not
- * import because that one pulls in sharp.
+ * build whose live policy differs is caught (site-notices C26). The pattern is
+ * `CSP_META`'s in `public-build.ts`, which this module does not import because
+ * that one pulls in sharp.
  */
 export function connectSrcOf(page: string): string[] | undefined {
   const policy = /<meta\s+http-equiv="content-security-policy"\s+content="([^"]*)"/i.exec(
@@ -81,7 +81,7 @@ export function connectSrcOf(page: string): string[] | undefined {
  * Whether the live policy's `connect-src` is the shape the build made: the same
  * sources, in any order. `undefined` (no policy, or none for the directive) never
  * matches, because a live page that states no policy is not the build
- * (docs/spec/optional-plausible.md S8, C10).
+ * (site-notices C26).
  */
 export function connectSrcMatches(
   live: readonly string[] | undefined,

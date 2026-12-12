@@ -327,7 +327,7 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       },
       landed: (book) => {
         // Once per landing, from a click or a chat link alike: both reach here
-        // through the state machine (docs/spec/optional-plausible.md S6).
+        // through the state machine (site-notices C29).
         trackBook('Book Picked Up', book.id);
         // At rest, closed and cover-on: the pages are still hidden and the Open
         // button is the way in. Long Thoughts scroll once it is open.
@@ -1092,7 +1092,7 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
     (target instanceof Node && controls.root.contains(target));
 
   document.addEventListener('keydown', (event) => {
-    // A notice open over the shelf owns every key (notice-modals.md N8): the whole handler
+    // A notice open over the shelf owns every key (site-notices C8): the whole handler
     // stands down, not only Escape, or an arrow key would turn the book behind the modal. So
     // does a key already handled: an open Ask the library drawer takes its Escape first (it
     // listens on the window), closes, and the book stays held.
