@@ -119,7 +119,7 @@ describe("O'Reilly is not a provider (#450)", () => {
     return { get, seen };
   }
 
-  /** The two O'Reilly hosts ADR-0147 rules out: the search site and the API host. */
+  /** O'Reilly's search site and API host, which no lookup may ask (ADR-0147). */
   const asked = (seen: readonly string[]): boolean =>
     seen.some((url) => isHost(url, OREILLY) || isHost(url, 'api.oreilly.com'));
 

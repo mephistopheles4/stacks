@@ -44,7 +44,7 @@ import type { BookRecord } from './types.ts';
  * absent on every note in the real vault, so every book now has a gap and the
  * command is permanently a whole-vault network pass — it never short-circuits
  * before the network again. Fast while the cache is warm, a full pass when it is
- * not. See "The pass paces itself across runs" in
+ * not. See "O'Reilly is a name with no provider behind it" in
  * docs/spec/metadata-merge/02-design-patterns.md.
  */
 const FILLABLE = [

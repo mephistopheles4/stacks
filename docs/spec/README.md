@@ -9,7 +9,8 @@ They are being folded into the docs that say what holds now
 ([ADR-0224](../adr/0224-the-older-specs-fold-into-the-docs-that-say-what-holds-now.md)).
 `git show 2681f61:docs/spec/<file>` prints one that has gone.
 
-Parts with a document of their own, how it works and its numbered claims:
+These parts have documents of their own, one on how the part works and one that
+lists its numbered claims:
 
 - Metadata merge, provider ids and covers: [design patterns](metadata-merge/02-design-patterns.md) and [claims](metadata-merge/04-claims.md)
 

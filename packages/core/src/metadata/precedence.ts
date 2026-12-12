@@ -23,7 +23,7 @@ import type { BookMetadata, MetadataSource } from './types.ts';
  */
 
 /**
- * Governs `title`, `author`, `isbn` and `publisher`.
+ * Decides `publisher`, the one merged field with no order of its own below.
  *
  * It describes what the code already did rather than changing it: Open Library
  * is the primary, Google completes its gaps, and Apple is asked last.
@@ -85,9 +85,9 @@ export type Contributors = Map<MetadataSource, BookMetadata>;
 /**
  * Fills the merged fields from whichever contributor wins each.
  *
- * **Absent-only, like every other write in this project.** A value the primary
- * already carries is never replaced — the precedence order decides who fills a
- * *gap*, not who overrules a fact already established.
+ * The order decides, whether or not the primary already holds a value. The
+ * primary's own value competes at its provider's place, and is kept only when
+ * nobody in the order has one.
  */
 export function mergeFields(primary: BookMetadata, contributors: Contributors): BookMetadata {
   /**
@@ -138,8 +138,8 @@ export function mergeFields(primary: BookMetadata, contributors: Contributors): 
 
   // The ids are not a precedence question: each comes from its own provider or
   // from nowhere. A book Apple never matched has no `appleTrackId`, and no other
-  // provider can supply one — which is why an unfillable gap stays a gap and is
-  // re-asked forever rather than being closed with a sentinel.
+  // provider can supply one — which is why an unfillable gap stays a gap rather
+  // than being closed with a sentinel.
   for (const [field, source] of ID_FIELDS) {
     filled = takeId(filled, field, contributors.get(source));
   }

@@ -17,17 +17,17 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C1.** The default provider order in the [design patterns](02-design-patterns.md#precedence-is-a-table) is the order the code uses. Test: [`gates/merge-precedence.test.ts`](../../../gates/merge-precedence.test.ts), "holds the default order to the one the document states".
 
-**C2.** The orders for `published`, `subjects` and `description` in that table are the ones the code uses. Test: [`gates/merge-precedence.test.ts`](../../../gates/merge-precedence.test.ts), "implements the order each exception row documents".
+**C2.** The orders for `published`, `subjects` and `description` in that table are the ones the code uses. Test: [`gates/merge-precedence.test.ts`](../../../gates/merge-precedence.test.ts), "implements the order each exception row documents". An exception deleted from the code is caught by [`precedence.test.ts`](../../../packages/core/src/metadata/precedence.test.ts), "takes the full date over Open Library’s bare year" · "takes curated categories over Open Library’s raw subject headings" · "lets the table decide even when the primary has an answer".
 
 **C3.** A merged field goes to the first provider in its order that has a value, even when the primary record holds a different one. Test: [`precedence.test.ts`](../../../packages/core/src/metadata/precedence.test.ts), "overrules the primary’s own value when the table says another provider wins" · "falls through to the next provider when the winner has nothing".
 
-**C4.** The primary's own value is kept when no provider in the field's order has one. Test: [`precedence.test.ts`](../../../packages/core/src/metadata/precedence.test.ts), "keeps the primary’s value when no provider in the order has one".
+**C4.** The primary's own value is kept when no provider in the field's order has one. Held by no test: the case with that name finds the value through the order.
 
 **C5.** A lookup that Open Library answers also asks Google and Apple, even when the record has no gaps. Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "asks Google and Apple even when the primary record has no gaps".
 
 **C6.** Google lends a cover and a page count to an Open Library record that lacks them, and its confirmed cover replaces one guessed from an ISBN. Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "borrows a cover from the fallback when the primary has none" · "replaces a guessed cover with a confirmed one".
 
-**C7.** On a title search, nothing is borrowed from a Google record that is not probably the same book. Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "refuses a cover from a book that is not the same book".
+**C7.** When an Open Library record has no ISBN, no cover is borrowed from a Google record that is not probably the same book. With an ISBN, Google's answer is [taken as proof](02-design-patterns.md#where-a-wrong-book-can-still-get-in). Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "refuses a cover from a book that is not the same book". That no other field or id is borrowed is held by no test.
 
 **C8.** A title search that settles on a Google volume with no page count asks for that volume by id and takes its pages. Test: [`gates/lookup-recall.test.ts`](../../../gates/lookup-recall.test.ts), "finds ${name}", the case *The New Emotional Intelligence*.
 
@@ -37,11 +37,11 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C11.** An Open Library title search takes its ISBN, edition id, publisher, date and cover from one edition in the reading language, and none of them when that edition is in another language. Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "takes the ISBN, OLID, publisher, date and cover of the English edition" · "takes no ISBN when the edition that came back is in another language".
 
-**C12.** A Google title search supplies nothing from a volume in another language, and keeps a volume that names no language. Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "refuses the volume when it is not in the reading language" · "keeps the ISBN of a volume that reports no language".
+**C12.** A Google title search supplies nothing from a volume in another language, and keeps a volume that names no language. Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "refuses the volume when it is not in the reading language" · "keeps the ISBN of a volume that reports no language" · "refuses a same-titled translation as a contributor to another primary".
 
 **C13.** No lookup sends a request to O'Reilly. Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "is not asked for an ISBN every provider misses" · "is not asked for a title every provider misses" · "is not asked to lend a cover to an Open Library hit that has none".
 
-**C14.** A provider that answers 401 or 403 gives one warning for the life of the reader, which names the provider and never the URL. Test: [`http.test.ts`](../../../packages/core/src/metadata/http.test.ts), "warns once per provider for a whole pass, not once per book" · "never prints the URL, which can carry an API key".
+**C14.** A provider that answers 401 or 403 gives one warning for the life of the reader, which names the provider and never the URL. Test: [`http.test.ts`](../../../packages/core/src/metadata/http.test.ts), "warns once per provider for a whole pass, not once per book" · "warns naming the provider on a %i, and still returns nothing" · "never prints the URL, which can carry an API key".
 
 ## What the note gets
 
@@ -53,17 +53,17 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C18.** Apple's genre `Books`, which says nothing about a book, is never recorded as a subject. Test: [`provider-fields.test.ts`](../../../packages/core/src/metadata/provider-fields.test.ts), "drops Apple's catch-all Books genre and keeps the rest in its own order".
 
-**C19.** Markup is removed from a description until no `<` or `>` is left. Test: [`provider-fields.test.ts`](../../../packages/core/src/metadata/provider-fields.test.ts), "reduces %j to text".
+**C19.** The function that cleans a provider's description removes markup until no `<` or `>` is left. Test: [`provider-fields.test.ts`](../../../packages/core/src/metadata/provider-fields.test.ts), "reduces %j to text". That each provider calls it is held by no test.
 
 **C20.** A description is written under `## About`, above `## Notes`, and only when the note has no such heading. Test: [`insert-body-section.test.ts`](../../../packages/core/src/adapters/insert-body-section.test.ts), "inserts the section above the owner’s own notes" · "writes nothing at all when the heading is already there".
 
-**C21.** Every field of a book record, the four ids and the three merged fields included, reaches `library.json` in both builds. The public build leaves out `sourcePath` alone. Test: [`gates/library-seam.test.ts`](../../../gates/library-seam.test.ts), "carries every record field into a local build" · "strips exactly the named exclusions from a public build, and nothing else".
+**C21.** Every field in the gate's own full record, the four ids and the three merged fields included, reaches `library.json` in both builds. The public build leaves out `sourcePath` alone. Test: [`gates/library-seam.test.ts`](../../../gates/library-seam.test.ts), "carries every record field into a local build" · "strips exactly the named exclusions from a public build, and nothing else".
 
 ## `add` and `enrich`
 
-**C22.** `add` refuses a title search whose answer is a different book, and `--force` writes it anyway. Test: [`add-book.test.ts`](../../../packages/core/src/add-book.test.ts), "refuses a near miss instead of writing it" · "--force writes it anyway".
+**C22.** `add` refuses a title search whose answer is neither probably the same book nor holds at least 70% of the words typed, and `--force` writes it anyway. Test: [`add-book.test.ts`](../../../packages/core/src/add-book.test.ts), "refuses a near miss instead of writing it" · "--force writes it anyway".
 
-**C23.** `enrich` never changes a key the note already has, whatever the providers say. Test: [`gates/absent-only.test.ts`](../../../gates/absent-only.test.ts), "leaves a fully-answered note byte-identical, whatever the providers say".
+**C23.** `enrich` never changes a key whose value the parser can read, whatever the providers say. `cover_source` is the exception: it is written with any cover that is filled. Test: [`gates/absent-only.test.ts`](../../../gates/absent-only.test.ts), "leaves a fully-answered note byte-identical, whatever the providers say". The exception, and what happens to a value the parser cannot read, are held by no test.
 
 **C24.** For a note with no ISBN, `enrich` writes nothing when the answer is not probably the same book. Test: [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "refuses metadata from a book that merely shares words with this one".
 
@@ -71,13 +71,13 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C26.** A book whose provider failed keeps a plain gap, and the next run fills it. Test: [`gates/enrich-convergence.test.ts`](../../../gates/enrich-convergence.test.ts), "leaves the id absent when the provider fails, and fills it next time".
 
-**C27.** A failed request leaves nothing in the cache, and a successful answer is never asked for again. Test: [`gates/enrich-convergence.test.ts`](../../../gates/enrich-convergence.test.ts), "writes nothing to the cache when the request fails" · "caches a success and never asks again".
+**C27.** A failed request leaves nothing in the cache, and one reader does not ask again for a successful answer. Test: [`gates/enrich-convergence.test.ts`](../../../gates/enrich-convergence.test.ts), "writes nothing to the cache when the request fails" · "caches a success and never asks again". That a later run reads the answer from `.cache/` is held by no test.
 
 **C28.** A note that lacks only `oreilly_ourn` still counts as having a gap. Test: [`gates/absent-only.test.ts`](../../../gates/absent-only.test.ts), "reaches the fill loop at all, with exactly one key legitimately open".
 
-**C29.** `enrich` prints one line for every book with a gap and counts it in one total. Test: [`gates/enrich-report.test.ts`](../../../gates/enrich-report.test.ts), "gives every book one line and one total".
+**C29.** The `enrich` report has one line for every book with a gap and counts it in one total. Test: [`gates/enrich-report.test.ts`](../../../gates/enrich-report.test.ts), "gives every book one line and one total".
 
-**C30.** `enrich --dry-run` writes nothing. Test: [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "writes nothing under dryRun".
+**C30.** `enrich --dry-run` leaves the note unchanged. Test: [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "writes nothing under dryRun". That it saves no cover, and writes no `## About` when a provider has a description, is held by no test. It does fill `.cache/`.
 
 ## Choosing a cover
 
@@ -85,11 +85,11 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C32.** A picture too wide to be one cover is passed over for the next candidate, and kept only when nothing better downloads. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "passes over a jacket spread for the next candidate" · "keeps a spread rather than leaving the book bare".
 
-**C33.** A near-white, near-flat picture counts as blank, and a pale cover does not. Test: [`blank.test.ts`](../../../packages/core/src/covers/blank.test.ts), "rejects a near-white, near-featureless image" · "keeps a pale cover that still has something on it".
+**C33.** A near-white, near-flat picture counts as blank, and a pale cover does not. Test: [`blank.test.ts`](../../../packages/core/src/covers/blank.test.ts), "rejects a near-white, near-featureless image" · "keeps a pale cover that still has something on it". That the downloader skips a blank one is held by no test.
 
 **C34.** `cover_source` names the provider of the URL that was kept. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "records the provider of the URL that won, not the one asked first".
 
-**C35.** `covers --backfill` never replaces a recorded source, and writes `unknown` when the picture's size does not settle it. Test: [`backfill-covers.test.ts`](../../../packages/core/src/backfill-covers.test.ts), "never overwrites a source that was recorded at fetch time" · "writes unknown when the shape is not diagnostic".
+**C35.** `covers --backfill` never replaces a recorded source the parser recognises, and writes `unknown` when the picture's size does not settle it. Test: [`backfill-covers.test.ts`](../../../packages/core/src/backfill-covers.test.ts), "never overwrites a source that was recorded at fetch time" · "writes unknown when the shape is not diagnostic". An unrecognised value counts as absent and is replaced, which no test covers.
 
 ## Staging a cover
 
@@ -97,7 +97,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C37.** Any other cover is encoded again, at the same size when it was 512px or less, and neither staged copy then holds anything unlisted. Test: [`publish.test.ts`](../../../packages/core/src/publish.test.ts), "re-encodes a small cover carrying %s, same size, nothing unlisted" · "stages a large cover carrying %s clean in both tiers".
 
-**C38.** A photographed cover is turned upright before its orientation tag is dropped. Test: [`publish.test.ts`](../../../packages/core/src/publish.test.ts), "turns a small photographed cover upright before its orientation tag is dropped" · "turns a large photographed cover upright on the shelf too".
+**C38.** A photographed cover is turned upright before its orientation tag is dropped. Test: [`publish.test.ts`](../../../packages/core/src/publish.test.ts), "turns a small photographed cover upright before its orientation tag is dropped" · "turns a large photographed cover upright on the shelf too" · "turns a photographed cover upright before its orientation tag is dropped".
 
 **C39.** A cover that is unreadable, cut short, or not JPEG, PNG or WebP is staged in neither folder. The build lists it as missing and warns with the reason, without the vault path. Test: [`publish.test.ts`](../../../packages/core/src/publish.test.ts), "stages nothing for a cover it cannot vouch for: %s".
 
@@ -107,6 +107,6 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C42.** No message about unlisted content repeats a byte from the file. Test: [`cover-bytes.test.ts`](../../../packages/core/src/covers/cover-bytes.test.ts), "names each kind once, and never a byte from the file" · "a private chunk is named without its type".
 
-**C43.** A staged JPEG keeps full colour resolution, and a PNG stays a PNG. Test: [`publish.test.ts`](../../../packages/core/src/publish.test.ts), "does not subsample chroma on a jpeg it has to shrink" · "leaves a png a png".
+**C43.** A JPEG the stage encodes again is stored at full colour resolution, and a PNG stays a PNG. Test: [`publish.test.ts`](../../../packages/core/src/publish.test.ts), "does not subsample chroma on a jpeg it has to shrink" · "leaves a png a png".
 
 **C44.** A `cover:` value cannot read or write outside the covers folder, whichever slash it uses. Test: [`cover-path.test.ts`](../../../packages/core/src/covers/cover-path.test.ts), "never escapes the covers directory, whatever the separator" · [`publish.test.ts`](../../../packages/core/src/publish.test.ts), "refuses to let a cover path climb out of the covers directory".
