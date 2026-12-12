@@ -38,7 +38,7 @@
  * one hash over both counting rules, so a `sonarjs` upgrade refuses a
  * *cyclomatic* cap comparison as well. What still does not exist is an **armed**
  * cap for it to refuse; every entry in `stryker.floors.json` ships `unarmed`.
- * See ADR-0067, ADR-0073 and `docs/spec/complexity-on-the-trend-layer.md` §§3-4.
+ * See ADR-0067, ADR-0068, ADR-0073 and ADR-0084.
  *
  * ⚠️ **The options live here and nowhere else, and the library reads them back
  * off the resolved config rather than keeping its own copy.** A second literal
@@ -49,8 +49,8 @@
  * configuration you actually loaded, never the one you were handed.*
  *
  * ⚠️ **`eslint-plugin-sonarjs` is enabled now, and not here.** This paragraph
- * used to say it was *"installed and deliberately not enabled … kept as fog in
- * the spec's §8 until the split signature proves common"*. **The split
+ * used to say it was *"installed and deliberately not enabled … kept out
+ * until the split signature proved common"*. **The split
  * signature was measured and it holds** — 1105 scored pairs, Pearson r 0.9159,
  * and 54 places where cognitive complexity exceeds cyclomatic across 7 of 8
  * scopes — so the condition that fog set is discharged, and the question is
@@ -60,9 +60,8 @@
  * cyclomatic four**, never as a replacement, and its rule lives in
  * **`eslint.cognitive.mjs`** — a config of its own. Not here, because this file
  * holds one rule on purpose and the paragraph above is why. See
- * [ADR-0073](docs/adr/0073-cognitive-complexity-is-published-beside-cyclomatic.md),
- * [#234](https://github.com/mephistopheles4/stacks/issues/234) and
- * `docs/spec/static-analysis-and-style.md` §5.
+ * [ADR-0073](docs/adr/0073-cognitive-complexity-is-published-beside-cyclomatic.md) and
+ * [#234](https://github.com/mephistopheles4/stacks/issues/234).
  */
 import parser from '@typescript-eslint/parser';
 

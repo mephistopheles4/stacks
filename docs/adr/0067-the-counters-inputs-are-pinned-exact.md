@@ -52,7 +52,7 @@ first and replaced, because it puts the one input outside the hash's reach.
 nothing in this change computes a hash. What follows is why the shape is chosen
 now rather than retrofitted.
 
-[The cap](../spec/complexity-on-the-trend-layer.md#4-teeth-a-cap-that-only-falls)
+[The cap](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md#4-teeth-a-cap-that-only-falls)
 is to refuse a record stamped under a different counting rule rather than
 comparing it, and the fixture hash is what will tell the two apart. Its canonical
 inputs are the two installed versions, the rule's options object, and the
@@ -126,7 +126,7 @@ spec loudly — and because nothing imports it or executes it.
 ## How this was decided
 
 Locked as §§3–4 of
-[`docs/spec/complexity-on-the-trend-layer.md`](../spec/complexity-on-the-trend-layer.md),
+[`docs/spec/complexity-on-the-trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md),
 from the spike in [#196](https://github.com/mephistopheles4/stacks/issues/196),
 which measured `parseNote` at 12 and `asPrivate` at 11 but **did not record which
 ESLint version produced them** — the spec calls that out as the reason the pin

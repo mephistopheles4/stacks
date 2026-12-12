@@ -32,8 +32,7 @@
  * `scripts/lib/floors.test.ts`; what is left here is the question only the disk
  * can answer, plus the floors that stop it being asked of nothing.
  *
- * See docs/gates.md, row G43 (ignored-mutants), and
- * docs/spec/the-ratchet.md §4.
+ * See docs/gates.md, row G43 (ignored-mutants).
  */
 
 import { describe, expect, it } from 'vitest';

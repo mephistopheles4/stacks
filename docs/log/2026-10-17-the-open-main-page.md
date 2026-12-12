@@ -1,6 +1,6 @@
 # The open main page
 
-[#397](https://github.com/mephistopheles4/stacks/issues/397), built from [`docs/spec/close-the-main-page.md`](../spec/close-the-main-page.md).
+[#397](https://github.com/mephistopheles4/stacks/issues/397), built from [`docs/spec/close-the-main-page.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/close-the-main-page.md).
 
 `smoke:render` opens one page first, for the screenshot, G35, examining and the phone check, and never closed it until the browser closed. It kept drawing the shelf. Every browser context shares one software GPU process under SwiftShader, so every later boot and frame waited behind it. `main()` now detaches that page's listeners and closes it after `checkPhone`, before `checkSpread`. No gate row, settle, absence wait or case order changed.
 

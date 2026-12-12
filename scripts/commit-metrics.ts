@@ -7,7 +7,7 @@
  * `metrics` branch, as it always has. `.github/workflows/metrics.yml` is the only
  * caller and the only place with `contents: write`; its nightly job also calls it
  * with `survivors --branch survivors --ext .jsonl` to put the survivor record on
- * its own branch (`docs/spec/survivor-record.md` §S4.6). Nothing on `main` is
+ * its own branch (ADR-0117). Nothing on `main` is
  * touched.
  *
  * ⚠️ **It never checks out the branch's tree, and that is the point of the
@@ -153,7 +153,8 @@ function repositoryKiB(): number {
  *
  * The SHA and not `FETCH_HEAD`, because `FETCH_HEAD` belongs to this checkout
  * and the worktree it is used in does not see it. The growth in the repository's
- * size is printed because the nightly's budget is read off it (§S4.6).
+ * size is printed because the nightly's budget is read off it: docs/commands.md,
+ * "`pnpm metrics:emit` and the trend layer".
  */
 function fetchTip(): string {
   const before = repositoryKiB();

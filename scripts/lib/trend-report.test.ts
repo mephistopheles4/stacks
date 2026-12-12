@@ -328,7 +328,7 @@ describe('the complexity block', () => {
   });
 
   it('derives no share, no ratio and no composite — it prints the counts', () => {
-    // Spec §2: the record carries counts and the *page* derives shares. A
+    // docs/gates.md, "Trends": the record carries counts and the *page* derives shares. A
     // percentage here would be the ratio that survived neither game.
     const text = complexity([counted(NOW, [CORE]), counted(NOW - DAY, [CORE])]).join('\n');
 

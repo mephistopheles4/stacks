@@ -3,7 +3,7 @@
  * beside it and written back.
  *
  * **This exists because G56 needs a remedy a stranger can run.**
- * [`docs/spec/gate-or-trend.md`](../docs/spec/gate-or-trend.md) Clause A asks
+ * Clause A of [ADR-0054](../docs/adr/0054-a-check-is-a-gate-or-a-trend.md) asks
  * that somebody hitting a red can clear it without knowing this repository, and
  * until this landed the remedy for a stale stamp was *copy a hash out of a
  * script by hand* — which nothing checked until the next run.

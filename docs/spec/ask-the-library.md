@@ -213,8 +213,8 @@ one fetch per note against Workers Free's limit of 50 per request, which is why 
 | Terraform token and config | Cloudflare API | Infrastructure as code |
 | Turnstile token (typed, short-lived), widget calls; the widget's secret, to the Worker through wrangler | Cloudflare's Turnstile and token-verify APIs; the Workers secrets API | `pnpm turnstile` creates the widget and rotates its secret (#537, ADR-0135) |
 
-⚠️ **This reverses a standing principle.** `docs/spec/trend-layer.md` says the
-project "adds no new outbound flow carrying anything derived from the owner's
+⚠️ **This reverses a standing principle.** [ADR-0127](../adr/0127-the-ask-worker-is-the-sites-first-endpoint-and-its-first-outbound-flow.md)
+quotes it: the project "adds no new outbound flow carrying anything derived from the owner's
 reading". The content is already public and the owner asked for it. G20 cannot see
 this flow, because it leaves from the server. The Worker's ADR records the exception,
 and the comment in `astro.config.mjs` is corrected.

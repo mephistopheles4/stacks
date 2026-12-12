@@ -10,9 +10,9 @@
  * the freshness check to read a **filename**, which is cheap and exactly right
  * for an aggregate bound; #140 then made staleness per-series, and one series
  * going quiet while the others stay healthy is precisely what a name like
- * `1755600000-a1b2c3d.prom` cannot tell you. The superseded line survives in
- * `docs/spec/trend-layer.md` §7 as the vacuous-green entry it was. See §4 of
- * that file for the rule this module implements.
+ * `1755600000-a1b2c3d.prom` cannot tell you. See docs/gates.md,
+ * "G39 — the row that could not live in `pnpm test`", for the rule this module
+ * implements.
  *
  * **Absent and stale are one verdict, and it is entailed rather than chosen.**
  * *"The newest sample is older than 3 days"* is undefined for a series with no
@@ -55,7 +55,7 @@ export const DAY = 86_400;
  *
  * ⚠️ **It is also the most weakeable artifact this piece produces** — widening
  * 3 to 90 makes the refusal never fire and deletes nothing. Graded as such in
- * `docs/spec/trend-layer.md` §7 rather than defended by a mechanism that does
+ * the gate register's G39 entry rather than defended by a mechanism that does
  * not exist.
  */
 export const STALE_AFTER_DAYS = 3;

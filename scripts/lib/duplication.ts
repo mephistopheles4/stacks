@@ -16,7 +16,7 @@
  * unlike the ESLint the complexity counter imports. So this module spawns it and
  * reads the JSON report, and every number below is jscpd's own arithmetic —
  * `statistics.total` for a population's totals, and the `duplicates` array for
- * the per-scope share. See `docs/spec/static-analysis-and-style.md` §5.
+ * the per-scope share. See ADR-0072.
  *
  * **Two populations, because a clone is a relation between two places.** The
  * ten declared scopes cannot express a clone whose halves sit in two of them,
@@ -304,9 +304,8 @@ export function ignoreBlocksIn(source: string, path = '<source>'): IgnoreBlock[]
  * block into a real file and comparing the two numbers — which is the whole
  * argument for a declared counter rather than an inferred one.
  *
- * **This counts the block as written**, which is what
- * `docs/spec/static-analysis-and-style.md` §5 asks for — *lines inside
- * `jscpd:ignore` blocks* — and it is the right quantity either way: a block is
+ * **This counts the block as written** — *lines inside `jscpd:ignore` blocks* —
+ * and it is the right quantity either way: a block is
  * an **intent** to take code out of a measurement, and that intent belongs in a
  * diff whether or not the tool acts on it.
  *
@@ -761,16 +760,15 @@ export const TREE_POPULATION = 'whole-tree';
  * The six duplication series that take a cap, by the population they resolve in.
  *
  * **The second cap mechanism**, and it exists so the first does not have to
- * weaken ([#269](https://github.com/mephistopheles4/stacks/issues/269), spec
- * §5). `CAPPED_SERIES` in `floors.ts` is calibrated under `fixtureHash` and
- * keyed on the ten declared mutation scopes; a duplication number is produced
+ * weaken ([#269](https://github.com/mephistopheles4/stacks/issues/269)).
+ * `CAPPED_SERIES` in `floors.ts` is calibrated under `fixtureHash` and keyed on the ten declared mutation scopes; a duplication number is produced
  * under `duplicationHash`, and three of these six carry no `scope=` label at
- * all. So they are capped here, keyed on this file's eleven populations (the ten scopes and the tree), and
- * `parseCaps` in `floors.ts` keeps rejecting every one of them.
+ * all. So they are capped here, keyed on this file's eleven populations (the
+ * ten scopes and the tree), and `parseCaps` in `floors.ts` keeps rejecting every one of them.
  *
  * **Split by population, not listed once**, because a tree series under a scope
  * key can never resolve a value — the 24 entries that could never be armed are
- * the reason §5 refused `CAPPED_SERIES` for these, and one flat list here would
+ * the reason these are not in `CAPPED_SERIES`, and one flat list here would
  * rebuild them in this file. The two denominators, `duplication-total-lines`
  * and `duplication-tree-total-lines`, are absent by decision: they grow with the
  * tree legitimately, `complexity-functions`' reason.

@@ -279,7 +279,7 @@ export async function runTunnel(
 }
 
 /**
- * The binary the device check's CI job runs, pinned (#618, item 5). BrowserStack serves the binary
+ * The binary the device check's CI job runs, pinned (ADR-0171). BrowserStack serves the binary
  * at one address that always answers with the latest build, with no version in the URL, so the pin
  * is the **host, the path and the SHA-256 of the bytes**; `published` is the address's own
  * `Last-Modified`, for the human who has to bump it. A build that differs is refused and never run:

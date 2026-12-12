@@ -4,7 +4,7 @@
  *
  * **Opt-in per clone** — `git config --bool stacks.hooks.crap true` and nothing
  * else. No gate runs it, and a contributor who never opts in never meets it.
- * See `docs/commands.md` and `docs/spec/complexity-on-the-trend-layer.md` §5.
+ * See `docs/commands.md` and ADR-0069.
  *
  * ⚠️ **The opt-in used to be `core.hooksPath .githooks` and could not stay.**
  * Git has one `core.hooksPath`, husky claims it on `pnpm install`, and the old
@@ -16,7 +16,7 @@
  * ⚠️ **It prints and it never refuses.** Every failure below — git, Vitest,
  * ESLint, a missing report — lands as a diagnostic and an exit of 0, because a
  * hook that blocks a commit over an uncalibrated ranking would be the refusing
- * hook §4 turned down. `--no-verify` skips it, and for a print that is fine.
+ * hook ADR-0068 turned down. `--no-verify` skips it, and for a print that is fine.
  *
  * The arithmetic, the join and the table are in `lib/crap.ts`, which is pure
  * and specced. Everything here is edge: the git read, the Vitest run, the file
@@ -80,7 +80,7 @@ function stagedFiles(): string[] {
  *
  * ⚠️ **One run, not one per file.** The #197 spike measured 3.3s for a single
  * file's transitive test set; a five-file commit run serially is most of a
- * minute, and §5's budget is about three seconds. Vitest takes the union of the
+ * minute, and the budget is about three seconds. Vitest takes the union of the
  * import graphs and the suite is selected once.
  *
  * `--passWithNoTests` is load-bearing rather than tidy: a commit adding a file
@@ -92,10 +92,7 @@ function stagedFiles(): string[] {
  * ⚠️ **The union is not identical to the per-file runs it replaces, and it errs
  * upward.** A test selected for file B may execute file A on its way past, so a
  * batched number for A is at least its per-file number and sometimes above it.
- * That is more of the real suite rather than less, and it is stated because a
- * reader comparing this against `docs/spec/complexity-on-the-trend-layer.md`
- * §5's *"per changed file"* wording deserves to know which direction the
- * difference runs.
+ * That is more of the real suite rather than less.
  */
 function runCoverage(files: readonly string[]): { ok: boolean; output: string } {
   rmSync(COVERAGE_DIR, { recursive: true, force: true });

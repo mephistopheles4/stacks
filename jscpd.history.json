@@ -3,7 +3,7 @@
     "Written by `pnpm duplication:report --history`, never by hand. The whole-tree",
     "duplication counts for every first-parent commit up to the parent of #262, measured",
     "by jscpd --history under THRESHOLDS. Two commits in one second keep the descendant.",
-    "See docs/spec/duplication-backfill.md and ADR-0126."
+    "See ADR-0126."
   ],
   "tip": "aecb7cf8ca3af6cefd99e16205fa00d99fd89ded",
   "jscpdVersion": "5.4.1",

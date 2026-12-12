@@ -6,7 +6,7 @@ It is **off unless `--coverage` is passed**, nothing in CI passes it, and the
 only thing in this repository that reads a coverage number is the opt-in
 pre-commit CRAP print.
 
-This reopens [`docs/spec/no-coverage-floor.md`](../spec/no-coverage-floor.md)
+This reopens [`docs/spec/no-coverage-floor.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/no-coverage-floor.md)
 **narrowly and on purpose**. That spec refused coverage *tooling*, and the two
 facts it refused on have both moved. What it refused *for* has not moved at all,
 and this record exists to keep those two halves apart.
@@ -68,7 +68,7 @@ Two documents said something that this commit falsifies, and a decision that
 quietly leaves them saying it is the drift this repository's docs culture exists
 to catch. Both are recorded here rather than left to be rediscovered.
 
-**[`no-coverage-floor.md`](../spec/no-coverage-floor.md) is amended, because it
+**[`no-coverage-floor.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/no-coverage-floor.md) is amended, because it
 asked to be.** Its title's second clause — *"and no coverage tooling at all"* —
 is no longer true, and its own §5 *Decay* item named the re-check trigger as
 *"the implementation session"*, which this was. A banner at the top of that file
@@ -148,7 +148,7 @@ nothing about anybody being asked to raise it.
 
 From [#199](https://github.com/mephistopheles4/stacks/issues/199), the owner's
 resolution, carried into
-[`docs/spec/complexity-on-the-trend-layer.md`](../spec/complexity-on-the-trend-layer.md)
+[`docs/spec/complexity-on-the-trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md)
 §5 verbatim:
 
 > **The owner's resolution (#199): shift it left.** CRAP lives **only in a

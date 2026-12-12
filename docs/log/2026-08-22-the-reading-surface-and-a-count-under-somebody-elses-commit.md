@@ -29,7 +29,7 @@ The block now prints its own record:
     counted  a1b2c3d4e5f6  merge  12 hours ago
 ```
 
-*A score never appears without its run* is [`trend-layer.md`](../spec/trend-layer.md)'s
+*A score never appears without its run* is [`trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md)'s
 rule; this is the same rule one level down, and it needed stating separately
 because the two blocks do not anchor on the same record. Related: the same pass
 found that `renderPanel`'s three-state label — `first run`, `new scope`, a

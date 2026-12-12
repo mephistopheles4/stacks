@@ -56,7 +56,7 @@ pnpm mutation:stamp --check >/dev/null 2>&1 || printf '\nstamp: stryker.floors.j
 # Opt out with: git config --unset stacks.hooks.crap
 #
 # It prints a ranking whose exponents nobody ever calibrated; blocking a commit
-# on one would be the refusing hook the spec turned down. Every failure — no
+# on one would be the refusing hook ADR-0068 turned down. Every failure — no
 # install, no tsx, a Vitest run that died — costs the print and nothing else.
 if [ "$(git config --bool stacks.hooks.crap)" = "true" ]; then
   pnpm exec tsx scripts/crap.ts || printf '\nCRAP: no print this commit — the step could not run.\n'

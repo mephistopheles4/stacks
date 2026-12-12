@@ -64,8 +64,7 @@
  * here is the question only the disk can answer, plus the floors that stop it
  * being asked of nothing.
  *
- * See docs/gates.md, row G56 (config-hash), docs/spec/the-ratchet.md §4, and
- * ADR-0079.
+ * See docs/gates.md, row G56 (config-hash), and ADR-0079.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -102,7 +101,7 @@ describe('G56 — both sides of the comparison are real', () => {
 
   it('names a remedy that exists', () => {
     // ⚠️ **A message naming a command nobody wrote is worse than no message.**
-    // `docs/spec/gate-or-trend.md` Clause A asks that somebody hitting this red
+    // Clause A of ADR-0054 asks that somebody hitting this red
     // can clear it without knowing this repository, and the whole of that
     // promise here is one `package.json` line. Read rather than assumed: this
     // gate's failure text below names `pnpm mutation:stamp`, and G14 holds the
@@ -125,7 +124,7 @@ describe('G56 — the stamp records the configuration that is really there', () 
       floors.configHash,
       `${FLOORS_FILE} records a hash of a Stryker configuration this checkout does not ` +
         'have. A scoring-config change refreshes the stamp in its own diff — ' +
-        "`docs/spec/the-ratchet.md` §4's route table requires both halves — and without " +
+        'ADR-0079 requires both halves — and without ' +
         'that second half every floor beside it is a number measured under something ' +
         'else.\n\n' +
         `  The remedy: run \`pnpm ${REMEDY}\` and commit ${FLOORS_FILE} beside the ` +

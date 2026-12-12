@@ -11,7 +11,6 @@
  * coverage number.** No floor, no threshold, no series, no badge — the four
  * counts on the trend layer are the record, and CRAP is never a panel because
  * the exponents were never calibrated, by the authors' own account. See
- * `docs/spec/complexity-on-the-trend-layer.md` §5 and
  * [ADR-0069](../../docs/adr/0069-coverage-is-an-ingredient-not-a-goal.md).
  *
  * **Everything here is pure.** Running Vitest, reading the report, asking git
@@ -27,7 +26,7 @@ import type { Declarations } from './mutation-score.ts';
 /**
  * The caveat that travels on the same line as the word CRAP.
  *
- * ⚠️ **Not a footnote, and that is §5's requirement rather than a preference.**
+ * ⚠️ **Not a footnote.**
  * A reader who takes one line out of this table must not be able to read a
  * number without also reading that nobody ever calibrated the exponents — the
  * fact that keeps a ranking a ranking and stops it becoming a verdict.

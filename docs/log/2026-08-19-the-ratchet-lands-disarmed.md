@@ -3,7 +3,7 @@
 G43 (`ignored-mutants`), `stryker.floors.json`, and the four floors refusals at
 `pnpm deploy:site`. The rollout's seventh and last row. Ticket
 [#163](https://github.com/mephistopheles4/stacks/issues/163); spec
-[`docs/spec/the-ratchet.md`](../spec/the-ratchet.md); decision recorded in
+[`docs/spec/the-ratchet.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-ratchet.md); decision recorded in
 [ADR-0061](../adr/0061-the-mutation-floor-refuses-deploy.md).
 
 **Nothing is armed.** Every scope ships `unarmed` with a date, the print lists

@@ -32,7 +32,7 @@
 # `skipped` rather than passing by omission, and a job that only runs on `push`
 # is skipped on every pull request. Adding `schedule:` to `gates.yml` would also
 # have fired the *required* check nightly, producing check runs attached to no
-# pull request — which docs/spec/gate-or-trend.md §4 forbids: a required check
+# pull request — which ADR-0055 forbids: a required check
 # whose verdict came from a different commit is reporting about code that is not
 # there.
 #
@@ -64,16 +64,15 @@
 # ⚠️ There is no `continue-on-error` here, deliberately, and the repo still has
 # zero. Both jobs need a failing step to keep going — a crashed run writes
 # `run_ok 0` plus whatever computed and must still exit red — but that is done
-# by capturing the exit status inside the step and failing at the end, so no job
-# in this repo is warn-only and the property docs/spec/after-the-scoreboard.md
-# verified stays true.
+# by capturing the exit status inside the step and failing at the end, so no whole
+# job in this repo is warn-only.
 #
 # ⚠️ The nightly commits to a second orphan branch, `survivors`, through the same
 # script, scripts/commit-metrics.ts (called by `pnpm exec tsx`, not by
 # `pnpm metrics:commit`), and two of its steps are warn-only, neither by
 # `continue-on-error`: the job summary step by a single command ending in
 # `|| echo`, and the `record the survivors` step by `set +e`, an `|| echo` and a
-# final `exit 0`. The final step reads neither. See docs/spec/survivor-record.md.
+# final `exit 0`. The final step reads neither. See ADR-0117.
 #
 # ⚠️ Every action below is pinned by hand to a 40-hex commit SHA. A tag is
 # mutable: whoever controls the action repository can repoint v7 at anything,
@@ -411,7 +410,7 @@ jobs:
       # The survivors, kept past the artifact's 30 days: one `survivors/<timestamp>-<sha>.jsonl`
       # on the orphan `survivors` branch after a clean mutation run on `main`, then one
       # line under the score table saying what moved since the record before it.
-      # `docs/spec/survivor-record.md` is the spec.
+      # ADR-0117 is the decision.
       #
       # ⚠️ Warn-only, by the owner's choice (Q5): a failure here leaves the night's
       # verdict alone, and the final step below does not read this step's status. The
@@ -423,8 +422,8 @@ jobs:
       # anyone with write access can fill: a hang ends as a failed commit, which the
       # line names, instead of spending the job's timeout and reddening the night.
       #
-      # ⚠️ The budget (§S4.6) is read here and in `commit-metrics.ts`'s output: the
-      # seconds below, and `fetched about N KiB` there (repository growth, absent
+      # ⚠️ The budget (docs/commands.md, "`pnpm metrics:emit` and the trend layer")
+      # is read here and in `commit-metrics.ts`'s output: the seconds below, and `fetched about N KiB` there (repository growth, absent
       # on the night the branch is created). The checkout fetches one ref's history
       # and no other branch, so `survivors` arrives only here, at depth 1; the size
       # line printed first is what the job holds before it. A night past 60 s adds a
@@ -466,11 +465,11 @@ jobs:
             --record "$record" --previous "$previous" --commit-status "$commit_status" \
             >> "$GITHUB_STEP_SUMMARY" \
             || echo "Survivors: the summary line could not be rendered, and the record may still have been committed; see the \"record the survivors\" step's log." >> "$GITHUB_STEP_SUMMARY"
-          # The budget (§S4.6): under 60 s and 50 MB, printed every night.
+          # The budget: under 60 s and 50 MB, printed every night.
           elapsed=$((SECONDS - start))
           echo "survivor record step: $elapsed s"
           if [ "$elapsed" -gt 60 ]; then
-            echo "Survivors: the record step took $elapsed s, past its 60 s budget (spec §S11 stop condition)." >> "$GITHUB_STEP_SUMMARY"
+            echo "Survivors: the record step took $elapsed s, past its 60 s budget (docs/commands.md, the trend layer)." >> "$GITHUB_STEP_SUMMARY"
           fi
           exit 0
 

@@ -5,7 +5,7 @@
  * number and carries no status, so G19 — which finds rows by matching
  * `| **G7** |` and reads slugs out of three hardcoded tables — cannot see a
  * single cell of the new section. That is deliberate
- * ([`docs/spec/gate-or-trend.md`](../docs/spec/gate-or-trend.md) §5): a numbered
+ * ([ADR-0054](../docs/adr/0054-a-check-is-a-gate-or-a-trend.md)): a numbered
  * row in a fourth table would get uniqueness, gapless and status checks and no
  * slug checks at all, which is scored-looking and half-checked.
  *
@@ -23,7 +23,7 @@
  *   3. **Disjoint from every gate slug.** A `Trend` column of names is invisible
  *      to G19's `slugByRow()`, so a trend named identically to a gate would
  *      collide **silently** — *"a name that names two things names neither"*
- *      going unenforced in exactly the place this spec added.
+ *      going unenforced in exactly the place that section added.
  *
  * ⚠️ **The correspondence is asserted against what the emitter actually renders,
  * not against its declaration list.** Reading `TREND_SERIES` and comparing it to
@@ -112,7 +112,7 @@ function completeRun(): RunFacts {
     // ⚠️ Present for the same reason, and with a **smaller** `functions` than
     // the complexity rows above: the cognitive rule never visits a class field
     // initialiser or a static block, so its denominator is its own. A fixture
-    // copying the cyclomatic count would assert the opposite of the spec.
+    // copying the cyclomatic count would assert that the two are the same.
     cognitive: [
       { scope: 'packages/core/src', functions: 118, mass: 296, massOver15: 61, max: 24 },
       { scope: 'packages/cli/src', functions: 25, mass: 71, massOver15: 0, max: 11 },

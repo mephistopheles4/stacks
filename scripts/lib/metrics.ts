@@ -53,7 +53,7 @@ import type { Renovation } from './renovations.ts';
  * store only, so a name under `trend` would owe a `## Trends` row — and that
  * row would make G36's reverse direction red against every CI run, which emits
  * no such series. Structural, rather than an exception list a gate has to
- * maintain. See `docs/spec/trend-layer.md` §5.
+ * maintain. See docs/gates.md, "Trends".
  *
  * ⚠️ **`renovation` is there for the same structural reason and a different
  * one.** It is written by the sync out of `renovations.json` rather than by CI,
@@ -95,8 +95,8 @@ export const TREND_SERIES = [
   // through a mechanical split and thirty trivial functions, and no ratio
   // survived both games. The record carries counts and the page derives
   // shares — `mutation-score` being spelled *killed ÷ total*, applied one step
-  // earlier. See docs/spec/complexity-on-the-trend-layer.md §2, whose Measures
-  // column each `help` below carries.
+  // earlier. See docs/gates.md, "Trends", whose Measures column
+  // each `help` below carries.
   {
     name: 'complexity-functions',
     help: 'Functions counted — the denominator the other three are read against.',
@@ -113,7 +113,7 @@ export const TREND_SERIES = [
   // no scope at all. Counts and never a ratio, which is the rule the four
   // above already follow and for the reason they follow it — a share falls
   // when the tree grows and nothing else happens.
-  // See docs/spec/static-analysis-and-style.md §5 and ADR-0072.
+  // See ADR-0072.
   {
     name: 'duplication-clones',
     help: 'Clones found, over the ten declared scopes. A clone spanning two is counted by both.',
@@ -143,7 +143,7 @@ export const TREND_SERIES = [
   // 17-branch function invisible. ⚠️ Its own denominator — the rule never
   // visits a `PropertyDefinition` or a `StaticBlock`, and is silent at zero
   // rather than reporting one, so **absent at zero counts as zero**. See
-  // ADR-0073 and docs/spec/static-analysis-and-style.md §5.
+  // ADR-0073.
   {
     name: 'cognitive-functions',
     help: 'Functions in the cognitive population — smaller than complexity-functions, and its own denominator.',

@@ -133,7 +133,7 @@ calibration window and arming),
 [#140](https://github.com/mephistopheles4/stacks/issues/140) (what deploy refuses
 and on what numbers) and
 [#147](https://github.com/mephistopheles4/stacks/issues/147) (the two guards),
-and locked in [`docs/spec/the-ratchet.md`](../spec/the-ratchet.md), whose §§1, 5,
+and locked in [`docs/spec/the-ratchet.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-ratchet.md), whose §§1, 5,
 8 and 9 carry the full reasoning and its counter-arguments verbatim. Implemented
 in [#163](https://github.com/mephistopheles4/stacks/issues/163).
 

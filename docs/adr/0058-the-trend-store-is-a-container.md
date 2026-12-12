@@ -53,7 +53,7 @@ blocks it just wrote are visible.
 ## How this was decided
 
 Implementing [#158](https://github.com/mephistopheles4/stacks/issues/158). The
-spec ([`docs/spec/trend-layer.md`](../spec/trend-layer.md) §1) names `promtool`
+spec ([`docs/spec/trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §1) names `promtool`
 and a local Prometheus and does not say where either comes from; the environment
 finding it rests on was itself measured against `prom/prometheus` in Docker
 ([`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md)), which is what made the single-image

@@ -255,9 +255,8 @@ describe('judging a record — per-series, because the record is not one number'
   });
 
   it('bounds every CI-written series and no fewer', () => {
-    // The spec's own table said "the three nightly-written ones" and it is
-    // eight. A wrong number here leaves a CI series outside the bound, which is
-    // the one thing that cannot be noticed by reading a green deploy.
+    // Every CI-written series, whatever the count. A wrong number here leaves a
+    // CI series outside the bound, which is the one thing that cannot be noticed by reading a green deploy.
     expect([...GATED_SERIES]).toEqual([
       'mutation-score',
       'gate-suite-runtime',

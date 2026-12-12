@@ -146,5 +146,5 @@ whole-tree number could then disappear entirely with no row going red.
 
 Decided in [#237](https://github.com/mephistopheles4/stacks/issues/237) and
 [#232](https://github.com/mephistopheles4/stacks/issues/232); assembled in
-[`docs/spec/static-analysis-and-style.md`](../spec/static-analysis-and-style.md)
+[`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md)
 §5; built in [#254](https://github.com/mephistopheles4/stacks/issues/254).

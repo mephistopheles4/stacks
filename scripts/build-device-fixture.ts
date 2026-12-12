@@ -1,5 +1,5 @@
 /**
- * Builds the 50-book fixture site for the device check and judges it (#618, amendment 1).
+ * Builds the 50-book fixture site for the device check and judges it (ADR-0171).
  *
  *     pnpm exec tsx scripts/build-device-fixture.ts --out <folder>
  *

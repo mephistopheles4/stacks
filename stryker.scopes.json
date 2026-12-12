@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "The ten declared scopes, from docs/spec/mutation-scoring.md §§4-5.",
+    "The ten declared scopes. See ADR-0053.",
     "",
     "Data rather than a comment block, for two reasons. A scope's glob is its",
     "definition and its name is only its identity, so the two have to sit beside",
@@ -19,8 +19,8 @@
     "anyway, because 'nothing tests it' is a gap and not a mechanism - which is",
     "why every core scope's exclusion list is empty.",
     "",
-    "WARNING - `scripts/lib/walk.ts` is IN the scripts scope, against the spec's",
-    "own draft list, and the measurement is why. The spec put it under 'no spec",
+    "WARNING - `scripts/lib/walk.ts` is IN the scripts scope, against an",
+    "early draft list, and the measurement is why. The draft put it under 'no spec",
     "imports them'; true only of direct imports. `gates/public-build.test.ts`",
     "imports `lib/public-build.ts`, which imports `walk.ts`, in-process - and the",
     "run says so: 9 mutants, 6 killed. Reachability is about execution, not about",
@@ -49,7 +49,7 @@
     "the rules above exist to close.",
     "",
     "There is a dated THIRD REASON beside those two (ADR-0134, 2026-11-05, which",
-    "changes ADR-0053 and the mutation spec's section 5): a DATED EXCEPTION. A",
+    "changes ADR-0053): a DATED EXCEPTION. A",
     "directory the code could measure, kept out only because it has not been",
     "declared yet. Its `mechanism` carries `DATED EXCEPTION <date>`, says what it",
     "excludes and why, and names the condition that ends it (the directory is",
@@ -197,7 +197,7 @@
     {
       "name": "scripts",
       "glob": "scripts/**/*.ts",
-      "note": "The only scope the spec left unmeasured. Measured by #155: the whole directory is 2412 mutants at 7.71%, of which 2103 are NoCoverage in files nothing runs in-process. What is left is the publisher and the directory walker it calls.",
+      "note": "The only scope not measured at first. Measured by #155: the whole directory is 2412 mutants at 7.71%, of which 2103 are NoCoverage in files nothing runs in-process. What is left is the publisher and the directory walker it calls.",
       "exclusions": [
         {
           "path": "scripts/deploy.ts",

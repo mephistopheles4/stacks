@@ -11,7 +11,7 @@
  * beside the code it covers. The hook it belongs to is opt-in, prints, and
  * never refuses; there is nothing here for CI to hold anyone to.
  *
- * See `docs/spec/complexity-on-the-trend-layer.md` §5.
+ * See ADR-0069.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -71,8 +71,6 @@ describe('crapOf', () => {
     // The one input that turns this formula into nonsense quietly: at
     // `coverage = 100` the cube is −970299 and CRAP comes out enormously
     // negative, which sorts to the bottom of the table and reads as "safe".
-    // `docs/spec/complexity-on-the-trend-layer.md` §5 names the fraction twice
-    // for this reason.
     expect(() => crapOf(12, 100)).toThrow(/fraction/i);
     expect(() => crapOf(12, -0.1)).toThrow(/fraction/i);
   });
@@ -350,7 +348,7 @@ describe('renderReport', () => {
   const rows = [row];
 
   it('carries the never-calibrated caveat on the line that names CRAP', () => {
-    // §5's requirement, and the reason it is a *line* and not a footnote: a
+    // Why it is a *line* and not a footnote: a
     // reader who sees only the header must not be able to read a number
     // without the caveat that nobody ever calibrated the exponents.
     const header = renderReport(rows, { measured: [], excluded: [], outside: [] })

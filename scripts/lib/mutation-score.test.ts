@@ -60,7 +60,7 @@ function report(files: Record<string, string[]>): MutationReport {
 
 describe('globToRegExp — the two shapes, and nothing else', () => {
   it('matches a non-recursive scope to its own directory only', () => {
-    // The trap `docs/spec/mutation-scoring.md` §4 spends a warning on:
+    // The trap ADR-0053 warns about:
     // `packages/core/src` is the files *directly* in that directory, and
     // writing `**` there silently declares the union of five scopes.
     const match = globToRegExp('packages/core/src/*.ts');
@@ -166,7 +166,7 @@ describe('scoreRun — a report against the declared scopes', () => {
     // inside the file written to close a coverage gap; found in review.
     //
     // The pair below is the overlap that can really happen, and it is the trap
-    // `docs/spec/mutation-scoring.md` §4 spends a warning on: the recursive
+    // ADR-0053 warns about: the recursive
     // glob claims everything the non-recursive one does, so writing it declares
     // the union of five scopes rather than one.
     const overlapping = [

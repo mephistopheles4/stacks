@@ -79,7 +79,7 @@ describe('parseFloors', () => {
 });
 
 describe('correspondence', () => {
-  // §7: "a newly-scored scope with no floor refuses nothing" is `coverage.all`'s
+  // "A newly-scored scope with no floor refuses nothing" is `coverage.all`'s
   // specimen transposed exactly — it passes in precisely the case it exists to
   // catch. So the check runs both ways.
   it('is clean when the two sides name the same scopes', () => {
@@ -198,7 +198,7 @@ describe('configHashOf', () => {
     expect(configHashOf(reordered)).toBe(configHashOf(CONFIG));
   });
 
-  // §4: lowering the timeout raises the score 0.36 points with no test touched,
+  // Lowering the timeout raises the score 0.36 points with no test touched,
   // because a timeout counts as detected. This is the one that must move.
   it('moves when the timeout moves', () => {
     expect(configHashOf({ ...CONFIG, timeoutMS: 15000 })).not.toBe(configHashOf(CONFIG));
@@ -354,7 +354,7 @@ describe('breaches', () => {
     );
   });
 
-  // §10: nothing ends the disarmed period, and an unarmed scope refuses
+  // Nothing ends the disarmed period, and an unarmed scope refuses
   // nothing. That is the state this whole rollout ships in.
   it('never refuses an unarmed scope, whatever it scored', () => {
     expect(breaches([{ scope: 'scripts', score: 3.1, mutants: 400 }], FLOORS)).toEqual([]);
@@ -406,7 +406,7 @@ describe('calibration', () => {
     expect(calibration(nightlies(10), ['packages/core/src'], HASH).full).toBe(true);
   });
 
-  // §12's plant, and §10's warning: a crashed run writes `run_ok 0` **plus a
+  // A crashed run writes `run_ok 0` **plus a
   // partial score**, and *lowest observed* is the rule one bad row destroys
   // forever. So a failure ends the streak rather than being skipped over — the
   // reading that cannot silently slacken a floor.
@@ -610,7 +610,7 @@ describe('ignoredMismatches', () => {
     expect(ignoredMismatches(counted, FLOORS)).toEqual([]);
   });
 
-  // §12: a disable comment lands and the counter stays at 0. This is the
+  // A disable comment lands and the counter stays at 0. This is the
   // direction the row exists for — it catches the comment at merge instead of
   // at deploy, which matters because the gate suite and CodeQL are the only two
   // things in this repo that can stop a merge.
@@ -625,7 +625,7 @@ describe('ignoredMismatches', () => {
     expect(found[0]).toMatchObject({ scope: 'packages/core/src', swept: 1, recorded: 0 });
   });
 
-  // §12, reverse: the counter is raised with no comment in the source. A
+  // The reverse: the counter is raised with no comment in the source. A
   // one-way check would let the file drift away from the tree in the direction
   // that never fires.
   // ⚠️ **A scope the floors file does not name at all.** Deploy refuses on the
@@ -685,10 +685,10 @@ describe('renderFloorLines', () => {
     return found ?? '';
   }
 
-  // ⚠️ Every number in the spec's example block is illustrative and none is
-  // measured — an earlier draft armed a scope at the directory rollup's score
-  // and gave another a window low 26 points off its measured value. The shape
-  // comes from the spec; the numbers come from the record.
+  // ⚠️ Every number in the example block above `renderFloorLines` is
+  // illustrative and none is measured — an earlier draft armed a scope at the directory rollup's score
+  // and gave another a window low 26 points off its measured value. The numbers
+  // come from the record.
   it('gives an armed scope its score, its delta and what one mutant is worth', () => {
     const line = lineFor(
       'packages/core/src',
@@ -730,7 +730,7 @@ describe('renderFloorLines', () => {
     expect(line).toContain('window full (10 trees)');
     expect(line).toContain('lowest 44.12');
     expect(line).toContain('armable');
-    // ⚠️ The date is §7's only guard on somebody typing `unarmed` to make a
+    // ⚠️ The date is the only guard on somebody typing `unarmed` to make a
     // refusal go away, and a full window is exactly when that temptation
     // arrives — so this is the last line that should drop it.
     expect(line).toContain('unarmed for');
@@ -887,9 +887,9 @@ describe('floorRefusals', () => {
     expect(refusal).toContain('0.08');
   });
 
-  // §7, forward: a newly-scored scope with no floor refuses nothing — vacuous
-  // green walking in the front door. It is the direction that looks unnecessary
-  // and is the one the check exists for.
+  // A newly-scored scope with no floor refuses nothing — vacuous green walking
+  // in the front door. It is the direction that looks unnecessary and is the one
+  // the check exists for.
   it('refuses a declared scope no entry accounts for', () => {
     const [refusal] = floorRefusals({ ...CLEAN, declared: [...CLEAN.declared, 'packages/new'] });
 
@@ -983,7 +983,7 @@ describe('floorRefusals', () => {
   });
 
   // ⚠️ **A record carrying a *different* hash refuses whatever is armed**, and
-  // that is the spec's own plant: *lower `timeoutMS` without re-deriving →
+  // that is the planted case: *lower `timeoutMS` without re-deriving →
   // refuses*. Somebody changed the scoring configuration, which is route 2 down,
   // and it is evidence of that whether or not a floor happens to be armed yet.
   it('refuses a run whose hash differs, even with every scope unarmed', () => {
@@ -1284,7 +1284,7 @@ describe('scoredIn', () => {
   // carry both at once.** `renderMetrics` derives `run_ok` from *did every
   // declared series compute*, and emits each family independently — so a nightly
   // whose `pnpm test` step failed writes `run_ok 0` **with a full set of mutation
-  // scores**. The spec calls a failed run's score partial and the calibration
+  // scores**. A failed run's score is partial and the calibration
   // window refuses to derive a floor from one; comparing against a number the
   // window would not accept is the wrong asymmetry, because it can refuse a
   // publish on a score that could never have set the floor it breached.
@@ -1299,7 +1299,7 @@ describe('scoredIn', () => {
   });
 
   // ⚠️ **The test is scores-are-scores, never the event**, and this is the plant
-  // for why. `trend-layer.md` §2 names on-merge scoring as a deferred move. The
+  // for why. `metrics.yml`'s merge job names on-merge scoring as a deferred move. The
   // day it lands a push record carries scores — and an event filter here would
   // skip it while the trend panel beside this block takes it as its subject, so
   // **one deploy would print two different scores for one scope.** It would
@@ -1605,7 +1605,7 @@ describe('parseFloors, the cap half', () => {
 });
 
 describe('CAPPED_SERIES', () => {
-  it('caps the three series the spec caps here, and none of the five it does not', () => {
+  it('caps the three series capped here, and none of the five it does not', () => {
     // `complexity-functions` and `complexity-mass` grow with the tree
     // legitimately. `cognitive-max` joined in #269, once 28 nightlies carried
     // its family, and it is the only cognitive series that ever will:
@@ -1676,7 +1676,7 @@ describe('runRowsFrom, the cap half', () => {
 
   // ⚠️ **A merge record carries counts and no score, and both halves must
   // survive that.** `scoredIn` drops it — it has no mutation score to compare —
-  // while the cap's own window keeps it, because §6 puts the counts on both
+  // while the cap's own window keeps it, because `metrics.yml` writes the counts on both
   // events for per-merge resolution.
   it('keeps a merge record that counted but did not score', () => {
     const rows = runRowsFrom([parseRecord(counted(1_760_000_000, 'sha256:counted', 12))]);
@@ -1783,11 +1783,10 @@ describe('capCalibration', () => {
   });
 
   // ⚠️ **Nightlies only, exactly like the floor's window — and a draft had this
-  // the other way round.** `the-ratchet.md`: *"CI nightlies only, consecutive
-  // run_ok 1 runs covering 10 distinct commits, no gap over 3 days. Counted in
-  // distinct trees, not runs."* The draft counted merges too, reasoning that
-  // more samples could only raise a derived cap. That was false while the window
-  // was bounded in *runs*: counting merges made twenty runs span two days
+  // the other way round.** The rule (ADR-0068, ADR-0084): CI nightlies only,
+  // consecutive run_ok 1 runs covering 10 distinct trees, no gap over 3 days.
+  // The draft counted merges too, reasoning that more samples could only raise a
+  // derived cap. That was false while the window was bounded in *runs*: counting merges made twenty runs span two days
   // instead of three weeks, so the maximum came from a narrower slice of history
   // and the cap came out **tighter**.
   //
@@ -1902,10 +1901,9 @@ describe('floorRefusals, the cap half', () => {
     expect(floorRefusals(CLEAN)).toEqual([]);
   });
 
-  // ⚠️ **The plant §4 asks for by name.** A record counted under a different
-  // rule is refused rather than compared, because an ESLint upgrade that
-  // counted one more construct would breach every cap at once and read as a
-  // regression that nobody caused.
+  // ⚠️ A record counted under a different rule is refused rather than compared,
+  // because an ESLint upgrade that counted one more construct would breach every
+  // cap at once and read as a regression that nobody caused.
   it('refuses a record counted under a different rule, naming both hashes', () => {
     const [refusal] = floorRefusals({
       ...CLEAN,
@@ -1994,7 +1992,7 @@ describe('floorRefusals, the cap half', () => {
     expect(refusal).not.toContain('--skip-gates');
   });
 
-  // ⚠️ §7's vacuous-green direction, aimed at the caps: a scope carrying no cap
+  // ⚠️ The vacuous-green direction, aimed at the caps: a scope carrying no cap
   // entry for a capped series is counted by every run and capped by nothing. It
   // is the forward direction of `correspondence`, one level down.
   it('refuses a declared scope carrying no entry for a capped series', () => {
@@ -2212,7 +2210,7 @@ describe('countedIn', () => {
     ]);
   }
 
-  // ⚠️ **The whole reason this is not `scoredIn`.** §6 puts the counts on both
+  // ⚠️ **The whole reason this is not `scoredIn`.** `metrics.yml` writes the counts on both
   // events while only the nightly half scores, so a merge record carries counts
   // and an empty `scores` — and `scoredIn` drops it. Reading caps off that row
   // would report "no count in the record" for every scope, which is a cap
@@ -2377,7 +2375,7 @@ describe('calibration — a declared renovation may carry the window across', ()
 });
 
 // #464. The read the deploy makes for its two calibration windows, and the
-// armable line it prints from them. docs/spec/a-full-window-read.md, §S5.
+// armable line it prints from them.
 describe('windowReadEnough and readWindow', () => {
   const DAY = 86_400;
   const BASE = 1_760_000_000;
@@ -2601,7 +2599,7 @@ describe('roundDownToHundredths', () => {
 });
 
 // #322. The print line that asks to tighten a bound, and never acts.
-// docs/spec/the-ratchet-tightens.md — the line is the contract, so every case
+// ADR-0111 — the line is the contract, so every case
 // below, C9 and the unit checks on the return value aside, reads the printed text.
 describe('the tightening clause', () => {
   const DAY = 86_400;
@@ -2944,7 +2942,7 @@ describe('the tightening clause', () => {
     expect(ask(70.8, 11, unarmed).caps.size).toBe(0);
   });
 
-  // ADR-0111's departure from §S4 (q2): a clause names a value the owner may type
+  // ADR-0111, where it departs from its spec: a clause names a value the owner may type
   // in, so it names nothing while the current reading is already worse than it.
   it('names nothing while the current reading is worse than the value it would name', () => {
     // A merge run counting 13 sits beside a window whose highest is 11; the cap is 14.

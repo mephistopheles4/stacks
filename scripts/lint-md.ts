@@ -17,8 +17,7 @@
  * allowlist cannot narrow the run. It stops it instead.
  *
  * The rule set, and the measured reason under every rule turned off, is
- * `.markdownlint.jsonc`. Read `docs/spec/static-analysis-and-style.md` §6 step 2
- * before widening either.
+ * `.markdownlint.jsonc`. Read ADR-0075 before widening either.
  *
  * ## ⚠️ `main`'s return code is the gate. Discarding it is a silent forever-pass
  *
@@ -126,7 +125,7 @@ async function run(): Promise<void> {
 
   // Literal `:`-prefixed paths from `git ls-files`, not the globs themselves —
   // `markdownFiles` says why, and the short version is that a glob reads the
-  // disk while the spec's population is the tracked files.
+  // disk while the rule's population is the tracked files.
   const files = markdownFiles();
   if (files.length < 50) {
     fail(

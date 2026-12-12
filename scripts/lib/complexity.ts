@@ -3,7 +3,7 @@
  *
  * **The counting rule is ESLint's, not this repo's.** A hand-rolled walk was
  * written first (`prototype/complexity-walk`) and is kept as the prototype only:
- * two counters that disagree by one on `parseNote` is the drift the spec
+ * two counters that disagree by one on `parseNote` is the drift this design
  * refuses, and ESLint's is the one somebody else maintains. What lives here is
  * the population rule, the roll-up, and the translation from a lint report into
  * numbers — no counting of its own.
@@ -14,7 +14,7 @@
  * survived both. Read side by side the raw counts hide neither: dilution is
  * *functions and mass up by the same amount and nothing else moving*; a split is
  * *functions up, mass flat, max down*. So the record carries counts and the page
- * derives shares. See `docs/spec/complexity-on-the-trend-layer.md` §2.
+ * derives shares. See docs/gates.md, "Trends".
  *
  * **Pure where it can be, with the disk and ESLint at the edge.**
  * `populationOf` and `countsFrom` take what they need and touch nothing, which
@@ -451,8 +451,7 @@ export interface CounterInputs {
    * would make `warn` → `error` refuse every record on the deploy path while
    * the numbers either side were identical. That is `configHashOf`'s
    * `SCORE_NEUTRAL_OPTIONS` applied to a different config: hash what changes the
-   * number, and nothing else. It is also what §4 asks for in its own words —
-   * *the `complexity` rule's options object*.
+   * number, and nothing else. It is also what ADR-0067 asks for.
    *
    * A rule configured with no options at all hashes as `[]`, which is a
    * different counting rule (ESLint's defaults are `max: 20`) and reads as one.

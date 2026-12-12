@@ -12,7 +12,7 @@ stale?"*.
 
 ## Why the mirror is what "the local store" means
 
-[`docs/spec/trend-layer.md`](../spec/trend-layer.md) §4 says the deploy reads the
+[`docs/spec/trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §4 says the deploy reads the
 local store, and §1 says `trend:sync` and this check **share the fetch, so exactly
 one piece of code knows where the record lives**. The store proper is a Prometheus
 TSDB inside a container and cannot be read without starting it; the mirror is what

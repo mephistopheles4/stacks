@@ -191,7 +191,7 @@ the threat model
 records it under Deploy.
 
 **After a wrangler bump merges, run `pnpm install` before the next deploy**: the
-refusal above is that reminder, and it fires after the four gates, so run the
+refusal above is that reminder, and it fires after the three gates, so run the
 install first and save the minutes. **Only a real deploy shows** that wrangler
 reaches its login through that environment and that `workerd: false` is enough
 for `pages deploy`; both fail safe, since a failing upload publishes nothing.
@@ -207,10 +207,14 @@ differently. Every build stamps `index.html` with a hash of itself, because cove
 bytes cannot answer "which build is this": covers are named after book titles and
 keep those names, so a deploy that changes only code leaves every one of them
 identical and the cover check passes against either build. The cover check
-remains for the opposite case, a cached copy carrying the right name and the
-wrong bytes. The build check
+remains for the opposite case, a cached copy carrying the right name and an
+older image. The build check
 waits out edge propagation before complaining, since a deploy is not live the
 instant wrangler returns.
+
+The cover check compares each cover's **size**, not its bytes: it reads the
+`content-length` the origin answers with. A different image of exactly the same
+size passes. A build with no covers skips the check and prints nothing.
 
 It also compares the live page's `connect-src` with the shape the build
 produced, and a difference fails the run; the Analytics switch that changes
@@ -357,7 +361,10 @@ consecutive healthy nightlies covering **ten distinct trees**, no gap over three
 days, all scored under the same configuration. Ten *trees*, not ten runs: several
 nightlies re-measure one commit while `main` stands still, so a run count named
 more evidence than it held ([ADR-0084](adr/0084-the-counting-stamp-is-behaviour-not-a-version.md)). The floor is then the lowest score observed across that window,
-applied **once, at arming**. It is not a standing function: after arming a floor
+applied **once, at arming**. Type the value the deploy prints beside `armable`: it
+is that lowest score rounded **down** to a hundredth. Rounding to nearest can give
+a floor above a score the window holds, and the next deploy would then refuse the
+run the floor came from. It is not a standing function: after arming a floor
 moves up only, by hand, and **re-deriving is lowering**. There is no single
 moment at which the ratchet becomes armed, and nothing in the tooling arms
 anything.
@@ -648,7 +655,8 @@ figure over whatever `mutate` matched, and that figure cannot say which scope
 moved.
 
 ⚠️ **The scope list is the score's definition, so read
-[`docs/spec/mutation-scoring.md`](spec/mutation-scoring.md) before editing
+the comment at the top of `stryker.scopes.json` and
+[ADR-0053](adr/0053-stryker-measures-eight-declared-scopes.md) before editing
 it.** `packages/core/src` is the **non-recursive** scope, `timeoutMS` is part of
 what a score means rather than a tuning knob, and every exclusion owes a *named
 mechanism* — a file is out of reach because something specific puts it there, or
@@ -803,7 +811,7 @@ pnpm exec tsx scripts/persistent-survivors.ts 7          # --ref <ref> to read a
 
 Lists, per scope, the survivors whose content key is on every one of the last N
 records on the `survivors` branch, matched as a multiset
-([`docs/spec/survivor-record.md`](spec/survivor-record.md)): the candidates for
+([ADR-0117](adr/0117-survivors-are-matched-by-content-and-recorded-on-their-own-orphan-branch.md)): the candidates for
 an equivalent mutant, read before a floor is armed. **It lists nothing when
 fewer than N records agree** on `keySchema`, the Stryker version and
 `configHash` with the newest, and names the record where the run ended instead.
@@ -814,8 +822,8 @@ A read, never a gate, and not a `pnpm` script.
 **The remedy G56 (`config-hash`) prints, and the only thing in the repository
 that writes a stamp.** It re-derives `stryker.floors.json`'s `configHash` from
 the Stryker configuration beside it and writes the one line back. Run it in the
-same diff as whatever moved the configuration — `docs/spec/the-ratchet.md` §4's
-route table asks for both halves, and G56 is what makes forgetting
+same diff as whatever moved the configuration — [ADR-0079](adr/0079-the-floors-stamp-is-compared-at-merge.md)
+asks for both halves, and G56 is what makes forgetting
 the second half a red pull request rather than an ambush at the next deploy.
 
 ⚠️ **`--check` asks and writes nothing, and its reader is `.husky/pre-commit`.**
@@ -921,8 +929,7 @@ every time a block moved a line.
 **A score is a trend, not a gate, and `docs/gates.md` has a place for both.**
 A check is a gate when its red has a named, reachable remedy *and* its verdict
 does not depend on how much test code exists; otherwise it is a trend. The
-taxonomy is **binary** — [`docs/spec/gate-or-trend.md`](spec/gate-or-trend.md)
-and [ADR-0054](adr/0054-a-check-is-a-gate-or-a-trend.md) — and it decides
+taxonomy is **binary** — [ADR-0054](adr/0054-a-check-is-a-gate-or-a-trend.md) — and it decides
 where any *future* check lands, including ones nobody has thought of. A trend
 takes no row number and no status: it lives in `docs/gates.md`'s `## Trends`
 table, and what is numbered is the gate that watches that table.
@@ -941,12 +948,18 @@ time here.
 **The survivor record is the nightly's second branch, and reading it is two
 commands.** After a clean mutation run on `main`, the nightly commits one
 `survivors/<timestamp>-<sha>.jsonl` to the orphan **`survivors`** branch
-([ADR-0117](adr/0117-survivors-are-matched-by-content-and-recorded-on-their-own-orphan-branch.md),
-[the spec](spec/survivor-record.md)). To read one, run `git fetch origin survivors`,
+([ADR-0117](adr/0117-survivors-are-matched-by-content-and-recorded-on-their-own-orphan-branch.md)).
+To read one, run `git fetch origin survivors`,
 then `git show origin/survivors:survivors/<file>`; line 1 is the header and every
 later line is one survivor. The night's job summary carries the one line saying
 what moved, or why there is no record. A plain clone pulls the branch and its
 growth forever; `git clone --single-branch` leaves it out.
+
+**The step that writes it has a budget: 60 seconds, and 50 MB fetched.** Its log
+prints both figures every night. A night past 60 seconds also adds a line to the
+job summary; nothing flags a night past 50 MB. A night past either limit goes to
+the owner before anything is changed, because the branch is never pruned and the
+cost only grows.
 
 ## `pnpm trend:sync` — the reading half, and surface D
 
@@ -1030,6 +1043,13 @@ in the record. See [ADR-0062](adr/0062-the-dashboard-is-provisioned-from-the-rep
 dragged around in the browser reverts on the next provisioning reload, by design:
 the panel order is a design rule, and a rule that can be dragged is a rule nothing
 holds.
+
+**Every line chart joins runs up to three days apart and breaks on a longer gap**
+(`"spanNulls": 259200000`, in milliseconds). Three days is the bound the deploy
+and the calibration window use, so a run that went missing still shows as a
+break. Give a new chart the same value: with `false`, runs a day apart draw as
+dots. The duplication backfill alone joins every gap, because a gap there means
+no commit landed.
 
 **Grafana's own analytics, update checks and news feed are switched off**, because
 the whole layer rests on nothing derived from your reading leaving the machine.
@@ -1225,8 +1245,7 @@ formatted `.js` (measured), so CI is the backstop this layer never replaces.
 
 **The print is opt-in** — it is a ranking whose exponents nobody calibrated,
 and making it everybody's would be the refusing hook
-[`docs/spec/complexity-on-the-trend-layer.md`](spec/complexity-on-the-trend-layer.md)
-§4 turned down:
+[ADR-0068](adr/0068-the-complexity-cap-only-falls.md) turned down:
 
 ```sh
 git config --bool stacks.hooks.crap true    # opt in
@@ -1608,7 +1627,7 @@ Facts about the machines and services this repository runs on, moved here unedit
 | **Fixture-capture scripts need the key in the *environment*** | ⚠️ a script that reads `process.env` without `loadEnv()` records a corpus of 429s when the key is only in `.env`, and G26 goes green against it. Check any capture script's env before trusting what it wrote. See [`gates.md`](gates.md) |
 | **Zone bot protection can refuse the deploy check** | ⚠️ see *The deploy check and the zone*, below: the deploy works, the *verification* does not |
 | **The scripts echo the commands they run** | ℹ️ `gate:public` prints two `$ pnpm …` lines and `pnpm worktree` one. Nothing asserts on that stdout |
-| **Stryker's default plugin glob loads nothing under pnpm** | ⚠️ the child runner reports *"no TestRunner plugins were loaded"*. Name the plugin: `plugins: ["@stryker-mutator/vitest-runner"]`. See [`spec/mutation-scoring.md`](./spec/mutation-scoring.md) §1 |
+| **Stryker's default plugin glob loads nothing under pnpm** | ⚠️ the child runner reports *"no TestRunner plugins were loaded"*. Name the plugin: `plugins: ["@stryker-mutator/vitest-runner"]`. See [ADR-0053](./adr/0053-stryker-measures-eight-declared-scopes.md) |
 | **Stryker's TypeScript checker is not installed** | ℹ️ `@stryker-mutator/typescript-checker`'s peer range `">=3.6"` admits TypeScript 7.0.2 and then fails at runtime. `tsconfigFile` is the real `tsconfig.json`; `checkers` stays `[]` by decision ([ADR-0066](./adr/0066-typescript-6-until-7-1.md)). On TS 7 a tsconfig filename not in the project had been the workaround for `@stryker-mutator/core`'s dynamic `import('typescript')`, which calls `ts.parseConfigFileTextToJson`; on 6.0.3 that function exists again and an absent tsconfig is a checker that cannot start |
 | **`process.chdir()` does not exist in a worker thread** | ⚠️ Stryker's vitest-runner hardcodes `pool: 'threads'`, and `packages/cli/src/env.test.ts` calls `chdir`, so any mutation scope wide enough to pull that spec in dies at the **dry** run. `vitest.stryker.config.ts` drops the one spec |
 | **A Stryker run that crashes leaves its sandbox behind** | ℹ️ `cleanTempDir: true` cleans after a run that *completes*; a failed one leaves a 3 MB `.stryker-tmp/sandbox-*`. Gitignored, so nothing notices: delete it by hand. It cannot pollute `pnpm test`: `vitest.config.ts`'s includes are anchored at `packages/` and `gates/` |

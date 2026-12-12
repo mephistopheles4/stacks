@@ -28,8 +28,8 @@
  *   times the bytes.
  *
  * ⚠️ **Neither is derived from what is in the directory today**, which would be
- * a floor equal to a population — the shape `docs/spec/supply-chain.md` records
- * going wrong. Both are set against what the rollout's remaining tickets will
+ * a cap equal to a population: red on any honest addition, and silent about
+ * what a device can hold. Both are set against what the rollout's remaining tickets will
  * add, measured on their prototype branches rather than guessed: sapele's 1024
  * diffuse at 170.8 KB ([#306](https://github.com/mephistopheles4/stacks/issues/306))
  * and `dark_wood`'s 512 at 54.5 KB

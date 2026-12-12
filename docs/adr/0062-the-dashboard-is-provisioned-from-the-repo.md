@@ -6,7 +6,7 @@ as `stacks-grafana` — beside the store, and provisions it **read-only from
 `allowUiUpdates: false`. Nothing is mounted for Grafana to write to.
 
 **The panel order is why.** *"Is this real"* is answered before *"is this
-bad"* — [`docs/spec/trend-layer.md`](../spec/trend-layer.md) §2 makes that a
+bad"* — [`docs/spec/trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §2 makes that a
 design rule rather than a preference, on
 [ADR-0027](./0027-deploy-check-reports-refusal.md)'s history of conflating the
 two questions. **A rule that can be dragged into a different order in a browser

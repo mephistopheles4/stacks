@@ -1,7 +1,7 @@
 {
   "$comment": [
     "The duplication counting rule, and the suppressed lines declared per population.",
-    "Spec: docs/spec/static-analysis-and-style.md §5. Decision: docs/adr/0072-a-clone-is-a-relation-between-two-places.md.",
+    "Decision: docs/adr/0072-a-clone-is-a-relation-between-two-places.md.",
     "",
     "THIS FILE IS `stryker.floors.json`'s TWIN FOR THE SECOND TOOL, AND IT IS A SEPARATE",
     "FILE FOR TWO STRUCTURAL REASONS RATHER THAN BY PREFERENCE.",
@@ -100,7 +100,7 @@
     "`duplication-ignored-lines`; `whole-tree` carries the three `duplication-tree-*` twins.",
     "A TREE CAP UNDER A SCOPE KEY IS A PARSE ERROR, because the tree series carry no",
     "`scope=` label and such an entry could never resolve a value — the 24 unarmable",
-    "entries §5 refused `CAPPED_SERIES` for, and this file must not rebuild them. The two",
+    "entries that kept these out of `CAPPED_SERIES`, and this file must not rebuild them. The two",
     "denominators, `duplication-total-lines` and `duplication-tree-total-lines`, are NOT",
     "capped: they grow with the tree legitimately. Naming one is a parse error too.",
     "",
@@ -126,7 +126,7 @@
     "",
     "The block below said NO CAP LIVES HERE YET when it was written, which was true then.",
     "Six of the eight duplication",
-    "series are to be capped — the spec's §5 says which — but `countedIn` in",
+    "series are to be capped — `DUPLICATION_CAPPED` in scripts/lib/duplication.ts says which — but `countedIn` in",
     "scripts/lib/floors.ts filters to records where EVERY member of `CAPPED_SERIES` has",
     "samples, keyed on the whole set on purpose. Adding a name before twenty records carry its",
     "samples makes every existing record on the `metrics` branch fail that filter at once, so",

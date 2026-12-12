@@ -63,7 +63,7 @@ export const MARKDOWN_GLOBS: readonly string[] = ['**/*.md', '!fixtures/**', '!*
 /**
  * The population as a list of files, from git rather than from the disk.
  *
- * ⚠️ **"Tracked `.md`" is the spec's wording and a glob does not deliver it.**
+ * ⚠️ **"Tracked `.md`" is the rule and a glob does not deliver it.**
  * `MARKDOWN_GLOBS` above states the *rule*; run as a glob it reads the
  * filesystem, so an untracked scratch file or a gitignored one is linted and
  * can redden a gate over something CI will never see. That is not hypothetical

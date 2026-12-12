@@ -4,7 +4,7 @@
 **Status:** accepted
 **Decided in:** [#234](https://github.com/mephistopheles4/stacks/issues/234),
 measured in [#230](https://github.com/mephistopheles4/stacks/issues/230),
-assembled by [`docs/spec/static-analysis-and-style.md`](../spec/static-analysis-and-style.md)
+assembled by [`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md)
 §5, implemented by [#255](https://github.com/mephistopheles4/stacks/issues/255).
 
 ## Decision
@@ -71,7 +71,7 @@ totals.
 
 **Two silences, and they are not the same silence.** Both had to be written
 down, or two implementations of this spec produce different numbers — which
-[`complexity-on-the-trend-layer.md`](../spec/complexity-on-the-trend-layer.md)
+[`complexity-on-the-trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md)
 §2 forbids in as many words.
 
 - The rule hooks the `:function` selector, which **never visits** a
@@ -128,7 +128,7 @@ so it must not refuse a publication about a different measure.
 the condition above is discharged.
 
 ⚠️ **What is given up, recorded rather than hidden.**
-[`complexity-on-the-trend-layer.md`](../spec/complexity-on-the-trend-layer.md)
+[`complexity-on-the-trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md)
 §7 caps `complexity-mass-over-10` beside `complexity-max` for one stated reason
 — *a split is the cheapest way under a `max` cap, and a split that leaves a 30
 still counts*. **That closer does not close here**, because under cognitive
@@ -281,7 +281,7 @@ same choice `eslint.config.mjs` makes and for the same reason.
 | Alternative | Why not |
 | --- | --- |
 | **Replace cyclomatic with cognitive** | `resolveSettings` is cyclomatic 17 / cognitive 0, so a replacement blinds a 17-branch function. It also deletes every cyclomatic cap and calibration window, leaving the trend layer with no teeth. |
-| **A local advisory print** | Nothing watches a local surface. [`complexity-on-the-trend-layer.md`](../spec/complexity-on-the-trend-layer.md) §7 already grades *the hook stops running* as **open by nature**, which is why CRAP is a preview and not the record. |
+| **A local advisory print** | Nothing watches a local surface. [`complexity-on-the-trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md) §7 already grades *the hook stops running* as **open by nature**, which is why CRAP is a preview and not the record. |
 | **Three counts, dropping `mass-over` entirely** | Loses the concentration reading — *is the mass in a few bad functions or spread thin* — which is the one question the four counts answer that a single sum cannot. Recorded as the closest call in the box. |
 | **A shared denominator with the cyclomatic series** | Wrong by nine in 1114, and **silently** so. Small and silent is the combination this repo refuses. |
 | **A second `fixtureHash`** | See above: it makes *which stamp does this cap answer to* a live question for every reader of the floors file, to avoid a refusal that is fail-closed. |

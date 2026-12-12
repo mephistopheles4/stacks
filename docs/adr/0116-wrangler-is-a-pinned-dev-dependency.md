@@ -3,7 +3,7 @@
 **Date:** 2026-10-17
 **Status:** accepted
 **Issue:** [#459](https://github.com/mephistopheles4/stacks/issues/459)
-**Spec:** [`docs/spec/release-age-side-doors.md`](../spec/release-age-side-doors.md)
+**Spec:** [`docs/spec/release-age-side-doors.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/release-age-side-doors.md)
 
 ## Decision
 

@@ -56,7 +56,7 @@ is of G47 as it read on the day of this record**; the sentence was rewritten
 when G56 landed, and it now names G56 for `configHash` and says `fixtureHash` is
 watched by nothing. Kept verbatim here, because a record quoting a file is
 quoting the day it was written.
-[`docs/spec/the-ratchet.md`](../spec/the-ratchet.md) §4's table already names
+[`docs/spec/the-ratchet.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-ratchet.md) §4's table already names
 the diff as `stryker.config.*` **and** the floors file's hash.
 
 Measured on the day of this record: the two agree at

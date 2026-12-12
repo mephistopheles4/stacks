@@ -7,7 +7,7 @@
  * manifests and hands their text over.
  *
  * See [ADR-0116](../../docs/adr/0116-wrangler-is-a-pinned-dev-dependency.md) and
- * `docs/spec/release-age-side-doors.md`.
+ * `docs/commands.md`, "`pnpm deploy:site` — the upload, and what it refuses".
  */
 
 import { dropBrowserstack } from './browserstack-key.ts';

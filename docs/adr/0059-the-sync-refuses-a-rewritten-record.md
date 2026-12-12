@@ -38,7 +38,7 @@ being broken.
 
 ## How this was decided
 
-[`docs/spec/trend-layer.md`](../spec/trend-layer.md) §8 recorded the mechanism as
+[`docs/spec/trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §8 recorded the mechanism as
 a **candidate and not adopted**, so the next reader would not re-derive it, and
 left the choice to the implementation session in as many words: *"adopting it is
 the implementation session's call, not this spec's."*

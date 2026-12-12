@@ -45,7 +45,7 @@ spike:
   below `6.1.0`, so every ESLint-based tool is refused at `pnpm install` and the
   only AST surface is `typescript/unstable/{sync,ast}`. On `6.0.3` both install
   clean. **This is the one that decided it**: it makes
-  [`docs/spec/complexity-on-the-trend-layer.md`](../spec/complexity-on-the-trend-layer.md)
+  [`docs/spec/complexity-on-the-trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md)
   buildable on somebody else's maintained rule instead of a hand-rolled walk.
 - **Stryker's TypeScript checker.** Starts and works — 2 of `measure.ts`'s 11
   mutants come back `CompileError`. ⚠️ **It stays off**; see below.
@@ -121,7 +121,7 @@ and is kept as fog on
   row, not history; it now says the tool runs and is not wired in, which is a
   choice. ⚠️ **That sentence lasted eight days**: at G50 the tool *is* wired in,
   and G7's column was rewritten again — this time replacing the warrant rather
-  than narrowing it. [`docs/spec/mutation-scoring.md`](../spec/mutation-scoring.md) — §1 on
+  than narrowing it. [`docs/spec/mutation-scoring.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/mutation-scoring.md) — §1 on
   the dead checker and §8's requirement that `stryker.config.*` carry *"the
   `tsconfigFile` workaround with its comment"*, both footnoted as superseded
   rather than rewritten, per that folder's own rule for a locked spec.
@@ -196,7 +196,7 @@ changes; the spike's write-up is
 `experiment/typescript-6-revert`, which does not merge.
 
 Locked as §3 of
-[`docs/spec/complexity-on-the-trend-layer.md`](../spec/complexity-on-the-trend-layer.md),
+[`docs/spec/complexity-on-the-trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md),
 whose build order makes this step 1 and makes it land **alone**, so that the diff
 changing the compiler changes nothing else. Implemented in
 [#200](https://github.com/mephistopheles4/stacks/issues/200), and re-measured on

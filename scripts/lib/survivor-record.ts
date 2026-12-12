@@ -1,7 +1,7 @@
 /**
  * The survivor record: one night's surviving mutants as a sorted JSON Lines
  * file, and the one summary line that says what moved since the night before.
- * `docs/spec/survivor-record.md` is the spec; [ADR-0117](../../docs/adr/0117-survivors-are-matched-by-content-and-recorded-on-their-own-orphan-branch.md)
+ * [ADR-0117](../../docs/adr/0117-survivors-are-matched-by-content-and-recorded-on-their-own-orphan-branch.md)
  * is why a survivor is matched by what it mutates and never by `id`.
  *
  * ⚠️ **Pure, and mutated, on purpose.** This module reads no file and runs no

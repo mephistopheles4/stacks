@@ -111,6 +111,11 @@ row in the scoreboard was held to this and several failed the first time.
 bullet each for weakening, satisfying the letter, routing around, vacuous green
 and decay — a date, and an observed-red line**, plus a disposition
 (`gated` / `repaired` / `accepted` / `declined`) wherever a finding survives.
+`repaired` means this change closes the finding. `gated` means it is real and
+still open, and you name the check that would close it. `accepted` means it stays
+open by a decision already written down. `declined` means a check was possible and
+you chose not to build it; say why. If a finding turns out to be wrong, correct
+the verdict and give it no disposition.
 Row G41 (`gate-register`) holds the two documents to each other in both
 directions, so a row without an entry is a red build rather than a thing
 somebody notices later. **That is what stops the rule above being a sentence the

@@ -10,7 +10,7 @@ rather than reading.
 
 ## What the spec said, and what was actually true
 
-[`docs/spec/static-analysis-and-style.md`](../spec/static-analysis-and-style.md)
+[`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md)
 §5 records the measurement that justified the whole ignored-lines counter:
 
 > the directive removes its lines from the clone count **and** from the

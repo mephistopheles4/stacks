@@ -15,20 +15,15 @@
  *
  * ## The exemption list, and why it names ten rows and not one
  *
- * ⚠️ **`docs/spec/gaming-analysis.md` §2 specifies one exemption — G26's merged
- * bullet — and the file has ten.** §4 of that same spec already records it:
- * *"ten rows collapsing five verdicts into one line."* Measured at `3e2fc88`
+ * ⚠️ **The plan for this gate named one exemption, G26's merged bullet, and
+ * the file has ten.** Measured at `3e2fc88`
  * (2026-08-20): G12, G17, G20, G21, G22, G23, G24, G25, G26 and G34 each carry
  * one merged verdict bullet, and the other 27 entries carry five separate ones.
- * So the spec is internally inconsistent, and it is a **category-5 specimen
- * inside the spec** — a load-bearing claim about the file, one `grep` away,
- * asserted from a prior reading.
  *
  * **Exempting only G26 would land this gate red on nine rows**, which is
  * *weakening a gate to make it pass* at the worst possible address, or else
- * rewriting nine band-authored verdicts that §1 says are *"marked in place, not
- * split"*. **The list is widened to what the file actually holds and closed
- * there**: every entry names its row and the exact bullet, in the `gates/`
+ * rewriting nine band-authored verdicts that were marked in place on purpose.
+ * **The list is widened to what the file actually holds and closed there**: every entry names its row and the exact bullet, in the `gates/`
  * allowlist idiom, and **every one is reverse-asserted** — remove a merged
  * bullet and its exemption goes red, so no entry can outlive the row it exists
  * for. G1's register entry is why: *"the reverse-assert catching both a stale
@@ -37,18 +32,17 @@
  *
  * ## What this gate asserts about dispositions, and what it does not
  *
- * ⚠️ **The spec says *exactly one* disposition per entry; the file says
+ * ⚠️ **The plan asked for *exactly one* disposition per entry; the file says
  * otherwise, 19 times.** Ten triage-only rows carry none because triage found
  * nothing to flag; two say in terms that their nomination did not survive
  * (G21, G34); two rollout rows disposition inline in their bullets (G36, G38);
  * and four carry two because a band and a later decay re-read each reached one
  * (G1, G6, G13, G35). **Asserting the false stronger claim would be the failure,
- * not the fix.** What is asserted is the closed vocabulary — the plant
- * `gaming-analysis.md` §8 actually names — so a fifth disposition cannot arrive
+ * not the fix.** What is asserted is the closed vocabulary, so a fifth disposition cannot arrive
  * by being written down. ⚠️ **Stated as a limit rather than left implicit: an
  * entry with no disposition passes this gate.**
  *
- * ⚠️ **And the limit the spec states about itself: this gate asserts shape and
+ * ⚠️ **And the second limit: this gate asserts shape and
  * says nothing about quality.** Whether the analysis inside an entry is any
  * good is outside it — the same relationship G19 has to slugs.
  *
@@ -66,16 +60,14 @@
  * supply-chain piece.** It is safe here **only** under the monotonicity
  * argument — mark-never-delete plus gapless makes the row count non-decreasing
  * in normal operation. **A session copying the pattern without that argument
- * copies the mistake.** (The spec calls 42 *"the population after this spec
- * lands"*; under the numbering that actually landed the rollout ends at 43, and
- * 42 is right for the other reason. Recorded rather than silently corrected.)
+ * copies the mistake.**
  *
  * An **entry-side floor was declined**: it would go red *alongside* the first
  * missing entry, landing two reds on the commit whose entire job is
  * demonstrating one.
  *
- * See docs/gates.md, row G41 (gate-register), and
- * docs/spec/gaming-analysis.md §§2-3.
+ * See docs/gates.md, row G41 (gate-register), and CONTRIBUTING.md, "What a
+ * change has to do".
  */
 
 import { describe, expect, it } from 'vitest';
