@@ -3,8 +3,8 @@
 **2026-08-20.** Three rows in one commit — **G40 `action-pins`**, **G41
 `gate-register`**, **G42 `dependency-audit`** — out of
 [#162](https://github.com/mephistopheles4/stacks/issues/162), against
-[`docs/spec/supply-chain.md`](../spec/supply-chain.md) and
-[`docs/spec/gaming-analysis.md`](../spec/gaming-analysis.md) §§2–3.
+[`docs/spec/supply-chain.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/supply-chain.md) and
+[`docs/spec/gaming-analysis.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/gaming-analysis.md) §§2–3.
 
 The bundling was forced rather than chosen. `gate-register` shipped alone is red
 on every row that has no entry — *a gate that has never passed*, not one observed

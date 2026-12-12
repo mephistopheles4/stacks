@@ -219,7 +219,7 @@ const TEXTUAL = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.txt'
  * to `notes/` alone, where `orphan-note` and `notes-shape` hold it. ⚠️
  * **Neither checks contents.** Body text stuffed into `subjects` — a named
  * field, correctly wired — passes every assertion in this file. See
- * `docs/spec/trend-layer.md` §5, responses (i) and (iii).
+ * docs/gates.md, "G2 in full", rule 1.
  */
 const FORBIDDEN: readonly {
   readonly rule: PublicBuildRule;

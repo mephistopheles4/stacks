@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 /**
- * Stryker, configured for this stack. Spec: docs/spec/mutation-scoring.md §§1-5.
+ * Stryker, configured for this stack. See ADR-0053.
  *
  * Nothing here is gated and nothing here goes red, **for the mutation run**.
  * This is the measurement instrument the rest of the mutation rollout
@@ -104,6 +104,17 @@ export default {
    *
    * Changing this number changes what a score means, so a floor derived under
    * one value does not transfer to another.
+   *
+   * ⚠️ **Static mutants are counted, and `ignoreStatic` stays off.** A mutant is
+   * static because its code runs at module scope. If static mutants were left
+   * out, moving a survivor up to module scope would take it out of the score,
+   * and the diff would read as an ordinary refactor.
+   *
+   * ⚠️ **Nothing re-checks that 120s is still enough.** It was measured on one
+   * machine, on the suite of August 2026. If the suite gets much slower, more
+   * mutants time out, a timeout counts as killed, and the score rises with no
+   * better test. `configHash` cannot see that. If a score rises for no clear
+   * reason, compare the timeout counts first.
    */
   timeoutMS: 120000,
 

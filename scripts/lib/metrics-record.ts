@@ -5,7 +5,7 @@
  * one. `pnpm trend:sync` pulls the branch through here, and the deploy-side
  * staleness refusal reads it through here too — a second answer to *where is
  * the record* is the shape that lets two checks disagree about whether one
- * exists. See `docs/spec/trend-layer.md` §1.
+ * exists. See ADR-0060.
  *
  * The record is **durable, never immutable**: the `metrics` branch is
  * unprotected and force-pushable by construction, and append-only is a
@@ -75,8 +75,8 @@ export function parseRecordName(name: string): RecordName | undefined {
 /**
  * The records to import, oldest first.
  *
- * **By name and not by watermark.** *"Newer than what is stored"* is the spec's
- * phrase and a timestamp alone cannot spell it: two runs can share a second but
+ * **By name and not by watermark.** *"Newer than what is stored"* is not
+ * something a timestamp alone can spell: two runs can share a second but
  * not a second *and* a commit, so a merge and a nightly landing together would
  * cost the second one permanently. The imported set is small — one entry per CI
  * run — and it makes the second run of a sync a no-op by construction rather
@@ -194,9 +194,8 @@ export function readRecord(tip: string, name: string, cwd: string = REPO_ROOT): 
  * ⚠️ **Tamper-evident, and deliberately not tamper-proof.** Nothing can stop a
  * force-push to an unprotected branch; what this buys is that the next sync
  * *notices*, rather than importing across a rewrite and leaving a store nobody
- * can reconcile with the branch. `docs/spec/trend-layer.md` §8 recorded the
- * mechanism as a candidate and left adopting it to the implementation session:
- * adopted, because once a floor is armed the branch's history **is** its
+ * can reconcile with the branch. Adopted in ADR-0059,
+ * because once a floor is armed the branch's history **is** its
  * calibration evidence, and a rewrite that goes unnoticed is worse than an
  * unarmed floor — it is indistinguishable from a good one.
  *

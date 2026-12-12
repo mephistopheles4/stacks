@@ -3,8 +3,8 @@
 **Date:** 2026-10-17
 **Status:** accepted, built in [#322](https://github.com/mephistopheles4/stacks/issues/322)
 **Issue:** [#322](https://github.com/mephistopheles4/stacks/issues/322)
-**Spec:** [`docs/spec/the-ratchet-tightens.md`](../spec/the-ratchet-tightens.md)
-**Supersedes:** one clause of [`the-ratchet.md`](../spec/the-ratchet.md) §8, *"It never asks for improvement"*, and nothing else in it. [ADR-0061](0061-the-mutation-floor-refuses-deploy.md) and [ADR-0068](0068-the-complexity-cap-only-falls.md) are not amended.
+**Spec:** [`docs/spec/the-ratchet-tightens.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-ratchet-tightens.md)
+**Supersedes:** one clause of [`the-ratchet.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-ratchet.md) §8, *"It never asks for improvement"*, and nothing else in it. [ADR-0061](0061-the-mutation-floor-refuses-deploy.md) and [ADR-0068](0068-the-complexity-cap-only-falls.md) are not amended.
 
 ## Decision
 
@@ -35,7 +35,7 @@ owner declining to keep accepting it: the ratchet exists to raise the floor
 only: the same window, the same distinct-tree count, the same stamp,
 preservation and gap rules, walked by the same code. The margin is the smallest
 change a test or a refactor can make — one mutant, one count — rather than a
-figure chosen now, which [`the-ratchet.md`](../spec/the-ratchet.md) §2 refuses
+figure chosen now, which [`the-ratchet.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-ratchet.md) §2 refuses
 for the same reason it refused a noise margin: nobody has measured the churn it
 would have to absorb. And because the rule is fixed before any bound is armed,
 it cannot be chosen after watching the numbers, which is the gameability #322's

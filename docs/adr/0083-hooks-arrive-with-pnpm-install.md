@@ -54,7 +54,7 @@ recorded here rather than in a commit message.
 
 ## What this reverses, and why the earlier refusal was right
 
-[`docs/spec/static-analysis-and-style.md`](../spec/static-analysis-and-style.md)
+[`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md)
 §8 struck exactly this work:
 
 > It called for an ADR on a hook framework; `.githooks/pre-commit` already
@@ -89,7 +89,7 @@ two things fighting over one setting: opting the old hook in would silently lose
 Prettier-on-staged and the stamp warning, and the next `pnpm install` would take
 it back. **The CRAP print moved rather than competed.** It stays opt-in, because
 it prints a ranking whose exponents nobody calibrated and
-[`complexity-on-the-trend-layer.md`](../spec/complexity-on-the-trend-layer.md)
+[`complexity-on-the-trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md)
 §4 turned down a refusing hook; the flag is now a plain config boolean instead of
 a hooks path.
 

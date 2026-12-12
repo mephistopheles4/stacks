@@ -14,7 +14,7 @@ no third column.**
 > is not a gate here, because the cheapest route to green is the route that buys
 > nothing.
 
-The full derivation is [`docs/spec/gate-or-trend.md`](../spec/gate-or-trend.md),
+The full derivation is [`docs/spec/gate-or-trend.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/gate-or-trend.md),
 which this record does not restate. What is here is the decision, why it is
 binary, and the two things it costs.
 
@@ -51,7 +51,7 @@ the two metrics this effort is about rather than lumping them together —
 - **A changed-lines coverage floor fails it.** Diff-locality changes **where** the
   measure applies, not **what kind** of measure it is. You still raise it by
   adding tests that execute lines. That is why
-  [`docs/spec/no-coverage-floor.md`](../spec/no-coverage-floor.md) exists and why
+  [`docs/spec/no-coverage-floor.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/no-coverage-floor.md) exists and why
   nothing in this rollout has a coverage number in it.
 
 ⚠️ **Clause A is judgment-laden and Clause B is not.** *"Is there a named

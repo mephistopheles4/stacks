@@ -5,7 +5,7 @@
 **Decided on:** [#233](https://github.com/mephistopheles4/stacks/issues/233),
 across a resolution and two amendments. Executed by
 [#253](https://github.com/mephistopheles4/stacks/issues/253), which is
-[`docs/spec/static-analysis-and-style.md`](../spec/static-analysis-and-style.md)
+[`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md)
 §6 step 5.
 
 ## Decision

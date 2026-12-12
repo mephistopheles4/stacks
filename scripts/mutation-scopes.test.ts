@@ -1,7 +1,7 @@
 /**
  * `scripts/mutation-scopes.ts --survivors-write`: a skipped night writes no file.
  *
- * `docs/spec/survivor-record.md` §S4.3 and C8. The decision (`shouldRecord`) is
+ * C8 of `./lib/survivor-record.test.ts`. The decision (`shouldRecord`) is
  * tested in-process in `./lib/survivor-record.test.ts`; this is the half no
  * in-process test reaches, that the script **acts** on it — a record written
  * despite a refusal would become the next night's baseline. The script is run as

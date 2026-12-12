@@ -5,7 +5,7 @@
  * **Measured, not reconstructed.** One `jscpd --history` run scans every commit
  * up to `BACKFILL_TIP` under `THRESHOLDS`, and at every commit where it and a
  * nightly record overlap under one counting stamp they agree exactly: 97 of 97
- * (`docs/spec/duplication-backfill.md` §S10). So this module adds no counting
+ * (ADR-0126). So this module adds no counting
  * of its own — `duplication.ts`'s restraint, for its reason.
  *
  * ⚠️ **It never reaches the ratchet, and that is structural rather than
@@ -254,7 +254,7 @@ export function serialiseHistory(history: History): string {
       'Written by `pnpm duplication:report --history`, never by hand. The whole-tree',
       'duplication counts for every first-parent commit up to the parent of #262, measured',
       'by jscpd --history under THRESHOLDS. Two commits in one second keep the descendant.',
-      'See docs/spec/duplication-backfill.md and ADR-0126.',
+      'See ADR-0126.',
     ],
     tip: history.tip,
     jscpdVersion: history.jscpdVersion,

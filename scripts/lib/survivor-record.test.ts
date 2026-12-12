@@ -1,7 +1,7 @@
 /**
  * The survivor record: a Stryker report in, a sorted JSON Lines file out, and
- * two of those files in, one summary line out. `docs/spec/survivor-record.md`
- * §S5 names the claims, C1–C8; C9 is `scripts/commit-metrics.test.ts`.
+ * two of those files in, one summary line out. The claims are
+ * C1–C8 below; C9 is `scripts/commit-metrics.test.ts`.
  *
  * Reports are small synthetic ones, like `mutation-score.test.ts`, and nothing
  * here reads a file: Stryker's sandbox is not the repository.

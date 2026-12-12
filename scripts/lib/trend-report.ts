@@ -6,7 +6,7 @@
  * refuses — *"write better tests"* is not a diff and a mutation score of 71.4%
  * has no named remedy — while the refusals here are about the **instrument**:
  * a record too stale to read is not a number you can act on. See
- * `docs/spec/trend-layer.md` §4 and [ADR-0054](../../docs/adr/0054-a-check-is-a-gate-or-a-trend.md).
+ * [ADR-0054](../../docs/adr/0054-a-check-is-a-gate-or-a-trend.md).
  *
  * ⚠️ **The panel order is fixed and is not cosmetic.** *Is this real* comes
  * before *is this bad*, because this repo has conflated those two questions
@@ -119,7 +119,7 @@ export function scoredRecords(records: readonly ParsedRecord[]): ParsedRecord[] 
  * added there and not here prints three of four and goes red, rather than
  * printing three of four and saying nothing.
  *
- * ⚠️ **`mass over 10` is spelled out rather than shown as a ratio.** Spec §2:
+ * ⚠️ **`mass over 10` is spelled out rather than shown as a ratio.** docs/gates.md, "Trends":
  * the record carries counts and the *page* derives shares, because no ratio
  * survived both gaming tests. A share printed here would be the statistic the
  * measurement was designed to avoid.

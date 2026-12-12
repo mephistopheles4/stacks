@@ -9,7 +9,7 @@ gates could see none of them.
 
 The rule set and every measurement behind it were decided on
 [#235](https://github.com/mephistopheles4/stacks/issues/235) and assembled into
-[`docs/spec/static-analysis-and-style.md`](../spec/static-analysis-and-style.md)
+[`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md)
 §6 step 2. This is the implementation half, and what it found on the way.
 
 ## The defects were already repaired, and that is worth recording

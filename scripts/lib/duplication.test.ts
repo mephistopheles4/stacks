@@ -458,8 +458,8 @@ describe('parseDeclarations, the cap half — the second mechanism, as hostile a
   });
 
   // ⚠️ **A tree cap on a scope can never resolve a value** — the tree series carry
-  // no `scope=` label — which is the "24 entries that can never be armed" §5
-  // refused `CAPPED_SERIES` for. Accepting one here would rebuild it in this file.
+  // no `scope=` label — which is the "24 entries that can never be armed" that
+  // kept these out of `CAPPED_SERIES`. Accepting one here would rebuild it in this file.
   it('throws on a tree cap under a scope, and a scoped cap under the tree', () => {
     expect(() =>
       parseDeclarations(withCaps('scripts', { 'duplication-tree-clones': UNARMED_CAP })),

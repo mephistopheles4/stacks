@@ -5,7 +5,7 @@
  * number and carries no status, so G19 — which finds rows by matching
  * `| **G7** |` and reads slugs out of three hardcoded tables — cannot see a
  * single cell of the new section. That is deliberate
- * ([`docs/spec/gate-or-trend.md`](../docs/spec/gate-or-trend.md) §5): a numbered
+ * ([ADR-0054](../docs/adr/0054-a-check-is-a-gate-or-a-trend.md)): a numbered
  * row in a fourth table would get uniqueness, gapless and status checks and no
  * slug checks at all, which is scored-looking and half-checked.
  *
@@ -23,7 +23,7 @@
  *   3. **Disjoint from every gate slug.** A `Trend` column of names is invisible
  *      to G19's `slugByRow()`, so a trend named identically to a gate would
  *      collide **silently** — *"a name that names two things names neither"*
- *      going unenforced in exactly the place this spec added.
+ *      going unenforced in exactly the place that section added.
  *
  * ⚠️ **The correspondence is asserted against what the emitter actually renders,
  * not against its declaration list.** Reading `TREND_SERIES` and comparing it to

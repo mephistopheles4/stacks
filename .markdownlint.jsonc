@@ -1,7 +1,7 @@
 // The Markdown rule set. Narrow on purpose, and every choice below was
 // measured on this tree rather than taken from a default.
 //
-// Read `docs/spec/static-analysis-and-style.md` §6 step 2 and
+// Read ADR-0075 and
 // https://github.com/mephistopheles4/stacks/issues/235 before widening it. A
 // default run here is actively dangerous: at default rules a `--fix` pass
 // changed 55 files, turned 11 issue references into H1 headings, stripped an
@@ -62,10 +62,8 @@
   //
   //   Consistency — MD049 and MD050 below. Admitted by the routing rule's
   //   broad reading — *consistency is a defect here* — decided in
-  //   https://github.com/mephistopheles4/stacks/issues/229 and stated in
-  //   docs/spec/static-analysis-and-style.md §2, which is also where the cost
-  //   of that reading is recorded. It has no record under docs/adr/ yet; the
-  //   spec's §8 proposes one, and its number is not knowable until it lands.
+  //   https://github.com/mephistopheles4/stacks/issues/229 and recorded, with its
+  //   cost, in docs/adr/0227-consistency-is-a-defect-here-so-a-style-rule-may-block-a-merge.md.
 
   // Exactly one space at a table pipe.
   //
@@ -97,7 +95,7 @@
   //
   // Kept on the owner's call, under the routing rule's broad reading — a
   // consistency rule is a defect rule under it, per
-  // docs/spec/static-analysis-and-style.md §2. It protects no text a gate reads;
+  // ADR-0227. It protects no text a gate reads;
   // that warrant belongs to MD050 above. It is the one rule in this set resting on
   // the broad reading alone, and the one to drop first if the set proves noisy.
   //

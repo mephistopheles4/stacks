@@ -6,7 +6,7 @@ import { cliResolveConditions } from './vitest.cli-conditions.ts';
  * The ten declared scope globs, read from the file that declares them.
  *
  * ⚠️ **Derived rather than copied, because `coverage.include` is a claim that
- * can go stale.** `docs/spec/no-coverage-floor.md` named that risk while
+ * can go stale.** ADR-0069 carries that risk, named while
  * refusing coverage as a floor — *"`coverage.include` closes the hole and is
  * then itself a claim that can go stale, unwatched, in the effort about claims
  * that go stale"*. Reading `stryker.scopes.json` is what makes it unable to:
@@ -53,8 +53,7 @@ export default defineConfig({
      * which is opt-in per clone and prints. There is no floor, no threshold, no
      * series and no badge, and the *Coverage percentage* row in
      * `docs/gates.md`'s **Not gated, deliberately** stands exactly as written.
-     * See [ADR-0069](docs/adr/0069-coverage-is-an-ingredient-not-a-goal.md) and
-     * `docs/spec/complexity-on-the-trend-layer.md` §5.
+     * See [ADR-0069](docs/adr/0069-coverage-is-an-ingredient-not-a-goal.md).
      *
      * `include` is what makes the number worth computing at all. Vitest 4
      * dropped `coverage.all`, so without it a file no test imports is *absent*

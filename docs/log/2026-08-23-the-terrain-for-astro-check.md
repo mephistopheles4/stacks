@@ -10,7 +10,7 @@ wiring change and a set of document edits rather than a fresh investigation.
 
 Written up rather than left in a transcript because two of the four findings
 below contradict a document in this tree, and one of them contradicts
-[`docs/spec/supply-chain.md`](../spec/supply-chain.md).
+[`docs/spec/supply-chain.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/supply-chain.md).
 
 > ✅ **The block cleared the same evening, and the gate landed in this branch.**
 > [#259](https://github.com/mephistopheles4/stacks/pull/259) merged at
@@ -45,7 +45,7 @@ below contradict a document in this tree, and one of them contradicts
 `@astrojs/check@0.9.10` installed into `packages/site` as a dev dependency,
 every measurement taken, then **reverted** — the tree this log commits against
 carries no manifest or lockfile change. The reason is
-[the spec's §7](../spec/static-analysis-and-style.md#7-contract-edits): a
+[the spec's §7](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md#7-contract-edits): a
 document edit lands in the same commit as the code it describes, never before
 it, and a dependency nothing runs is the same shape. The secondary reason is
 mechanical — four sibling tickets ([#251](https://github.com/mephistopheles4/stacks/issues/251),
@@ -75,7 +75,7 @@ Result (44 files):
 ```
 
 One error, at the address
-[§4](../spec/static-analysis-and-style.md#s4-runs-inside-pnpm-build) names, over
+[§4](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md#s4-runs-inside-pnpm-build) names, over
 the 44 files [ADR-0066](../adr/0066-typescript-6-until-7-1.md) counted. **The
 spec's claim about the block holds at this tip** — worth stating, because it was
 measured on a throwaway branch a week ago and nothing has held it since.
@@ -131,7 +131,7 @@ now carries.
 
 ### 4. The supply-chain specimen moves; it does not close
 
-[`docs/spec/supply-chain.md`](../spec/supply-chain.md) §5, under *"`SECURITY.md`'s
+[`docs/spec/supply-chain.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/supply-chain.md) §5, under *"`SECURITY.md`'s
 unverifiable clause is extended, not tiered"*, holds G7's warrant —
 *"`@astrojs/check` cannot run under TypeScript 7"* — up as the second claim whose
 truth-maker is outside the repository, on the ground that the package **"is not a
@@ -178,7 +178,7 @@ G14 (`commands`) reads `JSON.parse(readRepoFile('package.json'))` — the **root
 manifest only, `gates/commands.test.ts:46`. A root-level `astro:check` script
 would owe an `AGENTS.md` Commands line and a `docs/commands.md` section in both
 directions; the site-level edit owes neither, keeps `astro check` inside
-`pnpm build` exactly as [§4](../spec/static-analysis-and-style.md#s4-runs-inside-pnpm-build)
+`pnpm build` exactly as [§4](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md#s4-runs-inside-pnpm-build)
 requires, and satisfies acceptance criterion 5 by having no new script to
 declare. **Say so in the commit** — a criterion discharged by "there is nothing
 to do" reads as an oversight otherwise.

@@ -119,7 +119,7 @@ unexplained.** As written: *the full reason is the* Not gated, deliberately *row
 in [`gates.md`](../gates.md#not-gated-deliberately) and is not repeated here. In
 one line: **a commit-lint red is a rename for the maintainer and a tax on a
 stranger whose change has no defect in it**, which is Clause A of
-[`gate-or-trend.md`](../spec/gate-or-trend.md) failing for the person who hit
+[`gate-or-trend.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/gate-or-trend.md) failing for the person who hit
 it.*
 
 **What was wrong with it:** Clause A asks whether the remedy is *reachable*, not
@@ -221,7 +221,7 @@ as it always has.
   A, and the argument was already written down.** It is cheap — a `pull_request`
   job, no network from the test suite, so [G21](../gates.md) never enters it — and
   cheapness is not the question. The question is whose red it is, and
-  [`trend-layer.md`](../spec/trend-layer.md) §4 had already reached it for a
+  [`trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §4 had already reached it for a
   different check: *"That fails Clause A **for the person who hit it**. A stranger
   paying for your dead pipe is not a gate; it is a tax."* This is the second check
   that argument disposes of, which makes it precedent rather than a new finding —

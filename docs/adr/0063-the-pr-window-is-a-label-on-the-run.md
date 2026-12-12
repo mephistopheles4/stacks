@@ -12,7 +12,7 @@ the sync ([#158](https://github.com/mephistopheles4/stacks/issues/158)) never
 listed it, and both the dashboard
 ([#159](https://github.com/mephistopheles4/stacks/issues/159)) and the deploy
 print ([#161](https://github.com/mephistopheles4/stacks/issues/161)) name it as
-something they show. [`docs/spec/trend-layer.md`](../spec/trend-layer.md) §6 says
+something they show. [`docs/spec/trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §6 says
 in as many words that *"the PR window in panel 1 is the part that is specced"*.
 So it is a gap between tickets rather than a decision anybody deferred, and #159
 is where it surfaced because a panel cannot show what no record carries.

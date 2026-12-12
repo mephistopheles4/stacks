@@ -8,7 +8,7 @@
  * **tool noise** on sight ([stryker-js#6073](https://github.com/stryker-mutator/stryker-js/issues/6073),
  * the tool disagreeing with itself at a fixed commit); a one-PR window reads
  * *that PR*; a five-PR window reads *you need to look*, which is honest rather
- * than attributive. See `docs/spec/trend-layer.md` §2.
+ * than attributive. See ADR-0063.
  *
  * ⚠️ **Nothing in the rollout produced this value.** The record ticket
  * ([#157](https://github.com/mephistopheles4/stacks/issues/157)) never listed

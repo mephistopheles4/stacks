@@ -22,8 +22,8 @@
  * instead of against this repo's real one — a gate whose only input is a
  * healthy tree cannot show that it detects anything.
  *
- * See docs/gates.md, row G38 (mutation-scope), and
- * docs/spec/mutation-scoring.md §§6-7.
+ * See docs/gates.md, row G38 (mutation-scope), and its own section
+ * below the tables.
  */
 
 import { walkSource } from './walk.ts';
@@ -334,9 +334,8 @@ function excludedDirectoryFaults(
  * the config *derives* from that file. An edit to the derivation — dropping a
  * scope, adding a negation, losing the test-file negation that once let 2,665
  * mutations of the test suite into a score — leaves every clause above green and
- * empties a scope silently. `docs/spec/mutation-scoring.md` §6 lists *"the
- * `mutate` config changes"* as a declaration fault needing no run to detect, and
- * this is what makes that true. Found in review of the pull request that landed
+ * empties a scope silently. That is a
+ * declaration fault needing no run to detect, and this is what detects it. Found in review of the pull request that landed
  * the row.
  *
  * The order is part of the assertion: scope globs in declaration order, then

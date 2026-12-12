@@ -8,7 +8,7 @@
  * into CI dies on a fact rather than on a preference: the build stamp is
  * `sha256(index.html + library.json)` and `library.json` is built from the real
  * vault, which is not in the repo, **so CI can never compute the expected
- * stamp.** See `docs/spec/trend-layer.md` §5.
+ * stamp.** See docs/commands.md, "Surface D".
  *
  * ⚠️ **Four answers, not three, and the pair that matters is *refused* versus
  * *stale*.** A refusal is not an answer: Cloudflare's bot protection serves a

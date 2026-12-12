@@ -5598,7 +5598,7 @@ records reaching the live site and killing a phone.
   raising the edge cap to admit a 2048 is the perturbation above, run in
   reverse. ⚠️ **Neither is derived from the directory's current contents**,
   which would be a floor equal to a population — the shape
-  [`docs/spec/supply-chain.md`](../spec/supply-chain.md) records going wrong. Both
+  [`docs/spec/supply-chain.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/supply-chain.md) records going wrong. Both
   are set against sheets that do not exist here yet, measured on the prototype
   branches that hold them, so the next ticket lands its own sheet without
   needing to touch this row. There is no allowlist and no skip flag.

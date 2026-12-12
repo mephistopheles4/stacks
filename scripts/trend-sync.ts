@@ -8,7 +8,7 @@
  * branch, imports the records this machine has not seen into a local
  * Prometheus, asks the live origin what it is serving, writes the ratchet's
  * tightening asks when they change (#463), and restarts the store.
- * See `docs/spec/trend-layer.md` §§1 and 5, and
+ * See docs/commands.md, "`pnpm trend:sync`", and
  * [ADR-0055](../docs/adr/0055-ci-writes-a-durable-record.md).
  *
  * **Why a command and not a schedule.** No laptop cron, no daemon: a second
@@ -273,7 +273,7 @@ function writeConfigIfAbsent(): void {
     [
       '# Written by `pnpm trend:sync`. Prometheus requires a config file; this one',
       '# scrapes nothing, because every sample here arrives by backfill from the',
-      '# orphan `metrics` branch. See docs/spec/trend-layer.md §1.',
+      '# orphan `metrics` branch. See ADR-0055.',
       'global:',
       '  scrape_interval: 1m',
       '',
@@ -800,7 +800,7 @@ async function main(): Promise<number> {
     // unprotected branch. What this buys is that the next sync notices, rather
     // than importing across a rewrite and leaving a store nobody can reconcile
     // with the branch it claims to mirror. Once a floor is armed, that history
-    // *is* its calibration evidence. See docs/spec/trend-layer.md §8.
+    // *is* its calibration evidence. See ADR-0059.
     fail(
       `the \`${METRICS_BRANCH}\` branch was rewritten.\n` +
         `  imported through ${state.tip.slice(0, 12)}, which is not an ancestor of ${fetched.tip.slice(0, 12)}.\n` +

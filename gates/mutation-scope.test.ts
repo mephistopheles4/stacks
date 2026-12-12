@@ -25,8 +25,8 @@
  * here is the question only the disk can answer, and the vacuity floors that
  * stop it being asked of nothing.
  *
- * See docs/gates.md, row G38 (mutation-scope), and
- * docs/spec/mutation-scoring.md §§6-7.
+ * See docs/gates.md, row G38 (mutation-scope), and its own section
+ * below the tables.
  */
 
 import { describe, expect, it } from 'vitest';

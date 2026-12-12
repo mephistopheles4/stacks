@@ -87,7 +87,7 @@ Trends` row.** The two readings of *"three"* — a miscount, or *the three writt
 **only** by the nightly*, with `gate-suite-runtime` bounded by the paragraph
 that says the bound is a multiple of the nightly and never of pushes — reach the
 same operational endpoint, so the endpoint is what was written down, in
-[`docs/spec/trend-layer.md`](../spec/trend-layer.md) §4 and in `docs/gates.md`.
+[`docs/spec/trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §4 and in `docs/gates.md`.
 
 The half that is load-bearing is D: a Trends row for it would make **G36's
 reverse direction red against every CI run**, because CI emits no such series.

@@ -2,8 +2,8 @@
  * The mutation floor: the number a deploy refuses under, and what stops it
  * being lowered quietly.
  *
- * Spec: `docs/spec/the-ratchet.md`. **The spec names no floor value, for any
- * scope** — it names the rule that produces one, and the value comes from
+ * See ADR-0061. **No document names a floor value, for any scope** — there is a
+ * rule that produces one, and the value comes from
  * observed history. This module is that rule, and nothing in it arms anything.
  *
  * **The rules are pure and the disk is at the edge**, which is
@@ -325,7 +325,7 @@ export interface SourceFile {
  * **The over-matching direction is the safe one and it is chosen deliberately.**
  * A directive this misses is a mutant withheld from the denominator with the
  * gate green — silent, which is the failure the row exists to prevent. A false
- * positive is a red build somebody investigates. The spec asks for *an actual
+ * positive is a red build somebody investigates. What is wanted is *an actual
  * grep for `Stryker disable`*, which is broader than Stryker's own parser, and
  * that is the reading taken here.
  *
@@ -528,11 +528,10 @@ function digest(value: unknown): string {
  * breach every cap at once and read as a regression — so a record stamped under
  * a different rule is **refused rather than compared**.
  *
- * **The canonical inputs are the spec's, in the spec's order**
- * (`docs/spec/complexity-on-the-trend-layer.md` §4): the three installed
- * versions, both resolved rule option sets, and both fixtures' expected totals.
+ * **The inputs, in order** (ADR-0084): both resolved rule option sets, then both
+ * fixtures' expected totals.
  * Positional, in an array, so the order is structural rather than a promise in
- * a comment — swapping two version strings is a different hash, which is the
+ * a comment — swapping two of them is a different hash, which is the
  * property `floors.test.ts` plants.
  *
  * ⚠️ **One hash over two counting rules, decided in
@@ -577,8 +576,8 @@ function digest(value: unknown): string {
  *
  * ⚠️ **Neither cut is an input, and both are guarded elsewhere.**
  * `MCCABE_CUT` decides what `complexity-mass-over-10` means and `COGNITIVE_CUT`
- * what `cognitive-mass-over-15` means, but §4's canonical list is these six and
- * a seventh would change a contract two implementations are meant to agree on.
+ * what `cognitive-mass-over-15` means, but the hashed list is the four above and
+ * a fifth would change a contract two implementations are meant to agree on.
  * Neither fixture can see its cut either — the cyclomatic one's only
  * over-the-cut function scores 13, so a cut of 10, 11 or 12 produces identical
  * totals, and the cognitive one's scores 21, so 15 through 20 do. What closes
@@ -828,8 +827,8 @@ export interface RunRow {
    * a hundred would put every cap three orders of magnitude out.
    *
    * **A merge record populates this and leaves `scores` empty**, which is why
-   * `scoredIn` and the cap's own window disagree about which rows exist. §6 puts
-   * the counts on both events, for per-merge resolution.
+   * `scoredIn` and the cap's own window disagree about which rows exist. `metrics.yml`
+   * writes the counts on both events, for per-merge resolution.
    */
   counts: Map<CappedSeries, Map<string, number>>;
 }
@@ -885,7 +884,7 @@ export function nightliesIn(rows: readonly RunRow[]): RunRow[] {
  * `./trend-report.ts`. An earlier version intersected this with
  * `event !== 'push'`, which agreed with the panel only because `metrics.yml`'s
  * merge half never emits a score.
- * `docs/spec/trend-layer.md` §2 names on-merge scoring as a deferred move: the
+ * That workflow's merge job names on-merge scoring as a deferred move: the
  * day it lands a push record carries scores, and an event filter here would skip
  * the run the panel beside it takes as its subject — so **one deploy would print
  * two different scores for one scope**, arriving as an edit to a workflow file
@@ -897,7 +896,7 @@ export function nightliesIn(rows: readonly RunRow[]): RunRow[] {
  * *did every declared series compute* and emits each family independently, so a
  * nightly whose `pnpm test` step failed writes `run_ok 0` **with a full set of
  * mutation scores**. The panel *prints* such a run and should; this *refuses* on
- * it, and the spec calls a failed run's score partial — the calibration window
+ * it, and a failed run's score is partial — the calibration window
  * declines to derive a floor from one. **Comparing against a number the window
  * would not accept is the wrong asymmetry**: it can stop a publish on a score
  * that could never have set the floor it breached, in a design with no override.
@@ -912,7 +911,7 @@ export function scoredIn(rows: readonly RunRow[]): RunRow[] {
  * The runs that actually carry counts — what a cap is compared against.
  *
  * ⚠️ **`scoredIn`'s twin, and a different row on a busy week.**
- * `docs/spec/complexity-on-the-trend-layer.md` §6 puts the four counts on
+ * The four counts are on
  * **both** halves of `metrics.yml` while only the nightly half scores, so the
  * newest counting run is routinely a merge — exactly the row `scoredIn` drops,
  * because a merge record carries no score and so has an empty `scores`. Reading
@@ -984,8 +983,8 @@ interface Streak {
  * The streak walk both calibrations do, written once.
  *
  * ⚠️ **The floor and the cap must walk identically, and this is what makes that
- * structural rather than a claim.** `docs/spec/complexity-on-the-trend-layer.md`
- * §4 says the cap inherits its machinery *"verbatim from `the-ratchet.md`"*, and
+ * structural rather than a claim.** ADR-0068 says the cap's window is the floor's,
+ * and
  * a second copy of this loop is free to drift in the half nobody re-reads —
  * ADR-0028's shape, and the reason `digest` and `samplesOf` are each spelled
  * once in this file too. The only thing a caller varies is **which stamp a row
@@ -1277,14 +1276,14 @@ export interface CapCalibration {
  *
  * **The window is the floor's window**, walked by the same `streakOf` and
  * counting the same runs: CI nightlies only, consecutive healthy runs covering
- * `WINDOW_RUNS` distinct trees, no gap over three days. §4 says the machinery is inherited *verbatim* from
- * `the-ratchet.md`, and sharing the walk is what makes that structural.
+ * `WINDOW_RUNS` distinct trees, no gap over three days. ADR-0068 says they are
+ * one window, and sharing the walk is what makes that structural.
  *
  * ⚠️ **A draft counted merges as well, and the reasoning was wrong.** It is
  * recorded in `streakOf` rather than deleted, because the mistake is easy to
  * make twice: a run-bounded window that counts merges does not see *more* of
- * history, it sees *less of it, faster*, and derives a tighter cap. §6's
- * per-merge resolution is about what the record carries and what the print
+ * history, it sees *less of it, faster*, and derives a tighter cap.
+ * Per-merge resolution is about what the record carries and what the print
  * reads — not about which runs a cap is derived from.
  *
  * **The comparison is not the window, and they read different rows on purpose.**
@@ -1497,7 +1496,7 @@ function tighterSince(
       // window ending at an old nightly has only the nightlies read before it, so
       // it cannot fill however slack the bound was — and reading that as the
       // rule stopping would print an age the record does not show
-      // (docs/spec/a-full-window-read.md §S4).
+      // (see `windowReadEnough`).
       atLeast = !state.full && state.reachesStart;
       break;
     }
@@ -1844,8 +1843,7 @@ function padded(text: string, width: number): string {
  * scripts             unarmed       7/10 trees, 100 days
  * ```
  *
- * ⚠️ **The shape is the spec's and every number in the spec's version of this
- * block is illustrative.** One draft armed a scope at the *directory rollup's*
+ * ⚠️ **Every number in this block is illustrative.** One draft armed a scope at the *directory rollup's*
  * score rather than the declared scope's, and gave another a window low 26
  * points off its measured value — one real number borrowed from the wrong
  * population beside one invented outright, in the example an implementer
@@ -2002,12 +2000,12 @@ function unarmedState(name: string, entry: ScopeFloor, input: PrintInput): strin
         : `lowest ${roundDownToHundredths(lowest).toFixed(2)} - armable`;
     // ⚠️ **The date stays on this line above all others.** A full window is
     // exactly when somebody is deciding what to type into `floor`, and the date
-    // is §7's only guard on typing `unarmed` instead. An earlier draft dropped
+    // is the only guard on typing `unarmed` instead. An earlier draft dropped
     // it here, which put the guard everywhere except where the temptation is.
     return `${state}window full (${String(WINDOW_RUNS)} trees), ${derived}   ${sat}`;
   }
 
-  // ⚠️ **Two different day counts, and the spec uses both.** The one beside the
+  // ⚠️ **Two different day counts, and both are needed.** The one beside the
   // tree count is the **window's own span**: `7/10 trees, 41 days` says how much
   // calendar this evidence covers, which is what that count exists for.
   // `sat`, above, is **how long this entry has sat unarmed**, and it is the only
@@ -2055,7 +2053,7 @@ export interface CapPrintInput {
  *
  * **This escalates never and files nothing**, `renderFloorLines`' constraint
  * exactly. It is also the mechanism that ends *this* disarmed period: the cap
- * lands early, per §9 step 4, precisely so the countdown is visible for the
+ * lands early, precisely so the countdown is visible for the
  * whole window.
  */
 export function renderCapLines(input: CapPrintInput): string[] {
@@ -2334,7 +2332,7 @@ function configurationRefusal(input: RefusalInput): string | undefined {
   //
   // A run stamped with a hash that is *not* the floors file's means somebody
   // changed the scoring configuration without re-deriving — route 2 down, and
-  // the spec's own plant (*lower `timeoutMS` without re-deriving → refuses*).
+  // the planted case (*lower `timeoutMS` without re-deriving → refuses*).
   // That is evidence of the thing the guard exists for, so it refuses whatever
   // is armed.
   //

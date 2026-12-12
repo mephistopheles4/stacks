@@ -1,7 +1,7 @@
 {
   "$comment": [
     "The mutation floor and the complexity cap, per declared scope.",
-    "Specs: docs/spec/the-ratchet.md, and docs/spec/complexity-on-the-trend-layer.md §4.",
+    "Decisions: ADR-0061 (the floor) and ADR-0068 (the cap).",
     "",
     "This file is beside stryker.config.mjs on purpose: `configHash` below ties the two",
     "together, and a diff that changes the timeout and re-derives the floors should show",
@@ -93,9 +93,8 @@
     "counts differently reddens complexity.test.ts or cognitive.test.ts AT MERGE, and correcting",
     "that fixture is what moves this stamp. See `fixtureHashOf` and ADR-0084.",
     "",
-    "⚠️ A SCORING-CONFIG CHANGE REFRESHES THE STAMP IN ITS OWN DIFF. `the-ratchet.md` §4's",
-    "route table already requires it — *change scoring config → `stryker.config.*` AND the",
-    "floors file's hash* — and it is written here too because this is the file the second",
+    "⚠️ A SCORING-CONFIG CHANGE REFRESHES THE STAMP IN ITS OWN DIFF. ADR-0079",
+    "requires it — change the scoring config and this file's hash together — and it is written here too because this is the file the second",
     "half of that diff lands in. FORGETTING IT IS NOT SILENT, AND UNTIL G56 IT WAS NOT CAUGHT",
     "EITHER — the two are different sentences. `floorRefusals` reads a run stamped with a DIFFERENT",
     "hash as evidence and refuses on it WHATEVER IS ARMED: the `armed` predicate guards only",

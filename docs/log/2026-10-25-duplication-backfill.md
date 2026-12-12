@@ -3,7 +3,7 @@
 [#454](https://github.com/mephistopheles4/stacks/issues/454). The whole-tree
 duplication series now reach back to the first commit, measured once by
 `jscpd --history` and kept in `jscpd.history.json`. The spec is
-[`docs/spec/duplication-backfill.md`](../spec/duplication-backfill.md), and the
+[`docs/spec/duplication-backfill.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/duplication-backfill.md), and the
 storage decision is
 [ADR-0126](../adr/0126-the-duplication-backfill-is-a-committed-file.md).
 

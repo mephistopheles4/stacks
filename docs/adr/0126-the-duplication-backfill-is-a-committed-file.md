@@ -3,7 +3,7 @@
 **Date:** 2026-10-25
 **Status:** accepted, built in [#454](https://github.com/mephistopheles4/stacks/issues/454)
 **Issue:** [#454](https://github.com/mephistopheles4/stacks/issues/454)
-**Spec:** [`docs/spec/duplication-backfill.md`](../spec/duplication-backfill.md)
+**Spec:** [`docs/spec/duplication-backfill.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/duplication-backfill.md)
 
 ## Decision
 

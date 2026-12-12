@@ -18,7 +18,7 @@
  * is excluded (no spec imports it), and the library is not.
  *
  * ⚠️ **Two more modes write and read the survivor record**
- * (`docs/spec/survivor-record.md` §S4.5): `--survivors-write <dir>` writes
+ * (ADR-0117): `--survivors-write <dir>` writes
  * tonight's record to `<dir>`, and `--survivors-line` prints the one summary line
  * about it. This file is excluded from mutation and runs no `git`, so no Stryker
  * mutant can push; every decision they make is in `lib/survivor-record.ts`.

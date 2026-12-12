@@ -11,7 +11,7 @@ it made that this record does not cover are
 [ADR-0058](./0058-the-trend-store-is-a-container.md) and
 [ADR-0059](./0059-the-sync-refuses-a-rewritten-record.md).
 
-The full derivation is [`docs/spec/trend-layer.md`](../spec/trend-layer.md) §1,
+The full derivation is [`docs/spec/trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §1,
 which this record does not restate.
 
 ## ⚠️ The word is *durable*, and it is not *immutable*

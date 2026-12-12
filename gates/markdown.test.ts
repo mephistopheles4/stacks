@@ -60,8 +60,7 @@
  * run once a workflow runs one. The *versions* cannot: it floats and this repo
  * pins only its own. Nothing here can see that half.
  *
- * See docs/gates.md, row G48 (markdown), and
- * docs/spec/static-analysis-and-style.md §6 step 2.
+ * See docs/gates.md, row G48 (markdown), and ADR-0075.
  */
 
 import { describe, expect, it } from 'vitest';

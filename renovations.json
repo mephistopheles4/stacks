@@ -1,7 +1,7 @@
 {
   "$comment": [
     "Why a counting rule changed, and whether the calibration window survived it.",
-    "Spec: docs/spec/the-ratchet.md. Decision: docs/adr/0085-a-renovation-is-declared-and-the-window-may-survive.md.",
+    "Decision: docs/adr/0085-a-renovation-is-declared-and-the-window-may-survive.md.",
     "Ticket: https://github.com/mephistopheles4/stacks/issues/227",
     "",
     "A STAMP RECORDS THE RULE A NUMBER WAS PRODUCED UNDER. When a stamp moves, numbers",

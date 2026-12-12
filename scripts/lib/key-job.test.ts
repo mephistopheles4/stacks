@@ -1,5 +1,5 @@
 /**
- * The two rules that keep the BrowserStack key where the device check's spec put it (#618, claim 3).
+ * The two rules that keep the BrowserStack key where the device check put it (ADR-0171).
  *
  * The key is an environment secret of `browserstack`, which only a push to `main` may enter, and
  * the one step that holds it runs `node scripts/check-devices.ts` with no installed package. Both

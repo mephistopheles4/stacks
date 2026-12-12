@@ -207,8 +207,8 @@ jobs:
   # it costs about 7.5 and reports each finding once. A Markdown rule break is
   # the same on every Node version for the same reason.
   #
-  # ⚠️ **One job, one red, several tools.** As `docs/spec/static-analysis-and-style.md`
-  # §4 grows this job, a failure names `style` rather than the tool that failed.
+  # ⚠️ **One job, one red, several tools.** As this job grows,
+  # a failure names `style` rather than the tool that failed.
   # The remedy is that each command below is documented and runnable alone, so
   # the job's output *is* the tool's output and the fix command is in it.
   #

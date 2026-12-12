@@ -12,7 +12,7 @@ red — and `pnpm test` and `pnpm build` do not call any of it. This record exis
 because `CLAUDE.md` requires one per dependency and Stryker is a large tree: 242
 packages.
 
-The full reasoning is [`docs/spec/mutation-scoring.md`](../spec/mutation-scoring.md),
+The full reasoning is [`docs/spec/mutation-scoring.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/mutation-scoring.md),
 which this record does not restate. What is here is the part a reader hits
 without the spec in hand: why the pin has no caret, why three ordinary-looking
 settings are load-bearing, and why the scope list is eight entries rather than
@@ -237,7 +237,7 @@ exclusion.**
 
 ## How this was decided
 
-The spec, in full: [`docs/spec/mutation-scoring.md`](../spec/mutation-scoring.md)
+The spec, in full: [`docs/spec/mutation-scoring.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/mutation-scoring.md)
 §§1–5, assembled from
 [#109](https://github.com/mephistopheles4/stacks/issues/109) (does it run),
 [#114](https://github.com/mephistopheles4/stacks/issues/114) (what it costs),

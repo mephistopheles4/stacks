@@ -18,8 +18,7 @@
  * `projectService` is 7.3s. **88 extra rules cost 0.7 seconds; the one option
  * costs 5.1.** The cost is the TypeScript program, which is built before any
  * rule runs and which `complexity` reads none of — it counts branches in the
- * syntax tree. See ADR-0076 and `docs/spec/static-analysis-and-style.md` §6
- * step 5.
+ * syntax tree. See ADR-0076.
  *
  * ⚠️ **The type information is the point, and it is also the debt.** Every
  * verdict this file reaches moves with the TypeScript version, which is the

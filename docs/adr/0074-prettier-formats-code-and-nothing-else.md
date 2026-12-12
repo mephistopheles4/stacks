@@ -17,7 +17,7 @@ thing across months; here, so a check does.
 
 ## Why a record at all, when the spec's table names three and not this one
 
-[`docs/spec/static-analysis-and-style.md`](../spec/static-analysis-and-style.md)
+[`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md)
 §8 lists three decisions from this rollout that earn a record, and a formatter is
 not among them: *"Everything else here is mechanical — rule lists, series names,
 thresholds — or already carries its reasoning on its ticket."*
@@ -249,7 +249,7 @@ Recommended by [#236](https://github.com/mephistopheles4/stacks/issues/236),
 which built the question as a morphological box on
 `research/236-formatter-config` and measured four probes rather than arguing
 them. Locked as §6 step 4 of
-[`docs/spec/static-analysis-and-style.md`](../spec/static-analysis-and-style.md).
+[`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md).
 Implemented in [#256](https://github.com/mephistopheles4/stacks/issues/256).
 
 ⚠️ **The reformat's size was re-measured at implementation and it is not the

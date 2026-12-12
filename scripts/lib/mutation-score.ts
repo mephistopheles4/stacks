@@ -31,8 +31,8 @@
  * the *covered* variant, which drops `NoCoverage` from the denominator. Dropping
  * it would make deleting an untested file raise the number, which is the shape
  * this whole effort exists to refuse. **Verified against the eight runs
- * committed on `experiment/stryker-cost`**: every per-scope figure this produces
- * reproduces `docs/spec/mutation-scoring.md` §4 exactly.
+ * committed on `experiment/stryker-cost`**: every per-scope figure was
+ * reproduced exactly.
  */
 
 import { readFileSync } from 'node:fs';
@@ -104,8 +104,7 @@ export function empty(): Tally {
  * A directory plus `*.ts` is the **non-recursive** scope — the files directly in
  * it — and the same with `**` in front of it is the recursive one. Deliberately
  * not a glob library: those two shapes are the entire vocabulary, the difference
- * between them is the trap `docs/spec/mutation-scoring.md` §4 spends a warning
- * on, and a dependency that silently accepted a third shape would hide the next
+ * between them is the trap ADR-0053 warns about, and a dependency that silently accepted a third shape would hide the next
  * mistake rather than reject it. Anything else throws.
  */
 export function globToRegExp(glob: string): RegExp {
@@ -317,13 +316,13 @@ export function assignFiles(report: MutationReport, scopes: Scope[]): Assignment
    * this comment in `scripts/mutation-scopes.ts` said *"this is **not** the
    * spec's `live-exclusions` trend, which asks a question a run of this config
    * cannot answer — it needs a deliberately wider run"*, and **that version was
-   * right**. `docs/spec/mutation-scoring.md` §7 says the exclusion flips when you
+   * right**. The design said the exclusion flips when you
    * *"write a test that touches it"*; a test cannot flip a file Stryker never
    * mutates.
    *
    * So what ships is the **denominator half honestly and the numerator half
    * structurally zero** — a config-drift tripwire rather than the measurement
-   * the spec names. Carried as an open weakness on G36 in
+   * that was designed. Carried as an open weakness on G36 in
    * `docs/log/2026-08-20-gate-register.md` rather than as a solved problem, because a series
    * incapable of movement is a flat line, and a flat line that arrives on time
    * is the exact shape this whole layer was built to refuse.

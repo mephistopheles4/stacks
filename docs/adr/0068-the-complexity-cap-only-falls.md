@@ -145,6 +145,6 @@ is the event worth refusing on, whichever half of the workflow produced it.
 
 Accepted. Ships disarmed: every cap `unarmed`, nothing refused today.
 
-Spec: [`docs/spec/complexity-on-the-trend-layer.md`](../spec/complexity-on-the-trend-layer.md) §4
+Spec: [`docs/spec/complexity-on-the-trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md) §4
 and §9 step 4. Issue:
 [#204](https://github.com/mephistopheles4/stacks/issues/204).

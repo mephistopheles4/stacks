@@ -45,9 +45,9 @@ at the same commit:
 
 **The two small movers are the tool disagreeing with itself at a fixed commit**
 — [stryker-js#6073](https://github.com/stryker-mutator/stryker-js/issues/6073),
-which [`trend-layer.md`](../spec/trend-layer.md) §2 says a nightly re-measures
+which [`trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §2 says a nightly re-measures
 forever. It is now **measured at ≈±0.1 points** rather than assumed, and that
-band is the number [`the-ratchet.md`](../spec/the-ratchet.md)'s floor has to sit
+band is the number [`the-ratchet.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-ratchet.md)'s floor has to sit
 below.
 
 ⚠️ **One nightly is one sample.** ±0.1 is the first observation of that band, not

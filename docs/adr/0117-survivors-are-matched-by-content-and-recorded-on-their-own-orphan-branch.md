@@ -3,7 +3,7 @@
 **Date:** 2026-10-17
 **Status:** accepted
 **Issue:** [#344](https://github.com/mephistopheles4/stacks/issues/344)
-**Spec:** [`docs/spec/survivor-record.md`](../spec/survivor-record.md)
+**Spec:** [`docs/spec/survivor-record.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/survivor-record.md)
 
 ## Decision
 
@@ -115,7 +115,7 @@ it was a throwaway and is not kept.
 
 The owner took the shape on #344: a stripped survivor record each night, keyed by
 content, matched as a multiset, on its own orphan branch. The grilling settled the
-rest and [the spec](../spec/survivor-record.md) §S9 lists each choice, who took it
+rest and [the spec](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/survivor-record.md) §S9 lists each choice, who took it
 and what changing it would move. During the build the owner was asked whether to
 push a scratch branch to measure the blob filter against GitHub, and answered to
 skip it and keep the depth-1 fetch.

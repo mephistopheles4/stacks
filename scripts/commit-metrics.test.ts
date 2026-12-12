@@ -1,7 +1,7 @@
 /**
  * C9: `scripts/commit-metrics.ts` against a scratch bare remote.
  *
- * `docs/spec/survivor-record.md` §S5. The script is run as a child process — it
+ * The script is run as a child process — it
  * is excluded from mutation and has no exports — in a scratch clone, twice, for
  * `metrics` and for `survivors`: **the double run is what found its
  * branch-already-exists bug**, and running it once proves nothing about the

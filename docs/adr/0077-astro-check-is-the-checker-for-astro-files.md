@@ -86,7 +86,7 @@ unscored `.astro` file into an unscored `.ts` file and out to `dist/`.
 - **2026-08-23** — **`astro check` is a gate, inside `pnpm build`, and not in
   the `style` job.** Decided on
   [#238](https://github.com/mephistopheles4/stacks/issues/238) and specified in
-  [`docs/spec/static-analysis-and-style.md`](../spec/static-analysis-and-style.md)
+  [`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md)
   §4. A type verdict belongs where the build is; the three style checks share a
   separate job for a reason — Node-independence — that applies to them and not
   to a step already inside a command the `suite` matrix runs twice.
@@ -103,7 +103,7 @@ unscored `.astro` file into an unscored `.ts` file and out to `dist/`.
 - **2026-08-23** — **The dependency is `@astrojs/check`, pinned exact at
   `0.9.10`, on `packages/site` rather than the root.** Exact per
   [ADR-0067](./0067-the-counters-inputs-are-pinned-exact.md) and
-  [`static-analysis-and-style.md`](../spec/static-analysis-and-style.md) §9: a
+  [`static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md) §9: a
   tool upgrade that adds rules reddens an unchanged tree, so it arrives as a
   diff somebody chose. On the site package because that is where `astro` lives
   and where the script that calls it runs.

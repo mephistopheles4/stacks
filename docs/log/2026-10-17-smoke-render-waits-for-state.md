@@ -1,7 +1,7 @@
 # 2026-10-17 — `smoke:render` waits for state, not for time
 
 [#436](https://github.com/mephistopheles4/stacks/issues/436), built from
-[`docs/spec/smoke-render-waits.md`](../spec/smoke-render-waits.md). Every wait in
+[`docs/spec/smoke-render-waits.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/smoke-render-waits.md). Every wait in
 `scripts/smoke-render.ts` is now one of five kinds, named once at
 `STATE_WAIT_FLOOR_MS`: a presence is polled to a 30 s floor, an absence stays a
 fixed wait with its reason beside it, a search keeps a short deadline, a window

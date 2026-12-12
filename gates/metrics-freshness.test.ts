@@ -26,8 +26,8 @@
  * judgement** — a wiring assertion that cannot expire, rather than a green that
  * quietly becomes false three days after the spine landed.
  *
- * See docs/gates.md, row G39 (metrics-freshness), and
- * docs/spec/trend-layer.md §4.
+ * See docs/gates.md, row G39 (metrics-freshness), and the section
+ * on it below the tables.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';

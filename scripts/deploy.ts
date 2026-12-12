@@ -30,7 +30,7 @@
  * structural — no `BookRecord` field carries a body — and the `unknown-key`
  * rule is that structure asserted rather than assumed. ⚠️ **It checks key
  * names, never values.** See `scripts/lib/public-build.ts` and
- * `docs/spec/trend-layer.md` §5.
+ * docs/gates.md, "G2 in full", rule 1.
  */
 
 import { createHash } from 'node:crypto';
@@ -310,7 +310,8 @@ try {
 // failure wearing a schedule; a weekly calendar cadence has nothing holding it
 // and stops happening in month three, which is the same rot GitHub applies to
 // scheduled workflows after 60 days. So the deploy prints, and separately it
-// refuses. See docs/spec/trend-layer.md §4.
+// refuses. See docs/commands.md, "the trend panel, and what a stale record
+// refuses".
 //
 // Before the vault and before the gates, and both have a reason. It reads the
 // local store and git and nothing else — no vault, no site, no network on the
@@ -322,7 +323,7 @@ try {
 // ⚠️ **The honest cost, stated rather than papered over: if you go a long time
 // without deploying, you go that long without learning.** The surface is only
 // as frequent as the deploys, nothing here fixes that, and it is the second of
-// three places that shape appears in this spec.
+// three places that shape appears in the trend layer (ADR-0061 has the third).
 /**
  * How far back into the store one deploy reads.
  *
@@ -649,9 +650,9 @@ function assertNoEmptyScopes(): void {
  * ⚠️ **`--check-only` does not reach this at all, and that differs from the
  * block above it on purpose.** `assertNoEmptyScopes` warns under `--check-only`
  * because that mode exists to investigate a stale edge and a residual is worth
- * mentioning. The spec is explicit the other way here: *"`--dry-run` exercises
- * all of these and uploads nothing. `--check-only` skips straight to the origin
- * check and does not."* The two blocks are inconsistent by decision, not by
+ * mentioning. The decision here is the other way: `--dry-run` runs all of
+ * these and uploads nothing, and `--check-only` skips straight to the origin
+ * check. The two blocks are inconsistent by decision, not by
  * accident.
  *
  * **It prints before it refuses.** The print is the whole mechanism that ends

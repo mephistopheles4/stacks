@@ -63,8 +63,7 @@ import { REPO_ROOT } from './repo-root.ts';
  *
  * So 15 is adopted as a definition inside a number on a page, on one condition:
  * **nothing may ever refuse on it.** `cognitive-mass-over-15` is published and
- * takes no cap, and `docs/spec/static-analysis-and-style.md` §5 is what holds
- * that. A constant nobody derived must not be what stops a deploy.
+ * takes no cap, and ADR-0073 is what holds that. A constant nobody derived must not be what stops a deploy.
  *
  * The guard against a silent change is the series *name* — move the cut and the
  * name is either wrong or renamed, and a rename is G36's to catch. Neither cut

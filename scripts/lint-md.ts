@@ -17,8 +17,7 @@
  * allowlist cannot narrow the run. It stops it instead.
  *
  * The rule set, and the measured reason under every rule turned off, is
- * `.markdownlint.jsonc`. Read `docs/spec/static-analysis-and-style.md` §6 step 2
- * before widening either.
+ * `.markdownlint.jsonc`. Read ADR-0075 before widening either.
  *
  * ## ⚠️ `main`'s return code is the gate. Discarding it is a silent forever-pass
  *

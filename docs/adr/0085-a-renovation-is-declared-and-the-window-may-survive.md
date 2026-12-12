@@ -186,7 +186,7 @@ mechanism applies forward.**
   > Stryker run on the newest tree under the previous value scored the same
   > mutants, mutant for mutant, under both configurations. The measurement
   > is in the entry's `reason` and in
-  > [`docs/spec/a-full-window-read.md`](../spec/a-full-window-read.md) §S6.
+  > [`docs/spec/a-full-window-read.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/a-full-window-read.md) §S6.
   > The bullet above is left verbatim, as records here are.
 - ⚠️ **Preservation reaches two of the three stamps, because the third has no
   window yet.** `calibration` and `capCalibration` consume `configHash` and

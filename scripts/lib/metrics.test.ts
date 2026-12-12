@@ -250,7 +250,7 @@ describe('the run stamps the configuration it was scored under', () => {
 
   // The counting rule's stamp, for the caps, riding the same family for the
   // same reason: *a score never appears without its run*, and now neither does
-  // a count. See docs/spec/complexity-on-the-trend-layer.md §4.
+  // a count. See ADR-0068.
   it('carries the counting stamp beside the scoring one', () => {
     const document = renderMetrics({
       ...facts,
@@ -437,7 +437,7 @@ describe('complexityFactsOf — all four, or none of them', () => {
   });
 
   it('fails all four names when any one population yielded no function', () => {
-    // The spec's loudest rule for this slice. Emitting the seven populations
+    // The main rule here. Emitting the seven populations
     // that counted and omitting the eighth is the shape ruled out by name: the
     // renderer treats a zero-sample family as emitted, so the record would read
     // `run_ok 1` with a population silently gone.

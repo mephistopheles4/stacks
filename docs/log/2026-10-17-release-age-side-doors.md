@@ -1,7 +1,7 @@
 # 2026-10-17 — the release-age window's side doors
 
 [#459](https://github.com/mephistopheles4/stacks/issues/459), built from
-[`docs/spec/release-age-side-doors.md`](../spec/release-age-side-doors.md),
+[`docs/spec/release-age-side-doors.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/release-age-side-doors.md),
 follow-up to [#399](https://github.com/mephistopheles4/stacks/issues/399) and
 [#449](https://github.com/mephistopheles4/stacks/pull/449). #449's adversarial
 review left four low-severity doors open. **Two of the issue's premises were wrong

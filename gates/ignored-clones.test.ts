@@ -46,8 +46,7 @@
  * `scripts/lib/duplication.test.ts`; what is left here is the question only the
  * disk can answer, plus the floors that stop it being asked of nothing.
  *
- * See docs/gates.md, row G47 (ignored-clones), and
- * docs/spec/static-analysis-and-style.md §5.
+ * See docs/gates.md, row G47 (ignored-clones), and ADR-0072.
  */
 
 import { describe, expect, it } from 'vitest';

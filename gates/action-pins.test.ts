@@ -21,7 +21,7 @@
  * is behaving correctly.
  *
  * ⚠️ **`docker://` is not exempted, and that is a reversal to honour rather
- * than a gap.** This repo uses Docker for nothing, so the exempted population
+ * than a gap.** No workflow here uses Docker, so the exempted population
  * is zero, and `docker://alpine:latest` is a mutable third-party reference —
  * precisely what the pinning argument is against. A pre-written rule over
  * `docker://image@sha256:…` was specified and declined: *an exemption that
@@ -52,7 +52,7 @@
  * `specPathsNamed()` only existence-checks `.ts` paths, so as first written G42
  * was **a row nothing can fail on** — delete the `audit` job and its `needs:`
  * entry and the ✅ still stands. Closed inside this sweep's existing read of
- * `gates.yml` at no new cost. See docs/spec/supply-chain.md §3.
+ * `gates.yml` at no new cost. See docs/gates.md, "G42 — the dependency audit".
  *
  * **Population, measured — not remembered.** 13 `uses:` lines across two
  * workflow files at `3e2fc88` (2026-08-20): 7 in `gates.yml`, 6 in
@@ -62,8 +62,7 @@
  * deletion. What goes red when the `audit` job disappears is the clause below
  * that names it.
  *
- * See docs/gates.md, rows G40 (action-pins) and G42 (dependency-audit), and
- * docs/spec/supply-chain.md §§2-3, 5.
+ * See docs/gates.md, rows G40 (action-pins) and G42 (dependency-audit).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -188,8 +187,8 @@ const VERSION_COMMENT = /^\s+#\s*v\d+(?:\.\d+)*\s*$/;
  * wrong. Zero instances today, and that objection does not transfer — dropping
  * it would mean a false red on something genuinely unpinnable.
  *
- * ⚠️ **`./` and not `../`.** The first draft accepted both; the spec says *"One
- * exemption: `uses: ./…`"* and nothing else, and an exemption is a permission —
+ * ⚠️ **`./` and not `../`.** The first draft accepted both. The rule is one
+ * exemption, `uses: ./…`, and nothing else, and an exemption is a permission —
  * widening one past its written scope is the category-1 move, however small the
  * population. Found in review, at zero instances either way.
  */
