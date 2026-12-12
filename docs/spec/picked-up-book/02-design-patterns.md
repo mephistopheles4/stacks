@@ -36,7 +36,8 @@ book is in hand, whether it is open, what a click or Back does next. It imports 
 three and no GSAP, and reaches the page only through the effects it is given, so
 every rule in it has a unit test.
 [`pickup.ts`](../../../packages/site/src/shelf/pickup.ts) draws what it decides. It
-has no unit test, and no check in CI opens a page. A rule put in `pickup.ts` is a
+has no unit test. No check before a merge opens a page, and the one that runs after
+it never opens the book. A rule put in `pickup.ts` is a
 rule nothing holds, so put a decision in the state machine or in one of the small
 pure modules beside it.
 
@@ -60,7 +61,10 @@ renderers draw, so a page cannot slide off its paper by a frame.
 
 Every number the motion uses is in `PICKUP_MOTION` in
 [`shelf-settings.ts`](../../../packages/site/src/shelf/shelf-settings.ts). The pickup
-tuner edits a copy and prints it to paste back. The open angle is not among them:
+tuner edits a copy and prints it to paste back. Two are kept elsewhere: the veil's
+strength in a room is `ROOM_DIM` in `pickup.ts`, which the tuner does not move, and
+the text's fade is `FADE_SPAN_DEGREES` in `pickup-motion.ts`. The open angle is not a
+setting at all:
 180 degrees is what makes both pages lie flat.
 
 ## The closed book turns, and a tap opens it
@@ -121,9 +125,9 @@ flat layer.
 
 The pages are ordinary DOM. While the book moves, `CSS3DRenderer` places them. At the
 open rest they move to `.held-flat`, a sibling layer with no transform of its own,
-because iOS starts no native scroll inside the 3D layer. Give `.held-flat` a
-`transform`, a `perspective` or a `transform-style` and scrolling breaks on iOS with
-nothing in CI to say so.
+because iOS starts no native scroll inside the 3D layer. Never give `.held-flat` a
+`transform`, a `perspective` or a `transform-style`: scrolling then breaks on iOS, and
+nothing in CI says so.
 [The open book reads in a flat layer](../../adr/0151-the-open-book-reads-in-a-flat-layer.md)
 
 The renderer appends its own element again on every render, so a page cannot leave
@@ -172,7 +176,7 @@ so no link there also takes an `aria-label`: a screen reader would read it twice
 Three passes draw the frame: the shelf, a dark veil, then the held book on a layer of
 its own. The shelf's painted pieces are drawn again without the lifted book, so its
 slot shows no contact shadow of a book that is not there. The shadow map is drawn
-once on leaving, once at rest and once on return, not on each frame. The paper sheets
+once on leaving, once at each rest and once on return, not on each frame. The paper sheets
 read no shadow map, which keeps them clear of
 [the one program that may](../../adr/0088-one-program-samples-the-shadow-map-in-two-draws.md).
 In a room the held book has a light of its own, so a dark room does not swallow it.
@@ -221,7 +225,8 @@ The published file is checked again by
 `HIDDEN_MARKER` and `OUTPUT_MARKS` there, `COMMENT_MARKER`, `HTML_START` and
 `SECTION_GUARDS` in the extractor. Do not share a constant between them. A shared one
 would move both sides of the check with a single mistake. A mark added to one goes in
-the other. The held copies' size cap is doubled for the same reason.
+the other. The held copies' 1200px cap is written twice for the same reason,
+as `HELD_COVER_EDGE` in the build and `HELD_EDGE_CAP` in the check.
 
 ## A description is written so it cannot become Thoughts
 
@@ -256,7 +261,7 @@ the last build ship again.
 devices, and checks that the address is unchanged and that the context survives ten
 seconds. It never opens the book.
 [`gates.md`](../../gates.md), row G35 (`enhanced-card`), lists what lost its check with the smoke gate. The
-open spread, focus, the controls, the flat layer, the held cover and the dim are
+open spread, focus, the controls, the flat layer, the held cover and the veil are
 checked by opening the page.
 
 Closing an open book back to the closed rest also reaches `landed`: `markClosed` in

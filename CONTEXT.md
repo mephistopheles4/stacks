@@ -34,10 +34,10 @@ The baked scene round the bookcase on the default page, a committed GLB chosen b
 In the room, the second bookcase the abandoned books stand on: two rows, spine out, the most recent kept ([ADR-0175](docs/adr/0175-the-abandoned-books-leave-the-main-bookcase-for-one-of-their-own-in-the-room.md)).
 
 **Floor stack**:
-A pile on the room's floor whose base is baked into the room and whose top holds up to four wishlist books ([ADR-0170](docs/adr/0170-private-is-the-only-control-on-a-wishlist-book.md)).
+A pile on the room's floor whose base is baked into the room and whose top holds up to four wishlist books ([room C21](docs/spec/room/04-claims.md)).
 
-**Slot**:
-A named empty in a room's GLB that says where the page puts something ([ADR-0164](docs/adr/0164-the-room-is-the-default-page-and-the-glb-carries-its-camera-and-lights.md)).
+**Room slot**:
+A named empty in a room's GLB that says where the page puts something. A book's slot is its place on the shelf ([ADR-0164](docs/adr/0164-the-room-is-the-default-page-and-the-glb-carries-its-camera-and-lights.md)).
 
 **Anchor**:
 The point the room's camera turns about, picked at the centre of the screen ([ADR-0192](docs/adr/0192-the-room-turns-pans-and-zooms-with-orbitcontrols-about-an-anchor-at-the-centre-of-the-screen.md)).

@@ -233,7 +233,7 @@ const staged = (existsSync(notesDir) ? walk(notesDir) : []).map((file) => ({
   text: readFileSync(file, 'utf8'),
 }));
 
-// Switched off (the undo), the stage must ship nothing, and this check
+// Switched off, the stage must ship nothing, and this check
 // follows it so the takedown deploy passes its own gate.
 // No early exit when it is off: the held tier's checks below must still run.
 const presence = notesPresence(staged, PUBLISH_THOUGHTS);
@@ -262,7 +262,7 @@ const shippedBooks = (
     books: { title: string; heldCover?: unknown }[];
   }
 ).books;
-// Switched off (the undo), the stage must ship no copy and name none,
+// Switched off, the stage must ship no copy and name none,
 // and this follows it so the takedown deploy passes its own gate.
 const heldFailures = PUBLISH_HELD_COVERS
   ? [

@@ -175,7 +175,7 @@ Releasing every other cover on pickup is deferred: it waits for G15
 ## Deliberately not decided
 
 - **The heading name** is decided: `## Thoughts`, exact and case-sensitive,
-  held by [claims C27 and C28](spec/picked-up-book/04-claims.md).
+  held by [claim C27](spec/picked-up-book/04-claims.md).
 - **Highlights as distinct from thoughts.** The brief lists Readwise-style
   highlight import separately. Imported highlights are someone else's text —
   quoted from the book — and whether they may be republished is a different

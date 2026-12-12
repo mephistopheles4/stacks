@@ -28,7 +28,7 @@ vi.mock('micromark', async (importOriginal) => {
 
 /**
  * N91: a parser that throws inside `extractThoughts` during `publish()`
- * (ADR-0107). Mocked in a file of its own so no other test sees it.
+ * (docs/spec/picked-up-book/04-claims.md, C31). Mocked in a file of its own so no other test sees it.
  *
  * All text is invented for this file (ADR-0004).
  */

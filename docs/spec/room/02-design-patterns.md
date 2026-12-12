@@ -36,7 +36,7 @@ Adding a theme is one entry in `ROOMS`, one GLB folder under `public/rooms/` and
 
 ## How a room loads, and how it fails
 
-The shelf mounts first and the room loads behind a cover. The cover lifts when every texture the room asked for is applied or has failed, not when the files have arrived. One failed texture is a warning. A GLB that fails to fetch, parse or carry its data, or a load that has not settled after `ROOM_STALL_MS`, is one failure: one warning, the room taken out, and the plain shelf with painted shadows. A lost context ends the same way, and the page does not load the room again.
+The shelf mounts first and the room loads behind a loading screen. It lifts when every texture the room asked for is applied or has failed, not when the files have arrived. One failed texture is a warning. A GLB that fails to fetch, parse or carry its data, or a load that has not settled after `ROOM_STALL_MS`, is one failure: one warning, the room taken out, and the plain shelf with painted shadows. A lost context ends the same way, and the page does not load the room again.
 
 The plain shelf must be rebuilt in that case and not only uncovered. The main bookcase is laid out without the abandoned books as soon as a room is asked for, so the shelf that is left when the room fails would be missing them.
 
@@ -44,7 +44,7 @@ The plain shelf must be rebuilt in that case and not only uncovered. The main bo
 
 ## The GLB carries the room's data
 
-The opening camera, the room's box, the live lights and the slots are named empties in the GLB, read by [`room-data.ts`](../../../packages/site/src/shelf/room-data.ts). `rooms/<id>/room-data.json` is where they are written, and `add_room_data.mjs` puts them in the GLB, also as the last step of a bake. Change the JSON and run the script; a number typed into the page would be wrong for the next room. A room missing one of them has failed, except the lamp, which is optional: without `live_lamp` the shelf's own lamp is put out.
+The opening camera, the room's box, the live lights and the slots are named empties in the GLB, read by [`room-data.ts`](../../../packages/site/src/shelf/room-data.ts). `rooms/<id>/room-data.json` is where they are written, and `add_room_data.mjs` puts them in the GLB, also as the last step of a bake. Change the JSON and run the script; a number typed into the page would be wrong for the next room. A room missing the camera, the box, the ambient, key or fill light, or `slot_abandoned` has failed. Nothing notices a missing `slot_bookcase` or `slot_wishlist_*`: the camera then has no bookcase to stop at, or that stack is not drawn. The lamp is optional: without `live_lamp` the shelf's own lamp is put out. ADR-0164 counted the lamp as required, and the code no longer does.
 
 The bookcase does not move to `slot_bookcase`. The room is built round the bookcase at the origin, and the slot says where the baked one stood. That baked bookcase has four rows, and its shadow is in the walls, so in a room the live one never stands lower than that.
 
@@ -52,7 +52,7 @@ The bookcase does not move to `slot_bookcase`. The room is built round the bookc
 
 ## The room is unlit
 
-Every room mesh is a `MeshBasicMaterial` with its light baked into its textures. It casts nothing and receives nothing, so the bookcase stays the only thing that reads the shadow map. The live lights are for the books and the bookcase.
+Every room mesh is a `MeshBasicMaterial` with its light baked into its textures, apart from the candle flames, which have a shader of their own. It casts nothing and receives nothing, so the bookcase stays the only thing that reads the shadow map. The live lights are for the books and the bookcase.
 
 The room is dark, so a book in the hand would be dark too. [`pickup.ts`](../../../packages/site/src/shelf/pickup.ts) fades the room's lights out of the held book's pass and fades in a key and a fill that travel with the camera. They are invisible outside a room, because every visible light is counted in every lit program.
 
@@ -74,9 +74,9 @@ The files under `public/rooms/<id>/` are baked by Blender on one machine and com
 
 ## The camera turns about an anchor
 
-In a room, `OrbitControls` turns and pans about a point on whatever is at the centre of the screen. [`room-orbit.ts`](../../../packages/site/src/shelf/room-orbit.ts) places that point when a gesture starts and never while one runs, so the view does not jump. The wheel and a pinch walk the camera instead of changing the distance to the anchor, because a distance that shrinks to nothing stops the zoom. A pan and a walk take their speed from how far away the thing ahead is. Every step ends in `fit()`, which keeps the camera within the outer limit and out of the bookcase.
+In a room, `OrbitControls` turns and pans about a point on whatever is at the centre of the screen. [`room-orbit.ts`](../../../packages/site/src/shelf/room-orbit.ts) places that point on entering a room, when the camera is framed anew or given back by a held book, at the start of a pan, and at the first turn after a move. A turn alone never moves it, so a drag goes round what the visitor was looking at. The wheel and a pinch walk the camera instead of changing the distance to the anchor, because a distance that shrinks to nothing stops the zoom. A pan and a walk take their speed from how far away the thing ahead is. Keyboard walking has a fixed speed, `KEY_WALK`. Every step ends in `confineBoth` (a walk or a pan) or `confineTurn` (a turn), which keep the camera within the outer limit, 50 units past the room's box, and out of the bookcase.
 
-Finding what is ahead is a raycast against the whole room. It runs once when a gesture starts and at most once per `PICK_EVERY_MS` during a pinch, through a tree built for large meshes in [`ray-bvh.ts`](../../../packages/site/src/shelf/ray-bvh.ts); without both, a phone drops to a few frames a second.
+Finding what is ahead is a raycast against the whole room. It runs once when a gesture starts and at most once per `PICK_EVERY_MS` during a pinch or a run of the wheel, through a tree built for large meshes in [`ray-bvh.ts`](../../../packages/site/src/shelf/ray-bvh.ts); without both, a phone drops to a few frames a second.
 
 `leave()` puts back every `OrbitControls` field the room changed. A field added to `enter()` needs its line in `leave()`, or the plain shelf inherits it after a failed room.
 
@@ -92,7 +92,7 @@ Fog is measured from the room, so `fogOutside` pushes it and the far plane back 
 
 ## Floor stacks
 
-Wishlist books lie on the room's floor stacks, on top of stack bases baked into the room. [`room-wishlist.ts`](../../../packages/site/src/shelf/room-wishlist.ts) deals them in turn, in title order, up to `STACK_CAP` on each. The rest are not drawn, and they stay in `library.json`. Each is a group of its own, so it can be picked up; the baked bases cannot. The plain shelf draws no wishlist book.
+Wishlist books lie on the room's floor stacks, on top of stack bases baked into the room. [`room-wishlist.ts`](../../../packages/site/src/shelf/room-wishlist.ts) deals them in turn, in title order, up to `STACK_CAP` on each. The rest are not drawn, and they stay in `library.json`. Each is a group of its own, so it can be picked up. The baked bases cannot, and they do not block a click on a book behind them. The plain shelf draws no wishlist book.
 
 [ADR-0170](../../adr/0170-private-is-the-only-control-on-a-wishlist-book.md)
 
@@ -120,7 +120,7 @@ The fine ridges are a drawn normal map, since a scanned veneer carries no useful
 
 ## No two boards alike
 
-`varyMember` shifts, mirrors, scales, turns and tints each member's share of the sheet, from dice rolled on a root and the member's name. It writes into the geometry, so it must run after the coordinates are laid, and the joined mesh keeps it. The root is drawn once per page load and kept across a rebuild, so moving a slider does not reshuffle the boards. `?woodSeed` pins it. The abandoned bookcase uses a root of its own, or it would be the same boards again.
+`varyMember` shifts, mirrors, scales, turns and tints each member's share of the sheet, from dice rolled on a random seed, the root, and the member's name. It writes into the geometry, so it must run after the coordinates are laid, and the joined mesh keeps it. The root is drawn once per page load and kept across a rebuild, so moving a slider does not reshuffle the boards. `?woodSeed` pins it. The abandoned bookcase uses a root of its own, or it would be the same boards again.
 
 [ADR-0080](../../adr/0080-the-woodwork-is-rosewood-and-its-relief-is-drawn.md)
 

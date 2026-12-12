@@ -48,7 +48,7 @@ export interface CardModel {
    */
   readonly cover: string | undefined;
   /**
-   * The held copy, `held-covers/<name>`: what the enlarged view shows when the
+   * The held copy, `held-covers/<name>`: what a picked-up book wears when the
    * build staged one, larger than the 512px shelf copy (#377).
    */
   readonly heldCover: string | undefined;

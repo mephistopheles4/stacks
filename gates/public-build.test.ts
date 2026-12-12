@@ -125,7 +125,7 @@ describe('G2 — note bodies stay private', () => {
  *
  * Existing notes rather than new ones, because two tests pin the vault's book
  * count ([#367](https://github.com/mephistopheles4/stacks/issues/367), decision
- * 10). Every case here is one #367 or `docs/gates.md`'s `split` row names, or
+ * 10). Every case here is one #367 or "The Thoughts split" in `docs/gates.md` names, or
  * #424's D20 for the quoted description; every other boundary case belongs to
  * the extractor's unit tests.
  */
@@ -408,7 +408,7 @@ describe.each([
   );
 
   it('takes the file away when the section is withheld, and again when it is removed', async () => {
-    // The rest of the `split` row. `idFor` is stable, so a stale file
+    // The rest of the split. `idFor` is stable, so a stale file
     // still names a listed book: without the prune, a section the owner
     // withdrew would ship again from the last build. Built in a copy of the
     // fixture vault, because the case edits the split note between builds.

@@ -1131,7 +1131,7 @@ its own.
 
 **The extractor:**
 
-- **The rest of the `split` row.** In a copy of the fixture vault, a build after
+- **The rest of the split.** In a copy of the fixture vault, a build after
   the section is withheld, and again after it is removed, leaves no file for the
   book and no `thoughts` mark.
 - **`headers` requires a revalidating `/notes/*` block**, beside `/covers/*`,
@@ -1185,7 +1185,7 @@ unit tests hold each shape, each with the canary where a misread would leak it.
   with a warning naming it; `publish()` reports a count of notes files, which
   `stacks build --public` prints.
 - **The notes stage has a switch**, `PUBLISH_THOUGHTS` in `publish.ts`: off, it
-  reads nothing and still prunes (the undo). See
+  reads nothing and still prunes, which takes published files down. See
   [`docs/commands.md`](commands.md). **The gates follow the switch**, so the
   takedown deploy can run: G2's presence and mark tests and `gate:public`'s
   presence check read `PUBLISH_THOUGHTS`, and their switched-off twins assert

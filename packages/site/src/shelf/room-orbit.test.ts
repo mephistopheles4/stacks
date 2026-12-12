@@ -204,7 +204,7 @@ describe('the camera in a room (#637)', () => {
     expect(r.view.position.distanceTo(r.controls.target)).toBeCloseTo(5, 9);
   });
 
-  it('the anchor is placed when a gesture starts and at no other time', () => {
+  it('the anchor is placed at the times ADR-0192 gives and at no other', () => {
     const r = room([1, 5, 8], [1, 5, 5]);
     r.frames(1);
     expect(r.counted('enter')).toBe(1);
@@ -313,7 +313,7 @@ describe('the camera in a room (#637)', () => {
     expect(r.controls.panSpeed).toBeCloseTo(4, 6);
   });
 
-  it('C5b: a pinch raycasts at most once per 100 ms', () => {
+  it('a pinch raycasts at most once per 100 ms', () => {
     const r = room([1, 5, 8], [1, 5, 5]);
     r.frames(1);
     r.clock.t = 1000;

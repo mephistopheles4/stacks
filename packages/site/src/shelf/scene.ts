@@ -1006,8 +1006,8 @@ function assembleShelf(
   // Live books made as the shelf makes one, laid on the stacks once the room is dressed and taken off
   // again if the room is abandoned. They answer to the same pickup as a shelf book: they join the
   // click lookup, the picker and the pickup's staged list. The stack bases under them are baked room
-  // meshes and join none of them, so a click on a base picks nothing up. `?shelf` has no room and so
-  // no stacks: the books are display only there, and every one stays in `library.json`.
+  // meshes and join none of them, so a base is never picked up and never blocks a click: a book
+  // behind it in line takes it. `?shelf` has no room and so no stacks: the books are display only there, and every one stays in `library.json`.
   const stagedBooks: StagedBook[] = placed.map(({ group, entry, frontZ }) => ({
     group,
     entry,

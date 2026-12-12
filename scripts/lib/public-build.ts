@@ -170,7 +170,7 @@ export const WISHLIST_SHIP_PHRASE = 'WISHLIST SHIP PHRASE must reach the page';
  * `dist/notes/`, each as its path under `dist/` and its text.
  *
  * Stage on, the ship phrase must reach one of them, or the split shipped
- * nothing. Stage off (the undo), there must be none at all, so the
+ * nothing. Stage off, there must be none at all, so the
  * takedown deploy passes its own gate and a stage that ignored its switch does
  * not. Never a rule in the inspector, for `THOUGHTS_SHIP_PHRASE`'s reason; a
  * function rather than inline in the script so each refusal can be watched
@@ -351,8 +351,8 @@ const HIDDEN_MARKER = /%%|<[A-Za-z/!?]|--!?>/;
 
 /**
  * The rest of the extractor's output check, as this rule's own list: every
- * pattern of the extractor's output check but the cap, which the extractor
- * reads on the section and again on each paragraph that ships. A correct build
+ * pattern of the extractor's `SECTION_GUARDS` but the length cap. The extractor
+ * reads them on the section and again on each paragraph that ships. A correct build
  * never writes a file holding one, so each refuses only an extractor regression
  * (#411's round 3, adversarial F7).
  *
@@ -1438,8 +1438,8 @@ async function inspectCoverMetadata(dir: string): Promise<PublicBuildReport> {
  * walk proved.
  *
  * ⚠️ **No direction from book to file.** A `heldCover` naming a file that is
- * not there leaks nothing: the enlarged view falls back to the shelf copy, and
- * so will the pickup's texture — unlike a notes mark, which the page would show
+ * not there leaks nothing: the held book falls back to the shelf copy — unlike
+ * a notes mark, which the page would show
  * as missing Thoughts. The shape of the path is `foreign-cover`'s, read with
  * the books above.
  *

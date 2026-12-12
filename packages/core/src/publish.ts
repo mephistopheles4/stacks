@@ -549,9 +549,8 @@ function refusedBy(kinds: readonly string[]): RefusedReason | undefined {
  * Stages a held copy of every shelved cover over the shelf cap, and prunes
  * every other file in `held-covers/`. Returns the filenames it staged.
  *
- * The held tier (#377, ADR-0105): the one larger cover the
- * enlarged-cover viewer shows, and a picked-up book loads at the pickup, where
- * the cover shows closed in the hand. Only from the vault
+ * The held tier (#377, ADR-0105): the one larger cover a
+ * picked-up book loads, where the cover shows closed in the hand. Only from the vault
  * file — a build never fetches a cover — and only for a cover larger than the
  * shelf's copy, since a held copy no larger than the shelf's is the same
  * picture twice.
