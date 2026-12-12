@@ -193,3 +193,4 @@ Two other files hold what these deliberately do not:
 | [0208](./0208-a-published-cover-holds-only-listed-segments-and-chunks.md) | A published cover holds only listed segments and chunks: the stage re-encodes or refuses anything else, and G20 reads the same allowlist (STACKS-15) |
 | [0212](./0212-progress-md-is-retired-and-the-tracker-says-what-is-open.md) | `docs/progress.md` is retired: the tracker says what is open, and the environment findings live in `docs/commands.md` (STACKS-2; supersedes the spine in 0040 and part of 0150) |
 | [0215](./0215-a-spec-row-carries-no-summary.md) | A spec row carries no summary: one line of name, link, state and tier, and the README is an index only (STACKS-2; supersedes the summary in 0145) |
+| [0220](./0220-a-spec-is-a-linear-document-on-its-issue.md) | A spec is a Linear document on its issue, approved by a comment that gives its last-edited time (STACKS-30; supersedes 0145, 0196 and 0215 for new specs) |
