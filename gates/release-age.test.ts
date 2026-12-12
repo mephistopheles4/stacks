@@ -91,6 +91,9 @@ interface ListReading {
  * a bare name exempts every version, both measured on #399; `trustPolicyExclude`
  * takes the same patterns (#459). So each entry must name one exact version,
  * and any form this reader does not know fails closed.
+ *
+ * Only the next top-level key ends the list. A comment or a list item may start
+ * in column 0, and pnpm reads on past the first and obeys the second.
  */
 const readList = (text: string, key: string): ListReading => {
   const lines = text.split(/\r?\n/);
@@ -108,7 +111,7 @@ const readList = (text: string, key: string): ListReading => {
   const problems: string[] = [];
   const items: string[] = [];
   for (const line of lines.slice(start + 1)) {
-    if (/^\S/.test(line)) break;
+    if (/^(?!#|-(?:\s|$))\S/.test(line)) break;
     const body = line.replace(/\s+#.*$/, '').trim();
     if (body === '' || body.startsWith('#')) continue;
     const item = /^-\s+(['"]?)(.*)\1$/.exec(body)?.[2];
@@ -625,6 +628,16 @@ describe('G67 — the hatch names one exact version, never a pattern', () => {
   it('fails a wildcard, which pnpm takes as every package', () => {
     expect(problemOf(withExclude("  - '*'"))).toMatch(/not one exact version: \*/);
     expect(problemOf(withExclude("  - '@astrojs/*'"))).toMatch(/not one exact version/);
+  });
+
+  it('fails a wildcard below a comment in column 0, which does not end the list', () => {
+    expect(
+      problemOf(withExclude('  - postcss@8.5.30', '# a comment in column 0', "  - '*'")),
+    ).toMatch(/not one exact version: \*/);
+  });
+
+  it('fails a wildcard written as a list item in column 0', () => {
+    expect(problemOf(withExclude("- '*'"))).toMatch(/not one exact version: \*/);
   });
 
   it('fails a bare name or a range, which exempt more than one version', () => {
