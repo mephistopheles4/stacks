@@ -123,7 +123,7 @@ const search = (query: string, id?: string): NonNullable<Step['calls']>[number] 
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('the tool loop (T1, T2, T7)', () => {
+describe('the tool loop', () => {
   it('answers after a search: the catalogue is not in the prompt, the counts are, and the result goes back as a tool message', async () => {
     const { env, seen } = scripted([
       { calls: [search('Co-Intelligence', 'abc')], usage: [1000, 20] },
@@ -145,7 +145,7 @@ describe('the tool loop (T1, T2, T7)', () => {
     expect(seen[0]!.hasTools).toBe(true);
     const second = seen[1]!.messages;
     expect(second.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'tool']);
-    // The id is the Worker's, never the model's (behaviour E2).
+    // The id is the Worker's, never the model's.
     expect(second[3]!.tool_call_id).toBe('call_1');
     expect(second[3]!.content).toContain(
       'Your Thoughts on "Co-Intelligence: Living and Working with AI"',
@@ -159,7 +159,7 @@ describe('the tool loop (T1, T2, T7)', () => {
     ]);
   });
 
-  it('sums tokens across calls and counts the tool calls (T13)', async () => {
+  it('sums tokens across calls and counts the tool calls', async () => {
     const { env } = scripted([
       { calls: [search('nexus')], usage: [1000, 20] },
       { text: 'Nexus.', usage: [1500, 40] },
@@ -176,7 +176,7 @@ describe('the tool loop (T1, T2, T7)', () => {
     expect(answered.detail.toolCalls).toBe(0);
   });
 
-  it("reads list_books, then a title search still returns that title's Thoughts (T6, T14)", async () => {
+  it("reads list_books, then a title search still returns that title's Thoughts", async () => {
     const { env, seen } = scripted([
       { calls: [{ id: 'a', name: 'list_books', args: {} }] },
       { calls: [search('Nexus', 'b')] },
@@ -192,7 +192,7 @@ describe('the tool loop (T1, T2, T7)', () => {
     expect(found).toContain('Your Thoughts on "Nexus": A long history of information networks.');
   });
 
-  it('a second search returns no book the first already returned (T6)', async () => {
+  it('a second search returns no book the first already returned', async () => {
     const { env, seen } = scripted([
       { calls: [search('Nexus')] },
       { calls: [search('history')] },
@@ -208,7 +208,7 @@ describe('the tool loop (T1, T2, T7)', () => {
   });
 });
 
-describe('at most 2 tool calls, then a call with no tools (T2, C26)', () => {
+describe('at most 2 tool calls, then a call with no tools (C26)', () => {
   it('a stub that always asks for a tool gets 2, a third call with no tools key, and plain results', async () => {
     const { env, seen } = scripted(() => ({ calls: [search('nexus')] }));
     const answered = await answerQuestion(env, source, 'nexus');
@@ -241,7 +241,7 @@ describe('at most 2 tool calls, then a call with no tools (T2, C26)', () => {
   });
 });
 
-describe('a bad tool call is answered, not failed (T10 narrowed)', () => {
+describe('a bad tool call is answered, not failed', () => {
   it.each([
     ['arguments that are not JSON', { name: 'search_library', args: '{nope' }],
     ['a query that is missing', { name: 'search_library', args: {} }],
@@ -284,7 +284,7 @@ describe('a bad tool call is answered, not failed (T10 narrowed)', () => {
   });
 });
 
-describe('a failed model step gives plain results (T10, T12, C29)', () => {
+describe('a failed model step gives plain results (C4)', () => {
   const nap = SEARCH_FOUND;
 
   it.each([
@@ -332,7 +332,7 @@ describe('a failed model step gives plain results (T10, T12, C29)', () => {
     expect(answered.detail).toMatchObject({ reason: 'budget', code: 2045, toolCalls: 1 });
   });
 
-  it("gives up when the question's one deadline has passed, whatever the calls took each (T11)", async () => {
+  it("gives up when the question's one deadline has passed, whatever the calls took each", async () => {
     const { env, seen } = scripted([{ calls: [search('nexus')] }, { text: 'late' }]);
     let now = 0;
     // Each clock read is 20 s later: the first call is in time, the second is not.
@@ -362,7 +362,7 @@ describe('a failed model step gives plain results (T10, T12, C29)', () => {
   });
 });
 
-describe('no query reaches a log (T13, C32)', () => {
+describe('no query reaches a log (C15)', () => {
   it('a canary in a query, valid or bad, appears in no log line', async () => {
     const canary = 'CANARY-QUERY-71ab';
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
@@ -381,7 +381,7 @@ describe('no query reaches a log (T13, C32)', () => {
   });
 });
 
-describe('follow-ups must be about the shelf (T9, C31)', () => {
+describe('follow-ups must be about the shelf (C36)', () => {
   const answerWith = async (followUps: string[]): Promise<string[]> => {
     const text = ['Fine.', 'FOLLOW-UPS:', ...followUps.map((f) => `- ${f}`)].join(NL);
     const { env } = scripted([{ text }]);
@@ -408,7 +408,7 @@ describe('follow-ups must be about the shelf (T9, C31)', () => {
   });
 });
 
-describe("plain results are the tool's search (T3, C27)", () => {
+describe("plain results are the tool's search (C35)", () => {
   it("with the model off, the books are what the tool's search returns for the question, in order", async () => {
     const env = { ASK_AI_ENABLED: 'false' } as unknown as Env;
     const question = 'computers history';
@@ -419,7 +419,7 @@ describe("plain results are the tool's search (T3, C27)", () => {
     expect(plain.reply.books.length).toBeGreaterThan(1);
   });
 
-  it('the tool itself lists the same titles in the same order as the plain results (C27)', async () => {
+  it('the tool itself lists the same titles in the same order as the plain results (C35)', async () => {
     const env = { ASK_AI_ENABLED: 'false' } as unknown as Env;
     for (const question of ['computers history', 'Nexus', 'co-intelligence history']) {
       const plain = await answerQuestion(env, source, question);
@@ -437,7 +437,7 @@ describe("plain results are the tool's search (T3, C27)", () => {
   });
 });
 
-describe('the input stays within 6,000 before every call (T8, C28)', () => {
+describe('the input stays within 6,000 before every call (C28)', () => {
   // A library as big as the real one, with Thoughts as long as the real ones.
   const big = Array.from({ length: 61 }, (_, i) =>
     b(`b${String(i)}`, `A Fairly Long Book Title Number ${String(i)} In The Library`, {
@@ -606,7 +606,7 @@ describe('pills after a refusal or an answer with no search (the memory fallback
   });
 });
 
-describe('the last call says it has no searches left (S6)', () => {
+describe('the last call says it has no searches left', () => {
   it('only the call with no tools carries the line, on the last tool result, not as a new message', async () => {
     const { env, seen } = scripted([
       { calls: [search('nexus')] },
@@ -649,7 +649,7 @@ describe('the last call says it has no searches left (S6)', () => {
   });
 });
 
-describe('plain results when the question has nothing to search for (S6, T12)', () => {
+describe('plain results when the question has nothing to search for', () => {
   const off = { ASK_AI_ENABLED: 'false' } as unknown as Env;
 
   it('says the books are ones the owner rated highly, and shows the top-rated books with Thoughts', async () => {
@@ -696,7 +696,7 @@ describe('plain results when the question has nothing to search for (S6, T12)', 
   });
 });
 
-describe('nothing the model wrote or named goes back to it, or goes uncounted (behaviour E2)', () => {
+describe('nothing the model wrote or named goes back to it, or goes uncounted', () => {
   const CANARY = 'CANARY-WORDS-' + 'x'.repeat(3_000);
   const LONG_NAME = 'tool_' + 'n'.repeat(3_000);
   const LONG_ID = 'id_' + 'i'.repeat(3_000);
@@ -739,7 +739,7 @@ describe('nothing the model wrote or named goes back to it, or goes uncounted (b
   });
 });
 
-describe("a memory pill only for a book this question's search matched (behaviour E4)", () => {
+describe("a memory pill only for a book this question's search matched", () => {
   const earlier = [{ question: 'What did you think of Nexus?', answer: 'I wrote about Nexus.' }];
   const ask = async (steps: Step[], question: string) => {
     const { env } = scripted(steps);
@@ -764,7 +764,7 @@ describe("a memory pill only for a book this question's search matched (behaviou
     ).toEqual([]);
   });
 
-  it('a search that offers the memory book and a second that names it keeps its pill (behaviour N1)', async () => {
+  it('a search that offers the memory book and a second that names it keeps its pill', async () => {
     expect(
       await ask(
         [
@@ -777,7 +777,7 @@ describe("a memory pill only for a book this question's search matched (behaviou
     ).toEqual(['nexus']);
   });
 
-  it('an empty query offers books and matches none, so the memory book gets no pill (behaviour N2)', async () => {
+  it('an empty query offers books and matches none, so the memory book gets no pill', async () => {
     expect(
       await ask([{ calls: [search('recommend')] }, { text: 'I thought about it.' }], 'which?'),
     ).toEqual([]);

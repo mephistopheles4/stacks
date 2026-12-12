@@ -18,7 +18,7 @@ The shelf's Attribution link and the Ask drawer's Privacy link open their notice
 `<dialog>`, `showModal()`, that holds both notices as two panels. `/attribution` and `/privacy`
 stay as pages, `noindex` and working with no script. The reason is the page variable: the Ask
 chat's memory is a page variable ("not stored", D2 of the Ask spec,
-[`ask-the-library.md`](../spec/ask-the-library.md)), so leaving the page loses the conversation and a held book. A modal over the shelf
+[`ask-the-library.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/ask-the-library.md)), so leaving the page loses the conversation and a held book. A modal over the shelf
 keeps both.
 
 - **The text exists once**, in `AttributionNotice.astro` and `PrivacyNotice.astro`, used by the

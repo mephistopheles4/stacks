@@ -1,19 +1,21 @@
 /**
- * Daily totals for the Ask the library Worker (docs/spec/ask-observability.md S3): for each
- * completed UTC day still in Workers Logs, the questions, outcomes, Neurons, limit refusals
- * and how many visitor-days reached each question number. Counts only; the Worker logs no
- * question, answer, address or key, so there is nothing else to read.
+ * Daily totals for the Ask the library Worker
+ * (docs/spec/ask-the-library/02-design-patterns.md): for each completed UTC day still in
+ * Workers Logs, the questions, outcomes, Neurons, limit refusals and how many visitor-days
+ * reached each question number. Counts only; the Worker logs no question, answer, address
+ * or key, so there is nothing else to read.
  *
  *   pnpm ask:status            print each day still whole in the logs
  *   pnpm ask:status --record   also write each one to .trend/local/, for pnpm trend:sync
  *   --day YYYY-MM-DD           read that one day alone, so a partial day is never recorded
  *
- * ⚠️ **Pass `--record` only after the first live check has passed (spec C10).** The replies
- * are read against Cloudflare's documented shape, corrected by the first deployed day's
- * replies (#548), and refused on any other difference; a sampled outcome count prints as
- * sampled and is recorded as it came (decision 413, not yet the owner's). A record is
- * imported once and never corrected. A wrong one is undone by deleting its file and running
- * `pnpm trend:sync --rebuild`, and can be written again only while its logs are kept.
+ * ⚠️ **Pass `--record` only after the owner's first check has passed (docs/commands.md).**
+ * The replies are read against Cloudflare's documented shape, corrected by the first
+ * deployed day's replies (#548), and refused on any other difference; a sampled outcome
+ * count prints as sampled and is recorded as it came (decision 413, not yet the owner's). A
+ * record is imported once and never corrected. A wrong one is undone by deleting its file
+ * and running `pnpm trend:sync --rebuild`, and can be written again only while its logs are
+ * kept.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -99,7 +101,8 @@ const usingLogin = (process.env['ASK_STATUS_TOKEN'] ?? '') === '';
 
 /**
  * One telemetry query for one day, parsed. Every way it can fail, unreachable, refused or not
- * JSON, becomes a `Refused` in fixed words, so no reply text reaches the terminal (spec S3).
+ * JSON, becomes a `Refused` in fixed words, so no reply text reaches the terminal
+ * (ask-the-library C43).
  */
 async function ask(name: QueryName, dayStart: number): Promise<unknown> {
   let response: Response;
@@ -117,7 +120,7 @@ async function ask(name: QueryName, dayStart: number): Promise<unknown> {
     // A fetch error can carry the URL or a header in its message: fixed words only.
     throw new Refused(name, 'unreachable');
   }
-  // The status only: a reply body is never printed (spec S3).
+  // The status only: a reply body is never printed.
   if (!response.ok) throw new Refused(name, response.status);
   try {
     return (await response.json()) as unknown;

@@ -416,8 +416,8 @@ There are zero such directives in this repo, so any increase is a real event.
 
 ## `pnpm deploy:ask`, `pnpm evals:ask` and `pnpm ask:status` — the Ask the library Worker
 
-[`docs/spec/ask-the-library.md`](spec/ask-the-library.md) S5, S8, S9 and S11. All
-three are owner-run and none is a gate.
+How the Worker works is in [its design patterns](spec/ask-the-library/02-design-patterns.md).
+All three are owner-run and none is a gate.
 
 **`pnpm deploy:ask` publishes `packages/ask`** with `deploy:site`'s guards and its
 own: `main` only (`--any-branch` overrides; `--dry-run` skips it), the lockfile's
@@ -433,21 +433,23 @@ wrangler`. It runs before `deploy:site`.
 - **A plain deploy reads the live value first** and refuses to turn a switched-off
   Worker back on without `--ai-on`. ⚠️ **It also refuses when it cannot read the
   value**, and the read (`wrangler deployments list`, then `versions view`) has
-  only been run against fakes: it is proven live at S13 step 11, C18.
-- **`--gateway <id>`** deploys `main` against a test gateway, for C7 only. A plain
-  `deploy:ask` afterwards puts the real one back.
+  only been run against fakes, and no live run is recorded.
+- **`--gateway <id>`** deploys `main` against a test gateway, only to see
+  its spend limit stop the Worker. A plain `deploy:ask` afterwards puts the real one back.
 
 **`pnpm deploy:site` and the Turnstile site key.** The drawer's `PUBLIC_TURNSTILE_SITE_KEY` is read at build
 time (`.env.example` says where to set it), and `deploy:site` refuses to upload a page built with it
 empty or with one of Cloudflare's test keys, on `--dry-run` as well; `--check-only` builds nothing and
 skips it.
 
-**`pnpm evals:ask --gateway <id>`** asks S9's questions (the ten, the memory cases and the search-tool cases) twice through the
+**`pnpm evals:ask --gateway <id>`** asks its questions (the ten, the memory cases and the search-tool cases) twice through the
 Worker's own answer code and a test gateway, over the real public build in
 `packages/site/dist` (`--site` names another folder), and refuses a library built
 from the fixture vault. It uses the owner's `wrangler login` and
 `CLOUDFLARE_ACCOUNT_ID`, plus `ASK_GATEWAY_TOKEN` if the gateway needs one, and
-prints none of them. It prints, per question, the tools called with their arguments, tool errors, model calls, Neurons, the answer and a hand-check sheet, writes the full transcript, with the model's reasoning per call, to `--out` (default: the system temp directory, outside the repo), costs what the spec's S9 says and is outside CI, because G21
+prints none of them. It prints, per question, the tools called with their arguments, tool errors, model calls, Neurons, the answer and a hand-check sheet, writes the full transcript, with the model's reasoning per call, to `--out` (default: the system temp directory, outside the repo), asks 18 cases twice,
+spends real Neurons on the test gateway (943 and 650 for the two recorded passes,
+[ADR-0136](adr/0136-ask-the-library-runs-on-deepseek-v4-1-flash.md)) and is outside CI, because G21
 forbids live calls. Neurons print as the responses reported them (`usage.neurons`, when every model call of the
 question carried it) or, marked `~` and "estimated", from the model's published rates. A case also fails when
 its answer still holds the follow-ups marker the Worker should have cut off. A failure prints its answer: the session that runs it records
@@ -465,9 +467,9 @@ platform's four-digit code when its message starts with one (such as 3043); it i
 
 **`pnpm ask:status`** prints, for each completed UTC day still whole in Workers Logs,
 the questions, outcomes by reason and limit, Neurons, AI time, and how many visitor-days
-reached 1, 5, 10, 20 and 30 questions ([`ask-observability.md`](spec/ask-observability.md)
-S3). It reads
-`CLOUDFLARE_ACCOUNT_ID` from `.env` (`pnpm exec wrangler whoami` prints it).
+reached 1, 5, 10, 20 and 30 questions
+([how the totals are read](spec/ask-the-library/02-design-patterns.md#daily-totals-are-read-by-hand-and-a-gap-is-shown)).
+It reads `CLOUDFLARE_ACCOUNT_ID` from `.env` (`pnpm exec wrangler whoami` prints it).
 ⚠️ **It needs `ASK_STATUS_TOKEN` too**: an API token with one permission, **Account →
 Workers → Metadata Read-only** (the current group; it covers observability, and the legacy
 "Workers Observability Read" is the fallback), with an expiry and nothing else. It reads
@@ -478,8 +480,7 @@ it falls back to the login, with wrangler's usage telemetry off, and says why a 
 came back.
 
 - **A day is read** once it ended an hour ago, and only while all of it is kept: 3 days
-  of logs, 7 for logs from 2026-12-01. Run it at least every 2 days now, every 6 from
-  December 1; a day missed is a gap on the page, never a low number.
+  of logs, 7 for logs from 2026-12-01. Run it at least every 6 days; a day missed is a gap on the page, never a low number.
 - **Every reply is checked against Cloudflare's documented shape** and refused on any
   difference, a sampled count or a reply at the group limit included. The one exception:
   a sampled outcome count prints with `, sampled` and does not refuse. A refused day
@@ -487,20 +488,20 @@ came back.
 - **`--record`** also writes each day to `.trend/local/<day>-ask.prom`, which
   `pnpm trend:sync` imports, and the Ask page in Grafana draws. It refuses from a linked
   worktree, since that checkout's `.trend/` goes with it, and never rewrites a day.
-  ⚠️ **Pass it only after the first live check (spec C10) has passed**: the shape is
-  documented and corrected by the first deployed day's replies. **To undo a record**,
-  delete its file and run `pnpm trend:sync --rebuild`; it can be written again only while
-  its logs are kept.
+  ⚠️ **Pass it only after the owner's first check has passed**: one day's Neurons are
+  within 5% of the `stacks-ask` gateway's own cost for that day and not above it, and one
+  stored log line, read in full, holds nothing a visitor sent. No run of that check is
+  recorded yet. The shape is Cloudflare's documented one, corrected by the first deployed
+  day's replies. **To undo a record**, delete its file and run `pnpm trend:sync --rebuild`;
+  it can be written again only while its logs are kept.
 - **`--day YYYY-MM-DD`** reads that one day alone, and refuses one that has not ended an
   hour ago or is no longer whole. Use it with `--record` to leave out a day the logs hold
   only part of, such as a deploy's first.
 
 ## `pnpm turnstile` — the Ask the library Turnstile widget and its secret
 
-[`docs/spec/ask-the-library.md`](spec/ask-the-library.md) S13 steps 8 to 11,
 [ADR-0135](adr/0135-the-turnstile-widget-is-made-and-rotated-by-a-script.md).
-**Owner-run at a terminal,
-and never by an agent**: it needs the owner's API token typed at a prompt and the owner's
+**Owner-run at a terminal, and never by an agent**: it needs the owner's API token typed at a prompt and the owner's
 `wrangler login`. It is not a gate, and the agent guard does not refuse it; what stops
 an agent is that it has no token and no terminal.
 
@@ -1400,8 +1401,8 @@ start this.
 
 **`--notice <attribution|privacy>` opens a notice over the shelf** once the page is
 ready and before the watched window, by clicking the page's own links as a visitor
-does (claim C4 of [the notice modals spec](spec/notice-modals.md)), so the same run says whether the WebGL context held with the
-modal showing. Run it beside a plain run on the same phone, once for each notice:
+does ([site-notices C13](spec/site-notices/04-claims.md#the-pages-and-the-modal)), so the
+same run says whether the WebGL context held with the modal showing. Run it beside a plain run on the same phone, once for each notice:
 the figure is the script's own, the `phoneVerdict` kind and the sampling row it
 prints. The modal changes nothing about rendering (no blur, no backdrop animation,
 no new light), so the expectation is the plain run's result, and a phone that
@@ -1583,7 +1584,7 @@ To switch it off, delete the `PreToolUse` entry.
 ## Analytics
 
 Optional Plausible on the shelf ([ADR-0139](./adr/0139-optional-plausible-direct-to-plausible-io.md),
-[the spec](./spec/optional-plausible.md)). Off unless `PUBLIC_PLAUSIBLE_DOMAIN` is set at build
+[how it works](./spec/site-notices/02-design-patterns.md#analytics-is-one-switch-read-once)). Off unless `PUBLIC_PLAUSIBLE_DOMAIN` is set at build
 time, from the shell or `.env`. Unset is a complete and supported build.
 
 - **The switch.** `PUBLIC_PLAUSIBLE_DOMAIN=stacks.aymandiab.com` where `deploy:site` runs, then
@@ -1594,9 +1595,12 @@ time, from the shell or `.env`. Unset is a complete and supported build.
 - **The goals to create** in the Plausible site (the owner creates them; the site is named as
   the variable names it): `Book Picked Up`, `Book Opened` and `Ask Opened`. There is no
   `Outbound Link: Click` goal, since outbound links are off, and no `Ask Sent`.
-- **What is sent.** Page views, and those three events. The two book events carry one property,
-  `book`, the book's public id. Nothing from `notes/`, no question, no setting. The URL keeps only
-  `ref`, `source` and the five `utm_*` parameters.
+- **What is sent.** Page views, how long a page stays open and how far it is scrolled, and those three
+  events. The two book events carry one property, `book`, the book's public id. Nothing from `notes/`,
+  no question, no setting. The page's address and the referrer keep their path, and of their query
+  only `ref`, `source` and the five `utm_*` parameters. The tracker starts on `stacks.aymandiab.com`
+  alone, so a preview built with the switch on sends nothing. Each of these is a claim in
+  [Site notices](spec/site-notices/04-claims.md#what-analytics-sends).
 - **Your own visits.** Run `localStorage.plausible_ignore = 'true'` in the console of the live
   site.
 - **The gates check the shape they were asked to.** `gate:public` strips the variable from its

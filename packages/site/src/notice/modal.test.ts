@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
 //
 // The two decisions `modal.ts` keeps that nothing else reads: a click is only taken once the
-// dialog is really open (N4), and a press that began in the text does not close the modal when
-// it ends on the backdrop (N9, the backdrop clause of C3). `// @vitest-environment` selects the
-// DOM for this file alone; every other test keeps `node`.
+// dialog is really open (site-notices C3), and a press that began in the text does not close
+// the modal when it ends on the backdrop (C9). `// @vitest-environment` selects the DOM for
+// this file alone.
 //
 // One mount for the whole file, because `mountNotices` adds its listeners to the document and
 // a second mount would leave the first one's dialog answering the same clicks.
@@ -76,7 +76,7 @@ function click(target: Element): boolean {
   return event.defaultPrevented;
 }
 
-describe('mountNotices: a click is taken only once the dialog is open (N4)', () => {
+describe('mountNotices: a click is taken only once the dialog is open', () => {
   it('opens the dialog and cancels the click that opened it', () => {
     expect(click(link)).toBe(true);
     expect(dialog.open).toBe(true);
@@ -119,7 +119,7 @@ describe('mountNotices: the 3D credits are a panel of this modal (#621)', () => 
   });
 });
 
-describe('mountNotices: the backdrop closes the modal only for a press that began on it (N9)', () => {
+describe('mountNotices: the backdrop closes the modal only for a press that began on it', () => {
   const press = (target: Element): void => {
     target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
   };

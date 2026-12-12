@@ -1,13 +1,13 @@
 /**
- * What the model's response carries besides its answer, for the evals only
- * (docs/spec/ask-the-library.md S9). The Worker never reads, logs, returns or stores any of
- * it: `packages/ask/src` has no mention of reasoning (a test holds that), and these functions
- * run in the eval's own AI wrapper, on the raw response, before the Worker's code sees it.
+ * What the model's response carries besides its answer, for the evals only. The Worker never
+ * reads, logs, returns or stores any of it: `packages/ask/src` has no mention of reasoning (a
+ * test holds that), and these functions run in the eval's own AI wrapper, on the raw
+ * response, before the Worker's code sees it.
  *
- * Workers AI puts it at `choices[0].message.reasoning_content` (docs/spec/ask-the-library.md S9,
- * from the 2026-11-05 live runs). `reasoningOf` also looks in the other places a chat or
- * responses-style reply puts it, and `responseKeys` records which keys a response had, so a change
- * of shape shows in the next transcript.
+ * Workers AI puts it at `choices[0].message.reasoning_content` (seen in the 2026-11-05 live runs).
+ * `reasoningOf` also looks in the other places a chat or responses-style reply puts it, and
+ * `responseKeys` records which keys a response had, so a change of shape shows in the next
+ * transcript.
  */
 interface Item {
   readonly type?: unknown;
@@ -54,8 +54,8 @@ export function responseKeys(out: unknown): string[] {
 
 /**
  * The Neurons the provider charged for one response, at `usage.neurons`, or undefined when it
- * reports none (S9, M4). Like the reasoning, it is read here and never in the Worker, which logs
- * token counts only.
+ * reports none. The Worker logs the same number and its token counts; it never reads the
+ * reasoning.
  */
 export function neuronsOf(out: unknown): number | undefined {
   const o = (typeof out === 'object' && out !== null ? out : {}) as Shape;

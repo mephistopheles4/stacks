@@ -32,7 +32,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**Panel 1 answers *is this real*: a day with no bar there has no record, because `pnpm ask:status --record` was not run while its logs were kept. Read every other panel only for days panel 1 shows.**\n\nEvery figure is a count or a sum from the Worker's counts-only log lines ([`docs/spec/ask-observability.md`](https://github.com/mephistopheles4/stacks/blob/main/docs/spec/ask-observability.md)). Nothing here names a visitor: a *visitor-day* is one address's count for one UTC day, so a shared address reads as one heavy visitor and an IPv6 /48 spread over many /64s reads as many light ones. Provisioned from `grafana/dashboards/ask.json` in the stacks repository.",
+        "content": "**Panel 1 answers *is this real*: a day with no bar there has no record, because `pnpm ask:status --record` was not run while its logs were kept. Read every other panel only for days panel 1 shows.**\n\nEvery figure is a count or a sum from the Worker's counts-only log lines ([how the totals are read](https://github.com/mephistopheles4/stacks/blob/main/docs/spec/ask-the-library/02-design-patterns.md#daily-totals-are-read-by-hand-and-a-gap-is-shown)). Nothing here names a visitor: a *visitor-day* is one address's count for one UTC day, so a shared address reads as one heavy visitor and an IPv6 /48 spread over many /64s reads as many light ones. Provisioned from `grafana/dashboards/ask.json` in the stacks repository.",
         "code": {
           "language": "plaintext",
           "showLineNumbers": false,

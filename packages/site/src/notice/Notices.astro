@@ -4,10 +4,10 @@ import CreditsNotice from '../components/CreditsNotice.astro';
 import PrivacyNotice from '../components/PrivacyNotice.astro';
 
 // The attribution, privacy and 3D credits notices as one modal over the shelf
-// (docs/spec/notice-modals.md N1, N3; the credits panel is #621): their texts rendered into this page, one panel shown at
-// a time, opened by a plain click on a link to `/attribution`, `/privacy` or `/attribution#credits`.
-// The text is the same components the direct pages use, so there is one copy of each notice.
-// Markup and styles only; `modal.ts` holds the behaviour. The ids are the seam (`open.ts`).
+// (ADR-0146; the credits panel is #621): their texts rendered into this page, one panel shown at a
+// time, opened by a plain click on a link to `/attribution`, `/privacy` or `/attribution#credits`.
+// The text is the same components the direct pages use, so there is one copy of each notice. Markup
+// and styles only; `modal.ts` holds the behaviour. The ids are the seam (`open.ts`).
 ---
 
 <dialog id="notice-dialog" class="notice-dialog" aria-labelledby="notice-attribution-title">
@@ -39,8 +39,9 @@ import PrivacyNotice from '../components/PrivacyNotice.astro';
   /*
     The dialog is the scroll container and has no padding of its own: the sheet inside carries
     it, so a click on the dialog element itself is a click on the backdrop and nowhere else
-    (N9). Capped at the viewport and scrolling inside itself (N13), because the shelf page is
-    overflow: hidden. No blur, no animation, nothing on the backdrop that costs a frame (N10).
+    (site-notices C9). Capped at the viewport and scrolling inside itself (C12), because the
+    shelf page is overflow: hidden. No blur, no animation, nothing on the backdrop that costs
+    a frame.
   */
   .notice-dialog {
     box-sizing: border-box;

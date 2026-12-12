@@ -784,11 +784,11 @@ console.log(`        → ${siteUrl}  (Cloudflare Pages project "${project}")`);
 
 // ── 0d. Analytics: which of the two policy shapes this deploy is ───────────
 //
-// docs/spec/optional-plausible.md S8. Printed in every mode, and either state
-// proceeds: the switch is a choice, never a refusal. A malformed value is the
-// one failure here, with a message that does not echo it (C5). After the upload
-// a live `connect-src` that differs from this shape also fails the run
-// (`verifyBuildLive`, C10).
+// site-notices C26. Printed in every mode, and either state proceeds: the
+// switch is a choice, never a refusal. A malformed value is the one failure
+// here, with a message that does not echo it. After the upload a live
+// `connect-src` that differs from this shape also fails the run
+// (`verifyBuildLive`).
 //
 // A build reads `PUBLIC_PLAUSIBLE_DOMAIN` from `process.env` only. `--check-only`
 // builds nothing, so it reads the shape the last build gave `dist/index.html`.
@@ -843,7 +843,7 @@ if (checkOnly) {
 // have no artifact to pre-flight.
 if (!checkOnly) {
   // Before the build rather than after it: a key that cannot ship costs nothing to refuse now.
-  // No flag clears it on a path that publishes (behaviour E7).
+  // No flag clears it on a path that publishes.
   const early = keyProblem(process.env['PUBLIC_TURNSTILE_SITE_KEY'] ?? '');
   if (early !== undefined) fail(`before building: ${early}`);
   run('pnpm', [
@@ -1004,8 +1004,8 @@ if (applicable.length > 0) {
 }
 
 // No flag clears this on a path that publishes: a page built with no Turnstile site key, or with
-// Cloudflare's test key, is refused (the Ask the library drawer, behaviour E7). `--check-only` builds
-// nothing and uploads nothing, so it does not reach it; `--dry-run` does.
+// Cloudflare's test key, is refused (the Ask the library drawer). `--check-only` builds nothing and
+// uploads nothing, so it does not reach it; `--dry-run` does.
 if (!checkOnly) {
   const pageProblem = siteKeyProblem(html);
   if (pageProblem !== undefined) fail(`pre-flight: ${pageProblem}`);
@@ -1192,7 +1192,7 @@ async function verifyBuildLive(origin: string): Promise<void> {
   if (answer.kind === 'current') {
     console.log(`serving build ${stamp}`);
     // A `current` build whose live policy differs from the built shape means the
-    // live site is not the build, so unlike a stale stamp this fails (S8).
+    // live site is not the build, so unlike a stale stamp this fails.
     const live = answer.connectSrc;
     if (!connectSrcMatches(live, builtConnectSrc)) {
       fail(

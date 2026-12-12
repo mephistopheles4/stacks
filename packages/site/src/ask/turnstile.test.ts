@@ -22,7 +22,7 @@ function fakeApi() {
   };
 }
 
-describe('createTokenSource (C11, S5 step 3)', () => {
+describe('createTokenSource (C11)', () => {
   it('loads nothing until prepare or token is called', () => {
     const load = vi.fn();
     createTokenSource({ siteKey: 'k', container, load });

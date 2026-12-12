@@ -6,7 +6,7 @@ import { createLibrarySource, type LibrarySource } from './library.ts';
 export { HealthState } from './health.ts';
 export { VisitorCounter } from './visitor.ts';
 
-/** One source per isolate: its caches expire on their own (S4). */
+/** One source per isolate: its caches expire on their own. */
 let held: { readonly origin: string; readonly source: LibrarySource } | undefined;
 
 function sourceFor(env: Env): LibrarySource {

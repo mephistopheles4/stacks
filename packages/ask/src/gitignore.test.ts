@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
 /**
- * C17 of docs/spec/ask-the-library.md: every path the Worker's tooling can write
- * is ignored before it can exist on a build branch. `git check-ignore` reads the
- * real `.gitignore`, so a pattern that never matches fails here.
+ * C17 of docs/spec/ask-the-library/04-claims.md: every path the Worker's tooling
+ * can write is ignored before it can exist on a build branch. `git check-ignore`
+ * reads the real `.gitignore`, so a pattern that never matches fails here.
  */
 const PATHS = [
   'infra/terraform.tfstate',

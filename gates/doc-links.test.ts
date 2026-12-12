@@ -258,10 +258,9 @@ describe('G29 — every documented link resolves', () => {
     // order of magnitude below it: left far below, most of the corpus could
     // stop being checked without anything going red, which is the same vacuity
     // this assertion exists to prevent, one level up. So it is raised as the
-    // corpus grows — it stood at 180 while `docs/spec/` was a fraction of its
-    // size, which by the sentence above is a floor that had stopped doing its
-    // job. It is a floor and not an exact count on purpose — docs/gates.md
-    // records what happened to the prose that tried to carry the exact numbers.
+    // corpus grows. It is a floor and not an exact count on purpose —
+    // docs/gates.md records what happened to the prose that tried to carry the
+    // exact numbers.
     expectFound(docLinks(), 'local links in tracked Markdown', 500);
   });
 
@@ -280,15 +279,16 @@ describe('G29 — every documented link resolves', () => {
   it('points every fragment at a heading that exists', () => {
     // This half was written against an empty corpus and proven by mutation
     // alone: for a while no link in the repo carried a fragment at all. The
-    // future it was written for arrived — `docs/spec/` cross-references its own
-    // sections by anchor, and `AGENTS.md` routes into `issue-tracker.md` the
-    // same way — so it is now exercised by real links as well as by mutation.
+    // future it was written for arrived — `docs/commands.md` and `docs/gates.md`
+    // link into the part documents under `docs/spec/` by anchor, and `AGENTS.md`
+    // routes into `issue-tracker.md` the same way — so it is now exercised by
+    // real links as well as by mutation.
     //
     // Which is exactly why it needs the floor the file-existence half already
     // has. "Every fragment resolves" is trivially true of no fragments, so a
     // corpus that quietly went back to zero — or an extraction that stopped
-    // seeing `#` — would read as green. The floor sits just under the real
-    // count, and links only ever get added, so it moves up and never down.
+    // seeing `#` — would read as green. The floor sits under the real count,
+    // and it moves up and never down.
     const fragments = expectFound(
       docLinks().filter((link) => link.target.includes('#')),
       'fragment-carrying local links',

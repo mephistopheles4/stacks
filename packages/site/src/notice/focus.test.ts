@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { tabTarget } from './focus.ts';
 
-// C2: focus cycles inside the modal, at both ends, and is pulled in from anywhere else.
+// site-notices C6: focus cycles inside the modal, at both ends, and is pulled in from
+// anywhere else.
 describe('tabTarget: where Tab sends focus inside the modal', () => {
   it('leaves a Tab in the middle to the browser', () => {
     expect(tabTarget(4, 1, false)).toBeUndefined();

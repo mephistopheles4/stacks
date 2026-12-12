@@ -172,7 +172,7 @@ describe('createLibrarySource', () => {
   });
 });
 
-describe("a read that never answers ends inside the question's deadline (behaviour E1)", () => {
+describe("a read that never answers ends inside the question's deadline", () => {
   const hangs = ((_input: unknown, init?: RequestInit) =>
     new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => {
@@ -230,7 +230,7 @@ describe("a read that never answers ends inside the question's deadline (behavio
     timeout.mockRestore();
   });
 
-  it('does not keep a failed note read as "no Thoughts" (behaviour E1)', async () => {
+  it('does not keep a failed note read as "no Thoughts"', async () => {
     let down = true;
     const impl = (async (url: string) => {
       if (url.endsWith('/library.json')) {

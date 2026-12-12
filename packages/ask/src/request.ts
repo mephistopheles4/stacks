@@ -20,9 +20,9 @@ export type ParsedRequest =
 const REFUSED: ParsedRequest = { ok: false };
 
 /**
- * S5 step 2: POST, JSON, the production Origin, a body of at most 8 KB, a
- * question of 1 to 1,500 characters, and an optional `history` of earlier exchanges. Never reads a query string: an exact route
- * never delivers one (S12 results).
+ * POST, JSON, the production Origin, a body of at most 8 KB, a question of 1 to 1,500 characters,
+ * and an optional `history` of earlier exchanges. Never reads a query string: an exact route never
+ * delivers one.
  */
 export async function readRequest(request: Request, siteOrigin: string): Promise<ParsedRequest> {
   if (request.method !== 'POST') return REFUSED;
@@ -52,8 +52,8 @@ export async function readRequest(request: Request, siteOrigin: string): Promise
 }
 
 /**
- * Memory spec D4: absent, or a list of at most 2 `{ question, answer }` strings of
- * 1 to 300 and 1 to 600 characters. Only those two fields are kept. Anything else
+ * `history`: absent, or a list of at most 2 `{ question, answer }` strings of 1 to
+ * 300 and 1 to 600 characters. Only those two fields are kept. Anything else
  * refuses the whole request, as any bad shape does.
  */
 function readHistory(value: unknown): Exchange[] | undefined {

@@ -1,7 +1,7 @@
 /**
- * The S9 evals (docs/spec/ask-the-library.md): ten questions and the memory cases, each twice,
- * through the Worker's own answer code and a test gateway. Live calls, so
- * outside CI (G21); S9 states its size and cost.
+ * The Ask the library evals (docs/commands.md): ten questions and the memory cases, each
+ * twice, through the Worker's own answer code and a test gateway. Live calls, so outside CI
+ * (G21); docs/commands.md states its size and cost.
  *
  *   pnpm evals:ask --gateway <test-gateway-id> [--site <dir>]
  *
@@ -108,9 +108,9 @@ if (token.status !== 0 || bearer === undefined) fail('wrangler is not logged in 
 const gatewayToken = process.env['ASK_GATEWAY_TOKEN'];
 
 /**
- * What each model call's response carried besides its answer, in call order (S9), tagged with the
- * question that made the call. A call that outlives its question's deadline still lands here when it
- * answers, so a case reads its own tag rather than a position in this list.
+ * What each model call's response carried besides its answer, in call order, tagged with the
+ * question that made the call. A call that outlives its question's deadline still lands here when
+ * it answers, so a case reads its own tag rather than a position in this list.
  */
 const captures: { readonly question: number; readonly call: CallCapture }[] = [];
 /** The question now being asked, counted from 1. */
@@ -142,7 +142,7 @@ const env = {
         );
       const out = body.result ?? body;
       // The reasoning stays here, in the eval's own wrapper: the Worker's code is handed the same
-      // response and never reads it (S9).
+      // response and never reads it.
       captures.push({ question, call: capture(out) });
       return out;
     },
@@ -180,7 +180,7 @@ for (const c of [...CASES, ...MEMORY_CASES]) {
     );
     const trace = summariseTrace(events);
     const calls = captures.filter((c) => c.question === total).map((c) => c.call);
-    // The response's own Neurons when every call reported them, else the published rates (M4).
+    // The response's own Neurons when every call reported them, else the published rates.
     const spent = neuronsSpent(
       calls.map((call) => call.neurons),
       trace,

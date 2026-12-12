@@ -10,9 +10,9 @@ export interface TurnstileInput {
 }
 
 /**
- * S5 step 3. Sends the secret, token and `remoteip`, then requires success, the
- * production hostname and the fixed action. Anything that cannot be checked is
- * false: a thrown fetch, a non-JSON reply, a timeout.
+ * Sends the secret, token and `remoteip`, then requires success, the production
+ * hostname and the fixed action. Anything that cannot be checked is false: a
+ * thrown fetch, a non-JSON reply, a timeout.
  */
 export async function verifyTurnstile(
   input: TurnstileInput,

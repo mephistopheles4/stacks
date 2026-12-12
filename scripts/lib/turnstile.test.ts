@@ -29,7 +29,7 @@ import { REPO_ROOT } from './repo-root.ts';
 /**
  * Every fixture here is written by hand: a canary secret, a canary token, a
  * fixed fake account id and a made-up site key. Nothing is captured from a
- * live response (spec revision 5, C22).
+ * live response.
  */
 // SECRET and TOKEN share no 8-character run with ACCOUNT, EMAIL or SITEKEY, because the run check
 // also covers the child environment, and that holds the account id.
@@ -192,7 +192,7 @@ const output = (rec: Recorded): string => rec.lines.join('\n');
 const widgetCalls = (rec: Recorded): HttpRequest[] =>
   rec.http.filter((r) => r.url.includes('/challenges/'));
 
-/** C12: no canary, whole or in any 8-character run, in anything the script printed. */
+/** No canary, whole or in any 8-character run, in anything the script printed. */
 function expectNoLeak(
   rec: Recorded,
   canaries: readonly string[] = [SECRET, TOKEN, ACCOUNT, EMAIL],
@@ -237,7 +237,7 @@ describe('parseTurnstileArgs (modes and inputs)', () => {
     });
   });
 
-  it('S3: lower-cases a well-formed account id once, and leaves a malformed one alone', () => {
+  it('lower-cases a well-formed account id once, and leaves a malformed one alone', () => {
     const upper = ACCOUNT.toUpperCase();
     expect(upper).not.toBe(ACCOUNT);
     expect(parseTurnstileArgs(['--account', upper], {})).toMatchObject({ account: ACCOUNT });
@@ -248,7 +248,7 @@ describe('parseTurnstileArgs (modes and inputs)', () => {
     expect(parseTurnstileArgs(['--account', bad], {})).toMatchObject({ account: bad });
   });
 
-  it('refuses what it does not know, with no flag to clear the branch checks (C1)', () => {
+  it('refuses what it does not know, with no flag to clear the branch checks', () => {
     for (const bad of [
       ['--any-branch'],
       ['--token', TOKEN],
@@ -262,7 +262,7 @@ describe('parseTurnstileArgs (modes and inputs)', () => {
   });
 });
 
-describe('localRefusals (C1, C3, C4, C15, C21)', () => {
+describe('localRefusals', () => {
   const refusals = (a: TurnstileArgs, local: Partial<Local>) =>
     localRefusals(a, { ...GOOD_LOCAL({}), ...local });
 
@@ -270,7 +270,7 @@ describe('localRefusals (C1, C3, C4, C15, C21)', () => {
     expect(refusals(args(), {})).toEqual([]);
   });
 
-  it('C1: refuses off main, an unclean tree and a HEAD not at origin/main, in every mode but --dry-run', () => {
+  it('refuses off main, an unclean tree and a HEAD not at origin/main, in every mode but --dry-run', () => {
     for (const local of [
       { branch: 'feat/x' },
       { branch: undefined },
@@ -286,7 +286,7 @@ describe('localRefusals (C1, C3, C4, C15, C21)', () => {
     }
   });
 
-  it('C21: refuses a malformed account id or site key, or a missing one, without echoing it', () => {
+  it('refuses a malformed account id or site key, or a missing one, without echoing it', () => {
     const cases: Partial<TurnstileArgs>[] = [
       { account: 'not-hex-not-hex-not-hex-not-hexx' },
       { account: undefined },
@@ -305,14 +305,14 @@ describe('localRefusals (C1, C3, C4, C15, C21)', () => {
     expect(refusals(args({ mode: 'create', sitekey: undefined }), {})).toEqual([]);
   });
 
-  it('refuses the wrangler pin mismatch and a missing or non-empty env file (C15)', () => {
+  it('refuses the wrangler pin mismatch and a missing or non-empty env file', () => {
     expect(refusals(args(), { wranglerRefusal: 'node_modules holds wrangler 1.0.0' })).not.toEqual(
       [],
     );
     expect(refusals(args(), { emptyEnvFileIsEmpty: false })).not.toEqual([]);
   });
 
-  it('C4: refuses NODE_TLS_REJECT_UNAUTHORIZED in the shell unless unset or 1', () => {
+  it('refuses NODE_TLS_REJECT_UNAUTHORIZED in the shell unless unset or 1', () => {
     const shell = (value: string | undefined) => ({
       NODE_TLS_REJECT_UNAUTHORIZED: value,
     });
@@ -329,7 +329,7 @@ describe('localRefusals (C1, C3, C4, C15, C21)', () => {
   });
 
   for (const name of ['NODE_EXTRA_CA_CERTS', 'NODE_USE_SYSTEM_CA', 'NODE_USE_ENV_PROXY']) {
-    it(`S4: refuses ${name} in any letter case, naming it and never its value`, () => {
+    it(`refuses ${name} in any letter case, naming it and never its value`, () => {
       for (const spelled of [name, name.toLowerCase()]) {
         const found = refusals(args(), { shell: { [spelled]: 'VALUE-THAT-MUST-NOT-PRINT' } });
         expect(found, spelled).toHaveLength(1);
@@ -350,7 +350,7 @@ describe('localRefusals (C1, C3, C4, C15, C21)', () => {
     '--use_openssl_ca',
     '--tls_keylog',
   ]) {
-    it(`S4: refuses a NODE_OPTIONS holding ${flag}, naming the variable and not its value`, () => {
+    it(`refuses a NODE_OPTIONS holding ${flag}, naming the variable and not its value`, () => {
       for (const spelled of ['NODE_OPTIONS', 'node_options']) {
         const value = `--max-old-space-size=100 ${flag.toUpperCase()} ZZZ-VALUE`;
         const found = refusals(args(), { shell: { [spelled]: value } });
@@ -361,16 +361,16 @@ describe('localRefusals (C1, C3, C4, C15, C21)', () => {
     });
   }
 
-  it('S4: lets a NODE_OPTIONS without those flags through', () => {
+  it('lets a NODE_OPTIONS without those flags through', () => {
     expect(refusals(args(), { shell: { NODE_OPTIONS: '--max-old-space-size=100' } })).toEqual([]);
   });
 
-  it('C3: folds in the credential and host refusals', () => {
+  it('folds in the credential and host refusals', () => {
     expect(refusals(args(), { shell: { cloudflare_api_token: 'x' } })).not.toEqual([]);
   });
 });
 
-describe('envRefusals (C3: credentials and hosts that could replace the intended ones)', () => {
+describe('envRefusals (credentials and hosts that could replace the intended ones)', () => {
   const NAMES = [
     'TURNSTILE_API_TOKEN',
     'CLOUDFLARE_API_TOKEN',
@@ -431,7 +431,7 @@ describe('envRefusals (C3: credentials and hosts that could replace the intended
   });
 });
 
-describe('buildWranglerEnv (C16: an allowlist and the forced keys)', () => {
+describe('buildWranglerEnv (an allowlist and the forced keys)', () => {
   const PLANTED = {
     CLOUDFLARE_ENV: 'x',
     DOTENV_KEY: 'x',
@@ -494,14 +494,14 @@ describe('buildWranglerEnv (C16: an allowlist and the forced keys)', () => {
   });
 });
 
-describe('wranglerArgs (C15)', () => {
+describe('wranglerArgs', () => {
   it('runs the pinned wrangler through pnpm exec, with the empty env file last', () => {
     const built = wranglerArgs(['secret', 'list']);
     expect(built.slice(0, 2)).toEqual(['exec', 'wrangler']);
     expect(built.slice(-2)).toEqual(['--env-file', EMPTY_ENV_FILE]);
   });
 
-  it('the committed env file exists and is empty; the Worker name matches wrangler.jsonc (C18)', () => {
+  it('the committed env file exists and is empty; the Worker name matches wrangler.jsonc', () => {
     expect(readFileSync(join(REPO_ROOT, EMPTY_ENV_FILE), 'utf8')).toBe('');
     const config = readFileSync(join(REPO_ROOT, 'packages/ask/wrangler.jsonc'), 'utf8');
     expect(config).toMatch(new RegExp(`"name":\\s*"${WORKER_NAME}"`));
@@ -564,8 +564,8 @@ describe('unexpectedLine (an error the script did not raise)', () => {
   });
 });
 
-describe('runTurnstile: before anything is asked (C1, C2, C3, C20)', () => {
-  it('C2: refuses when stdin is not a TTY, with no prompt and no request', async () => {
+describe('runTurnstile: before anything is asked', () => {
+  it('refuses when stdin is not a TTY, with no prompt and no request', async () => {
     const { code, rec } = await go(args(), { tty: false });
     expect(code).toBe(1);
     expect(rec.prompts).toEqual([]);
@@ -573,7 +573,7 @@ describe('runTurnstile: before anything is asked (C1, C2, C3, C20)', () => {
     expect(rec.runs).toEqual([]);
   });
 
-  it('C1/C3/C4: a refusal comes before the prompt', async () => {
+  it('a refusal comes before the prompt', async () => {
     for (const local of [
       { branch: 'x' },
       { shell: { CLOUDFLARE_API_TOKEN: 'v' } },
@@ -593,19 +593,19 @@ describe('runTurnstile: before anything is asked (C1, C2, C3, C20)', () => {
     expect(rec.http).toEqual([]);
   });
 
-  it('S5: one empty Enter asks again rather than exit, so a paste has somewhere to go', async () => {
+  it('one empty Enter asks again rather than exit, so a paste has somewhere to go', async () => {
     const { code, rec } = await go(args(), { tokens: ['', TOKEN] });
     expect(code).toBe(0);
     expect(rec.prompts).toHaveLength(2);
     expect(rec.http.every((r) => r.token === TOKEN)).toBe(true);
   });
 
-  it('S5: a first answer that is a token is never followed by a second question', async () => {
+  it('a first answer that is a token is never followed by a second question', async () => {
     const { rec } = await go(args());
     expect(rec.prompts).toHaveLength(1);
   });
 
-  it('C20: --dry-run prompts for nothing, sends nothing, spawns nothing, and says <account>', async () => {
+  it('--dry-run prompts for nothing, sends nothing, spawns nothing, and says <account>', async () => {
     for (const mode of ['create', 'rotate', 'sync'] as const) {
       const { code, rec } = await go(args({ mode, dryRun: true }), { tty: false });
       expect(code).toBe(0);
@@ -637,7 +637,7 @@ describe('the token lifetime boundary (T6)', () => {
   });
 });
 
-describe('the token must be short-lived (C5)', () => {
+describe('the token must be short-lived', () => {
   const verify = (result: unknown): Routes => ({ 'GET /user/tokens/verify': ok(result) });
   const active = (extra: Record<string, unknown>) => ({ id: 'a', status: 'active', ...extra });
   const soon = new Date(NOW + 2 * HOUR).toISOString();
@@ -689,7 +689,7 @@ describe('the token must be short-lived (C5)', () => {
   });
 });
 
-describe('the Worker must exist before any Turnstile request (C6)', () => {
+describe('the Worker must exist before any Turnstile request', () => {
   const cases: [string, (a: readonly string[]) => RunReply | 'throw'][] = [
     ['no deployment', () => ({ status: 0, stdout: '[]', stderr: '', timedOut: false })],
     [
@@ -728,7 +728,7 @@ describe('the Worker must exist before any Turnstile request (C6)', () => {
   });
 });
 
-describe('--create (C7)', () => {
+describe('--create', () => {
   it('lists first, makes one POST with the fixed body, prints the site key and puts the secret on stdin', async () => {
     const { code, rec } = await go(args());
     expect(code).toBe(0);
@@ -806,7 +806,7 @@ describe('--create (C7)', () => {
   });
 });
 
-describe('rotate (C8, C9)', () => {
+describe('rotate', () => {
   const rotate = (over: Partial<TurnstileArgs> = {}) => args({ mode: 'rotate', ...over });
   const ROTATE = `POST ${WIDGETS}/${SITEKEY}/rotate_secret`;
 
@@ -875,7 +875,7 @@ describe('rotate (C8, C9)', () => {
     expectNoLeak(rec);
   });
 
-  it('S6: a success:false answer at a 5xx does not say nothing changed, and names --sync', async () => {
+  it('a success:false answer at a 5xx does not say nothing changed, and names --sync', async () => {
     for (const status of [500, 502, 503]) {
       const { code, rec } = await go(rotate(), {
         routes: { [ROTATE]: failure(status, 10_000, 'upstream trouble') },
@@ -892,7 +892,7 @@ describe('rotate (C8, C9)', () => {
     }
   });
 
-  it('S6: a success:false answer at a 200 is not Cloudflare refusing the request either, and names --sync', async () => {
+  it('a success:false answer at a 200 is not Cloudflare refusing the request either, and names --sync', async () => {
     const { code, rec } = await go(rotate(), { routes: { [ROTATE]: failure(200, 1, 'odd') } });
     expect(code).toBe(1);
     expect(output(rec)).not.toContain('nothing changed');
@@ -900,7 +900,7 @@ describe('rotate (C8, C9)', () => {
     expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
   });
 
-  it('S1: the old secret read before the rotate is scrubbed from a later error', async () => {
+  it('the old secret read before the rotate is scrubbed from a later error', async () => {
     const OLD = 'CANARY-OLD-SECRET-9876543210';
     const { code, rec } = await go(rotate(), {
       routes: {
@@ -922,7 +922,7 @@ describe('rotate (C8, C9)', () => {
   });
 });
 
-describe('--sync (C10)', () => {
+describe('--sync', () => {
   it('reads the secret with a GET, rotates nothing and puts it', async () => {
     const { code, rec } = await go(args({ mode: 'sync' }));
     expect(code).toBe(0);
@@ -939,7 +939,7 @@ describe('--sync (C10)', () => {
   });
 });
 
-describe('putting the secret (C11, C12, C13, C14, C19)', () => {
+describe('putting the secret', () => {
   const put = (reply: RunReply | 'throw') => (a: readonly string[]) =>
     a.includes('put') ? reply : runReply(a);
   const result = (stdout: string, status: number | null = 0, timedOut = false): RunReply => ({
@@ -950,7 +950,7 @@ describe('putting the secret (C11, C12, C13, C14, C19)', () => {
   });
   const SUCCESS = '✨ Success! Uploaded secret TURNSTILE_SECRET\n';
 
-  it('C11: the secret is on stdin only, with a fixed argument list', async () => {
+  it('the secret is on stdin only, with a fixed argument list', async () => {
     const { rec } = await go(args());
     const run = rec.runs.find((r) => r.args.includes('put'));
     expect(run?.input).toBe(SECRET);
@@ -958,7 +958,7 @@ describe('putting the secret (C11, C12, C13, C14, C19)', () => {
     expect(rec.runs.filter((r) => r.input !== undefined)).toHaveLength(1);
   });
 
-  it('C13: each failure names --sync and says the secret is not on the Worker', async () => {
+  it('each failure names --sync and says the secret is not on the Worker', async () => {
     const noise = `an unknown line\n${EMAIL}\n${SECRET} ${TOKEN} /accounts/${ACCOUNT}/x\n`;
     const failures: [string, RunReply | 'throw'][] = [
       ['non-zero exit', result(`${SUCCESS}${noise}`, 1)],
@@ -989,7 +989,7 @@ describe('putting the secret (C11, C12, C13, C14, C19)', () => {
     }
   });
 
-  it('C12: wrangler output holding the secret, the token or the account id reaches nothing printed', async () => {
+  it('wrangler output holding the secret, the token or the account id reaches nothing printed', async () => {
     const noisy = result(
       `${SUCCESS}echo ${SECRET}\nusing ${TOKEN}\n/accounts/${ACCOUNT}/workers\n${EMAIL}\n`,
     );
@@ -1000,7 +1000,7 @@ describe('putting the secret (C11, C12, C13, C14, C19)', () => {
     expect(output(rec)).toContain('Success! Uploaded secret TURNSTILE_SECRET');
   });
 
-  it('C14: a secret list without TURNSTILE_SECRET is a failure; so is one that cannot be read', async () => {
+  it('a secret list without TURNSTILE_SECRET is a failure; so is one that cannot be read', async () => {
     for (const stdout of [
       '[]',
       '[{"name":"VISITOR_KEY","type":"secret_text"}]',
@@ -1015,14 +1015,14 @@ describe('putting the secret (C11, C12, C13, C14, C19)', () => {
     }
   });
 
-  it('C14: secret list reads names only, and is asked for the same Worker config', async () => {
+  it('secret list reads names only, and is asked for the same Worker config', async () => {
     const { rec } = await go(args());
     const list = rec.runs.find((r) => r.args.includes('secret') && r.args.includes('list'));
     expect(list?.args).toEqual(expect.arrayContaining(['--config', 'packages/ask/wrangler.jsonc']));
     expect(list?.input).toBeUndefined();
   });
 
-  it('C19: a successful run ends by telling the owner to delete the API token', async () => {
+  it('a successful run ends by telling the owner to delete the API token', async () => {
     for (const mode of ['create', 'rotate', 'sync'] as const) {
       const { code, rec } = await go(args({ mode }));
       expect(code).toBe(0);
@@ -1036,7 +1036,7 @@ describe('putting the secret (C11, C12, C13, C14, C19)', () => {
   });
 });
 
-describe('what wrangler is run with (C15, C16, C17)', () => {
+describe('what wrangler is run with', () => {
   it('every wrangler call has the env file and a clean, forced environment', async () => {
     const clean = {
       PATH: 'p',
@@ -1082,7 +1082,7 @@ describe('what wrangler is run with (C15, C16, C17)', () => {
     }
   });
 
-  it('C17: every request goes to the fixed origin, with the typed token', async () => {
+  it('every request goes to the fixed origin, with the typed token', async () => {
     for (const mode of ['create', 'rotate', 'sync'] as const) {
       const { rec } = await go(args({ mode }));
       expect(rec.http.length).toBeGreaterThan(0);
@@ -1132,7 +1132,7 @@ describe('the entry’s decisions, kept pure (T7)', () => {
   });
 });
 
-describe('nothing secret reaches anything printed (C12)', () => {
+describe('nothing secret reaches anything printed', () => {
   type Over = NonNullable<Parameters<typeof harness>[0]>;
   const ALL: readonly Mode[] = ['create', 'rotate', 'sync'];
   const ROTATE_POST = `POST ${WIDGETS}/${SITEKEY}/rotate_secret`;

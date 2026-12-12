@@ -1,7 +1,7 @@
 ---
 // The page-level attribution surface. Markup, styles and one asset import; no
 // logic — nothing here has a type or a branch, which is what the no-logic rule
-// in AGENTS.md counts. See docs/spec/attribution-surface.md.
+// in AGENTS.md counts. See ADR-0048 and docs/spec/site-notices.
 
 // Inlined `?raw`, as the header's own mark is: one copy of the artwork, in
 // src/assets/, rather than a second pasted into this template to drift. A 16px
@@ -12,18 +12,14 @@ import githubMarkSvg from '../assets/github-mark.svg?raw';
 <!--
   Bottom-left, and it stays there at every viewport.
 
-  The page has four corners and three are spoken for: the header owns top-left,
-  the desktop card owns bottom-right, and on a phone the full-bleed sheet owns
-  the whole bottom edge whenever a card is open. Measured rather than argued —
-  top-right lands 3211px² on the header caption at 375px, and bottom-left is
-  100% behind the sheet on both phone viewports with a card open.
+  The header owns top-left, the held book's controls top-right and the Ask
+  launcher bottom-right. Top-right was measured at 375px and lands on the header
+  caption.
 
-  ⚠️ The sheet occlusion is **accepted, not fixed**: occluded by a dismissible,
-  non-modal overlay is not the same as conditionally rendered — the element is in
-  the DOM and displayed on load, and the sheet is one gesture from dismissal. The
-  alternative (re-homing into the header lockup below the breakpoint) is clear
-  everywhere and costs a DOM re-home rather than a media query, which would give
-  `(max-width: 700px), (max-height: 500px)` a **third** holder.
+  ⚠️ On a phone the Ask drawer covers the whole page, this corner with it, and so
+  does a notice. **Accepted, not fixed**: the graphic is on the page from the
+  first load and one gesture brings it back, which is not the same as drawing it
+  only at certain times.
 -->
 <div class="pattr">
   <!--
@@ -32,9 +28,9 @@ import githubMarkSvg from '../assets/github-mark.svg?raw';
     hotlinked PNG would disclose every visitor's IP and referer to Google on a
     `noindex` site, to satisfy an obligation that has nothing to do with privacy.
 
-    ⚠️ **62x30, measured** — the spec assumed 144x26, which was a guess nobody
-    had checked. The `width`/`height` attributes below stay at those numbers
-    because they describe the *file*; the CSS draws it at half that. See
+    ⚠️ **62x30, measured** — not the 144x26 first assumed. The `width`/`height` attributes
+    below stay at those numbers because they describe the *file*; the CSS draws it at half
+    that. See
     [ADR-0048](../../../../docs/adr/0048-google-attribution-is-a-vendored-page-element.md)
     for what half costs on a 1x display.
 
@@ -62,7 +58,7 @@ import githubMarkSvg from '../assets/github-mark.svg?raw';
   <!--
     The source, in the same row rather than a corner of its own: the other three
     are spoken for, as the comment at the top says. A plain navigation, not a
-    request — the page still makes zero third-party requests until it is clicked.
+    request — nothing is fetched from GitHub until it is clicked.
   -->
   <!--
     The mark is decorative — the text already says GitHub — so the SVG carries

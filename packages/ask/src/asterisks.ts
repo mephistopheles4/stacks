@@ -1,8 +1,8 @@
 const LETTER = /\p{L}/u;
 
 /**
- * Removes the `*` marks a model uses for markdown (S6), but keeps one with a letter
- * on both sides, which is part of a word: a book titled F*ck must stay itself in the
+ * Removes the `*` marks a model uses for markdown, but keeps one with a letter on
+ * both sides, which is part of a word: a book titled F*ck must stay itself in the
  * answer, in the follow-ups and in its pill.
  */
 export function stripAsterisks(text: string): string {

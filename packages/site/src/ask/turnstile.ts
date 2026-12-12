@@ -1,7 +1,7 @@
 /**
- * One single-use Turnstile token per question (docs/spec/ask-the-library.md S5
- * step 3). The script loads when the drawer first opens, so a visitor who never
- * opens it makes no third-party request (C11).
+ * One single-use Turnstile token per question (ADR-0128). The script loads when
+ * the drawer first opens, so a visitor who never opens it makes no third-party
+ * request (C11).
  */
 
 /** The slice of Cloudflare's `window.turnstile` used here. */

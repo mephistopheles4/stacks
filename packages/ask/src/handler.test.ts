@@ -193,8 +193,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe('the AI path (C1 in miniature, C3)', () => {
-  it('returns an AI answer naming library books, with only S6 fields', async () => {
+describe('the AI path (C3)', () => {
+  it('returns an AI answer naming library books, with only the four reply fields', async () => {
     const r = rig();
     const { status, body } = await run(r, ask());
     expect(status).toBe(200);
@@ -419,7 +419,7 @@ describe('logging (C15)', () => {
   });
 });
 
-describe('Thoughts sent (C3)', () => {
+describe('Thoughts sent (C50)', () => {
   const many = {
     books: Array.from({ length: 6 }, (_, i) => ({
       id: `t${String(i)}`,
@@ -452,7 +452,7 @@ describe('Thoughts sent (C3)', () => {
     }
     // A search reads every note with Thoughts: 6 books, once each per round, and each round builds
     // its own source, so nothing is cached across rounds. The cost of searching Thoughts, held to
-    // its number (integrity F16).
+    // its number.
     expect(noteFetches).toBe(12);
     expect(sent[0]).toBe(sent[1]);
     expect(sent[0]).toContain('note ');
@@ -505,7 +505,7 @@ describe('outcome codes', () => {
   });
 });
 
-describe('why AI did not answer, in the log (S11)', () => {
+describe('why AI did not answer, in the log', () => {
   const logged = async (ai: () => Promise<unknown>): Promise<string> => {
     const lines: string[] = [];
     vi.spyOn(console, 'log').mockImplementation((line: unknown) => void lines.push(String(line)));
@@ -537,7 +537,7 @@ describe('why AI did not answer, in the log (S11)', () => {
   });
 });
 
-describe('follow-ups (S6, C4, C15)', () => {
+describe('follow-ups (C36)', () => {
   const NL = String.fromCharCode(10);
   const reply = (text: string) => async () => ({ response: text });
   const answered = (text: string) => run(rig({ ai: reply(text) }), ask());
@@ -614,11 +614,11 @@ describe('pills when the answer names no book', () => {
   });
 });
 
-describe('conversation memory (memory spec C21, C22, C24)', () => {
+describe('conversation memory (C21, C24, C47)', () => {
   const CANARY_H = 'CANARY-HISTORY-5c1e';
   const earlier = [{ question: 'What did you think of Co-Intelligence?', answer: 'I loved it.' }];
 
-  it('C22: a malformed history is a 400 before Turnstile, and AI is never called', async () => {
+  it('C47: a malformed history is a 400 before Turnstile, and AI is never called', async () => {
     for (const history of [
       [earlier[0], earlier[0], earlier[0]],
       [{ question: 'q'.repeat(301), answer: 'a' }],
@@ -634,7 +634,7 @@ describe('conversation memory (memory spec C21, C22, C24)', () => {
     }
   });
 
-  it('C20: sends memory in the user message only, and a follow-up draws on the remembered book', async () => {
+  it('C24: sends memory in the user message only, and a follow-up draws on the remembered book', async () => {
     const r = rig({ ai: searchThen('Co-Intelligence', 'I liked the teacher and the machine.') });
     const { status, body } = await run(
       r,
@@ -688,7 +688,7 @@ describe('conversation memory (memory spec C21, C22, C24)', () => {
   });
 });
 
-describe('a tool call through the handler logs no query (C32, integrity F1)', () => {
+describe('a tool call through the handler logs no query (C15)', () => {
   it('a canary query the model searches for appears in no log line', async () => {
     const canary = 'CANARY-TOOL-QUERY-8c41';
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
@@ -708,7 +708,7 @@ describe('a tool call through the handler logs no query (C32, integrity F1)', ()
   });
 });
 
-describe('reasoning in a response from the model (C15, C32 extended)', () => {
+describe('reasoning in a response from the model (C15)', () => {
   it('a canary in the reasoning of a response reaches no reply and no log line', async () => {
     const canary = 'CANARY-REASONING-3d8e';
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) =>
@@ -745,7 +745,7 @@ const withUsage = (reply: Record<string, unknown>, usage: Record<string, unknown
   usage,
 });
 
-describe("the visitor's question number (observability C1)", () => {
+describe("the visitor's question number (C38)", () => {
   it("numbers each admitted question with the counter's count", async () => {
     const r = rig();
     const logged = await lines(async () => {
@@ -786,7 +786,7 @@ describe("the visitor's question number (observability C1)", () => {
   });
 });
 
-describe('which limit refused, still fail-closed (observability C3)', () => {
+describe('which limit refused, still fail-closed (C40)', () => {
   const thrown = async (): Promise<never> => {
     throw new Error('CANARY-LIMIT-ERROR');
   };
@@ -833,7 +833,7 @@ describe('which limit refused, still fail-closed (observability C3)', () => {
   );
 });
 
-describe('Neurons and cached tokens (observability C2)', () => {
+describe('Neurons and cached tokens (C39)', () => {
   const usage = (neurons: unknown, cached: unknown) => ({
     prompt_tokens: 100,
     completion_tokens: 10,
@@ -892,7 +892,7 @@ describe('Neurons and cached tokens (observability C2)', () => {
   });
 });
 
-describe('the visitor key reaches no log (observability C4)', () => {
+describe('the visitor key reaches no log (C15)', () => {
   it('neither the secret nor the computed key appears on any path', async () => {
     const secret = 'CANARY-VISITOR-SECRET-5b2e9c1d4a7f'.repeat(2);
     const key = await visitorKey(normaliseAddress(CANARY_IP) ?? '', utcDay(new Date()), secret);

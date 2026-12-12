@@ -1,6 +1,6 @@
 /**
  * The seam between the markup, the modal and the code that must stand down while a notice is
- * open (docs/spec/notice-modals.md N8). Ids only, and one question: is a notice open.
+ * open (site-notices C8). Ids only, and one question: is a notice open.
  *
  * The drawer asks it before it acts on a key or a pointer, and the shelf before it acts on a
  * key; the modal's inert background stops the shelf's pointers. So a click or an arrow behind the

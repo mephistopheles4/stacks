@@ -326,7 +326,7 @@ async function writeHeld(path: string, contents: Buffer | string): Promise<void>
 }
 
 /**
- * The switch is an argument, never read from the environment (S5): a test passes
+ * The switch is an argument, never read from the environment: a test passes
  * its own, and a run with `PUBLIC_PLAUSIBLE_DOMAIN` set is the same green.
  */
 function inspect(analytics: 'on' | 'off' = 'off'): ReturnType<typeof inspectPublicBuild> {
@@ -1239,12 +1239,12 @@ describe('G20 — every rule goes red', () => {
     });
   });
 
-  it('csp: the on shape, inspected as on, is clean (C3)', async () => {
+  it('csp: the on shape, inspected as on, is clean', async () => {
     await writeIndex(indexHtml({ csp: cspMeta({ connectSrc: "'self' https://plausible.io" }) }));
     expect((await inspect('on')).problems).toEqual([]);
   });
 
-  it('csp: an off-shape page inspected as on — the origin is missing (C4)', async () => {
+  it('csp: an off-shape page inspected as on — the origin is missing', async () => {
     await expectOnly(
       'csp',
       async () => {
@@ -1254,7 +1254,7 @@ describe('G20 — every rule goes red', () => {
     );
   });
 
-  it('csp: an on-shape page inspected as off — an origin nobody turned on (C4)', async () => {
+  it('csp: an on-shape page inspected as off — an origin nobody turned on', async () => {
     await expectOnly('csp', async () => {
       await writeIndex(indexHtml({ csp: cspMeta({ connectSrc: "'self' https://plausible.io" }) }));
     });
@@ -1264,7 +1264,7 @@ describe('G20 — every rule goes red', () => {
     expect(messages.some((message) => message.includes('connect-src'))).toBe(true);
   });
 
-  it('csp: the on shape with anything more than plausible.io is refused (C3)', async () => {
+  it('csp: the on shape with anything more than plausible.io is refused', async () => {
     await expectOnly(
       'csp',
       async () => {
@@ -1278,13 +1278,13 @@ describe('G20 — every rule goes red', () => {
     );
   });
 
-  it('csp: an off build holding plausible.io in any file (C2, C4)', async () => {
+  it('csp: an off build holding plausible.io in any file', async () => {
     await expectOnly('csp', async () => {
       await writeFile(join(dist, 'leftover.js'), 'fetch("https://plausible.io/api/event")');
     });
   });
 
-  it('csp: an off build whose notice page holds a module script (C2, C4)', async () => {
+  it('csp: an off build whose notice page holds a module script', async () => {
     await expectOnly('csp', async () => {
       await mkdir(join(dist, 'attribution'), { recursive: true });
       await writeFile(
@@ -1311,7 +1311,7 @@ describe('G20 — every rule goes red', () => {
     await writeFile(join(dist, 'privacy', 'index.html'), html);
   }
 
-  it('privacy: the page names Cloudflare in every build and Plausible only when on (C9)', async () => {
+  it('privacy: the page names Cloudflare in every build and Plausible only when on', async () => {
     await writePrivacy(privacyPage('<p>Cloudflare Web Analytics counts page views.</p>'));
     expect((await inspect('off')).problems).toEqual([]);
     await writeIndex(indexHtml({ csp: cspMeta({ connectSrc: "'self' https://plausible.io" }) }));
@@ -1324,13 +1324,13 @@ describe('G20 — every rule goes red', () => {
     expect((await inspect('on')).problems).toEqual([]);
   });
 
-  it('privacy: a page that omits the Cloudflare paragraph (C9)', async () => {
+  it('privacy: a page that omits the Cloudflare paragraph', async () => {
     await expectOnly('privacy', async () => {
       await writePrivacy(privacyPage('<p>Nothing is counted here.</p>'));
     });
   });
 
-  it('privacy: an off build whose page names Plausible (C9)', async () => {
+  it('privacy: an off build whose page names Plausible', async () => {
     await expectOnly('privacy', async () => {
       await writePrivacy(
         privacyPage('<p>Cloudflare Web Analytics counts.</p><p>Plausible Analytics counts.</p>'),
@@ -1338,7 +1338,7 @@ describe('G20 — every rule goes red', () => {
     });
   });
 
-  it('privacy: an on build whose page omits Plausible (C9)', async () => {
+  it('privacy: an on build whose page omits Plausible', async () => {
     await expectOnly(
       'privacy',
       async () => {
@@ -1360,13 +1360,13 @@ describe('G20 — every rule goes red', () => {
         `<section id="notice-privacy" hidden>${panel}</section></dialog>`,
     );
 
-  it("privacy: the modal's panel is read as the page is, and only the panel (C8)", async () => {
+  it("privacy: the modal's panel is read as the page is, and only the panel", async () => {
     await writePrivacy(privacyPage('<p>Cloudflare Web Analytics counts page views.</p>'));
     await writeIndex(shelfWithModal('<p>Cloudflare Web Analytics counts page views.</p>'));
     expect((await inspect('off')).problems).toEqual([]);
   });
 
-  it('privacy: a panel that omits the Plausible paragraph while the page names it elsewhere (C8)', async () => {
+  it('privacy: a panel that omits the Plausible paragraph while the page names it elsewhere', async () => {
     // Text elsewhere on the shelf page must not satisfy the rule: only the panel is read.
     await expectOnly(
       'privacy',
@@ -1389,7 +1389,7 @@ describe('G20 — every rule goes red', () => {
     );
   });
 
-  it('privacy: a page that holds the modal with no privacy panel (C8)', async () => {
+  it('privacy: a page that holds the modal with no privacy panel', async () => {
     await expectOnly('privacy', async () => {
       await writePrivacy(privacyPage('<p>Cloudflare Web Analytics counts.</p>'));
       await writeIndex(

@@ -24,7 +24,7 @@ export interface Deps {
 }
 
 /**
- * S5's refusals, in order. The first one ends the request without calling AI,
+ * The refusals, in order. The first one ends the request without calling AI,
  * and a check that cannot run counts as a refusal (C5).
  */
 export async function handleChat(request: Request, env: Env, deps: Deps): Promise<Response> {

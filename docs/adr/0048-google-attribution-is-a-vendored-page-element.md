@@ -92,7 +92,7 @@ their cap height in the file is about 5px and half of that is 2.5px, so the
 information is not there to recover. On a 2× display the opposite is true and
 31 CSS px is drawn at the file's own 62 device pixels, losing nothing at all.
 
-This is the floor [`docs/spec/attribution-surface.md`](../spec/attribution-surface.md)
+This is the floor [`docs/spec/attribution-surface.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/attribution-surface.md)
 predicted when it noted Google publishes **no minimum size** for this graphic —
 "so the floor is legibility" — and it is the first time anyone measured where
 that floor is. **46px is the largest reduction that keeps the words on every

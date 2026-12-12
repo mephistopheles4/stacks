@@ -1,6 +1,6 @@
 /**
  * The analytics module: the only code in this repo that starts the tracker or
- * sends an event (docs/spec/optional-plausible.md S4, ADR-0139).
+ * sends an event (ADR-0139; docs/spec/site-notices).
  *
  * **The name is vendor-neutral on purpose.** A shared chunk named after the
  * vendor can be matched by an ad blocker's filter list, which would stop the
@@ -10,7 +10,7 @@
  *
  * **Off means absent.** `startAnalytics` branches on the build literal, which
  * Rollup folds, so in an off build `startWith` is unreferenced and the dynamic
- * `import()` of the tracker goes with it (C2). `startWith` is exported for the
+ * `import()` of the tracker goes with it. `startWith` is exported for the
  * tests, which pass a domain because the test build's literal is empty.
  */
 import { BOOK_ID } from '../shelf/notes.ts';

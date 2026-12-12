@@ -61,11 +61,11 @@
   "excludedDirectories": [
     {
       "path": "packages/site/src/ask",
-      "mechanism": "DATED EXCEPTION 2026-11-05 (ADR-0134), for six of the files here and a mechanism for two. `drawer.ts` and `start.ts` are DOM glue reached only by a browser, so no in-process spec runs them (a mechanism). `client.ts`, `close.ts`, `bridge.ts`, `turnstile.ts`, `memory.ts` and `motion.ts` have specs and could be measured, and are the exception: the Ask the library spec (docs/spec/ask-the-library.md S8) declares no mutation scope with the drawer yet. Ends when the six are declared as an unarmed scope and the next full run measures them."
+      "mechanism": "DATED EXCEPTION 2026-11-05 (ADR-0134), for six of the files here and a mechanism for two. `drawer.ts` and `start.ts` are DOM glue reached only by a browser, so no in-process spec runs them (a mechanism). `client.ts`, `close.ts`, `bridge.ts`, `turnstile.ts`, `memory.ts` and `motion.ts` have specs and could be measured, and are the exception: no mutation scope was declared with the drawer. Ends when the six are declared as an unarmed scope and the next full run measures them."
     },
     {
       "path": "packages/ask/src",
-      "mechanism": "DATED EXCEPTION 2026-11-05 (ADR-0134), not a mechanism: the Worker's specs run in-process and could be measured. The Ask the library spec (docs/spec/ask-the-library.md S8) declares no mutation scope with the Worker yet. Ends when the directory is declared as an unarmed scope and the next full run measures it; until then the Worker's tests are held by the plant-and-observe-red record in the spec's S12 instead of a score."
+      "mechanism": "DATED EXCEPTION 2026-11-05 (ADR-0134), not a mechanism: the Worker's specs run in-process and could be measured. No mutation scope was declared with the Worker. Ends when the directory is declared as an unarmed scope and the next full run measures it; until then the Worker's tests are held by the plants recorded when they were written (https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/ask-the-library.md#s12-the-live-environment) instead of a score."
     },
     {
       "path": "gates",
@@ -168,7 +168,7 @@
       "exclusions": [
         {
           "path": "packages/site/src/notice/modal.ts",
-          "mechanism": "Browser-only DOM glue: it drives a native `<dialog>` and reads the focus, and the project's Vitest environment is `node`, where no `<dialog>` exists. The decisions about which click opens and where Tab goes live in `links.ts` and `focus.ts`, which are measured. Four decisions stay here. Two are held by `modal.test.ts` under happy-dom, each shown red against a planted break: `preventDefault` waits for `showModal()` to succeed (N4), and a press which began in the text does not close the modal (N9). Two were held by the retired headless-browser notice cells (G35), which read the label set on open and the focus restored on close, and are held by nothing in CI now (#618)."
+          "mechanism": "Browser-only DOM glue: it drives a native `<dialog>` and reads the focus, and the project's Vitest environment is `node`, where no `<dialog>` exists. The decisions about which click opens and where Tab goes live in `links.ts` and `focus.ts`, which are measured. Four decisions stay here. Two are held by `modal.test.ts` under happy-dom, each shown red against a planted break: `preventDefault` waits for `showModal()` to succeed, and a press which began in the text does not close the modal. Two were held by the retired headless-browser notice cells (G35), which read the label set on open and the focus restored on close, and are held by nothing in CI now (#618)."
         },
         {
           "path": "packages/site/src/notice/start.ts",

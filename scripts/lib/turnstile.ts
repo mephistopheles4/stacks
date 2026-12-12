@@ -1,7 +1,6 @@
 /**
  * Creating the Ask the library Turnstile widget, and rotating its secret, with
- * the secret going to the Worker and nowhere else (issue #537, the approved
- * revision 5 of its spec).
+ * the secret going to the Worker and nowhere else (#537, ADR-0135).
  *
  * Everything that decides anything lives here and takes its effects as
  * parameters, so a test can drive every path with no network, no process and no

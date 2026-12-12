@@ -1,8 +1,7 @@
 import type { AskResult } from './client.ts';
 
 /**
- * What the page remembers of the conversation (docs/spec/ask-the-library.md S4, S5, S7;
- * memory spec D1 to D4).
+ * What the page remembers of the conversation (ADR-0130).
  *
  * It lives in a closure and nowhere else: no `localStorage`, no cookie, no URL. Reloading
  * the page ends the conversation, and "not stored" stays true. Only an AI answer is kept,

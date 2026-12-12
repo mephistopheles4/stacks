@@ -1,7 +1,7 @@
 import { MAX_RATED_BOOKS, MAX_SEARCH_BOOKS } from './limits.ts';
 import type { CatalogueBook, LibrarySource } from './library.ts';
 
-/** Common words ignored by the search (S6). */
+/** Common words ignored by the search. */
 export const STOP_WORDS: ReadonlySet<string> = new Set(
   (
     'a an and any are about did do does for from had has have how i in is it me my of on or ' +
@@ -39,7 +39,7 @@ export interface Hit {
   readonly thoughts: readonly string[] | undefined;
 }
 
-/** A note that cannot be read leaves that book searchable by its catalogue fields only (S4). */
+/** A note that cannot be read leaves that book searchable by its catalogue fields only. */
 async function readThoughts(
   source: LibrarySource,
   book: CatalogueBook,
@@ -58,13 +58,13 @@ export const usableTerms = (query: string): string[] => [
 ];
 
 /**
- * The one search (T3). It serves the model's tool and the plain results alike, and never reads the
- * conversation's memory, so an old topic cannot outrank the new question. Whole-word and case-insensitive over title, author, subjects and the
- * owner's Thoughts (T4), ranked: a query naming a whole title first; then the
- * number of the query's words found in title, author and subjects; then the number
- * found in Thoughts; then shelf order, which is the catalogue's own order. Fields
- * outrank Thoughts so a stray word in a note cannot beat a book that is about it.
- * At most 6 books, none whose id is in `exclude` (T6). It finds what the words say.
+ * The one search. It serves the model's tool and the plain results alike, and never reads the
+ * conversation's memory, so an old topic cannot outrank the new question. Whole-word and
+ * case-insensitive over title, author, subjects and the owner's Thoughts, ranked: a query naming a
+ * whole title first; then the number of the query's words found in title, author and subjects;
+ * then the number found in Thoughts; then shelf order, which is the catalogue's own order. Fields
+ * outrank Thoughts so a stray word in a note cannot beat a book that is about it. At most 6 books,
+ * none whose id is in `exclude`. It finds what the words say.
  *
  * **A query with no usable word** ("recommend", "what did you like most about the book?")
  * returns the owner's top-rated books that have Thoughts (at most 5), as a normal result. A

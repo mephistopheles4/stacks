@@ -84,7 +84,7 @@ describe('fold', () => {
   });
 });
 
-describe('mentioned: case and memory (memory spec)', () => {
+describe('mentioned: case and memory', () => {
   const STAFF = book('staff', 'Staff Engineer');
   const FCK = book('fck', 'The Subtle Art of Not Giving a F*ck');
 
@@ -123,7 +123,7 @@ describe('mentioned: case and memory (memory spec)', () => {
   });
 });
 
-describe('mentioned: small words in a title (S6, C25)', () => {
+describe('mentioned: small words in a title (C25)', () => {
   const ART = book('art', 'The Art Of Spending Money');
   const STAFF = book('staff', 'Staff Engineer');
   const LORD = book('lord', 'Lord of the Rings in a Nutshell');

@@ -1,6 +1,6 @@
 /**
- * When the drawer closes (docs/spec/ask-the-library.md S7), as decisions with no
- * DOM in them so they can be tested and the glue stays thin.
+ * When the drawer closes (docs/spec/ask-the-library/04-claims.md, C9), as
+ * decisions with no DOM in them so they can be tested and the glue stays thin.
  */
 
 /** Closed by: the X, Escape, a click outside the panel, or a book being picked up. */
@@ -31,8 +31,8 @@ export function createOutsideClick(threshold = 6): {
 
 /**
  * Escape, with the drawer open: the drawer takes it and the shelf does not see
- * it, so a held book stays held (S7, "with a held book"). With the drawer shut it
- * is none of the drawer's business.
+ * it, so a held book stays held. With the drawer shut it is none of the drawer's
+ * business.
  */
 export function escapeTakenBy(open: boolean, key: string): boolean {
   return open && key === 'Escape';

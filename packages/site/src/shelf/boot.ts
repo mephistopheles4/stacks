@@ -117,7 +117,7 @@ declare global {
       /**
        * Every analytics event asked for since load, sent or not, so a check
        * can count call sites with the tracker never started
-       * (docs/spec/optional-plausible.md S4, C8). It never leaves the page.
+       * (site-notices C34). It never leaves the page.
        */
       attempted(): readonly Attempt[];
       /**

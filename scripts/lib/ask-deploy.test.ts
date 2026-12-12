@@ -86,7 +86,7 @@ describe('decideAi (C18)', () => {
   });
 });
 
-describe('bundleLeaks (C15)', () => {
+describe('bundleLeaks (C42)', () => {
   it('finds a vault path in any of its spellings', () => {
     const bundles = new Map([
       ['a.js', 'x C:/Users/me/Vault y'],
@@ -99,7 +99,7 @@ describe('bundleLeaks (C15)', () => {
   });
 });
 
-describe('invocationLogsOff (C15)', () => {
+describe('invocationLogsOff (C42)', () => {
   const config = (v: string): string =>
     `{ // c\n "observability": { "enabled": true, "logs": { "invocation_logs": ${v} } } }`;
   it('accepts false and refuses true or absent', () => {
@@ -120,7 +120,7 @@ describe('invocationLogsOff (C15)', () => {
   });
 });
 
-describe('fullSampling (observability C5)', () => {
+describe('fullSampling (C42)', () => {
   const config = (top: string, logs = ''): string =>
     `{ // c\n "observability": { "enabled": true, ${top} "logs": { ${logs} "invocation_logs": false } } }`;
   it('accepts a head sampling rate of exactly 1', () => {
@@ -171,7 +171,7 @@ describe('varArgs', () => {
   });
 });
 
-describe('siteKeyProblem (behaviour E7)', () => {
+describe('siteKeyProblem (C53)', () => {
   const page = (key: string): string =>
     `<section id="ask-panel" data-site-key="${key}" hidden></section>`;
 

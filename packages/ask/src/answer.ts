@@ -23,7 +23,7 @@ export interface BookSummary {
   readonly hasThoughts: boolean;
 }
 
-/** The reply's only fields (S6). Nothing else of a book or a note reaches the page. */
+/** The reply's only fields. Nothing else of a book or a note reaches the page. */
 export interface Reply {
   readonly mode: 'ai' | 'search' | 'limited' | 'error';
   readonly answer: string;
@@ -32,7 +32,7 @@ export interface Reply {
   readonly followUps: readonly string[];
 }
 
-/** T12: the owner's wording, and a matching one for no match. */
+/** The owner's wording, and a matching one for no match. */
 export const SEARCH_FOUND =
   'The bot has worked too hard today and went to take a nap. These books match your words.';
 /** Plain results for a question with nothing in it to search for: the books the owner rated highly. */
@@ -64,8 +64,8 @@ const summary = (book: CatalogueBook): BookSummary => ({
 });
 
 /**
- * The plain results: the same search the model's tool uses (T3), with no model. Nothing to search
- * for, or a word that matched nothing, gets the top-rated books with Thoughts and says so.
+ * The plain results: the same search the model's tool uses, with no model. Nothing to search for,
+ * or a word that matched nothing, gets the top-rated books with Thoughts and says so.
  */
 async function searchReply(
   catalogue: readonly CatalogueBook[],
@@ -113,7 +113,7 @@ export type TraceEvent =
       readonly error: boolean;
     };
 
-/** What a question cost, kept as it goes so a failed question still reports it (T13). */
+/** What a question cost, kept as it goes so a failed question still reports it. */
 interface Stats {
   toolCalls: number;
   /** The books this question's searches matched (not an offer of top-rated books, not `list_books`). */
@@ -183,13 +183,13 @@ function messageTokens(messages: readonly ChatMessage[]): number {
 }
 
 /**
- * The model's turn, with its two tools (T1, T2): it may ask for up to 2 tool calls in all,
- * and the call after them is made with no `tools` key, which forces an answer, so a question
- * makes at most 3 model calls. Each call gets what is left of one 30-second deadline (T11).
- * The input is checked before every call (T8): a result is sized to what the budget has
- * left, and rules, counts and memory are never cut. A tool call asked for once none are left
- * throws an `AiFailure`, which the caller turns into plain results (T10); a bad call before that
- * gets a short message from `runTool` and the question carries on.
+ * The model's turn, with its two tools: it may ask for up to 2 tool calls in all, and the call
+ * after them is made with no `tools` key, which forces an answer, so a question makes at most 3
+ * model calls. Each call gets what is left of one 30-second deadline. The input is checked
+ * before every call: a result is sized to what the budget has left, and rules, counts and
+ * memory are never cut. A tool call asked for once none are left throws an `AiFailure`, which
+ * the caller turns into plain results; a bad call before that gets a short message from
+ * `runTool` and the question carries on.
  */
 async function converse(
   env: Env,
@@ -244,8 +244,8 @@ async function converse(
     for (const call of calls) {
       // The last call's line is reserved out of every result's room.
       const room = MAX_INPUT_TOKENS - spent - estimateTokens(LAST_CALL_LINE);
-      // The id is the Worker's own (behaviour E2): a model's id is text it wrote, and it would go
-      // back to it, uncounted by the budget.
+      // The id is the Worker's own: a model's id is text it wrote, and it would go back to it,
+      // uncounted by the budget.
       const id = `call_${String(stats.toolCalls + 1)}`;
       const run = await runTool({ ...call, id }, session, room);
       observe?.({
@@ -265,7 +265,7 @@ async function converse(
       stats.toolCalls += 1;
     }
     // Empty content on a tool turn: the text beside a tool call is never used, and counting it
-    // would be guessing (behaviour E2).
+    // would be guessing.
     messages.push({ role: 'assistant', content: '', tool_calls: wires });
     for (const r of results) {
       messages.push({ role: 'tool', tool_call_id: r.id, name: r.name, content: r.content });
@@ -322,9 +322,9 @@ export async function answerQuestion(
       reply: {
         mode: 'ai',
         answer: split.answer,
-        // Memory names a book only if this question's search matched it (behaviour E4): a refusal
-        // or "I haven't read about that" has no business showing the last book's pill, and an
-        // answer that searched for that book keeps it.
+        // Memory names a book only if this question's search matched it: a refusal or "I haven't
+        // read about that" has no business showing the last book's pill, and an answer that
+        // searched for that book keeps it.
         books: mentioned(catalogue, split.answer, question, history, stats.matched).map(summary),
         followUps: split.followUps.filter((line) => onTheShelf(line, catalogue)),
       },

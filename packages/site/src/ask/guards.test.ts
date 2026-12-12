@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * Two promises the drawer keeps in its glue, which no browser-less test can run,
- * held as reads of the source so moving either is red (integrity lens, C11, C15).
+ * held as reads of the source so moving either is red (C11, C52).
  */
 const DIR = 'packages/site/src/ask';
 const code = (name: string): string =>
@@ -12,7 +12,7 @@ const code = (name: string): string =>
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|\s)\/\/.*$/gm, '$1');
 
-describe('the drawer renders text, never markup (C15)', () => {
+describe('the drawer renders text, never markup (C52)', () => {
   it.each(readdirSync(DIR).filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts')))(
     '%s sets no HTML',
     (name) => {
@@ -43,7 +43,7 @@ describe('Turnstile loads on the first open and not before (C11)', () => {
   });
 });
 
-describe('the text box shrinks as well as grows (S7)', () => {
+describe('the text box shrinks as well as grows', () => {
   it('measures with its transition off, or a deletion can never shrink it', () => {
     const drawer = code('drawer.ts');
     const fit = /function fit\(\): void \{[\s\S]*?\n {2}\}/.exec(drawer)?.[0] ?? '';
@@ -56,7 +56,7 @@ describe('the text box shrinks as well as grows (S7)', () => {
   });
 });
 
-describe('an outside click closes the drawer and nothing else (S7, C9)', () => {
+describe('an outside click closes the drawer and nothing else (C9)', () => {
   it('marks the click as taken when it closes the drawer', () => {
     const drawer = code('drawer.ts');
     expect(drawer).toMatch(
@@ -75,7 +75,7 @@ describe('an outside click closes the drawer and nothing else (S7, C9)', () => {
   });
 });
 
-describe('follow-ups replace the quick questions, and they come back (S7)', () => {
+describe('follow-ups replace the quick questions, and they come back', () => {
   it('shows follow-ups when there are some and the quick questions otherwise, as text', () => {
     const drawer = code('drawer.ts');
     expect(drawer).toContain('setQuick(result.followUps.length > 0 ? result.followUps : defaults)');
@@ -84,7 +84,7 @@ describe('follow-ups replace the quick questions, and they come back (S7)', () =
   });
 });
 
-describe('the conversation lives in a page variable and is sent with each question (memory spec D2, C21)', () => {
+describe('the conversation lives in a page variable and is sent with each question (C21)', () => {
   const sources = readdirSync(DIR)
     .filter((name) => /\.(ts|astro)$/.test(name) && !name.endsWith('.test.ts'))
     .map((name) => [name, code(name)] as const);

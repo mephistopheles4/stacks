@@ -26,9 +26,9 @@ function capture(args: readonly string[], env: NodeJS.ProcessEnv): Captured {
 const NO_SUCH_WORKER = /\b10007\b/;
 
 /**
- * What `ASK_AI_ENABLED` is on the live Worker, read from its latest version
- * (S5). `none` before the first deploy, `unreadable` for anything it cannot tell,
- * which a plain deploy refuses on. Run only after the pinned wrangler is checked.
+ * What `ASK_AI_ENABLED` is on the live Worker, read from its latest version.
+ * `none` before the first deploy, `unreadable` for anything it cannot tell, which
+ * a plain deploy refuses on. Run only after the pinned wrangler is checked.
  */
 export function readLiveAi(env: NodeJS.ProcessEnv): LiveAi {
   const listed = capture(

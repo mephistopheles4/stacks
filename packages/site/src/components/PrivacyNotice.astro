@@ -4,11 +4,11 @@ import PlausibleNotice from './PlausibleNotice.astro';
 import type { NoticeHeadingProps } from '../site-meta.ts';
 import { analyticsOn } from '../analytics/on.ts';
 
-// The one copy of the privacy notice's text (docs/spec/notice-modals.md N2), for `/privacy` and
-// for the modal over the shelf: what the Ask the library box does with a question
-// (docs/spec/ask-the-library.md S7, S14 Q9), and what the page counts visits with
-// (docs/spec/optional-plausible.md S7). The analytics paragraphs ride with it, so the modal
-// states exactly what the page does in a build with analytics on and in one with it off.
+// The one copy of the privacy notice's text (ADR-0146), for `/privacy` and for the modal over
+// the shelf: what the Ask the library box does with a question
+// (docs/spec/ask-the-library/02-design-patterns.md), and what the page counts visits with
+// (site-notices C14 and C16). The analytics paragraphs ride with it, so the modal states
+// exactly what the page does in a build with analytics on and in one with it off.
 //
 // Markup only. The way back to the shelf is the page's, passed in the slot; `headingId` names
 // the heading for the dialog's `aria-labelledby` and `tabindex` lets a swap focus it.

@@ -21,7 +21,7 @@ function fakePanel(): MotionPanel & { end(target?: unknown): void; classes: Set<
   return panel;
 }
 
-describe('the panel slides in and out (S7)', () => {
+describe('the panel slides in and out', () => {
   it('opening shows the panel at once and plays the slide in, which ends when the animation does', () => {
     const panel = fakePanel();
     const motion = createPanelMotion(panel, () => false);
