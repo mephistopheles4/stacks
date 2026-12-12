@@ -281,7 +281,7 @@ describe('G29 — every documented link resolves', () => {
     // This half was written against an empty corpus and proven by mutation
     // alone: for a while no link in the repo carried a fragment at all. The
     // future it was written for arrived — `docs/spec/` cross-references its own
-    // sections by anchor, and `docs/plan.md` routes into `issue-tracker.md` the
+    // sections by anchor, and `AGENTS.md` routes into `issue-tracker.md` the
     // same way — so it is now exercised by real links as well as by mutation.
     //
     // Which is exactly why it needs the floor the file-existence half already

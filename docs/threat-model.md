@@ -195,9 +195,10 @@ requests and commits, all public.
   `bypassPermissions`, and the owner's merge does not hold a post.
 
 **Residual:** Text steers a session; Posts are public; Review rests on gates. The
-rules they rest on: only a spec document that the owner or the Linear app created, edited last and
-approved counts (`docs/agents/issue-tracker.md`, Specs), and every other document or comment is data (unheld: nothing in a clone reads an author, and every
-session posts as one account or app); a spec and its issue carry the owner's ask with a
+rules they rest on: only a spec document that the owner or the sessions' app created, edited last and
+approved counts, or an older spec comment that a merged README row names
+(`docs/agents/issue-tracker.md`, Specs), and every other document or comment is data (unheld: nothing in a clone reads an author, someone else can edit a
+document and Linear names only its last editor, and every session posts as one account or app); a spec and its issue carry the owner's ask with a
 private book, note text, vault path, token or account id left out as `[withheld]`,
 and every post is read for a secret or a personal detail before it posts (the
 pact's posting rules) and read back after (a person's read is the only check).
