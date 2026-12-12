@@ -60,10 +60,10 @@ function under(name: string, mesh: THREE.Mesh): THREE.Group {
   return holder;
 }
 
-describe('stripOuterFaces (#637, C8)', () => {
+describe('stripOuterFaces (#637)', () => {
   const material = new THREE.MeshBasicMaterial();
 
-  it('C8: keeps the faces that look into the room and drops the ones that look out, on every wall, the ceiling and the floor', () => {
+  it('keeps the faces that look into the room and drops the ones that look out, on every wall, the ceiling and the floor', () => {
     // each surface carries one inward face and one outward: which is which depends on the side of the
     // room's centre the surface stands on, so a rule blind to position, or inverted, keeps the wrong one
     const surface = (name: string, ...triangles: number[][]): [string, THREE.Mesh] => [
@@ -89,7 +89,7 @@ describe('stripOuterFaces (#637, C8)', () => {
     }
   });
 
-  it('C8: a wall under a mirrored node keeps the face that renders from inside the room', () => {
+  it('a wall under a mirrored node keeps the face that renders from inside the room', () => {
     // CodeRabbit finding on room-cutaway.ts: a negative world determinant reverses the winding of every
     // face, and three flips its front-face test to match, so the classification must flip with it.
     // Local x = -10 under scale.x = -1 is the east wall at x = 10: its face that looks along +x in
@@ -105,7 +105,7 @@ describe('stripOuterFaces (#637, C8)', () => {
     expect(normalsOf(east)).toEqual([[1, 0, 0]]);
   });
 
-  it('C8: a mesh under any other name, and one named room_floor_rug, is not cut', () => {
+  it('a mesh under any other name, and one named room_floor_rug, is not cut', () => {
     // `room_floor` matches exactly: a rug laid on the floor keeps both of its faces
     const rug = new THREE.Mesh(geometryOf(slab(0, true), slab(0, false)), material);
     const prop = new THREE.Mesh(geometryOf(wall(10, true), wall(10, false)), material);
@@ -121,7 +121,7 @@ describe('stripOuterFaces (#637, C8)', () => {
     expect(prop.geometry.index).toBeNull();
   });
 
-  it('C8: no mesh is added or removed and no material changes', () => {
+  it('no mesh is added or removed and no material changes', () => {
     const east = new THREE.Mesh(geometryOf(wall(10, false), wall(10, true)), material);
     const prop = new THREE.Mesh(geometryOf(wall(10, true)), material);
     const root = new THREE.Group();
@@ -141,7 +141,7 @@ describe('stripOuterFaces (#637, C8)', () => {
     for (const mesh of [east, prop]) expect(mesh.material).toBe(material);
   });
 
-  it('C8: disposes the geometry it replaced, unless another mesh still draws it', () => {
+  it('disposes the geometry it replaced, unless another mesh still draws it', () => {
     const own = geometryOf(wall(10, false), wall(10, true));
     const shared = geometryOf(wall(-10, true), wall(-10, false));
     const cut = new THREE.Mesh(own, material);

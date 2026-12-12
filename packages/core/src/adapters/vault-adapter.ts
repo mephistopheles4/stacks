@@ -66,10 +66,10 @@ export interface VaultAdapter {
    *   reads a line at any indent. So a provider's prose can never open a
    *   `## Thoughts` section of its own, carry `## Notes` out of one, trip a
    *   guard that withholds the owner's, embed an image, or land a live comment
-   *   or HTML block (spec §3.1.1, §4).
+   *   or HTML block.
    * - **It is written as a block quote**, every line behind `> `, so a
    *   description whose heading is demoted or deleted withholds the owner's
-   *   Thoughts rather than shipping in them (spec §3.1.3, D20).
+   *   Thoughts rather than shipping in them.
    * - **Four writes are refused**, each with a warning naming the note and
    *   never quoting the text: a note holding a line ending other than LF or
    *   CRLF, tested before any parse; a text over 8,000 code points as it
@@ -105,7 +105,7 @@ export interface VaultAdapter {
    * CommonMark parser, and any shape but plain prose withholds the section
    * ([ADR-0107](../../../../docs/adr/0107-thoughts-are-read-by-a-commonmark-parser.md)).
    *
-   * A withheld section warns naming the note and never quoting it (spec §3.1).
+   * A withheld section warns naming the note and never quoting it.
    * `sourcePath` is the vault-relative path a `BookRecord` carries.
    */
   readPublicSection(sourcePath: string): Promise<readonly string[] | undefined>;

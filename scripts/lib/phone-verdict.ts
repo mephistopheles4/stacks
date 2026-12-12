@@ -42,8 +42,8 @@ export interface PhoneOptions {
   readonly gpuinfo: boolean;
   /**
    * Books to pick up and put back in turn once the page is ready, through the
-   * shelf's loop hook (spec §4) — the Pixel check of picking a book up, with the
-   * held cover's upload timed on the device (§8). Undefined runs no pickups.
+   * shelf's loop hook — the Pixel check of picking a book up, with the
+   * held cover's upload timed on the device. Undefined runs no pickups.
    */
   readonly pickups: number | undefined;
   /**

@@ -1,21 +1,22 @@
 import type { LoadState } from './room-loading.ts';
 
 /**
- * How a room's load ends (#602, spec S3): the screen lifts onto the room, or onto the plain shelf,
- * and **no failure or stall leaves it up**.
+ * How a room's load ends (#602, docs/spec/room/02-design-patterns.md, "How a room loads, and how
+ * it fails"): the screen lifts onto the room, or onto the plain shelf, and **no failure or stall
+ * leaves it up**.
  *
  * No `three` and no DOM, so vitest's node environment runs the rules. `room-assets.ts` is the half
  * that fetches and parses; this is the half that decides what a failure means.
  *
- * - The screen lifts only once every texture the room asked for is applied (S3.2): `ready` is called
+ * - The screen lifts only once every texture the room asked for is applied: `ready` is called
  *   after `settled`, and the screen lifts after that.
- * - A texture that fails to load settles, and warns, in the assets half (S3.3): it never reaches here.
+ * - A texture that fails to load settles, and warns, in the assets half: it never reaches here.
  * - A GLB that fails to fetch or parse, a decoder that fails, a room missing data the page needs, and
- *   a load that has not settled `ROOM_STALL_MS` after it began are one failure (S3.4): one warning,
- *   the room taken back out of the scene, and the screen lifted onto the plain shelf (S2.5).
+ *   a load that has not settled `ROOM_STALL_MS` after it began are one failure: one warning,
+ *   the room taken back out of the scene, and the screen lifted onto the plain shelf.
  */
 
-/** A load that has not settled this long after it began counts as failed (spec S3.4). */
+/** A load that has not settled this long after it began counts as failed. */
 export const ROOM_STALL_MS = 60_000;
 
 /** What the assets half hands back once the GLB is parsed and every texture has been asked for. */

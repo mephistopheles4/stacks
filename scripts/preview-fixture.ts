@@ -1,5 +1,5 @@
 /**
- * `pnpm preview:fixture` — the fixture site on a Cloudflare Pages preview branch (room spec S13.4).
+ * `pnpm preview:fixture` — the fixture site on a Cloudflare Pages preview branch (ADR-0165).
  *
  *     pnpm preview:fixture                    the room, as built, for the real `_headers`, size and Safari rows
  *     pnpm preview:fixture --probe            the confinement probe at the worker's path
@@ -14,7 +14,7 @@
  *
  * The upload runs the wrangler the lockfile holds, through `pnpm exec` (G67), refuses one that is
  * not the pin, and gives wrangler an environment without any `.env` key or BrowserStack variable
- * (`uploadEnv`). It is the owner's to run (S17). See `docs/commands.md`.
+ * (`uploadEnv`). It is the owner's to run. See `docs/commands.md`.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -41,7 +41,7 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-// The BrowserStack key never rests where wrangler reads it (S13.6). No flag clears this.
+// The BrowserStack key never rests where wrangler reads it (ADR-0165). No flag clears this.
 const keyInRootEnv = browserstackRootRefusalsOnDisk();
 if (keyInRootEnv.length > 0) fail(keyInRootEnv.join('\n'));
 

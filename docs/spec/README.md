@@ -13,17 +13,12 @@ These parts have documents of their own, one on how the part works and one that
 lists its numbered claims:
 
 - Metadata merge, provider ids and covers: [design patterns](metadata-merge/02-design-patterns.md) and [claims](metadata-merge/04-claims.md)
+- The picked-up book and its Thoughts: [design patterns](picked-up-book/02-design-patterns.md) and [claims](picked-up-book/04-claims.md)
+- The room and the bookcase: [design patterns](room/02-design-patterns.md) and [claims](room/04-claims.md)
 
 | Spec | Index | State | Tier |
 | --- | --- | --- | --- |
-| The woodwork reads as wood — rosewood, a drawn fibre, and per-member variation | [`the-woodwork-reads-as-wood.md`](the-woodwork-reads-as-wood.md); the prose spec is on [#300](https://github.com/mephistopheles4/stacks/issues/300) | waiting for an implementation session | — |
-| Picking a book up — the split gate, the Thoughts extractor, and the motion | [`picking-a-book-up.md`](picking-a-book-up.md) | built, step 4 awaiting its first deploy | — + security pair |
-| A picked-up book arrives closed, and the visitor opens it | [`picking-up-closed.md`](picking-up-closed.md) | built | standard |
 | Ask the library — a chat drawer on the shelf | [`ask-the-library.md`](ask-the-library.md) | built, not deployed | standard + security pair |
 | Ask the library: observability before launch | [`ask-observability.md`](ask-observability.md) | signed off, being built | standard + security pair |
 | Optional Plausible on the shelf, switched on by an environment variable | [`optional-plausible.md`](optional-plausible.md) | built | standard + security pair |
-| The closed book in your hand turns, and closes again from its pages | no file in this folder: spec revision 2 lives on [#553](https://github.com/mephistopheles4/stacks/issues/553) | built | standard |
 | The attribution and privacy notices open in a modal over the shelf | [`notice-modals.md`](notice-modals.md) | built | standard |
-| The room around the bookcase, with floor stacks, an abandoned bookcase and themes | no file in this folder: [revision 3](https://github.com/mephistopheles4/stacks/issues/593#issuecomment-6904699109) on [#593](https://github.com/mephistopheles4/stacks/issues/593) | signed off, waiting for its tickets | thorough |
-| The open book reads in a flat layer, so iOS can scroll it | no file in this folder: [revision 3](https://github.com/mephistopheles4/stacks/issues/599#issuecomment-6897605694) on [#599](https://github.com/mephistopheles4/stacks/issues/599) | built | standard |
-| The room's camera turns about an anchor, and the room is a cutaway | no file in this folder: [revision 2](https://github.com/mephistopheles4/stacks/issues/637#issuecomment-6990624251) on [#637](https://github.com/mephistopheles4/stacks/issues/637) | built | standard |

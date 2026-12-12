@@ -4,7 +4,7 @@ import { flicker } from './room-flames.ts';
 // a minute of frames at 60 fps
 const frames = Array.from({ length: 3600 }, (_, i) => i / 60);
 
-describe('flicker (spec S7.6)', () => {
+describe('flicker', () => {
   it('moves: the lean, the height and the glow all change over a minute', () => {
     const seen = frames.map((t) => flicker(t, 0));
     const spread = (pick: (f: (typeof seen)[number]) => number): number =>

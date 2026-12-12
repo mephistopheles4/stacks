@@ -149,7 +149,7 @@ program
           );
         }
         // Read back from the folder this run just staged, never from a second filter, and
-        // printed here alone: titles go to the terminal and to no file (#603, spec S10.1).
+        // printed here alone: titles go to the terminal and to no file (#603, ADR-0170).
         if (options.listNewWishlist === true) {
           for (const line of describeNewWishlist(await listNewWishlist(assets))) console.log(line);
         }

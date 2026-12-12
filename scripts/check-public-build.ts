@@ -119,14 +119,13 @@ if (!wishlistPlanted) {
 }
 console.log(`ship phrase planted in a wishlist fixture's Thoughts: ${WISHLIST_SHIP_PHRASE}`);
 
-// 1c. The held tier's vacuity guard (spec §3.3, §5). Each held-tier claim this
-// gate and the inspector make is about a fixture cover that would break it:
-// a published cover over the held cap (the resize), a published one carrying
-// EXIF or XMP (the re-encode), a published wishlist book's cover over the shelf
-// cap (#603: `private` is the only control, so it ships a held copy as any
-// does), and a cover over the shelf cap on a private book (the filter). Without
-// all four, a build that staged nothing, or copied everything, would pass. Read through the adapter, never
-// by parsing the notes by hand (invariant 4).
+// 1c. The held tier's vacuity guard. Each held-tier claim this gate and the inspector make is about
+// a fixture cover that would break it: a published cover over the held cap (the resize), a
+// published one carrying EXIF or XMP (the re-encode), a published wishlist book's cover over the
+// shelf cap (#603: `private` is the only control, so it ships a held copy as any does), and a cover
+// over the shelf cap on a private book (the filter). Without all four, a build that staged nothing,
+// or copied everything, would pass. Read through the adapter, never by parsing the notes by hand
+// (invariant 4).
 console.log('\nreading fixture covers — any skip warnings below are the fixtures’ own, by design');
 const vault = new ObsidianAdapter(VAULT);
 const fixtureCovers = await Promise.all(
@@ -234,7 +233,7 @@ const staged = (existsSync(notesDir) ? walk(notesDir) : []).map((file) => ({
   text: readFileSync(file, 'utf8'),
 }));
 
-// Switched off (spec §4's undo), the stage must ship nothing, and this check
+// Switched off, the stage must ship nothing, and this check
 // follows it so the takedown deploy passes its own gate.
 // No early exit when it is off: the held tier's checks below must still run.
 const presence = notesPresence(staged, PUBLISH_THOUGHTS);
@@ -244,7 +243,7 @@ if (presence.problem !== undefined) {
 }
 console.log(presence.observation);
 
-// 4b. A wishlist book that is not private publishes its Thoughts too (#603, C8).
+// 4b. A wishlist book that is not private publishes its Thoughts too (#603, ADR-0170).
 const wishlistPresence = notesPresence(staged, PUBLISH_THOUGHTS, WISHLIST_SHIP_PHRASE);
 if (wishlistPresence.problem !== undefined) {
   console.error(`\nFAILED: ${wishlistPresence.problem}`);
@@ -263,7 +262,7 @@ const shippedBooks = (
     books: { title: string; heldCover?: unknown }[];
   }
 ).books;
-// Switched off (spec §4's undo), the stage must ship no copy and name none,
+// Switched off, the stage must ship no copy and name none,
 // and this follows it so the takedown deploy passes its own gate.
 const heldFailures = PUBLISH_HELD_COVERS
   ? [

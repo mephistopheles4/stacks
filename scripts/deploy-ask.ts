@@ -42,7 +42,7 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-// The BrowserStack key never rests where wrangler reads it (room spec S13.6). No flag clears this.
+// The BrowserStack key never rests where wrangler reads it (ADR-0165). No flag clears this.
 const keyInRootEnv = browserstackRootRefusalsOnDisk();
 if (keyInRootEnv.length > 0) fail(keyInRootEnv.join('\n'));
 

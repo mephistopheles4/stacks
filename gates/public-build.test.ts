@@ -125,9 +125,9 @@ describe('G2 — note bodies stay private', () => {
  *
  * Existing notes rather than new ones, because two tests pin the vault's book
  * count ([#367](https://github.com/mephistopheles4/stacks/issues/367), decision
- * 10). Every case here is one #367 or the spec's §5 `split` row names, or #424's
- * D20 for the quoted description; every
- * other boundary case belongs to the extractor's unit tests.
+ * 10). Every case here is one #367 or "The Thoughts split" in `docs/gates.md` names, or
+ * #424's D20 for the quoted description; every other boundary case belongs to
+ * the extractor's unit tests.
  */
 const PLANTED = {
   /** The ship phrase in `## Thoughts`, and the canary below it under `## Notes`. */
@@ -299,7 +299,7 @@ describe.each([
   { mode: 'local', isPublic: false },
 ])('G2 — the Thoughts split, in a $mode build', ({ isPublic }) => {
   // Both builds, because one extractor serves both (#367, decision 7) and the
-  // notes stage asks the public shelf's predicate whatever the mode (spec §3.2).
+  // notes stage asks the public shelf's predicate whatever the mode.
 
   async function publishSplit(): Promise<{ json: string; ids: ReadonlyMap<string, string> }> {
     const vault = new ObsidianAdapter(FIXTURE_VAULT);
@@ -408,7 +408,7 @@ describe.each([
   );
 
   it('takes the file away when the section is withheld, and again when it is removed', async () => {
-    // The rest of spec §5's `split` row. `idFor` is stable, so a stale file
+    // The rest of the split. `idFor` is stable, so a stale file
     // still names a listed book: without the prune, a section the owner
     // withdrew would ship again from the last build. Built in a copy of the
     // fixture vault, because the case edits the split note between builds.
@@ -514,7 +514,7 @@ describe.each([
 
   it('switched off, stages no notes file and no mark, and prunes what an earlier build left', async () => {
     // The off path, driven through the option so it runs whatever the
-    // constant says: spec §4's undo is this build, then a deploy.
+    // constant says: the undo is this build, then a deploy.
     const vault = new ObsidianAdapter(FIXTURE_VAULT);
     await publish(await vault.listBooks(), vault, assets, { isPublic, publishThoughts: true });
     expect(walk(join(assets, 'notes')), 'the earlier build staged both files').toHaveLength(2);
@@ -533,7 +533,7 @@ describe.each([
   });
 });
 
-describe('G2 — a wishlist book publishes unless it is private (#603, C8)', () => {
+describe('G2 — a wishlist book publishes unless it is private (#603)', () => {
   const WISHLIST_COVER = 'the-quiet-protocol.png';
   const PRIVATE_COVER = 'a-book-kept-back.png';
 

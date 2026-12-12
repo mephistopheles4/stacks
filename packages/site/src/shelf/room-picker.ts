@@ -11,7 +11,7 @@ import {
 } from './room-mode.ts';
 
 /**
- * The visible room picker (#606, spec S15.2): one labelled `<select>` over the page, so a visitor
+ * The visible room picker (#606, ADR-0180): one labelled `<select>` over the page, so a visitor
  * can choose which room the bookcase stands in.
  *
  * **It builds nothing while the list holds one room** — the page then has no control at all, not a

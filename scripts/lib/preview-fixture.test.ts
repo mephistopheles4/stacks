@@ -1,5 +1,5 @@
 /**
- * `preview:fixture`'s decisions (room spec S13.4, C14): it refuses `main` and the production
+ * `preview:fixture`'s decisions (ADR-0165): it refuses `main` and the production
  * branch, takes no branch argument, and deletes only what is the preview branch's.
  */
 import { describe, expect, it } from 'vitest';

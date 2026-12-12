@@ -1,5 +1,5 @@
 /**
- * The page's modes, as an instrument in the debug pane (#602, spec S2.4): the room, `?shelf` and
+ * The page's modes, as an instrument in the debug pane (#602, ADR-0180): the room, `?shelf` and
  * `?solo`, each a button that opens that page with the rest of the address kept.
  *
  * A view file, like `pickup-tuner.ts`: it takes the folder `debug-pane.ts` made for it and imports
@@ -17,7 +17,7 @@ export interface ModeSwitchSources {
   /** Opens an address. */
   readonly open: (search: string) => void;
   /**
-   * The rooms on the list and the one this page draws (spec S15.4): the pane reaches every room, a
+   * The rooms on the list and the one this page draws (ADR-0180): the pane reaches every room, a
    * button each, while there is more than one. Absent or one room, no room buttons.
    */
   readonly rooms?: {

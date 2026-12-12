@@ -11,7 +11,7 @@
  * `PickupEffects`, so every one of those rules is a unit test here, and
  * `pickup.ts` only supplies the effects.
  *
- * **Pickup owns one history entry** (spec §3.9). Picking up pushes it, carrying
+ * **Pickup owns one history entry**. Picking up pushes it, carrying
  * the book in `history.state` and never in the address; Escape and an
  * empty-space click go through `history.back()`, so all three ways of putting a
  * book down leave history as it was before the pickup. A swap replaces the

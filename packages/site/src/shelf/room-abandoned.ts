@@ -1,11 +1,11 @@
 /**
- * The abandoned books' bookcase (#604, spec S12): which books stand on it, and which stay off the
+ * The abandoned books' bookcase (#604, ADR-0175): which books stand on it, and which stay off the
  * main bookcase.
  *
  * In a room the abandoned books leave the main shelf for a second, live copy of the bookcase at the
  * room's `slot_abandoned`: two rows, spine out only, the most recently abandoned first. `?shelf`, and
  * the plain shelf a failed room or a lost context ends on, keep them on the main bookcase as ever,
- * because `abandoned` is still a shelved status in core (S12.5) and only the room's layout moves them.
+ * because `abandoned` is still a shelved status in core and only the room's layout moves them.
  *
  * No `three` and no DOM, so vitest's node environment runs every rule here. Ported from the #593
  * prototype's `room-abandoned-593.ts`; what it adds is the recency order and the cut that keeps the
@@ -15,7 +15,10 @@ import type { LibraryBook } from '@stacks/core';
 import { toRows, type ShelfRow } from './books.ts';
 import type { BooksSettings } from './shelf-settings.ts';
 
-/** Always two rows: the clock and the encyclopedias are baked on its top, and a third would pass through them (S12.6). */
+/**
+ * Always two rows: the clock and the encyclopedias are baked on its top, and a third would pass
+ * through them (ADR-0175).
+ */
 export const ABANDONED_ROWS = 2;
 
 /** The node a room places this bookcase at: a named empty of the committed room, never a position in code. */
@@ -46,10 +49,11 @@ function newestFirst(a: string | undefined, b: string | undefined): number {
 }
 
 /**
- * Most recently abandoned first (S12.3): by `finished`, then `started`, newest first, a book with a
- * missing date after every book with one, so a book with neither date is last; then by title, compared
- * lower-cased with `<` and never a locale's collation (which differs between a visitor's browser and
- * the next, as `wishlistBooks` says), then by id, so the same library gives the same shelf on every load.
+ * Most recently abandoned first (ADR-0175): by `finished`, then `started`, newest first, a book
+ * with a missing date after every book with one, so a book with neither date is last; then by
+ * title, compared lower-cased with `<` and never a locale's collation (which differs between a
+ * visitor's browser and the next, as `wishlistBooks` says), then by id, so the same library gives
+ * the same shelf on every load.
  */
 export function compareRecency(a: LibraryBook, b: LibraryBook): number {
   const byFinished = newestFirst(dated(a.finished), dated(b.finished));
@@ -77,9 +81,10 @@ export interface AbandonedShelf {
  * recent one that did not fit. The packer itself decides what a row holds, so a row here is a row the
  * main bookcase would have packed the same way.
  *
- * **`face_out: true` on an abandoned book is ignored here** (S12.2) and still honoured by `?shelf`'s
- * main bookcase: a book turned cover-forward takes a cover's width of a row, and two rows are few. The
- * book handed back is the note's own, so a pickup reads the real one; only its pose is spine out.
+ * **`face_out: true` on an abandoned book is ignored here** (ADR-0175) and still honoured by
+ * `?shelf`'s main bookcase: a book turned cover-forward takes a cover's width of a row, and two
+ * rows are few. The book handed back is the note's own, so a pickup reads the real one; only its
+ * pose is spine out.
  */
 export function abandonedShelf(
   books: readonly LibraryBook[],

@@ -1,7 +1,7 @@
 # ADR-0100 — The Thoughts section is read by one adapter method, and both builds ship the same notes
 
 **Date:** 2026-10-09
-**Status:** accepted, built in [#411](https://github.com/mephistopheles4/stacks/issues/411) — [`docs/spec/picking-a-book-up.md`](../spec/picking-a-book-up.md)
+**Status:** accepted, built in [#411](https://github.com/mephistopheles4/stacks/issues/411) — [`docs/spec/picking-a-book-up.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md)
 **Issue:** [#366](https://github.com/mephistopheles4/stacks/issues/366), [#372](https://github.com/mephistopheles4/stacks/issues/372)
 
 ## Decision

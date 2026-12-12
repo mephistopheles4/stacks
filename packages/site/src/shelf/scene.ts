@@ -203,7 +203,7 @@ export interface ShelfStage {
   readonly headCap: number;
   /**
    * Paints the painted pieces again without these books' contact roots and
-   * cover-shade bands (spec §3.10). Empty puts every book back. A no-op on a
+   * cover-shade bands. Empty puts every book back. A no-op on a
    * shelf with no painted pieces.
    */
   repaint(without: ReadonlySet<string>): void;
@@ -401,7 +401,7 @@ export interface ShelfHandle {
   readonly stage: ShelfStage;
   /**
    * The room on the page once it is dressed, and the lighting and scene it shipped with: what the
-   * panel resets to and what a `?debug` link is a difference from (spec S15.4). `undefined` for a
+   * panel resets to and what a `?debug` link is a difference from (ADR-0180). `undefined` for a
    * shelf with no room, and for one whose room has not come up.
    */
   readonly roomView: RoomView | undefined;
@@ -462,10 +462,11 @@ export interface MountOptions {
    */
   readonly onShaderFailure?: (report: readonly string[], running: ShelfSettings) => void;
   /**
-   * Draw this room round the bookcase (#602, spec S2.1). Absent, the shelf is the plain shelf, laid
-   * out as `?shelf` and the page's fallback lay it out: no loading screen, no file under `/rooms/`.
-   * The room is an upgrade over the plain shelf and never a condition of it: a room that fails to
-   * load leaves the shelf as it stands (spec S2.5).
+   * Draw this room round the bookcase (#602, docs/spec/room/02-design-patterns.md, "How a room
+   * loads, and how it fails"). Absent, the shelf is the plain shelf, laid out as `?shelf` and the
+   * page's fallback lay it out: no loading screen, no file under `/rooms/`. The room is an upgrade
+   * over the plain shelf and never a condition of it: a room that fails to load leaves the shelf as
+   * it stands.
    */
   readonly room?: RoomRequest;
 }
@@ -476,7 +477,7 @@ export interface RoomRequest {
   readonly entry: RoomEntry;
   /**
    * What a `?debug` link that names this room says of its lighting and scene, laid over the room's own
-   * defaults once it is dressed (spec S15.4). Absent: the room's defaults stand.
+   * defaults once it is dressed (ADR-0180). Absent: the room's defaults stand.
    */
   readonly overrides?: SettingsPatch;
   /** The room is on, its lights and camera in: the panel shows the room's values. */
@@ -631,8 +632,8 @@ function assembleShelf(
   scene.fog = settings.scene.fog.enabled ? fog : null;
 
   // In a room the abandoned books leave this bookcase for a second one of their own, at the room's
-  // `slot_abandoned` (#604, spec S12). The room is asked for at mount, so the main bookcase is laid out
-  // without them from the start; a room that fails ends in a rebuilt plain shelf that has them (S2.5).
+  // `slot_abandoned` (#604, ADR-0175). The room is asked for at mount, so the main bookcase is laid
+  // out without them from the start; a room that fails ends in a rebuilt plain shelf that has them.
   const rows = toRows(mainShelfBooks(books, options.room !== undefined), settings.books);
   const rowCount = mainRowCount(rows.length, options.room !== undefined);
   const unitHeight = rowCount * SHELF.rowHeight;
@@ -681,9 +682,9 @@ function assembleShelf(
   };
 
   /**
-   * The fog and the far plane for a camera `outside` the room's box (#637, spec S7). The fog's range is
-   * read from the live settings, so the panel's sliders still move what they say. The projection matrix
-   * is rebuilt only when the far plane moves.
+   * The fog and the far plane for a camera `outside` the room's box (#637, ADR-0193). The fog's
+   * range is read from the live settings, so the panel's sliders still move what they say. The
+   * projection matrix is rebuilt only when the far plane moves.
    */
   const placeFog = (outside: number): void => {
     const next = fogOutside(fogRange(settings.scene.fog, framedAt), outside);
@@ -816,7 +817,7 @@ function assembleShelf(
     if (halted || disposed) return;
     frame = requestAnimationFrame(renderLoop);
     // A held book owns the camera; the orbit's damping would fight it. The camera may stand up to 50
-    // units outside the room's box and no farther (#637, spec S5.8): see `room-orbit.ts`.
+    // units outside the room's box and no farther (#637, ADR-0192): see `room-orbit.ts`.
     if (hooks?.holdsCamera() === true) roomOrbit.hold();
     else roomOrbit.step();
     // A camera standing outside the room would fade it into the fog, which is measured from the opening view.
@@ -1000,13 +1001,13 @@ function assembleShelf(
     return report;
   };
 
-  // ---- the wishlist on the room's floor stacks (#603, spec S9, S11) -------------------------------
+  // ---- the wishlist on the room's floor stacks (#603) -----------------------------------------
   //
   // Live books made as the shelf makes one, laid on the stacks once the room is dressed and taken off
   // again if the room is abandoned. They answer to the same pickup as a shelf book: they join the
   // click lookup, the picker and the pickup's staged list. The stack bases under them are baked room
-  // meshes and join none of them, so a click on a base picks nothing up. `?shelf` has no room and so
-  // no stacks: the books are display only there, and every one stays in `library.json`.
+  // meshes and join none of them, so a base is never picked up and never blocks a click: a book
+  // behind it in line takes it. `?shelf` has no room and so no stacks: the books are display only there, and every one stays in `library.json`.
   const stagedBooks: StagedBook[] = placed.map(({ group, entry, frontZ }) => ({
     group,
     entry,
@@ -1055,12 +1056,12 @@ function assembleShelf(
     stackTops = [];
   };
 
-  // ---- the abandoned books' bookcase (#604, spec S12, S11) ----------------------------------------
+  // ---- the abandoned books' bookcase (#604, ADR-0175) ----------------------------------------
   //
   // A second bookcase, built by `buildShelf` as the main one is, at the room's `slot_abandoned`. Its
   // books are scene children with their own positions, as the shelf's are, because a pickup reads a
   // book's home from its group; they join the click lookup, the picker and the pickup's staged list
-  // after the wishlist books. Nothing here samples the shadow map (spec S7.4).
+  // after the wishlist books. Nothing here samples the shadow map (ADR-0088).
   let abandonedCase: AbandonedCase | undefined;
 
   const layAbandoned = (slots: RoomData['slots']): void => {
@@ -1101,7 +1102,7 @@ function assembleShelf(
   // The shelf above is complete without it. A room that loads is put in under the loading screen and
   // dressed once every texture is on: its lights through the panel's own path, so it shows what is
   // drawn, then its camera and its box. A room that fails, or stalls past a minute, is taken out and
-  // the shelf stands as it was built (spec S2.5, S3.4).
+  // the shelf stands as it was built.
   let room: LoadedRoom | undefined;
   let roomView: RoomView | undefined;
   let roomState: RoomState = options.room === undefined ? 'none' : 'loading';
@@ -1136,8 +1137,8 @@ function assembleShelf(
           );
           roomOrbit.enter(loaded.data.bounds, bookcaseSpace === undefined ? [] : [bookcaseSpace]);
           // The room's lighting and scene, from its own GLB and entry. They are the theme's defaults
-          // for those two groups (spec S15.1): what the panel resets to, and what a `?debug` link is a
-          // difference from. A link that names the room then lays its differences over them.
+          // for those two groups (ADR-0180): what the panel resets to, and what a `?debug` link is
+          // a difference from. A link that names the room then lays its differences over them.
           const patch = lightsPatch(loaded.data.lights, request.entry.background);
           const defaults = resolveSettings(patch, DEFAULT_SETTINGS);
           roomView = {
@@ -1592,11 +1593,12 @@ interface AbandonedCase {
 }
 
 /**
- * The abandoned books' bookcase (#604, spec S12): `buildShelf`'s own, locked at two rows and standing
- * where the room's `slot_abandoned` says, with the most recently abandoned books on it, every one spine
- * out. Nothing is added to the scene: the caller does that once everything here has built.
+ * The abandoned books' bookcase (#604, ADR-0175): `buildShelf`'s own, locked at two rows and
+ * standing where the room's `slot_abandoned` says, with the most recently abandoned books on it,
+ * every one spine out. Nothing is added to the scene: the caller does that once everything here has
+ * built.
  *
- * **It never samples the shadow map and casts nothing** (spec S7.4, ADR-0088): its woodwork and every
+ * **It never samples the shadow map and casts nothing** (ADR-0088): its woodwork and every
  * book compile with no shadow fetch, so the main bookcase's woodwork stays the one program reading the
  * map, in 2 draws (G61), and the map is fitted to the main bookcase alone.
  *
@@ -1802,7 +1804,7 @@ class Painters {
   /**
    * `without` names books lifted off the shelf: their contact roots and their
    * cover-shade bands are left out, so a picked-up book leaves no painted trace
-   * in its slot (spec §3.10). One rule for every painted piece, rather than a
+   * in its slot. One rule for every painted piece, rather than a
    * per-piece list of parts to hide.
    */
   paint(settings: ShelfSettings, without: ReadonlySet<string> = this.#without): void {

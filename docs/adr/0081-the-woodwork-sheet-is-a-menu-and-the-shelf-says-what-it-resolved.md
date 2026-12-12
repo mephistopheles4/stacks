@@ -181,7 +181,7 @@ the gate asserting on them needs no WebGL context.
 
 [#306](https://github.com/mephistopheles4/stacks/issues/306) is the sixth and
 last implementation ticket under
-[`docs/spec/the-woodwork-reads-as-wood.md`](../spec/the-woodwork-reads-as-wood.md),
+[`docs/spec/the-woodwork-reads-as-wood.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-woodwork-reads-as-wood.md),
 whose decisions come from nine tickets under map
 [#280](https://github.com/mephistopheles4/stacks/issues/280).
 

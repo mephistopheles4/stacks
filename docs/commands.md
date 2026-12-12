@@ -237,8 +237,7 @@ A public build ships each public book's `## Thoughts` section as
 `notes/<id>.json` (invariant 2), and `stacks build --public` prints how many
 files it wrote: a count, never a title. The deploy publishes them with no pause
 of its own. **Nothing publishes until a real note has a `## Thoughts` section
-with text in it**, and spec §8 asks for the owner's approval of the first
-deploy that does.
+with text in it**, and the first deploy that does needs the owner's approval.
 
 **What a section may hold.** Plain prose ships: paragraphs, `###` and deeper
 subheadings, a thematic break, one level of bullet or numbered list, emphasis,
@@ -257,8 +256,9 @@ over 20,000 characters withholds its section too, unread, since the parser
 slows sharply on some shapes past that. To publish a withheld section, rewrite
 the shape the warning names. The list and its reasons are
 [ADR-0106](adr/0106-thoughts-ship-only-plain-prose.md) and
-[ADR-0107](adr/0107-thoughts-are-read-by-a-commonmark-parser.md); spec §3.1.1
-holds every rule.
+[ADR-0107](adr/0107-thoughts-are-read-by-a-commonmark-parser.md); the steps and
+their order are in the comments of
+`packages/core/src/adapters/thoughts-section.ts`.
 
 **`stacks add` and `stacks enrich` write a provider description under
 `## About`, as a quote.** Each skips a note in four cases, and warns which note
@@ -286,14 +286,14 @@ If `stacks enrich` has run since the heading went, it wrote a fresh
    addresses behind Cloudflare Access. Every deployment keeps its own address
    under the project's `pages.dev` host until it is deleted, and still serves
    what it shipped to anyone holding that address. The prune cannot reach them.
-   Third-party caches and web archives are beyond both moves (spec §9).
+   Third-party caches and web archives are beyond both moves.
 
 **To switch the stage off**, set `PUBLISH_THOUGHTS` in
 `packages/core/src/publish.ts` to `false`. It then reads no note and writes no
 file, but still prunes, so the next build empties `notes/` and the next deploy
 takes every file off the production site. **Never undo it with a bare revert**:
 a revert removes the prune with the stage, and the files the last build staged
-into `packages/site/public/` reach `dist/` and deploy again (spec §4). Keep the
+into `packages/site/public/` reach `dist/` and deploy again. Keep the
 `/notes/*` block. **The gates follow the switch**: G2's presence and mark tests
 and `gate:public`'s presence check read `PUBLISH_THOUGHTS`, and switched off
 they assert that no notes file and no `thoughts` mark ships, so
@@ -301,7 +301,7 @@ they assert that no notes file and no `thoughts` mark ships, so
 tests force the stage on, whatever the constant says.
 
 **Held copies come off the same way.** A public build also ships a 1200px
-copy of each public cover over 512px, in `held-covers/` (spec §3.3). To take
+copy of each public cover over 512px, in `held-covers/`. To take
 them all down, set `PUBLISH_HELD_COVERS` in `packages/core/src/publish.ts` to
 `false`: the stage stages nothing and still prunes, and `gate:public`'s held
 checks follow the switch. Never a bare revert, and keep the `/held-covers/*`
@@ -1393,10 +1393,10 @@ A book arrives closed,
 so a pass has tested a closed book and its memory figure still measures an open
 one. The result reports how many rounds reached the closed rest and how many
 reached open, each on its own, and, for each held cover, `renderer.initTexture`'s time
-on the device and the texture count after it — the swap-frame figures the
-picking-a-book-up spec's §8 asks the owner to judge. ⚠️ **A function, never an
-address switch**: a URL parameter could be carried by any link to a visitor's
-phone, and nothing in a URL can start this.
+on the device and the texture count after it — the swap-frame figures, for the
+owner to judge. ⚠️ **A function, never an address switch**: a URL parameter
+could be carried by any link to a visitor's phone, and nothing in a URL can
+start this.
 
 **`--notice <attribution|privacy>` opens a notice over the shelf** once the page is
 ready and before the watched window, by clicking the page's own links as a visitor

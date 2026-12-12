@@ -1,7 +1,7 @@
 # ADR-0104 — Tweakpane with essentials tunes the pickup, behind `?debug`, styled through placeholders and a lazy link
 
 **Date:** 2026-10-09
-**Status:** accepted; built in [#413](https://github.com/mephistopheles4/stacks/issues/413) — [`docs/spec/picking-a-book-up.md`](../spec/picking-a-book-up.md); amended by [ADR-0119](0119-one-pane-for-every-debug-instrument.md), which moves the rest of the `?debug` page into the same pane
+**Status:** accepted; built in [#413](https://github.com/mephistopheles4/stacks/issues/413) — [`docs/spec/picking-a-book-up.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md); amended by [ADR-0119](0119-one-pane-for-every-debug-instrument.md), which moves the rest of the `?debug` page into the same pane
 **Issue:** [#370](https://github.com/mephistopheles4/stacks/issues/370), [#375](https://github.com/mephistopheles4/stacks/issues/375), [#376](https://github.com/mephistopheles4/stacks/issues/376)
 
 ## Decision

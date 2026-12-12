@@ -4,7 +4,7 @@ import { pageBlock, type CaseEntry } from './binding-case.ts';
  * Where a held book's two pages sit when it lies open — computed from the same
  * case `buildBook` builds, never measured off the meshes.
  *
- * The spec's §3.6 is the owner's done-criterion, set after #371's prototype:
+ * The owner's done-criterion, set after #371's prototype:
  * at rest both pages lie in one plane square to the camera, the pages are the
  * same height, and the hinge meets the spine. The prototype failed all three,
  * and each failure came from guessing a shape. It sized the left page at 97% of

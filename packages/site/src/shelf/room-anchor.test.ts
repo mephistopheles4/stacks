@@ -18,10 +18,10 @@ const from: Vec3 = [0, 5, 0];
 const east: Vec3 = [1, 0, 0];
 const west: Vec3 = [-1, 0, 0];
 
-describe('chooseAnchor (#637, C2: S5.3)', () => {
-  // Each expected distance is derived from S5.3. The rows with a room box were checked against the
-  // prototype's `reanchor` (6f66bd5) over the same line of sight; the two with no room box were derived
-  // from the spec and not run against the prototype.
+describe('chooseAnchor (#637)', () => {
+  // Each expected distance is derived from ADR-0192's rules. The rows with a room box were checked
+  // against the prototype's `reanchor` (6f66bd5) over the same line of sight; the two with no room
+  // box were not run against the prototype.
   const rows: [string, number | undefined, Box | undefined, Vec3, Vec3, number][] = [
     ['a hit in the room', 7, room, from, east, 7],
     // standing off-centre: the hit at 18.5 lands at x=10.5, inside the margin; the centre is 8 ahead, so
@@ -62,13 +62,13 @@ describe('chooseAnchor (#637, C2: S5.3)', () => {
   }
 });
 
-describe('panSpeedFor (#637, C4: S5.7)', () => {
+describe('panSpeedFor (#637)', () => {
   it('is 1, 4, 1 and 1 at reach 0, 0.5, 2 and 10', () => {
     expect([0, 0.5, 2, 10].map(panSpeedFor)).toEqual([1, 4, 1, 1]);
   });
 });
 
-describe('zoomScaleFor (#637, C5: S5.6)', () => {
+describe('zoomScaleFor (#637)', () => {
   it('is 1, 1/6, 1, 2 and 40/6 with nothing ahead, and 0.5, 6, 12 and 100 ahead', () => {
     const scales = [undefined, 0.5, 6, 12, 100].map(zoomScaleFor);
     expect(scales[0]).toBe(1);
@@ -102,7 +102,7 @@ describe('createCentrePick (#637)', () => {
     expect(createCentrePick(scene, camera)()).toBeCloseTo(8, 9);
   });
 
-  it('C3: matches THREE.Raycaster across transforms, non-uniform/negative scale, multi-material, and hollow boxes', () => {
+  it('matches THREE.Raycaster across transforms, non-uniform/negative scale, multi-material, and hollow boxes', () => {
     const scene = new THREE.Scene();
 
     // High-poly mesh with non-uniform and mirrored (negative) scale

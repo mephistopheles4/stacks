@@ -1,7 +1,7 @@
 # ADR-0102 — Pickup replaces the card for every book
 
 **Date:** 2026-10-09
-**Status:** accepted; built in [#413](https://github.com/mephistopheles4/stacks/issues/413) — [`docs/spec/picking-a-book-up.md`](../spec/picking-a-book-up.md)
+**Status:** accepted; built in [#413](https://github.com/mephistopheles4/stacks/issues/413) — [`docs/spec/picking-a-book-up.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md)
 **Issue:** [#366](https://github.com/mephistopheles4/stacks/issues/366), [#369](https://github.com/mephistopheles4/stacks/issues/369), [#371](https://github.com/mephistopheles4/stacks/issues/371)
 **Supersedes in part:** [ADR-0049](0049-the-card-is-a-non-modal-bottom-sheet.md)
 **Superseded in part by:** [ADR-0137](0137-a-picked-up-book-arrives-closed.md) — "turns, and opens" and the put-back line; [ADR-0151](0151-the-open-book-reads-in-a-flat-layer.md) — the pages are placed by `CSS3DRenderer` only while the book moves, and stand in a flat layer at rest

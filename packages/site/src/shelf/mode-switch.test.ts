@@ -32,7 +32,7 @@ const sources = (over: Partial<ModeSwitchSources> = {}): ModeSwitchSources => ({
   ...over,
 });
 
-describe('the page-mode instrument, with rooms (spec S15.4)', () => {
+describe('the page-mode instrument, with rooms', () => {
   it('has a button for the room, ?shelf and ?solo, and none for rooms while there is one', () => {
     const { folder, buttons } = fakeFolder();
     modeSwitch(

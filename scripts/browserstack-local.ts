@@ -1,6 +1,6 @@
 /**
  * The BrowserStack Local launcher: the fixture site through one tunnel port, for the device
- * matrix (room spec S13.2, S13.3, S13.6). **Not a `pnpm` script and not a gate**: it needs the
+ * matrix (ADR-0165). **Not a `pnpm` script and not a gate**: it needs the
  * owner's BrowserStack account and a downloaded binary, and it is the owner's to start and stop.
  *
  *     pnpm exec tsx scripts/browserstack-local.ts --binary <path> [--port 8766]
@@ -43,7 +43,7 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-// No flag clears this (S13.6).
+// No flag clears this (ADR-0165).
 const keyInRootEnv = browserstackRootRefusalsOnDisk();
 if (keyInRootEnv.length > 0) fail(keyInRootEnv.join('\n'));
 

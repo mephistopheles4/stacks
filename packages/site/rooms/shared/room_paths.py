@@ -1,4 +1,4 @@
-"""Where a room's bake reads its inputs from (spec #593 S4.4, S4.12).
+"""Where a room's bake reads its inputs from (#593, ADR-0161).
 
 Every input a bake reads outside git lives in `artifacts/rooms/<room>/`, placed there by
 `fetch_inputs.py` or by hand, and named in `packages/site/rooms/<room>/inputs.json`. Nothing reads

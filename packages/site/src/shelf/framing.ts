@@ -112,10 +112,10 @@ export interface FogOutside extends FogReach {
 }
 
 /**
- * The fog and the far plane in a room, for a camera `outside` the room's box (0 inside it; #637, spec S7).
- * The fog is measured from the opening view, so a camera standing out past a wall would fade the room
- * into the background: its range moves out with the camera, and the far plane with it. Inside the box
- * both are exactly what they are in the plain shelf, whatever the fog's far.
+ * The fog and the far plane in a room, for a camera `outside` the room's box (0 inside it; #637,
+ * ADR-0193). The fog is measured from the opening view, so a camera standing out past a wall would
+ * fade the room into the background: its range moves out with the camera, and the far plane with
+ * it. Inside the box both are exactly what they are in the plain shelf, whatever the fog's far.
  */
 export function fogOutside(range: FogReach, outside: number): FogOutside {
   if (!(outside > 0)) return { near: range.near, far: range.far, cameraFar: FAR_PLANE };

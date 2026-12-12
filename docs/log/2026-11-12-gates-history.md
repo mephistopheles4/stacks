@@ -1525,7 +1525,7 @@ in a permitted field passes by construction, and a filename is never read at all
 
 ### The Thoughts split, armed before the extractor exists
 
-Step 1 of [`docs/spec/picking-a-book-up.md`](../spec/picking-a-book-up.md)
+Step 1 of [`docs/spec/picking-a-book-up.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md)
 ([#410](https://github.com/mephistopheles4/stacks/issues/410)), on
 [#367](https://github.com/mephistopheles4/stacks/issues/367)'s decisions. A
 note's `## Thoughts` ships as `notes/<id>.json`, and **the gate landed first**,
@@ -1742,7 +1742,7 @@ moved; the gates above hold the new extractor as they held the old one.
 
 ### The held tier, gated before it is staged
 
-Step 3 of [`docs/spec/picking-a-book-up.md`](../spec/picking-a-book-up.md)
+Step 3 of [`docs/spec/picking-a-book-up.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md)
 ([#412](https://github.com/mephistopheles4/stacks/issues/412)) stages a 1200px
 copy of every published cover over the shelf's 512px into `held-covers/`, named
 by `heldCover` in `library.json`. A second, larger published file per book is

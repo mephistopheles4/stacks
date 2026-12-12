@@ -15,7 +15,7 @@
  *     --os <version>     its OS version (18)
  *     --browser <name>   safari, or chrome on an Android device (safari)
  *     --url <address>    the page to load (the live site)
- *     --premise          the S3 check: clone the open book's right page into a flat layer
+ *     --premise          the premise check: clone the open book's right page into a flat layer
  *                        in the page and swipe the clone
  *     --local            load http://bs-local.com:<port> through BrowserStack Local, which the
  *                        owner starts and stops; checks the served build first, always

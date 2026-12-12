@@ -1,12 +1,12 @@
 /**
  * The shadow a held book's spread wears where its two pages meet.
  *
- * The spread is flat on purpose: spec §3.6 lays both pages in one plane square
- * to the camera. Two coplanar sheets under
- * one material light identically, so the fold between them vanished and the
- * open book read as one tan board. A real page curves down into the gutter and
- * falls into its own shadow there; this bakes that shadow in, as a colour the
- * sheet's vertices carry, without bending the plane the spec measures.
+ * The spread is flat on purpose: both pages lie in one plane square to the
+ * camera. Two coplanar sheets under one material light identically, so the fold
+ * between them vanished and the open book read as one tan board. A real page
+ * curves down into the gutter and falls into its own shadow there; this bakes
+ * that shadow in, as a colour the sheet's vertices carry, without bending that
+ * plane.
  *
  * Pure and free of `three`, like `open-spread.ts`, so the ramp is unit-tested
  * here and `pickup.ts` only turns the stops into vertices.

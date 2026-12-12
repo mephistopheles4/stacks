@@ -1,5 +1,5 @@
 {
-  "_about": "The owner block-out of the reading corner, one L_<name> box per piece, dumped from the owner's layout-study.blend (spec #593 S4.5). Data, so no untracked .blend is a bake input. location and rotation are Blender scene units and radians.",
+  "_about": "The owner block-out of the reading corner, one L_<name> box per piece, dumped from the owner's layout-study.blend (#593, ADR-0161). Data, so no untracked .blend is a bake input. location and rotation are Blender scene units and radians.",
   "objects": [
     {
       "name": "L_abandoned_shelf",

@@ -31,7 +31,7 @@ const NOTES_DIR = 'notes';
  *
  * `false` reads no note and writes no file, but still prunes `notes/`, so the
  * next build empties the folder and the next deploy takes every file off the
- * site. Spec §4's undo: switch the stage off, never revert it bare — a bare
+ * site. The undo: switch the stage off, never revert it bare — a bare
  * revert removes the prune with the stage, and the files the last build staged
  * into `packages/site/public/` would reach `dist/` and deploy again. Keep the
  * `/notes/*` block in `_headers` too.
@@ -46,7 +46,7 @@ export const PUBLISH_THOUGHTS = true;
 
 /**
  * The held stage's switch, and the only sanctioned way to undo it, on
- * `PUBLISH_THOUGHTS`'s pattern (spec §4).
+ * `PUBLISH_THOUGHTS`'s pattern.
  *
  * `false` stages no held copy and names none, but still prunes `held-covers/`,
  * so the next build empties the folder and the next deploy takes every copy off
@@ -62,7 +62,7 @@ export const PUBLISH_HELD_COVERS = true;
  * Where each held copy is staged, as `held-covers/<name>`: a **sibling** of
  * `covers/`, never a folder inside it. G15 (`cover-budget`), the covers prune,
  * `withLocalCovers` and `orphan-cover` all read `covers/`, and a subfolder would
- * have had to be taught to each (spec §3.3).
+ * have had to be taught to each.
  */
 const HELD_DIR = 'held-covers';
 
@@ -131,7 +131,7 @@ export async function publish(
 
   // Through the shelf stage's own filter, `shelved`, and never the notes
   // stage's: held copies follow the shelf covers, so `publish()`'s local mode
-  // stages one for every book it shelves (spec §3.2, #377). A plain
+  // stages one for every book it shelves (#377). A plain
   // `stacks build` never runs the publisher and stages none.
   const held = await stageHeldCovers(
     (options.heldCovers ?? PUBLISH_HELD_COVERS) ? shelved : [],
@@ -177,7 +177,7 @@ export async function publish(
  * `private: yes` is private here too.
  *
  * One predicate, two callers: the public shelf filter, and the notes stage,
- * which asks it **in both of `publish()`'s modes** (spec §3.2). So `publish()`
+ * which asks it **in both of `publish()`'s modes**. So `publish()`
  * in its local mode stands a private book on the shelf and picks it up to its
  * card's lines, never its Thoughts — you see what a visitor sees. (The plain
  * `stacks build` index never runs `publish()` and stages nothing.)
@@ -248,7 +248,7 @@ async function stageNotes(
 
   // Pruned to exactly this build's files. `idFor` is stable, so a file left
   // from the last build still names a listed book: without this, a section the
-  // owner deleted or that became withheld would ship again (spec §3.1).
+  // owner deleted or that became withheld would ship again.
   const outDir = join(assetsDir, NOTES_DIR);
   await pruneStaged(assetsDir, outDir, new Set(files.keys()), 'notes');
   if (files.size > 0) await mkdir(outDir, { recursive: true });
@@ -261,7 +261,8 @@ async function stageNotes(
 
 /**
  * Each wishlist book in the folder a build staged, by title, with whether a notes file and a cover or
- * held cover were staged for it: what `stacks build --public --list-new-wishlist` prints (#603, S10.1).
+ * held cover were staged for it: what `stacks build --public --list-new-wishlist` prints (#603,
+ * ADR-0170).
  *
  * **Read back from the staged folder, never from a second filter**: it reads that folder's
  * `library.json` and looks for the files the same run wrote beside it, so it cannot disagree with what
@@ -548,9 +549,8 @@ function refusedBy(kinds: readonly string[]): RefusedReason | undefined {
  * Stages a held copy of every shelved cover over the shelf cap, and prunes
  * every other file in `held-covers/`. Returns the filenames it staged.
  *
- * The held tier (spec §3.3, #377, ADR-0105): the one larger cover the
- * enlarged-cover viewer shows, and a picked-up book loads at the pickup, where
- * the cover shows closed in the hand. Only from the vault
+ * The held tier (#377, ADR-0105): the one larger cover a
+ * picked-up book loads, where the cover shows closed in the hand. Only from the vault
  * file — a build never fetches a cover — and only for a cover larger than the
  * shelf's copy, since a held copy no larger than the shelf's is the same
  * picture twice.
@@ -613,11 +613,10 @@ async function stageHeldCovers(
  * Writes one held copy: oriented upright, at most `HELD_COVER_EDGE` on its long
  * edge, and **always re-encoded, never copied byte for byte**.
  *
- * That replaces #377's "copied byte for byte when already inside" the cap
- * (spec §3.3). A cover the owner photographed can carry camera metadata,
- * location included, and sharp writes none of it unless asked; a byte copy
- * would ship every tag. `gate:public` holds the result: no held file carries
- * EXIF or XMP.
+ * That replaces #377's "copied byte for byte when already inside" the cap. A
+ * cover the owner photographed can carry camera metadata, location included,
+ * and sharp writes none of it unless asked; a byte copy would ship every tag.
+ * `gate:public` holds the result: no held file carries EXIF or XMP.
  *
  * `rotate()` with no angle applies the EXIF orientation before it is dropped.
  * A phone stores a portrait photo landscape and tags it "rotate 90°"; dropping

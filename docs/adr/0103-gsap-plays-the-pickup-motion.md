@@ -1,7 +1,7 @@
 # ADR-0103 — GSAP plays the pickup motion, for fluency over a zero-byte option
 
 **Date:** 2026-10-09
-**Status:** accepted; built in [#413](https://github.com/mephistopheles4/stacks/issues/413) — [`docs/spec/picking-a-book-up.md`](../spec/picking-a-book-up.md)
+**Status:** accepted; built in [#413](https://github.com/mephistopheles4/stacks/issues/413) — [`docs/spec/picking-a-book-up.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md)
 **Issue:** [#370](https://github.com/mephistopheles4/stacks/issues/370), [#371](https://github.com/mephistopheles4/stacks/issues/371)
 
 ## Decision

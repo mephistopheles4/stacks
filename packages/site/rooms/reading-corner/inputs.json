@@ -1,6 +1,6 @@
 {
   "room": "reading-corner",
-  "about": "Every bake input outside git (spec #593 S4.12). fetch_inputs.py fetches what carries a url and checks every entry's sha256; an entry marked manual is placed by hand under artifacts/rooms/reading-corner/ and checked, never fetched or deleted.",
+  "about": "Every bake input outside git (#593, ADR-0161). fetch_inputs.py fetches what carries a url and checks every entry's sha256; an entry marked manual is placed by hand under artifacts/rooms/reading-corner/ and checked, never fetched or deleted.",
   "inputs": [
     {
       "dest": "polyhaven/Chandelier_03/Chandelier_03_2k.gltf",

@@ -1,4 +1,4 @@
-// #593 S4.11: refresh a room's build record from the disk.
+// #593, ADR-0161: refresh a room's build record from the disk.
 //
 //   node packages/site/rooms/shared/record_build.mjs <room>
 //

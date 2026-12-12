@@ -85,7 +85,7 @@ export default defineConfig({
         // makes no request here; the policy is site-wide because Astro emits
         // one.
         'frame-src https://challenges.cloudflare.com',
-        // The KTX2 transcoder's dedicated worker (#601, spec S6.3), loaded from
+        // The KTX2 transcoder's dedicated worker (#601, ADR-0163), loaded from
         // its own same-origin file `public/rooms/basis/ktx2-worker.js` and never
         // from a `blob:` URL. A `blob:` worker takes THIS policy, whose
         // `default-src 'none'` would refuse the transcoder's eval; a worker
@@ -122,7 +122,7 @@ export default defineConfig({
         // `challenges.cloudflare.com` is the second named origin: Turnstile's
         // script (S8 of the Ask the library spec). It is the first origin this
         // project chose to add rather than one Cloudflare injects.
-        // `'wasm-unsafe-eval'` (#601, spec S6.1): the meshopt decoder and the
+        // `'wasm-unsafe-eval'` (#601, ADR-0163): the meshopt decoder and the
         // basis transcoder compile WebAssembly, which a CSP refuses without it.
         // It is not `'unsafe-eval'`: it admits `WebAssembly.compile` and nothing
         // that turns a string into JavaScript, and the hashes still keep out any

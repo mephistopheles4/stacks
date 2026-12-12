@@ -18,9 +18,9 @@ import { FRONTMATTER_BLOCK } from '../frontmatter.ts';
  * applies to its tokens: where the section starts and ends, and which blocks
  * and inline shapes it holds, are the parser's answers, and any token outside
  * the allowlist withholds
- * ([ADR-0107](../../../../docs/adr/0107-thoughts-are-read-by-a-commonmark-parser.md),
- * spec §3.1.1). It is never compiled to HTML: `parse`, `preprocess` and
- * `postprocess` are the only calls. Hand rules stay where Obsidian departs from
+ * ([ADR-0107](../../../../docs/adr/0107-thoughts-are-read-by-a-commonmark-parser.md)).
+ * It is never compiled to HTML: `parse`, `preprocess` and `postprocess` are the
+ * only calls. Hand rules stay where Obsidian departs from
  * CommonMark — comments, embeds, inline footnotes, Dataview fields, odd line
  * endings, wikilinks and block ids — or may draw a block's extent differently,
  * and for characters that draw as nothing or as something else: controls, tag
@@ -39,11 +39,10 @@ import { FRONTMATTER_BLOCK } from '../frontmatter.ts';
  * the whole section rather than shipping what a strip got wrong: a section that
  * does not appear is a gap the owner sees in a warning, and a section that
  * appears with a private aside in it is on a URL that may already be shared
- * ([ADR-0101](../../../../docs/adr/0101-thoughts-ship-as-plain-text-and-withhold-whole.md),
- * spec §3.1).
+ * ([ADR-0101](../../../../docs/adr/0101-thoughts-ship-as-plain-text-and-withhold-whole.md)).
  *
  * ⚠️ **A withhold reason never quotes the section.** It reaches the terminal,
- * and the terminal must hold no Thoughts text (spec §3.1).
+ * and the terminal must hold no Thoughts text.
  *
  * ⚠️ **`## About` must never be the section.** The merge writes a provider's
  * description there, through `insertBodySection`, and that text goes through
@@ -61,7 +60,7 @@ const THOUGHTS = 'Thoughts';
  * section past it, and in code points rather than `.length`, which counts
  * UTF-16 units. A section over it is withheld, never cut: a cut would publish
  * part of a thought without saying so (#368). The inspector's 40,000-byte cap
- * on the published file sits behind this one (spec §3.1).
+ * on the published file sits behind this one.
  */
 export const MAX_SECTION_CODE_POINTS = 8000;
 
@@ -145,7 +144,7 @@ export function oddLineEnding(source: string): boolean {
 
 /**
  * A URL scheme left in the text after links flatten: an address the
- * flattening never saw, a bare one or an autolink. The four the spec names, in
+ * flattening never saw, a bare one or an autolink. The four named here, in
  * any case — the inspector's `notes-shape` rule asks the same of the file.
  */
 const URL_SCHEME = /:\/\/|\b(?:file|obsidian|mailto):/i;
@@ -154,7 +153,7 @@ const URL_SCHEME = /:\/\/|\b(?:file|obsidian|mailto):/i;
  * The most body a note may have for its section to be read, in code points.
  *
  * Checked **before** the parse, so no note — and no provider description
- * written into one — can stall a build in the tokenizer (spec §3.1.1, step 2).
+ * written into one — can stall a build in the tokenizer.
  * Seven times the longest real note body, 2,768 code points, measured on #411.
  *
  * ⚠️ **It was 200,000, and that did not stop a stall.** The tokenizer's cost
@@ -173,7 +172,7 @@ export const MAX_BODY_CODE_POINTS = 20_000;
  * remainder included. Node loads it when a `development` condition is set,
  * through an inherited `NODE_OPTIONS` for one, so nothing rests on that never
  * happening: anything but the default entry withholds every section
- * (ADR-0107, spec §3.1.1).
+ * (ADR-0107).
  */
 export function isDefaultBuild(entry: string): boolean {
   return /\/node_modules\/micromark\/index\.js$/.test(entry);
@@ -192,9 +191,9 @@ const TAG_CHARACTER = /[\u{E0000}-\u{E007F}]/u;
  * A line that may read as a heading although CommonMark reads text: one or
  * two `#` after any whitespace or invisible format characters, then
  * whitespace, a format character or the line's end — a no-break space after
- * the hashes, or a zero-width space or byte-order mark before them (spec
- * §3.1.1, step 7). A real `##` never reaches it, because it ends the section,
- * and neither a `#tag` nor a `###` matches.
+ * the hashes, or a zero-width space or byte-order mark before them. A real `##`
+ * never reaches it, because it ends the section, and neither a `#tag` nor a
+ * `###` matches.
  */
 const NEAR_MISS_HEADING = /^[\t\p{Zs}\p{Cf}]*#{1,2}(?:[\t\p{Zs}\p{Cf}]|$)/mu;
 
@@ -424,9 +423,9 @@ function bodyOverCap(body: string): boolean {
 
 /**
  * Finds and strips a note's `## Thoughts` section, reading the body with a
- * CommonMark parser and the allowlist of spec §3.1.1 over its tokens.
+ * CommonMark parser and an allowlist over its tokens (ADR-0106).
  *
- * The steps run in the spec's order, and each one that fails withholds the
+ * The steps run in a fixed order, and each one that fails withholds the
  * whole section with a reason naming the shape, never the text.
  */
 export function extractThoughts(source: string): ThoughtsResult {
@@ -573,7 +572,7 @@ function blockText(block: Block): string | undefined {
  * a `###` to `######` heading, or a paragraph, whose shown text reads exactly
  * `About` once emphasis and Obsidian's own marks are dropped. That is what a
  * demoted heading, or one Obsidian turned back into a paragraph, leaves above
- * a provider description written before #424 quoted them (spec §3.1.3, D20).
+ * a provider description written before #424 quoted them.
  * Checked after the allowlist, so a quoted description withholds as a quote,
  * and on the text step 9 would ship, so `==About==` or `[[About]]` is caught.
  */
@@ -750,7 +749,7 @@ function outputCheck(paragraph: string): void {
  *   `## About` sits above its Thoughts, the extractor's raw guards read the
  *   description, so a mid-line run or a `$$` would withhold the owner's
  *   section, and a provider's `[^x]:` would turn the owner's `[^x]` into a
- *   footnote call (spec §3.1.1, D9). Encoding the run is also what disarms a
+ *   footnote call. Encoding the run is also what disarms a
  *   fence opener. **So does the `[` of every `![`**, so no description
  *   embeds a remote image that Obsidian would fetch when the note is opened
  *   (#424, D23).
@@ -762,8 +761,7 @@ function outputCheck(paragraph: string): void {
  * A description's line breaks survive `toPlainText`, so a listing line reading
  * `## Thoughts` would otherwise land at column 0 — shipping a stranger's words
  * as the owner's on a note with no Thoughts, withholding the real section on
- * one with them, or, followed by an unclosed fence, carrying `## Notes` out
- * (spec §4).
+ * one with them, or, followed by an unclosed fence, carrying `## Notes` out.
  */
 export function disarmBodyText(text: string): string {
   return text
@@ -832,8 +830,7 @@ function disarmLine(line: string): string {
 /**
  * A setext underline's marks, after its indent: only `=` or only `-`, trailing
  * whitespace allowed. Under a line reading `Thoughts`, a provider's dashes
- * would make a second `Thoughts` heading and withhold the owner's real section
- * (spec §3.1.1).
+ * would make a second `Thoughts` heading and withhold the owner's real section.
  */
 const SETEXT_UNDERLINE = /^(?:=+|-+)[ \t]*$/;
 

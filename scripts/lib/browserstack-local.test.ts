@@ -1,5 +1,5 @@
 /**
- * The launcher's decisions (room spec S13, C14), with a fake key and a fake binary: the key is
+ * The launcher's decisions (ADR-0165), with a fake key and a fake binary: the key is
  * in the config file and in nothing else, and the config file does not outlive the run.
  */
 import {

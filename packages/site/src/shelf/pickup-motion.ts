@@ -55,7 +55,7 @@ export function slideOffset(
   return [out * Math.sin(facing), motion.lift * s, out * Math.cos(facing)];
 }
 
-/** The open spread's resting angle, fixed rather than tuned (spec §3.6). */
+/** The open spread's resting angle, fixed rather than tuned. */
 export const OPEN_DEGREES = 180;
 
 /** The front board's angle for an opening `o` of 0..1, in degrees. */

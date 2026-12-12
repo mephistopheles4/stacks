@@ -2,7 +2,8 @@ import type { StoreLike } from './shadow-fallback.ts';
 import { debugRoom, soloBook } from './shelf-url.ts';
 
 /**
- * Which page this is: the room around the bookcase, the bookcase alone, or one book (#602, spec S2).
+ * Which page this is: the room around the bookcase, the bookcase alone, or one book (#602,
+ * docs/spec/room/02-design-patterns.md, "Page mode and the room list").
  *
  * No `three` and no DOM, so vitest's node environment runs every rule here. Nothing outside this file
  * decides a mode from the address, and the room's id is checked here against the one list the bundle
@@ -12,7 +13,7 @@ import { debugRoom, soloBook } from './shelf-url.ts';
 export type PageMode = 'room' | 'shelf' | 'solo';
 
 /**
- * What the landing page draws. The one rollback lever for the room (spec S19): `'shelf'` backs the
+ * What the landing page draws. The one rollback lever for the room: `'shelf'` backs the
  * room out of a deploy without a revert, and `?shelf` and `?solo` keep meaning what they say.
  */
 export const DEFAULT_PAGE_MODE: Exclude<PageMode, 'solo'> = 'room';
@@ -35,15 +36,16 @@ declare const roomIdBrand: unique symbol;
 /**
  * An id that was found on a catalogue: the only kind of string `roomFolder` and the loader take, so a
  * value from the address, from storage or from a `?debug` link cannot reach a path without having been
- * through `isRoomId` (spec S15.3). A type and nothing at run time.
+ * through `isRoomId` (ADR-0180). A type and nothing at run time.
  */
 export type RoomId = string & { readonly [roomIdBrand]: true };
 
 /**
- * **The fixed list.** Spec S15.3: a room id from `?room=`, from storage and from a `?debug` link is
- * looked up here and never concatenated into a path. A theme is a room (S15.1), so adding one is one
- * entry here and its folder under `public/rooms/`. It holds one room until the second is built (T8):
- * the picker is hidden while it does, and a test room proves the machinery without ever being on it.
+ * **The fixed list.** A room id from `?room=`, from storage and from a `?debug` link is
+ * looked up here and never concatenated into a path. A theme is a room (ADR-0180), so adding one is
+ * one entry here and its folder under `public/rooms/`. It holds one room until the second is built
+ * (T8): the picker is hidden while it does, and a test room proves the machinery without ever being
+ * on it.
  */
 export const ROOMS = {
   'reading-corner': { label: 'Reading corner', glb: 'room-audition.glb', background: 0x0d0b09 },
@@ -70,19 +72,22 @@ export function roomsListed(
   return Object.entries(catalogue).map(([id, entry]) => ({ id: id as RoomId, label: entry.label }));
 }
 
-/** The picker shows when there is a choice to make: it is hidden while the list holds one room (S15.2). */
+/**
+ * The picker shows when there is a choice to make: it is hidden while the list holds one room
+ * (ADR-0180).
+ */
 export function showsPicker(catalogue: Catalogue = ROOMS): boolean {
   return Object.keys(catalogue).length > 1;
 }
 
 /**
- * Which room this page loads (spec S2.7, S15.3): `?room=<id>` first, then the `room` a `?debug`
+ * Which room this page loads (ADR-0180): `?room=<id>` first, then the `room` a `?debug`
  * link carries, then the room the visitor picked last time (`remembered`), then the default.
  *
  * **The first source that says anything decides**, so a source that names something that is not a
  * room means the default room and does not fall through to a later one: an address that asks for
  * `attic` gets the default, not whatever the browser remembers. An empty `?room=` is that too.
- * **A `?debug=<json>` link that carries a diff and no room id opens the default room** (S15.4): it was
+ * **A `?debug=<json>` link that carries a diff and no room id opens the default room**: it was
  * made against a room's defaults, so a room the visitor happened to pick last is not its room. A bare
  * `?debug`, which only switches the instruments on, still takes the remembered room.
  */
@@ -109,7 +114,7 @@ export function roomGlbUrl(id: RoomId, entry: RoomEntry): string {
 
 /**
  * The room a page opens with, from the address and from what the browser remembers: the one place the
- * page puts the two together (spec S15.3), so a reload that keeps a pick, and a blocked or unusable
+ * page puts the two together (ADR-0180), so a reload that keeps a pick, and a blocked or unusable
  * store that means the default room, are rules a test holds. It reads storage and never writes it.
  */
 export function startingRoom(
@@ -126,7 +131,7 @@ export const ROOM_KEY = 'stacks.room';
 /**
  * The room the visitor picked last time, or `undefined`: no store, a store that throws (a blocked
  * `localStorage`), nothing there, or a value that is not on the list. **Writes nothing in any of
- * them**: a value that is not a room is left where it is and the default room loads (spec S15.3).
+ * them**: a value that is not a room is left where it is and the default room loads (ADR-0180).
  */
 export function readRemembered(
   store: StoreLike | undefined,
@@ -160,7 +165,7 @@ export function remember(
 
 /**
  * The page's mode. `?solo` is unchanged and wins; `?shelf` is the bookcase alone; a visitor whose
- * browser reports `prefers-reduced-data: reduce` gets `?shelf` without asking (spec S2.6), since the
+ * browser reports `prefers-reduced-data: reduce` gets `?shelf` without asking, since the
  * room is 27 MB or more of download; anything else is the default.
  */
 export function pageMode(search: string, reducedData: boolean): PageMode {
@@ -187,7 +192,7 @@ export function addressFor(search: string, mode: PageMode): string {
  * The address that asks for a room: `?room=<id>` over the rest of the address.
  *
  * The `?debug=<json>` link's own `room` goes, and so do its lighting and scene: they are one room's
- * differences from that room's defaults (spec S15.4) and mean nothing against another's. The rest
+ * differences from that room's defaults (ADR-0180) and mean nothing against another's. The rest
  * of the link stays, and a link left holding nothing is bare `?debug` again. `shelf` and `solo` go
  * too: `pageMode` reads them before it reads a room, so a kept one would hide the room asked for.
  */

@@ -111,7 +111,7 @@ describe('G9 — env contract', () => {
 });
 
 /**
- * Room spec S13.6, C14: the BrowserStack key rules, held in the entries that must carry them.
+ * The BrowserStack key rules (ADR-0165), held in the entries that must carry them.
  * The decisions are tested in `scripts/lib/browserstack-key.test.ts`; what no unit test can see is
  * an entry that stopped calling them, so these read the entries' code.
  */

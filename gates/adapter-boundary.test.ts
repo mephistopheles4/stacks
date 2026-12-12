@@ -165,10 +165,10 @@ const ALLOWED = [
   // a fixture build or the live site, read through a browser; it never opens a
   // note and could not name a vault.
   'scripts/ios-swipe-check.ts',
-  // Room T6 (S13). The device-cloud launcher and the fixture preview each build the *fixture* site
-  // into a scratch folder under `artifacts/` and judge, serve or upload that folder alone; none
-  // opens a note or a vault, and each refuses a build whose library is not the fixture's. The key
-  // rule reads the root `.env` files by name to refuse a BrowserStack variable, never a value.
+  // Room T6 (ADR-0165). The device-cloud launcher and the fixture preview each build the *fixture*
+  // site into a scratch folder under `artifacts/` and judge, serve or upload that folder alone;
+  // none opens a note or a vault, and each refuses a build whose library is not the fixture's. The
+  // key rule reads the root `.env` files by name to refuse a BrowserStack variable, never a value.
   'scripts/browserstack-local.ts',
   // #618. The device check reads a built fixture folder and the BrowserStack key (from its
   // environment, or the owner's credential file), writes three screenshots and a scratch folder,

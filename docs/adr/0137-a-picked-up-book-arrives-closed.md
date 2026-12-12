@@ -1,7 +1,7 @@
 # ADR-0137 — A picked-up book arrives closed, and the visitor opens it
 
 **Date:** 2026-11-07
-**Status:** accepted; built in [#531](https://github.com/mephistopheles4/stacks/issues/531) — [`docs/spec/picking-up-closed.md`](../spec/picking-up-closed.md)
+**Status:** accepted; built in [#531](https://github.com/mephistopheles4/stacks/issues/531) — [`docs/spec/picking-up-closed.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-up-closed.md)
 **Superseded in part by:** [ADR-0138](0138-the-closed-book-in-hand-turns-and-the-dialog-goes.md) — the X under the hint, the hint's words, and the cut for a book closed for examining
 **Issue:** [#531](https://github.com/mephistopheles4/stacks/issues/531)
 **Supersedes in part:** [ADR-0102](0102-pickup-replaces-the-card.md) — its "turns, and opens" and its put-back line

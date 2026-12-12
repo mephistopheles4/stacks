@@ -1,4 +1,4 @@
-"""Fetch and check a room's bake inputs (spec #593 S4.12).
+"""Fetch and check a room's bake inputs (#593, ADR-0161).
 
   python packages/site/rooms/shared/fetch_inputs.py <room>            fetch what is missing, check everything
   python packages/site/rooms/shared/fetch_inputs.py <room> --check    check only, never touch the network
@@ -40,7 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOMS = os.path.normpath(os.path.join(HERE, ".."))
 REPO = os.path.normpath(os.path.join(ROOMS, "..", "..", ".."))
 
-# The hosts a bake input may be fetched from: the threat model's bake-input hosts (S4.15).
+# The hosts a bake input may be fetched from: the threat model's bake-input hosts.
 FETCH_HOSTS = frozenset({"dl.polyhaven.org", "images.metmuseum.org", "upload.wikimedia.org"})
 MAX_BYTES = 256 * 1024 * 1024
 TIMEOUT = 60

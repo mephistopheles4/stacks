@@ -9,9 +9,9 @@
  * - **the title words**, so `isFixtureTitle` can say whether a title is one the
  *   generator could have written. The probe's `--check-served` refuses a build
  *   whose library holds any other title, which is how it knows a tunnel is not
- *   about to serve a real vault (#599, S8).
+ *   about to serve a real vault (#599).
  * - **the long-Thoughts book**, written into every generated vault, so every
- *   test meets a page that really scrolls (#599, S6).
+ *   test meets a page that really scrolls (#599).
  * - **the marker**, the id that only the generator's long book carries.
  */
 
@@ -117,7 +117,7 @@ export function isFixtureTitle(title: string): boolean {
 }
 
 /**
- * The fixture's marker (room spec S13.2): the `library.json` id of the long-Thoughts book, a
+ * The fixture's marker (ADR-0165): the `library.json` id of the long-Thoughts book, a
  * fixed invented book that only `scripts/make-50-book-fixture.ts` writes. A build that does not
  * list it is not a fixture build, which is what the tunnel launcher and `preview:fixture` check
  * before they serve or upload anything.

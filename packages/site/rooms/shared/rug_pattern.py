@@ -1,6 +1,6 @@
 """PROTOTYPE for #593: an original hand-knotted rug, designed knot by knot.
 
-  blender -b --factory-startup -P packages/site/room-prototype-593/rug_pattern.py -- --out <png> [--px 8] [--seed 7]
+  blender -b --factory-startup -P packages/site/rooms/shared/rug_pattern.py -- --out <png> [--px 8] [--seed 7]
 
 The design is ours: a madder field of quartered octagonal medallions (after the Turkmen gul,
 as on the Met's Yomut main carpets) inside a black border carrying a peony vine (after

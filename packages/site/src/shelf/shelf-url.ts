@@ -327,7 +327,7 @@ export function writeSettings(
   const query = params.toString().replace(/(^|&)debug=(&|$)/, '$1debug$2');
   // The current entry's state passes through untouched: a held book owns it
   // (`pickup-state.ts`), and a `null` here would erase the entry the back
-  // button puts the book down with (spec §3.9).
+  // button puts the book down with.
   const state: unknown = window.history.state;
   window.history.replaceState(state, '', `?${query}`);
 }
@@ -336,7 +336,7 @@ export function writeSettings(
  * Writes the settings back into the address after every history step, for as
  * long as `current` has something to write.
  *
- * Put-back is a `history.back()` (spec §3.9), and `writeSettings` only ever
+ * Put-back is a `history.back()`, and `writeSettings` only ever
  * replaces the entry it is on — so a setting dialled while a book is held was
  * written into the pickup's entry, and put-back returned to the entry from
  * before it, whose address lacks the change. The shelf kept the setting; a
@@ -367,7 +367,7 @@ export function keepSettingsInAddress(
 
 /** The half of the settings with no historic spelling, as a diff from defaults. */
 interface Diff {
-  /** The room the link was made in: an id, checked against the list before it is used (spec S15.3). */
+  /** The room the link was made in: an id, checked against the list before it is used (ADR-0180). */
   room?: unknown;
   effects?: unknown;
   lighting?: unknown;
@@ -379,7 +379,7 @@ interface Diff {
 }
 
 /**
- * The room a page has dressed, as far as the address is concerned (spec S15.4): its id, and the
+ * The room a page has dressed, as far as the address is concerned (ADR-0180): its id, and the
  * lighting and scene it shipped with. **A theme's defaults for those two groups**, so a link records
  * the differences from the room and not from the shelf; every other group stays the shelf's own.
  */
@@ -484,7 +484,7 @@ const DIFF_KEYS: readonly string[] = [
 
 /**
  * The room id a `?debug=<json>` link carries, as the text it holds, or `undefined` when it holds
- * none or holds something that is not text (spec S15.3). **Not checked here**: whether it is a room
+ * none or holds something that is not text (ADR-0180). **Not checked here**: whether it is a room
  * is `room-mode.ts`'s one list, and a string that is not on it is never turned into a path.
  */
 export function debugRoom(params: URLSearchParams): string | undefined {
@@ -498,7 +498,7 @@ export function debugRoom(params: URLSearchParams): string | undefined {
 }
 
 /**
- * A patch split into the two groups a room owns and everything else (spec S15.4): on a page that
+ * A patch split into the two groups a room owns and everything else (ADR-0180): on a page that
  * draws a room, lighting and scene are the room's to set, so the link's own are held back until the
  * room is dressed and laid over its defaults, and only when the link names a room.
  */
@@ -519,7 +519,7 @@ export function splitRoomGroups(patch: SettingsPatch): {
 /**
  * Whether a `?debug=<json>` link carries lighting or scene values: the two groups a room owns, so a
  * link that carries them and no room id was made against the shelf's own, or against another room,
- * and says nothing about this room's (spec S15.4).
+ * and says nothing about this room's (ADR-0180).
  */
 export function debugCarriesRoomGroups(params: URLSearchParams): boolean {
   const patch = readDiff(params);

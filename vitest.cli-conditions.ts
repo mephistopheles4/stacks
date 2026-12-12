@@ -14,7 +14,7 @@ type Plugin = Extract<NonNullable<ViteUserConfig['plugins']>[number], { name: st
  * included, when `DEBUG` names it — so the tests would vouch for a build that
  * never publishes. Measured on #411: without it, `import.meta.resolve('micromark')`
  * inside a test answered `dev/index.js`
- * ([ADR-0107](docs/adr/0107-thoughts-are-read-by-a-commonmark-parser.md), spec §3.1.1).
+ * ([ADR-0107](docs/adr/0107-thoughts-are-read-by-a-commonmark-parser.md)).
  *
  * ⚠️ **Removed after resolution, because it cannot be configured away.**
  * Vitest merges its own default conditions into `ssr.resolve.conditions`, and a

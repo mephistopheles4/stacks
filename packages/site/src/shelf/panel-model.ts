@@ -894,7 +894,7 @@ export function panelView(inputs: PanelInputs): PanelView {
 export interface PanelModelOptions {
   /**
    * `roomView` is read live: a room is dressed after the panel's first draw, and the room's lighting
-   * and scene are the defaults a reset returns to and the address is a difference from (spec S15.4).
+   * and scene are the defaults a reset returns to and the address is a difference from (ADR-0180).
    */
   readonly handle: Pick<ShelfHandle, 'settings' | 'mountedWith' | 'applySettings'> & {
     readonly roomView?: RoomView | undefined;

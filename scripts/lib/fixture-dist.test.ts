@@ -1,5 +1,5 @@
 /**
- * The fixture marker (room spec S13.2): a build is the fixture's only if every title is one the
+ * The fixture marker (ADR-0165): a build is the fixture's only if every title is one the
  * generator could write and the generator's fixed book is in it.
  */
 import { describe, expect, it } from 'vitest';

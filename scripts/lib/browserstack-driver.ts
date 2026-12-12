@@ -1,6 +1,6 @@
 /**
  * A WebDriver client for BrowserStack Automate, over `fetch`, for
- * `scripts/ios-swipe-check.ts` (docs/spec — #599, S8). **No dependency**: the
+ * `scripts/ios-swipe-check.ts` (#599). **No dependency**: the
  * W3C protocol is a handful of JSON calls, and a client library would be one
  * more package that reads the owner's credential.
  *

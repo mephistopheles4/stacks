@@ -1,4 +1,5 @@
-// #593: every room texture as KTX2 (ETC1S), beside the WebPs it is made from (spec S4.9). The one encoder.
+// #593: every room texture as KTX2 (ETC1S), beside the WebPs it is made from (ADR-0161).
+// The one encoder.
 //
 //   node packages/site/rooms/shared/encode_ktx2.mjs <room> <path to ktx>
 //

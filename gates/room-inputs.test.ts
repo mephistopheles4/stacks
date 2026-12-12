@@ -1,7 +1,7 @@
 /**
  * G75 — every room bake input is named, licensed and credited.
  *
- * A room is baked from files that live outside git (spec #593 S4.12), and
+ * A room is baked from files that live outside git (#593), and
  * `packages/site/rooms/<room>/inputs.json` is the only list of them. This holds
  * each entry to what the pipeline needs of it:
  *

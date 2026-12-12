@@ -1,7 +1,7 @@
 /**
  * Picking a book up: a click brings the book out of the shelf and turns it in
- * your hand, closed and cover-on; the visitor opens it to its Thoughts (spec
- * §3.4–§3.10, `picking-up-closed.md`, ADR-0102, ADR-0103).
+ * your hand, closed and cover-on; the visitor opens it to its Thoughts
+ * (docs/spec/picked-up-book/, ADR-0102, ADR-0103, ADR-0137).
  *
  * This module is the drawing half. What a click, Escape or the back button
  * does next is `pickup-state.ts`; the stage timing, the ease and the fade are
@@ -30,14 +30,14 @@
  * - **The pages are DOM, placed by `CSS3DRenderer`** in the same frame (#369)
  *   while the book moves, hidden until the cover has turned past the fade angle,
  *   from sight and from the accessibility tree alike (`visibility`, not opacity
- *   alone, §3.4). **At rest they leave the 3D layer** for a flat one, placed by
+ *   alone). **At rest they leave the 3D layer** for a flat one, placed by
  *   a 2D matrix, because iOS will not start a native scroll inside it (#599,
  *   ADR-0151, `held-flat.ts`).
  * - **The held cover** decodes off the main thread and uploads before it is
  *   swapped in; it is freed on put-down (#377, ADR-0105).
  * - **The shadow map is redrawn** when a book leaves its slot, when it comes
  *   to rest and when it is back, and **the painted pieces repainted** when it
- *   leaves and when it is back (§3.10).
+ *   leaves and when it is back.
  *
  * Every new lit part goes through `withoutShadowFetch`: a book that reads the
  * shadow map again is the one configuration the Pixel cannot hold (ADR-0088).
@@ -80,8 +80,9 @@ const NARROW_ASPECT = 0.9;
 const VEIL_LAYER = 2;
 const HELD_LAYER = 1;
 /**
- * In a room (#602, spec S7.5): the light a held book takes in place of the room's, and the room's
- * veil. The room is dark already, so the veil over it goes less far (0.3).
+ * In a room (#602, docs/spec/room/02-design-patterns.md, "The room is unlit"): the light a held
+ * book takes in place of the room's, and the room's veil. The room is dark already, so the veil
+ * over it goes less far (0.3).
  */
 const HAND_LIGHT = { colour: 0xfff2e2, key: 2.2, fill: 0.9 } as const;
 const ROOM_DIM = 0.3;
@@ -170,7 +171,7 @@ export interface HeldReading {
   /**
    * Whether both paper sheets are drawn: they are while a book is held, and the
    * unlit paper must stay visible once the pages stand in the flat layer
-   * (#599, C7).
+   * (#599).
    */
   readonly sheetsVisible: boolean;
   /**
@@ -190,7 +191,7 @@ export interface ScreenBox {
   readonly bottom: number;
 }
 
-/** §3.6, measured from the scene at rest. See `measureSpread`. */
+/** The open spread's numbers, measured from the scene at rest: `measureSpread`. */
 export interface SpreadReading {
   /** The front board's angle to the page block, in degrees. 180 is flat open. */
   readonly boardAngle: number;
@@ -204,7 +205,7 @@ export interface SpreadReading {
   readonly rightTilt: number;
 }
 
-/** One held cover's upload, timed where it happens (spec §8, the swap frame). */
+/** One held cover's upload, timed where it happens (the swap frame). */
 export interface SwapReading {
   readonly title: string;
   readonly width: number;
@@ -239,10 +240,10 @@ export interface Pickup {
   putBack(): void;
   /** A new shelf, after a rebuild or a fallback. Anything held is dropped first. */
   attach(stage: ShelfStage): void;
-  /** The context was lost: everything back at once, as a hard cut (§3.4). */
+  /** The context was lost: everything back at once, as a hard cut. */
   drop(): void;
   held(): HeldReading | undefined;
-  /** §3.6's three numbers for the open book at rest, or nothing while none is. */
+  /** The open spread's numbers at rest, or nothing while none is. */
   measureSpread(): SpreadReading | undefined;
   /** The id of the book under a point of the viewport, in CSS pixels, or nothing: a click's target. */
   bookAt(x: number, y: number): string | undefined;
@@ -467,7 +468,7 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
 
     void loadThoughts(book).then((paragraphs) => {
       if (paragraphs === undefined || entry.released) return;
-      // Already showing: fade them in at rest, never pop (spec §3.1).
+      // Already showing: fade them in at rest, never pop.
       const showing = pages.right.style.visibility === 'visible';
       pages.showThoughts(paragraphs, showing && !reduced());
     });
@@ -538,7 +539,7 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
     controls.root.hidden = !showX;
     controls.open.hidden = !closed;
     controls.hint.textContent = closed ? CLOSED_HINT : hintText;
-    // A book still going back hides the hint as one in hand does (S6).
+    // A book still going back hides the hint as one in hand does.
     const returning = [...lifted.keys()].some((id) => id !== holding?.book.id);
     controls.hint.hidden = (holding !== undefined && !closed) || returning;
     if (closed && holding !== undefined) controls.open.textContent = `Open ${holding.book.title}`;
@@ -649,8 +650,8 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       texture.anisotropy = current.renderer.capabilities.getMaxAnisotropy();
       texture.needsUpdate = true;
       // Uploaded before the swap, so the frame that shows it does not also pay
-      // for it. Nobody had timed this on a phone; §8 asks for it, so it is timed
-      // here and read back by scripts/phone-check.ts --pickups.
+      // for it. Nobody had timed this on a phone, so it is timed here and read
+      // back by scripts/phone-check.ts --pickups.
       const started = performance.now();
       current.renderer.initTexture(texture);
       record({
@@ -901,7 +902,7 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       const shown = textOpacity(o, motion);
       for (const element of [entry.pages.left, entry.pages.right]) {
         element.style.opacity = String(shown);
-        // Out of the accessibility tree until it is on screen (§3.4).
+        // Out of the accessibility tree until it is on screen.
         element.style.visibility = shown > 0 ? 'visible' : 'hidden';
       }
     }
@@ -1306,8 +1307,9 @@ function boardAngleOf(entry: Lifted): number {
 }
 
 /**
- * §3.6, read off the scene: the board's angle to the block, the left page's
- * projected size against the block face's, and the gap at the gutter.
+ * The open spread's numbers, read off the scene: the board's angle to the
+ * block, the left page's projected size against the block face's, and the gap
+ * at the gutter.
  */
 function measure(entry: Lifted, stage: ShelfStage): SpreadReading {
   const { camera, canvas } = stage;
@@ -1380,7 +1382,7 @@ function measure(entry: Lifted, stage: ShelfStage): SpreadReading {
 }
 
 /**
- * The phone loop (spec §4): picks up `rounds` books in turn, holds each closed,
+ * The phone loop: picks up `rounds` books in turn, holds each closed,
  * opens it and holds it open, puts it back, and resolves with how many rounds
  * reached the closed rest and how many reached open, each on its own. A pass has
  * then tested a closed book, and its memory figure still measures an open one

@@ -15,7 +15,7 @@ const deg = (radians: number): number => (radians * 180) / Math.PI;
 const rad = (degrees: number): number => (degrees * Math.PI) / 180;
 
 describe('the limits', () => {
-  it('clamps pitch to 75° and a key step to 15° (spec S3)', () => {
+  it('clamps pitch to 75° and a key step to 15°', () => {
     expect(deg(PITCH_LIMIT)).toBeCloseTo(75);
     expect(deg(KEY_STEP)).toBeCloseTo(15);
   });

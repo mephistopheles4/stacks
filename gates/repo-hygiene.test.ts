@@ -205,7 +205,7 @@ describe('G5 — library.json is a build artifact', () => {
   it('keeps the rest of the build output out too', () => {
     expect(isIgnored('packages/site/public/covers/anything.jpg')).toBe(true);
     // The owner's published Thoughts: a broad add after a real build would put
-    // them into public history, beyond retraction (spec §6).
+    // them into public history, beyond retraction.
     expect(isIgnored('packages/site/public/notes/a-book-1x2y3z.json')).toBe(true);
     expect(isIgnored('artifacts/shelf.png')).toBe(true);
 
@@ -235,10 +235,10 @@ describe('G5 — library.json is a build artifact', () => {
  * committed because the worker beside them is generated from that three and the pair is what is
  * tested and served. Apache-2.0 permits redistribution.
  *
- * ⚠️ **A named file and never a directory**, for the reason the brand list gives: the room spec
- * (#593, S16) asks the owner to admit `packages/site/public/rooms/` as a directory for the room's
- * own baked files, which is T1's decision to make and widens nothing this list holds. `.wasm` joined
- * `BINARY` with this entry, because G66 would otherwise read it as text.
+ * ⚠️ **A named file and never a directory**, for the reason the brand list gives. ADR-0162 admits
+ * `packages/site/public/rooms/` as a directory for the room's own baked files (#593), and that
+ * widens nothing this list holds. `.wasm` joined `BINARY` with this entry, because G66 would
+ * otherwise read it as text.
  */
 const DEPENDENCY_BINARY_FILES = ['packages/site/public/rooms/basis/basis_transcoder.wasm'];
 

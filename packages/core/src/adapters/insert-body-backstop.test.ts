@@ -95,7 +95,7 @@ describe('the About writer, with the disarm switched off', () => {
       async (_, text) => {
         // `## Notes` above the Thoughts, so the description lands above them
         // and a raw guard reads it: the owner's section withholds with a
-        // warning, and nothing of the description ships (spec §3.2).
+        // warning, and nothing of the description ships.
         const path = await note('N76b', '## Notes', '', 'Private.', '', '## Thoughts', '', 'Mine.');
 
         expect(await vault.insertBodySection(path, '## About', text)).toBe(true);

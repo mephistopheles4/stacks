@@ -31,7 +31,7 @@ describe('stackSlots', () => {
   });
 });
 
-describe('dealWishlist (S9)', () => {
+describe('dealWishlist', () => {
   const two = stackSlots(slots);
 
   it('gives two books one stack each, each on its own stack top', () => {
@@ -56,7 +56,7 @@ describe('dealWishlist (S9)', () => {
     expect(dealWishlist([book('a', 0.1)], [])).toEqual([]);
   });
 
-  it('C9: of eleven wishlist books four lie on each stack and three are not drawn', () => {
+  it('of eleven wishlist books four lie on each stack and three are not drawn', () => {
     const library = Array.from({ length: 11 }, (_, i): LibraryBook => {
       const id = `w${String(i).padStart(2, '0')}`;
       return { id, title: `Title ${String((i * 7) % 11)}`, status: 'wishlist', tags: [] };
@@ -75,7 +75,7 @@ describe('dealWishlist (S9)', () => {
     expect(drawn).toEqual(entries.slice(0, 8).map((e) => e.book.id));
   });
 
-  it('C9: the stacks are the same on every load, whatever order the library comes in', () => {
+  it('the stacks are the same on every load, whatever order the library comes in', () => {
     const library = Array.from({ length: 11 }, (_, i): LibraryBook => {
       const id = `w${String(i).padStart(2, '0')}`;
       return { id, title: `Title ${String((i * 7) % 11)}`, status: 'wishlist', tags: [] };

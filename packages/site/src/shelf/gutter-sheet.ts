@@ -67,7 +67,7 @@ const SHEET = 'paperSheet';
  * One of the two paper sheets: unlit, reading no shadow map, casting none, and
  * darkening into the fold. Marked as a sheet (`isSheet`) because it is a
  * `MeshBasicMaterial` like the painted shadows, and the two must never be
- * confused (#599, C7).
+ * confused (#599).
  */
 export function sheetMesh(material: THREE.MeshBasicMaterial, page: 'left' | 'right'): THREE.Mesh {
   const mesh = new THREE.Mesh(sheetGeometry(page), material);

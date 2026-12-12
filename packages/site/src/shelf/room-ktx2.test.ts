@@ -71,7 +71,7 @@ function harness(options: { wasm?: () => Promise<ArrayBuffer> } = {}) {
   };
 }
 
-describe('the room’s own wiring (spec S6.2)', () => {
+describe('the room’s own wiring', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -97,7 +97,7 @@ describe('the room’s own wiring (spec S6.2)', () => {
   });
 });
 
-describe('the KTX2 worker is a file of its own (spec S6.2)', () => {
+describe('the KTX2 worker is a file of its own', () => {
   it('replaces three’s init, which would start a blob: worker', async () => {
     const h = harness();
     await expect(h.loader.init()).resolves.toBeUndefined();
@@ -136,7 +136,7 @@ describe('the KTX2 worker is a file of its own (spec S6.2)', () => {
   });
 });
 
-describe('a failure rejects the load and never leaves it pending (spec S5.4)', () => {
+describe('a failure rejects the load and never leaves it pending', () => {
   it.each(['error', 'messageerror'])(
     'rejects every pending load when a worker fires %s',
     async (type) => {
@@ -177,7 +177,7 @@ describe('a failure rejects the load and never leaves it pending (spec S5.4)', (
     expect(h.fetchWasm).toHaveBeenCalledTimes(1);
   });
 
-  describe('a worker that starts and never answers (spec S6.10)', () => {
+  describe('a worker that starts and never answers', () => {
     afterEach(() => {
       vi.useRealTimers();
     });

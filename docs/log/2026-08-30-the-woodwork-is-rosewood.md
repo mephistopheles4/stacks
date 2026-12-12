@@ -2,7 +2,7 @@
 
 **2026-08-30** — [#302](https://github.com/mephistopheles4/stacks/issues/302).
 The second of the six implementation tickets under
-[`docs/spec/the-woodwork-reads-as-wood.md`](../spec/the-woodwork-reads-as-wood.md),
+[`docs/spec/the-woodwork-reads-as-wood.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/the-woodwork-reads-as-wood.md),
 landing on the bookcase [#301](https://github.com/mephistopheles4/stacks/issues/301)
 had just stopped flickering.
 

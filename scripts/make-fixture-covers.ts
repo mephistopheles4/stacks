@@ -53,9 +53,9 @@ interface CoverSpec {
    * held copy is staged, and inside 1200px, so it is staged at native size.
    *
    * That is the size a build was once allowed to copy byte for byte, and the
-   * spec replaced the rule because a byte copy carries camera metadata along
-   * (`docs/spec/picking-a-book-up.md` §3.3). A cover at this size with
-   * `cameraMetadata` is the one case that tells a re-encode from a copy.
+   * rule was replaced because a byte copy carries camera metadata along
+   * (ADR-0105). A cover at this size with `cameraMetadata` is the one case that
+   * tells a re-encode from a copy.
    */
   readonly heldSize?: boolean;
   /**

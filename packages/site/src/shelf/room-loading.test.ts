@@ -37,7 +37,7 @@ describe('loadFraction', () => {
   });
 });
 
-describe('createSettler (spec S3.2, S3.3)', () => {
+describe('createSettler', () => {
   it('lifts only once the last texture is applied, never on a fetch', () => {
     const lifted = vi.fn();
     const settler = createSettler(lifted);
@@ -79,7 +79,7 @@ describe('createSettler (spec S3.2, S3.3)', () => {
   });
 });
 
-describe('the screen under reduced motion (spec S3.1)', () => {
+describe('the screen under reduced motion', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
