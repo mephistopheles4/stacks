@@ -1,10 +1,9 @@
-# `docs/spec/` — the spec index
+# `docs/spec/` — the older specs
 
-One row per spec: its name, its link (a file in this folder, or the full URL of
-its latest revision comment, then of each amendment), its state and its tier. A
-row is what makes a spec comment count; the rules for writing, revising and
-counting one are in [`docs/agents/issue-tracker.md`](../agents/issue-tracker.md#specs).
-What a spec does is in the spec, never in its row.
+The specs written before specs became documents on their Linear issues: each
+one's name, its link (a file in this folder, or the comment that holds it), its
+state and its tier. A row here is what makes a spec that is a comment count.
+[The tracker doc](../agents/issue-tracker.md#specs) says where a spec lives now.
 
 | Spec | Index | State | Tier |
 | --- | --- | --- | --- |
