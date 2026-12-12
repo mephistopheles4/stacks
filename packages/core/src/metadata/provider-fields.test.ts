@@ -10,7 +10,7 @@ import { toPlainText } from './types.ts';
  * Every assertion below reads a **real captured response** already in
  * `fixtures/api/` — these fields were sitting in those files the whole time,
  * which is the point: nothing new had to be fetched to prove the parser was
- * discarding them. See `docs/spec/metadata-merge.md` §3.
+ * discarding them.
  */
 
 const openLibraryHit = fixtureHttpGet({

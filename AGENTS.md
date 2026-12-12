@@ -326,7 +326,8 @@ build     parse the vault into library.json   (--public, --watch)
 status    quick stats: books this year, in progress, covers still missing
 covers    report where each cover came from, or record it   (--backfill)
 enrich    fill missing metadata on notes that already exist, never overwriting
-          (a whole-vault network pass — run it twice; see below)
+          (a whole-vault network pass — run it twice:
+          docs/spec/metadata-merge/02-design-patterns.md says why)
 order     show the shelf order, or renumber it with gaps   (--renumber)
 import    import a library export into the vault   (audible)
 ```

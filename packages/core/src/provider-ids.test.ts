@@ -6,7 +6,7 @@ import { formatSubjects, parseSubjects } from './subjects.ts';
 /**
  * The contributor ids, at the parse edge.
  *
- * See docs/spec/provider-provenance.md §4. The rule is `cover_source`'s rule
+ * See docs/spec/metadata-merge/04-claims.md, C15. The rule is `cover_source`'s rule
  * applied to an opaque value: **shape-checked and dropped on mismatch**, so a
  * mistyped id becomes a *missing* link rather than a dead one — which matters
  * because all three linkable id URLs hard-404 on a stale id, where the ISBN URL

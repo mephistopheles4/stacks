@@ -179,8 +179,9 @@ describe('the contributor ids', () => {
 
   it('leaves an id absent when its provider did not match, and takes it from nobody else', () => {
     // The permanent gap: no other provider can supply Apple's id, so a book
-    // Apple has never heard of is re-asked on every run forever rather than
-    // having the gap closed by a sentinel. See docs/spec/metadata-merge.md §6.
+    // Apple has never heard of keeps a plain gap rather than a sentinel, and
+    // every run looks it up again, answered from the cache. See "The pass paces
+    // itself across runs" in docs/spec/metadata-merge/02-design-patterns.md.
     const merged = mergeFields(
       record('open-library'),
       contributorsOf(

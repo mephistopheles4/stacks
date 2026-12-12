@@ -13,7 +13,7 @@ import { markFor } from './provider-marks.ts';
  *
  * Eight blocks — cover, title, author, reading line, tags, object line,
  * subjects, links — ordered *what you brought to the book, then what the book
- * is, then the exit*. See docs/spec/enhanced-card.md §2.
+ * is, then the exit*.
  *
  * **The overlay that drew them retired with picking a book up** (spec §3.4,
  * ADR-0102): the same lines now sit on the held book's pages, laid out by

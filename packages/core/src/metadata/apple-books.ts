@@ -15,8 +15,8 @@ import { asPositiveInt, asRecord, firstString, toPlainText, type BookMetadata } 
  * matched record *is* this book — the expensive part — and then everything but
  * `artworkUrl100` was discarded, including a description on every result, a
  * release date, genres, and the `trackId` that identifies the book. So Apple was
- * always a contributor in the sense that matters (docs/spec/provider-provenance.md
- * §1); only the return type was in the way.
+ * always a contributor in the sense that matters (ADR-0047); only the return type
+ * was in the way.
  *
  * The catalogue is a store, so it is full of near-misses: searching "Staff
  * Engineer Will Larson" returns "Summary of Will Larson's Staff Engineer" as
@@ -27,7 +27,8 @@ import { asPositiveInt, asRecord, firstString, toPlainText, type BookMetadata } 
  *
  * ⚠️ **There is no ISBN endpoint.** This is a term search for every book, so
  * `appleTrackId` is title-matched on the whole vault rather than only on the
- * books without an ISBN. Accepted knowingly; see docs/spec/metadata-merge.md §6.
+ * books without an ISBN. Accepted knowingly; see "A contributor is a confirmed
+ * match" in docs/spec/metadata-merge/02-design-patterns.md.
  */
 
 const SEARCH = 'https://itunes.apple.com/search';

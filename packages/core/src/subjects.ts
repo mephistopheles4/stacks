@@ -28,7 +28,8 @@
  * maintained on an existing one, which is the exact asymmetry absent-only
  * exists to avoid.
  *
- * See docs/spec/metadata-merge.md §4.
+ * See "The note keeps what the provider said" in
+ * docs/spec/metadata-merge/02-design-patterns.md.
  */
 
 export const SUBJECT_SEPARATOR = '; ';

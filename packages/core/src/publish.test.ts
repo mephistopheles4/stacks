@@ -832,7 +832,7 @@ describe('publish — what the stage strips (STACKS-15)', () => {
   });
 
   it.each(PLANTS)(
-    're-encodes a small cover carrying %s, same size, nothing unlisted (C3)',
+    're-encodes a small cover carrying %s, same size, nothing unlisted',
     async (_, options) => {
       const source = await plantedCover(200, 300, options);
       expect(unlistedContent(source), 'the plant carries its kind').not.toEqual([]);
@@ -849,26 +849,23 @@ describe('publish — what the stage strips (STACKS-15)', () => {
     },
   );
 
-  it.each(PLANTS)(
-    'stages a large cover carrying %s clean in both tiers (C3)',
-    async (_, options) => {
-      const name = `planted.${EXTENSION[options.format ?? 'png']}`;
-      await plantFile(name, await plantedCover(800, 1200, options));
+  it.each(PLANTS)('stages a large cover carrying %s clean in both tiers', async (_, options) => {
+    const name = `planted.${EXTENSION[options.format ?? 'png']}`;
+    await plantFile(name, await plantedCover(800, 1200, options));
 
-      await build();
+    await build();
 
-      const shelf = await readFile(join(assets, 'covers', name));
-      const held = await readFile(join(assets, 'held-covers', name));
-      await expectClean(shelf);
-      await expectClean(held);
-      const shelfSize = await sharp(shelf).metadata();
-      const heldSize = await sharp(held).metadata();
-      expect([shelfSize.width, shelfSize.height]).toEqual([341, MAX_COVER_EDGE]);
-      expect([heldSize.width, heldSize.height]).toEqual([800, 1200]);
-    },
-  );
+    const shelf = await readFile(join(assets, 'covers', name));
+    const held = await readFile(join(assets, 'held-covers', name));
+    await expectClean(shelf);
+    await expectClean(held);
+    const shelfSize = await sharp(shelf).metadata();
+    const heldSize = await sharp(held).metadata();
+    expect([shelfSize.width, shelfSize.height]).toEqual([341, MAX_COVER_EDGE]);
+    expect([heldSize.width, heldSize.height]).toEqual([800, 1200]);
+  });
 
-  it('turns a small photographed cover upright before its orientation tag is dropped (C3)', async () => {
+  it('turns a small photographed cover upright before its orientation tag is dropped', async () => {
     // A plant with an orientation tag is clean by the allowlist only if its EXIF is; it is not.
     const source = await plantedCover(300, 200, { format: 'jpeg', orientation: 6 });
     expect(unlistedContent(source)).toEqual(['EXIF']);
@@ -881,7 +878,7 @@ describe('publish — what the stage strips (STACKS-15)', () => {
     expect(staged.orientation ?? 1).toBe(1);
   });
 
-  it('turns a large photographed cover upright on the shelf too (C6)', async () => {
+  it('turns a large photographed cover upright on the shelf too', async () => {
     // Before STACKS-15 an over-cap cover was resized with its tag dropped and not applied.
     await plantFile(
       'turned.jpg',
@@ -895,7 +892,7 @@ describe('publish — what the stage strips (STACKS-15)', () => {
     expect(staged.orientation ?? 1).toBe(1);
   });
 
-  it('still copies a clean small cover byte for byte (C4)', async () => {
+  it('still copies a clean small cover byte for byte', async () => {
     const source = await plantedCover(200, 300, { format: 'jpeg' });
     expect(unlistedContent(source)).toEqual([]);
     await plantFile('clean.jpg', source);
@@ -943,7 +940,7 @@ describe('publish — what the stage strips (STACKS-15)', () => {
       'unreadable',
     ],
   ] as const)(
-    'stages nothing for a cover it cannot vouch for: %s (C5)',
+    'stages nothing for a cover it cannot vouch for: %s',
     async (_, name, bytes, reason) => {
       await plantFile(name, await bytes());
 
@@ -960,7 +957,7 @@ describe('publish — what the stage strips (STACKS-15)', () => {
     },
   );
 
-  it('takes away a copy an earlier build staged once the cover can no longer be vouched for (C5)', async () => {
+  it('takes away a copy an earlier build staged once the cover can no longer be vouched for', async () => {
     // A build that staged a good cover, then the vault file is cut short: both tiers lose it.
     const good = await plantedCover(800, 1200, { format: 'jpeg' });
     await plantFile('swapped.jpg', good);

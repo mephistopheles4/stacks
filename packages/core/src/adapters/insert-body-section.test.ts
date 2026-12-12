@@ -16,7 +16,7 @@ import { ObsidianAdapter } from './obsidian-adapter.ts';
  * Two rules make it safe, both inherited rather than invented: it writes only
  * when the heading is **absent**, which is absent-only applied to a section and
  * is also what makes a re-run idempotent; and it never touches anything above
- * or after what it inserts. See docs/spec/metadata-merge.md §4.
+ * or after what it inserts. See ADR-0045.
  */
 describe('insertBodySection', () => {
   let dir: string;

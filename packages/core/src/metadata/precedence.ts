@@ -14,16 +14,16 @@ import type { BookMetadata, MetadataSource } from './types.ts';
  * ⚠️ **The accepted cost is real: when a provider's data quality changes, this
  * table is wrong until a human notices and edits it.** Nothing detects that.
  *
- * This file is one half of a contract seam. `docs/spec/metadata-merge.md` §1 is
- * the other, and the precedence gate holds them to each other in both
- * directions — red when the code prefers a provider the document never names,
+ * This file is one half of a contract seam. The other is
+ * `docs/spec/metadata-merge/02-design-patterns.md`, and the precedence gate
+ * holds them to each other in both directions — red when the code prefers a provider the document never names,
  * and red when the document names an order the code does not implement.
  *
  * See docs/adr/0044-precedence-is-a-table-not-a-judgement.md.
  */
 
 /**
- * Governs `title`, `author`, `isbn` and `publisher`.
+ * Decides `publisher`, the one merged field with no order of its own below.
  *
  * It describes what the code already did rather than changing it: Open Library
  * is the primary, Google completes its gaps, and Apple is asked last.
@@ -76,18 +76,18 @@ export const FIELD_ORDER: Readonly<Partial<Record<MergedField, readonly Metadata
  * The contributors to one book: a provider's record, under that provider.
  *
  * Only records **confirmed to be this book** ever land here — by ISBN lookup, or
- * by `isProbablySameBook`. That is the same bar `docs/spec/provider-provenance.md`
- * §1 defines a contributor by, and it is deliberately the identity question
- * rather than the data-flow one.
+ * by `isProbablySameBook`. That is the same bar ADR-0047 defines a
+ * contributor by, and it is deliberately the identity question rather than the
+ * data-flow one.
  */
 export type Contributors = Map<MetadataSource, BookMetadata>;
 
 /**
  * Fills the merged fields from whichever contributor wins each.
  *
- * **Absent-only, like every other write in this project.** A value the primary
- * already carries is never replaced — the precedence order decides who fills a
- * *gap*, not who overrules a fact already established.
+ * The order decides, whether or not the primary already holds a value. The
+ * primary's own value competes at its provider's place, and is kept only when
+ * nobody in the order has one.
  */
 export function mergeFields(primary: BookMetadata, contributors: Contributors): BookMetadata {
   /**
@@ -138,8 +138,8 @@ export function mergeFields(primary: BookMetadata, contributors: Contributors): 
 
   // The ids are not a precedence question: each comes from its own provider or
   // from nowhere. A book Apple never matched has no `appleTrackId`, and no other
-  // provider can supply one — which is why an unfillable gap stays a gap and is
-  // re-asked forever rather than being closed with a sentinel.
+  // provider can supply one — which is why an unfillable gap stays a gap rather
+  // than being closed with a sentinel.
   for (const [field, source] of ID_FIELDS) {
     filled = takeId(filled, field, contributors.get(source));
   }

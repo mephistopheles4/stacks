@@ -27,7 +27,7 @@ function pngChunkTypes(bytes: Buffer): string[] {
   return types;
 }
 
-describe('unlistedContent: what sharp writes is listed (C1)', () => {
+describe('unlistedContent: what sharp writes is listed', () => {
   it.each([
     ['a baseline JPEG', () => blank().jpeg().toBuffer()],
     ['a progressive JPEG', () => blank().jpeg({ progressive: true }).toBuffer()],
@@ -65,7 +65,7 @@ describe('unlistedContent: what sharp writes is listed (C1)', () => {
   });
 });
 
-describe('unlistedContent: each planted kind is named (C2)', () => {
+describe('unlistedContent: each planted kind is named', () => {
   it.each([
     ['EXIF in a JPEG', { format: 'jpeg', exif: true }, 'EXIF'],
     ['XMP in a JPEG', { format: 'jpeg', xmp: true }, 'XMP'],

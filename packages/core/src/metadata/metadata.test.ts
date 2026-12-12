@@ -119,7 +119,7 @@ describe("O'Reilly is not a provider (#450)", () => {
     return { get, seen };
   }
 
-  /** The two O'Reilly hosts the spec (#450, C1) rules out: the search site and the API host. */
+  /** O'Reilly's search site and API host, which no lookup may ask (ADR-0147). */
   const asked = (seen: readonly string[]): boolean =>
     seen.some((url) => isHost(url, OREILLY) || isHost(url, 'api.oreilly.com'));
 
@@ -370,7 +370,7 @@ describe('API miss', () => {
    *
    * So both are asked for every book. The cache makes the repeat free after the
    * first run, and a failure is never cached, so a provider that was down is
-   * re-asked next time. See docs/spec/metadata-merge.md §2.
+   * re-asked next time. See docs/spec/metadata-merge/04-claims.md, C5.
    */
   it('asks Google and Apple even when the primary record has no gaps', async () => {
     const seen: string[] = [];

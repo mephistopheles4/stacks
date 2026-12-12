@@ -521,7 +521,7 @@ async function stageCover(from: string, to: string): Promise<void> {
 
 /**
  * Why the stage refused a cover, in words safe for a build log: never the error,
- * which can carry the vault path (spec S3, D3).
+ * which can carry the vault path (ADR-0208).
  */
 type RefusedReason = 'unreadable' | 'not JPEG, PNG or WebP' | 'cannot be read to its end';
 

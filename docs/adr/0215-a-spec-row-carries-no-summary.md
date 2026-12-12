@@ -7,7 +7,7 @@
 
 ## Decision
 
-A row in [`docs/spec/README.md`](../spec/README.md) is one table line: the spec's name, its link (a file, or its latest revision comment's full URL then each amendment's), its state and its tier. It carries no summary. The README holds the index and nothing else: the overview of the enhanced-card effort that sat below the table moved unedited to [`docs/spec/enhanced-card-overview.md`](../spec/enhanced-card-overview.md), and the note on gate numbering moved to [`docs/gates.md`](../gates.md).
+A row in [`docs/spec/README.md`](../spec/README.md) is one table line: the spec's name, its link (a file, or its latest revision comment's full URL then each amendment's), its state and its tier. It carries no summary. The README holds the index and nothing else: the overview of the enhanced-card effort that sat below the table moved unedited to [`docs/spec/enhanced-card-overview.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/enhanced-card-overview.md), and the note on gate numbering moved to [`docs/gates.md`](../gates.md).
 
 A row still does what ADR-0145 gave it to do: a spec comment counts only once a merged row names it. Every link the old rows carried in their Index cells is kept.
 

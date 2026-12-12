@@ -13,7 +13,7 @@ import type { LibraryBook } from '@stacks/core';
  * Pure functions of `LibraryBook` fields, in a site module, because the site may
  * only `import type` from `@stacks/core`.
  *
- * See docs/spec/enhanced-card.md §8.
+ * See ADR-0047 and ADR-0050.
  */
 
 export interface ProviderLink {
