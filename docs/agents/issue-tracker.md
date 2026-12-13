@@ -33,11 +33,17 @@ installed. They are not a requirement for contributing** — see
 - **Read an item** with the Linear connector's `get_issue`, then
   `list_comments` for its discussion, every page.
 - **Post** through the connector, as its app, Mephisto's Homunculus: new issues
-  and comments, never a rewrite of posted text (updating `assignee` or workflow
-  `state` with `save_issue` is fine, and so is editing a spec's document). Without the connector, post nothing to
+  and comments, never a rewrite of posted text (updating `assignee`,
+  `delegate` or workflow `state` with `save_issue` is fine, and so is editing a spec's document). Without the connector, post nothing to
   Linear.
 - **Create an issue** with `save_issue`, with that team and project. Search
   first (`list_issues` with `query`), so it is not a duplicate.
+- **Delegate:** when you take an issue, set your own Linear app as its `delegate`
+  in the same `save_issue` call that assigns the owner, with the user id the
+  connector's `whoami` gives. Leave it set when the work finishes, so a done
+  issue shows who did it; clear it (`null`) if work stops before that. It is no
+  claim. If Linear refuses the delegate, make the call again without it and
+  tell the owner.
 - **Labels:** `save_issue` with `addLabels` or `removeLabels`; `labels`
   replaces the whole set.
 - **Workflow states:** move the issue's state autonomously with `save_issue` as
@@ -52,7 +58,8 @@ installed. They are not a requirement for contributing** — see
   repository-relative link is dead outside the repo.
 - **Read every post back**: fetch it and compare it with what you sent. A
   difference is reported to the owner, not fixed by an edit.
-- **Claim an issue**: `save_issue` with `assignee: "me"` and `state: "In Progress"`,
+- **Claim an issue**: `save_issue` with the owner as `assignee`, your own
+  Linear app as `delegate` and `state: "In Progress"`,
   then a one-line comment, `Claimed by <label>`. **The comment's `createdAt` is
   the claim's age**: the connector shows who holds an issue but not since when.
   A claim counts while the issue's assignee is still the one the comment names.
@@ -70,7 +77,8 @@ if not):
 - **`Todo`:** when queued for an active run or orchestration (optional; starting
   from `Backlog` is fine).
 - **`In Progress`:** as soon as a session claims or starts work on the issue
-  (alongside assigning the owner and posting the claim comment).
+  (alongside assigning the owner, setting the delegate and posting the claim
+  comment).
 - **`In Review`:** as soon as the PR is marked Ready for review (waiting on the
   owner's review and merge). A stacked PR's item moves with its stack:
   [Stacked pull requests](#stacked-pull-requests).
