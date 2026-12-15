@@ -95,6 +95,13 @@ delete the `spend_limits` block from `main.tf` and apply. ⚠️ **The first pol
 turns on enforcement**: from then on a request no policy matches is refused with a
 403, so this catch-all must exist before any narrower one. ⚠️ **A policy fails open**:
 if the gateway cannot read current spend it allows the request, as its docs say.
+What the old `spend_limits` did on a spend-read failure was never measured (#532), so
+the move cannot be said to keep or lose that behaviour.
+
+⚠️ **`cf` sends usage telemetry by default**, and these commands are typed by hand,
+so no script switches it off for them. This machine has it off for good through
+`cf cli telemetry disable` (`cf cli telemetry status` says which); `DO_NOT_TRACK=1`
+in the shell works too.
 
 ## Open items (not verified live, nothing here has been applied)
 

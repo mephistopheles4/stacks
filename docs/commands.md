@@ -162,11 +162,13 @@ is a harmless look at the branch guard, `SITE_URL` and the trend record.
 
 ## `pnpm deploy:site` — the upload, and what it refuses
 
-**The upload runs the `cf` the lockfile holds**, through `pnpm exec`, not a
-version fetched at deploy time. `cf` is an exact-pinned root devDependency, so
+**The upload runs the `cf` the lockfile holds**, by its entry point in the root
+`node_modules` (`node_modules/cf/bin/cf`) under the deploy's own Node, with no
+shell, not a version fetched at deploy time and not whatever `cf` a PATH lookup
+or a package folder's `.bin` would find. `cf` is an exact-pinned root devDependency, so
 the lockfile's release-age window and trust policy cover the one install that
 carries the Cloudflare credential, and G67 (`release-age`) holds the pin and
-holds `scripts/deploy.ts` to that one form
+holds every script that runs `cf` to that one form
 ([ADR-0116](adr/0116-wrangler-is-a-pinned-dev-dependency.md),
 [ADR-0235](adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md)).
 
@@ -177,14 +179,18 @@ code, every unknown path answered with the shelf's `index.html`
 `stacks.aymandiab.com/*` on the `aymandiab.com` zone. ⚠️ **A route, not a custom
 domain**: the hostname's DNS record still points at the Pages project the site
 moved from, and the route runs in front of it, so **deleting the route is the way
-back** and hands the hostname straight to Pages. The Pages project stays until the
-owner removes it. The Ask Worker's two exact routes are more specific than `/*`,
+back** and hands the hostname straight to Pages. ⚠️ **That way back serves the
+build from before the cutover.** The Pages project's production deployment is
+frozen at the last Pages deploy, and Cloudflare will not delete a project's
+production deployment while the project exists, so it cannot be taken down on its
+own: deleting the route puts that build back on the hostname, and a book made
+private since would reappear. The plan is to delete the Pages project once the
+Worker is confirmed live; after that the way back is a fresh deploy to Pages. The Ask Worker's two exact routes are more specific than `/*`,
 so they keep `/api/chat`.
 
 **It refuses before the upload** unless the version in the repository's own
-`node_modules/cf/package.json` equals the pin in `package.json`, because
-`pnpm exec` puts `node_modules/.bin` first on the PATH and a stale install would
-otherwise run some other `cf`. Cleared by `pnpm install`; no flag clears it.
+`node_modules/cf/package.json` equals the pin in `package.json`, because a stale
+install would otherwise upload with whatever `cf` that path holds. Cleared by `pnpm install`; no flag clears it.
 `--dry-run` runs it, prints the version it checked, and runs `cf`'s own dry run
 (`cf deploy ./dist --dry-run`), which checks the Worker's configuration and the
 assets offline and uploads nothing.
@@ -299,7 +305,9 @@ If `stacks enrich` has run since the heading went, it wrote a fresh
    deployment from before the move keeps its own address under the project's
    `pages.dev` host until it is deleted. Each still serves what it shipped to
    anyone holding that address; turn preview URLs off and deploy, and delete the
-   Pages deployments. The prune cannot reach them. Third-party caches and web
+   Pages deployments. The project's production deployment, frozen at the last
+   Pages deploy, cannot be deleted while the project exists: deleting the project
+   is what removes it. The prune cannot reach them. Third-party caches and web
    archives are beyond both moves.
 
 **To switch the stage off**, set `PUBLISH_THOUGHTS` in
@@ -440,7 +448,7 @@ builds once and ships that build**: `cf build` writes the Worker under
 `worker.config.json` that samples any log or keeps invocation logs, and a built
 file that holds the vault or checkout path, and then `cf deploy --prebuilt
 --provision=false` uploads exactly what was checked. G67 holds the file to
-`pnpm exec cf`. It runs before `deploy:site`.
+running `cf` by its entry path, with no shell. It runs before `deploy:site`.
 
 - **`--dry-run`** builds, runs both checks, and uploads nothing.
 - **`--ai-off`** deploys with `ASK_AI_ENABLED` false and no commit: the emergency
@@ -482,7 +490,12 @@ local state goes to `packages/ask/.cloudflare/state`. The config names the real 
 `stacks-ask`, which does not exist until the owner applies Terraform, so for a local run set
 `STACKS_ASK_GATEWAY_ID` to a test gateway in the shell that starts `cf dev`, or every question
 falls back to search within milliseconds. The AI binding reaches Cloudflare,
-so a local answer spends real Neurons. The log says why a question fell back:
+so a local answer spends real Neurons. ⚠️ **`cf` sends usage telemetry by
+default.** The scripts switch it off for every call they make, and the "ask worker"
+entry in `.claude/launch.json` sets `CF_SEND_TELEMETRY=false` and `DO_NOT_TRACK=1`;
+a `cf` command typed by hand gets neither. This machine has it off for good through
+`cf cli telemetry disable` (`cf cli telemetry status` says which), and
+`DO_NOT_TRACK=1` in the shell works too. The log says why a question fell back:
 `reason` is `budget` (with `code` 2045), `timeout`, `blank` or `error`; `toolCalls` counts the model's tool calls; and `code` is the
 platform's four-digit code when its message starts with one (such as 3043); it is digits only.
 
@@ -588,21 +601,22 @@ refused by Cloudflare. A 4xx answer means nothing changed, and the script says s
 `success: false`, or an answer it cannot read, does not say whether the rotation ran, so the script says that instead and
 names `--sync`.
 
-**`cf` runs under its own rules.** Every call is `pnpm exec cf`, run from `packages/ask`, whose
+**`cf` runs under its own rules.** Every call is the lockfile's `cf`, run by its entry path under
+Node with no shell from `packages/ask`, whose
 `.env` and `.env.local` are refused above, with an environment built from an **allowlist** of
 what the spawn and the login store need plus forced values, which beat any file: the run's
 account id, Cloudflare's API base URL, `NODE_TLS_REJECT_UNAUTHORIZED=1`, telemetry off
 (`CF_SEND_TELEMETRY=false`, `DO_NOT_TRACK=1`) and log sanitising on. The allowlist leaves out
 `XDG_CONFIG_HOME` and `CLOUDFLARE_AUTH_PROFILE`: if the login relies on either, the Worker check
-refuses and says so. G67 holds both files to `pnpm exec cf`.
+refuses and says so. G67 holds the entry file to that form, and the module to naming `cf`
+nowhere.
 
 **Accepted, and recorded in the ADR:** the secret stays readable at Cloudflare by any token with
 Turnstile Sites Read or Account Settings Read (true of every widget); the secret and the token sit
 in this process's memory for one run; there is no mode that invalidates the old secret
 immediately (the dashboard's rotation remains); and a hostile process running as the owner is out
 of scope. ⚠️ **Nothing here has run against Cloudflare**: the account-token verify path, the
-error a second rotation gets, a site key's exact length, `cf`'s output, and whether
-`pnpm exec` restores a `NODE_OPTIONS` from `.npmrc` into `cf`'s environment are unverified until
+error a second rotation gets, a site key's exact length and `cf`'s output are unverified until
 the first run, and each fails closed.
 
 ## `pnpm preview:fixture` and `scripts/browserstack-local.ts` — the room on a real device
@@ -622,7 +636,11 @@ pnpm exec tsx scripts/browserstack-local.ts --binary <path> [--port 8766]   # th
 
 The upload is one named preview of the site Worker, `stacks-site`: `cf previews deploy` from `packages/site`
 under the constant name `preview-fixture`, and `--delete` runs `cf previews delete preview-fixture
---worker stacks-site --force`. A name that reads as `main` or the production branch is refused. Read
+--worker stacks-site --force`. ⚠️ **`--delete` removes the named preview, not the version behind
+it**: the upload also made a version of `stacks-site`, and that version's own preview URL keeps
+serving the fixture build until preview URLs are turned off in
+`packages/site/cloudflare.config.ts` and the site deployed. A name that reads as `main` or the
+production branch is refused. Read
 the `_headers` block on `/rooms/basis/ktx2-worker.js`, the probe (`/probe.html`: green is `eval` reached and
 `fetch`, `worker` and `importScripts` blocked) and the room's transfer size there. The launcher's `--only`
 names `localhost`, `127.0.0.1` and `bs-local.com` on one port, and sends the key by a temp `--config-file`

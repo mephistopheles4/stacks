@@ -13,8 +13,10 @@ scripts use the owner's `cf` login; the evals call the model with that login and
 ## Decision
 
 - **`cf` 1.0.0 is the only Cloudflare CLI**, an exact root devDependency checked against its pin before
-  every run, as wrangler was. wrangler and `packages/ask/wrangler.jsonc` are gone; each Worker is
-  configured by a `cloudflare.config.ts` beside it.
+  every run, as wrangler was, and every script runs it by its entry point in the root `node_modules`
+  under Node, with no shell (the owner's answer to the review's A2). wrangler and
+  `packages/ask/wrangler.jsonc` are gone; each Worker is configured by a `cloudflare.config.ts`
+  beside it.
 - **The site is an assets-only Worker, `stacks-site`**, deployed with `cf deploy ./dist` from
   `packages/site`. Unknown paths answer with the index page (`single-page-application`), and
   `_headers` still sets the headers.
@@ -39,8 +41,16 @@ Cloudflare's docs, because it is the one cutover with no gap and a one-step way 
 
 ## Consequences
 
-- `cf` reads `CLOUDFLARE_*` credentials only from a `.env` in the folder it runs in, so the scripts run
-  it from `packages/ask` or `packages/site` and refuse a `.env` there that names one.
+- `cf` reads `CLOUDFLARE_*` credentials only from a `.env` in the folder it runs in (Cloudflare's docs
+  say so; it was not measured here), so the scripts run it from `packages/ask` or `packages/site`.
+  Only the Turnstile script refuses a `.env` there that names one; the other scripts do not look.
+- **The way back serves the build from before the cutover.** The Pages project's production
+  deployment is frozen at the last Pages deploy and cannot be deleted while the project exists, so
+  deleting the route puts that build back on the hostname, and a book made private since would
+  reappear. Until the cutover is checked, that is the accepted risk; the plan is to delete the Pages
+  project once the Worker is confirmed live, after which the way back is a fresh deploy to Pages.
+- `preview:fixture --delete` removes the named preview, but the version the upload made keeps its own
+  preview URL until preview URLs are turned off and the site deployed.
 - **An eval run has no spend limit in front of it**, since `cf ai run` has no gateway option.
 - A policy fails open when the gateway cannot read spend; its docs say so.
 - [ADR-0019](./0019-deploying-is-local.md), [ADR-0027](./0027-deploy-check-reports-refusal.md),
