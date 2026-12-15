@@ -164,6 +164,24 @@ library needs a zone**: it answers at `/api/chat` on the site's own host, which
 takes a route, so on `workers.dev` the drawer finds nothing behind it and
 `pnpm deploy:ask` refuses.
 
+**On a domain of your own, a subdomain or the apex both work**:
+`SITE_URL=https://example.com` with `STACKS_ZONE=example.com` routes `example.com/*`,
+so the shelf takes every path on that host. A subpath (`https://example.com/books`)
+is refused, because the site is built to be served from `/`. Three things the deploy
+does not do for you:
+
+- **The host needs a proxied DNS record**, because a route only runs for a hostname
+  Cloudflare proxies; without one the name does not resolve and no request reaches
+  the Worker. With nothing else on that host, add a proxied `AAAA` record pointing
+  to `100::`, Cloudflare's placeholder for an originless host
+  ([Workers best practices](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/#set-up-custom-domains-or-routes-correctly),
+  [originless setups](https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/#originless-setups)).
+- **`www` is not covered**: only the exact host is routed. Send `www` to it with a
+  [redirect rule](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/),
+  which needs a proxied record for `www` too.
+- **Anything else on that host stops answering**, apart from Ask's two `/api/chat`
+  paths, which are more specific than `<host>/*` and win.
+
 **The whole of it, in order:**
 
 1. `pnpm exec cf auth login`, once: every `cf` call uses that login, and `cf`
