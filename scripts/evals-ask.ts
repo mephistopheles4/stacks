@@ -36,7 +36,7 @@ import {
 import { browserstackRootRefusalsOnDisk, dropBrowserstack } from './lib/browserstack-key.ts';
 import { capture, type CallCapture } from './lib/ask-reasoning.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
-import { installedManifest, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
+import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
 const RUNS = 2;
 
@@ -96,14 +96,13 @@ if (looksLikeFixture(library, fixtureTitles)) {
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 const cfRefusal = pinMismatch(
-  versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf')))),
-  pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf'),
-  'cf',
+  versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST))),
+  pinIn(readIfThere(join(REPO_ROOT, 'package.json'))),
 );
 if (cfRefusal !== undefined) fail(cfRefusal);
 const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
 // This script loads no .env, so nothing is dropped as loaded from one.
-const cfEnv = uploadEnv(dropBrowserstack(process.env), [], 'cf');
+const cfEnv = uploadEnv(dropBrowserstack(process.env), []);
 
 /** One `cf ai run`, its stdout parsed; its output is never printed, only a fixed failure. */
 function cfAiRun(model: string, input: unknown): Promise<unknown> {

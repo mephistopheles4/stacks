@@ -35,8 +35,8 @@ const STAMP_META = /<meta name="stacks:build" content="([0-9a-f]+)">/;
 /**
  * How long to give the edge before calling a different build stale.
  *
- * A deploy is not live the instant wrangler returns — Pages has to point the
- * custom domain at the new deployment, and that took about a minute the once it
+ * A deploy is not live the instant `cf` returns — the custom domain has to
+ * reach the new deployment, and on Pages that took about a minute the once it
  * was measured. Checking immediately and reporting failure would cry wolf on
  * every single deploy, which is the fastest way to make a check ignored.
  */

@@ -25,7 +25,7 @@ import { buildFixtureDist, judgeFixtureDist, runScratch } from './lib/fixture-di
 import { branchRefusal, parsePreviewArgs, PREVIEW_BRANCH } from './lib/preview-fixture.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runShell } from './lib/run.ts';
-import { installedManifest, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
+import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
 const loadedEnvKeys = loadEnv();
 /** The site Worker's name in `packages/site/cloudflare.config.ts`. */
@@ -50,14 +50,14 @@ if (branchProblem !== undefined) fail(branchProblem);
 // The lockfile's `cf`, never another off the PATH. No flag clears this (ADR-0116).
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
-const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf');
-const cfInstalled = versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf'))));
-const cfRefusal = pinMismatch(cfInstalled, cfPin, 'cf');
+const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')));
+const cfInstalled = versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST)));
+const cfRefusal = pinMismatch(cfInstalled, cfPin);
 if (cfRefusal !== undefined) fail(cfRefusal);
 
 // `cf` reads the site Worker's `cloudflare.config.ts` from the folder it runs in.
 const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site');
-const env = uploadEnv(process.env, loadedEnvKeys, 'cf');
+const env = uploadEnv(process.env, loadedEnvKeys);
 
 if (args.remove) {
   // The one named preview and nothing else: a name, never a list read back and acted on.

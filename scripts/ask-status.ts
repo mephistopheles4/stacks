@@ -33,7 +33,7 @@ import {
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { renderAskDay } from './lib/metrics.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
-import { installedManifest, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
+import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
 /** Ends the run with a message written here, never one quoting a reply or a token. */
 function fail(message: string): never {
@@ -89,9 +89,8 @@ const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 if (usingLogin) {
   const refusal = pinMismatch(
-    versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf')))),
-    pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf'),
-    'cf',
+    versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST))),
+    pinIn(readIfThere(join(REPO_ROOT, 'package.json'))),
   );
   if (refusal !== undefined) fail(refusal);
 }
@@ -122,7 +121,7 @@ function askThroughLogin(name: QueryName, dayStart: number): unknown {
       // root's holds other keys. The environment is narrowed to `cf`'s own names (ADR-0116).
       cwd: join(REPO_ROOT, 'packages', 'ask'),
       encoding: 'utf8',
-      env: uploadEnv(process.env, loaded, 'cf'),
+      env: uploadEnv(process.env, loaded),
       timeout: 60_000,
     },
   );

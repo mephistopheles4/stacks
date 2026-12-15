@@ -782,7 +782,7 @@ describe('what a run writes (C44)', () => {
     const script = readFileSync('scripts/ask-status.ts', 'utf8');
     expect(script).toMatch(/const linked = checkoutIsLinked\(git\);/);
     expect(script).toMatch(/if \(linked\) \{\s*fail\(/);
-    expect(script).toContain("env: uploadEnv(process.env, loaded, 'cf')");
+    expect(script).toContain('env: uploadEnv(process.env, loaded)');
     // Every day goes through runDays, whose prints are fixed words or printDay's totals.
     expect(script).toMatch(/await runDays\(\{/);
     // The days come from parseArgs, so --day narrows what runDays reads.

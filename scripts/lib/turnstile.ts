@@ -279,6 +279,7 @@ export function buildCfEnv(shell: NodeJS.ProcessEnv, account: string): NodeJS.Pr
     NODE_TLS_REJECT_UNAUTHORIZED: '1',
     CF_SEND_TELEMETRY: 'false',
     DO_NOT_TRACK: '1',
+    // `cf` 1.0.0 still reads this name, and several other `WRANGLER_` ones the allowlist drops.
     WRANGLER_LOG_SANITIZE: 'true',
   };
 }

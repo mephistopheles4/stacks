@@ -5,8 +5,8 @@ import { bindings, defineConfig, exports, triggers } from 'cf/config';
 
 const NAME = 'stacks-ask';
 
-// What `deploy:ask` may change for one deploy, in place of wrangler's `--var`. Anything else in
-// these two names is refused rather than shipped: a typo must not reach the Worker.
+// What `deploy:ask` may change for one deploy, through its environment. Anything else in these
+// two names is refused rather than shipped: a typo must not reach the Worker.
 function deployOverride(name: string, shape: RegExp, fallback: string): string {
   const value = process.env[name];
   if (value === undefined || value === '') return fallback;
@@ -49,9 +49,9 @@ export default defineConfig({
       VISITOR_KEY: bindings.secret(),
     },
 
-    // Replaces wrangler's `migrations` (tag v1, new_sqlite_classes). Both classes are live, so
-    // both are declared, as SQLite: a live class left out fails the deploy, and a Worker deployed
-    // with `exports` cannot go back to `migrations`.
+    // Replaces the `migrations` block (tag v1, new_sqlite_classes) the Worker was first deployed
+    // with. Both classes are live, so both are declared, as SQLite: a live class left out fails
+    // the deploy, and a Worker deployed with `exports` cannot go back to `migrations`.
     exports: {
       VisitorCounter: exports.durableObject({ storage: 'sqlite' }),
       HealthState: exports.durableObject({ storage: 'sqlite' }),

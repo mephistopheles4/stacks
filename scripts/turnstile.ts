@@ -35,7 +35,7 @@ import {
   type EnvFile,
   type Local,
 } from './lib/turnstile.ts';
-import { installedManifest, pinIn, pinMismatch, versionIn } from './lib/upload.ts';
+import { INSTALLED_MANIFEST, pinIn, pinMismatch, versionIn } from './lib/upload.ts';
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
@@ -92,9 +92,8 @@ function localFacts(shell: NodeJS.ProcessEnv): Local {
     clean: status === undefined ? undefined : status === '',
     headAtOriginMain: head === undefined || origin === undefined ? undefined : head === origin,
     cliRefusal: pinMismatch(
-      versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf')))),
-      pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf'),
-      'cf',
+      versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST))),
+      pinIn(readIfThere(join(REPO_ROOT, 'package.json'))),
     ),
   };
 }

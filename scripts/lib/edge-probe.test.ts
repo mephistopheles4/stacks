@@ -138,7 +138,7 @@ describe('probeBuild', () => {
   });
 
   it('waits out the edge before calling a different build stale', async () => {
-    // A deploy is not live the instant wrangler returns. Reporting on the
+    // A deploy is not live the instant `cf` returns. Reporting on the
     // first look would cry wolf on every deploy, which is the fastest way to
     // make a check ignored.
     vi.stubGlobal('fetch', answering([ok(page('9f9f9f9f9f9f')), ok(page(STAMP))]));

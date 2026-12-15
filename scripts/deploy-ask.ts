@@ -33,7 +33,7 @@ import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { gitOutput } from './lib/git.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runShell } from './lib/run.ts';
-import { installedManifest, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
+import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
 const loadedEnvKeys = loadEnv();
 const PROJECT = join(REPO_ROOT, 'packages', 'ask');
@@ -73,16 +73,16 @@ if (!flags.dryRun) {
 // that one form. See ADR-0116.
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
-const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf');
-const cfInstalled = versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf'))));
-const cfRefusal = pinMismatch(cfInstalled, cfPin, 'cf');
+const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')));
+const cfInstalled = versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST)));
+const cfRefusal = pinMismatch(cfInstalled, cfPin);
 if (cfRefusal !== undefined) fail(cfRefusal);
 console.log(`checked: the installed cf is ${cfInstalled ?? 'missing'}, equal to its pin`);
 
 // The AI switch. A dry run reads nothing live: it uploads nothing, so it cannot
 // undo anything. Every other path reads the live value first, and `--ai-off`
 // and `--ai-on` say what they want without it.
-const env = uploadEnv(process.env, loadedEnvKeys, 'cf');
+const env = uploadEnv(process.env, loadedEnvKeys);
 const live = flags.dryRun || flags.aiOff || flags.aiOn ? 'none' : readLiveAi(env);
 const decision = decideAi(flags, live);
 if (decision.refusal !== undefined) fail(decision.refusal);

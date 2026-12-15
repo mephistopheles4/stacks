@@ -70,7 +70,7 @@ export default tseslint.config(
     ignores: [
       '**/dist/**',
       '**/.astro/**',
-      '**/.wrangler/**',
+      '**/.cloudflare/**',
       'coverage/**',
       'artifacts/**',
       'reports/**',

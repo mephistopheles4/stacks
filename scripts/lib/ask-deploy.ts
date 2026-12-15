@@ -149,8 +149,8 @@ export function observabilityProblems(built: unknown): string[] {
 }
 
 /**
- * The environment names `packages/ask/cloudflare.config.ts` reads for one deploy, in place of
- * wrangler's `--var`. Only names this script sets; the config refuses any other shape.
+ * The environment names `packages/ask/cloudflare.config.ts` reads for one deploy. Only names
+ * this script sets; the config refuses any other shape.
  */
 export function overrideEnv(decision: AiDecision, flags: AskFlags): Record<string, string> {
   return {

@@ -94,7 +94,7 @@ import { numbersFrom } from './lib/pr-window.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runShell } from './lib/run.ts';
 import { emptyScopes, sourceFiles } from './lib/scope-check.ts';
-import { installedManifest, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
+import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 import {
   asDate,
   renderPanel,
@@ -1105,10 +1105,10 @@ if (checkOnly) {
 // version it checked; `--check-only` returned above and uploads nothing.
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
-const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf');
+const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')));
 // The repository's own node_modules, never a `cf` off the PATH.
-const cfInstalled = versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf'))));
-const cfRefusal = pinMismatch(cfInstalled, cfPin, 'cf');
+const cfInstalled = versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST)));
+const cfRefusal = pinMismatch(cfInstalled, cfPin);
 if (cfRefusal !== undefined) fail(cfRefusal);
 
 // The site is the assets-only Worker `packages/site/cloudflare.config.ts` declares, and `cf`
@@ -1117,7 +1117,7 @@ if (cfRefusal !== undefined) fail(cfRefusal);
 // Cloudflare credential is `cf auth login`'s store in the user profile, which the shell's
 // user-profile variables still reach.
 const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site');
-const cfEnv = uploadEnv(process.env, loadedEnvKeys, 'cf');
+const cfEnv = uploadEnv(process.env, loadedEnvKeys);
 
 if (dryRun) {
   // `cf`'s own dry run checks the Worker's configuration and the assets offline, and uploads
