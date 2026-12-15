@@ -68,12 +68,18 @@ export function pinIn(manifest: string | undefined): string | undefined {
 const CF_NAMES = /^(?:CLOUDFLARE_|CF_)/i;
 
 /**
- * `cf`'s usage telemetry, pinned off last so neither the shell nor `.env` turns it on.
- * `DO_NOT_TRACK` wins even over a `CF_SEND_TELEMETRY` that turns it on (`cf`'s own docs).
+ * Values pinned last, so neither the shell nor `.env` changes them.
+ *
+ * `cf`'s usage telemetry, off: `DO_NOT_TRACK` wins even over a `CF_SEND_TELEMETRY` that turns it
+ * on (`cf`'s own docs). And its delegation, off: `cf` 1.0.0's bin hands the run to whichever `cf`
+ * the working folder resolves (a `packages/<pkg>/node_modules/cf` first) unless `CF_DELEGATION`
+ * is set to anything non-empty (`dist/delegate-*.mjs`), so without it the pin check, which reads
+ * the root copy, would not be the copy that runs.
  */
-const TELEMETRY_OFF: Readonly<Record<string, string>> = {
+const FORCED: Readonly<Record<string, string>> = {
   CF_SEND_TELEMETRY: 'false',
   DO_NOT_TRACK: '1',
+  CF_DELEGATION: '1',
 };
 
 /**
@@ -88,16 +94,16 @@ const TELEMETRY_OFF: Readonly<Record<string, string>> = {
  * variables all stay, user-profile ones included, because `cf` finds its login
  * store through them.
  *
- * The telemetry switch goes in last, so neither the shell nor `.env` can turn
- * `cf`'s usage telemetry back on for the upload.
+ * The forced values go in last, so neither the shell nor `.env` can turn `cf`'s
+ * usage telemetry back on, or its delegation, for the upload.
  */
 export function uploadEnv(shell: NodeJS.ProcessEnv, loaded: readonly string[]): NodeJS.ProcessEnv {
-  const forcedNames = new Set(Object.keys(TELEMETRY_OFF));
+  const forcedNames = new Set(Object.keys(FORCED));
   const dropped = new Set(loaded.filter((name) => !CF_NAMES.test(name)));
   // Case-insensitive, since Windows environment names are: a `Cf_Send_Telemetry`
   // left beside the override could be the one the child reads.
   const kept = Object.entries(dropBrowserstack(shell)).filter(
     ([name]) => !dropped.has(name) && !forcedNames.has(name.toUpperCase()),
   );
-  return { ...Object.fromEntries(kept), ...TELEMETRY_OFF };
+  return { ...Object.fromEntries(kept), ...FORCED };
 }

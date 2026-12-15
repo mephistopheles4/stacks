@@ -466,7 +466,7 @@ describe('buildCfEnv (an allowlist and the forced keys)', () => {
     expect(JSON.stringify(env)).not.toContain(TOKEN);
   });
 
-  it('forces the six values whatever the shell says', () => {
+  it('forces the seven values whatever the shell says', () => {
     const env = buildCfEnv(
       {
         cloudflare_account_id: 'b'.repeat(32),
@@ -474,6 +474,7 @@ describe('buildCfEnv (an allowlist and the forced keys)', () => {
         node_tls_reject_unauthorized: '0',
         cf_send_telemetry: 'true',
         DO_NOT_TRACK: '0',
+        CF_DELEGATION: '',
         WRANGLER_LOG_SANITIZE: 'false',
       },
       ACCOUNT,
@@ -484,6 +485,7 @@ describe('buildCfEnv (an allowlist and the forced keys)', () => {
       NODE_TLS_REJECT_UNAUTHORIZED: '1',
       CF_SEND_TELEMETRY: 'false',
       DO_NOT_TRACK: '1',
+      CF_DELEGATION: '1',
       WRANGLER_LOG_SANITIZE: 'true',
     });
     const names = Object.keys(env).map((n) => n.toUpperCase());

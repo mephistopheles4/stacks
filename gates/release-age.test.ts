@@ -500,7 +500,7 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
     expect(
       deployProblems(read('scripts/deploy.ts'), {
         ...UPLOAD,
-        printed: 'to publish: cd packages/site && pnpm exec cf deploy ./dist',
+        printed: 'to publish: cd packages/site && node ../../node_modules/cf/bin/cf deploy ./dist',
       }),
     ).toEqual([]);
     // #532: the Worker's deploy prints its own command, never the bare upload, which would skip

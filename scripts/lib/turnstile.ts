@@ -275,6 +275,9 @@ export function buildCfEnv(shell: NodeJS.ProcessEnv, account: string): NodeJS.Pr
     NODE_TLS_REJECT_UNAUTHORIZED: '1',
     CF_SEND_TELEMETRY: 'false',
     DO_NOT_TRACK: '1',
+    // Any non-empty value stops `cf`'s bin handing the run to a copy the working folder resolves
+    // (`dist/delegate-*.mjs`), so the copy the pin check read is the one that runs.
+    CF_DELEGATION: '1',
     // `cf` 1.0.0 still reads this name (default true: under `DEBUG` it leaves sensitive data out of
     // its debug output),
     // so it is pinned rather than left to the default. The names the wrangler-era script also
@@ -583,7 +586,9 @@ function widgetPath(account: string, sitekey: string): string {
 
 function printPlan(ctx: Context): void {
   const { args, account } = ctx;
-  const wr = (sub: readonly string[]): string => `pnpm exec cf ${sub.join(' ')}`;
+  // What the entry runs: the repository's pinned copy by its entry path, from `CF_CWD`.
+  const wr = (sub: readonly string[]): string =>
+    `(in ${CF_CWD}) node ../../node_modules/cf/bin/cf ${sub.join(' ')}`;
   const widgets = widgetsPath(account);
   const one = widgetPath(account, args.sitekey ?? '<site key>');
   const lines = [
@@ -600,7 +605,7 @@ function printPlan(ctx: Context): void {
     ...(args.mode === 'rotate'
       ? [`POST ${one}/rotate_secret  {"invalidate_immediately":false}`]
       : []),
-    `${wr(SECRET_PUT)}  (the secret on stdin, from ${CF_CWD})`,
+    `${wr(SECRET_PUT)}  (the secret on stdin)`,
     wr(SECRET_LIST),
   ];
   for (const line of lines) ctx.say(line);

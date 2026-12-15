@@ -67,10 +67,12 @@ describe('uploadEnv — the upload gets no .env key it does not need', () => {
         'CLOUDFLARE_API_TOKEN=planted-token',
         'SET_BY_THE_SHELL=from-the-file',
         'CF_SEND_TELEMETRY=from-the-file',
+        'CF_DELEGATION=',
         'CF_PROFILE=planted-profile',
       ].join('\n'),
     );
     vi.stubEnv('CF_PROFILE', undefined);
+    vi.stubEnv('CF_DELEGATION', undefined);
     vi.stubEnv('SET_BY_THE_SHELL', 'from-the-shell');
     vi.stubEnv('CF_SEND_TELEMETRY', 'true');
     vi.stubEnv('GOOGLE_BOOKS_API_KEY', undefined);
@@ -89,11 +91,12 @@ describe('uploadEnv — the upload gets no .env key it does not need', () => {
     expect(env['SET_BY_THE_SHELL']).toBe('from-the-shell');
     expect(env['CF_SEND_TELEMETRY']).toBe('false');
     expect(env['DO_NOT_TRACK']).toBe('1');
+    expect(env['CF_DELEGATION']).toBe('1');
     expect(env['CF_PROFILE']).toBe('planted-profile');
     expect(env['PATH'] ?? env['Path']).toBeDefined();
   });
 
-  it('keeps one spelling of each telemetry switch, the override, as Windows would read one', () => {
+  it('keeps one spelling of each forced switch, the override, as Windows would read one', () => {
     // A plain object keeps both spellings apart, as Windows would not.
     const env = uploadEnv(
       {
@@ -102,6 +105,7 @@ describe('uploadEnv — the upload gets no .env key it does not need', () => {
         GOOGLE_BOOKS_API_KEY: 'planted-key',
         Cf_Send_Telemetry: 'true',
         Do_Not_Track: '0',
+        Cf_Delegation: '',
         KEPT: '1',
       },
       ['CLOUDFLARE_API_TOKEN', 'CF_AUTH_PROFILE_X', 'GOOGLE_BOOKS_API_KEY'],
@@ -110,11 +114,12 @@ describe('uploadEnv — the upload gets no .env key it does not need', () => {
     expect(env['CF_AUTH_PROFILE_X']).toBe('kept');
     expect(env['GOOGLE_BOOKS_API_KEY']).toBeUndefined();
     expect(env['KEPT']).toBe('1');
-    for (const name of ['CF_SEND_TELEMETRY', 'DO_NOT_TRACK']) {
+    for (const name of ['CF_SEND_TELEMETRY', 'DO_NOT_TRACK', 'CF_DELEGATION']) {
       expect(Object.keys(env).filter((k) => k.toUpperCase() === name)).toEqual([name]);
     }
     expect(env['CF_SEND_TELEMETRY']).toBe('false');
     expect(env['DO_NOT_TRACK']).toBe('1');
+    expect(env['CF_DELEGATION']).toBe('1');
   });
 
   it('is what runShell hands the child when it is given as the whole environment', () => {

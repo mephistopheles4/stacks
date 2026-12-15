@@ -20,7 +20,7 @@
         "8787",
         "--strictPort"
       ],
-      "env": { "CF_SEND_TELEMETRY": "false", "DO_NOT_TRACK": "1" },
+      "env": { "CF_SEND_TELEMETRY": "false", "DO_NOT_TRACK": "1", "CF_DELEGATION": "1" },
       "port": 8787
     },
     {

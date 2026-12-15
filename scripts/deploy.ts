@@ -1139,7 +1139,7 @@ if (dryRun) {
   runCf(['deploy', './dist', '--dry-run']);
   console.log(`\n--dry-run: not uploading. ${DIST} is ready.`);
   console.log(`checked: the installed cf is ${cfInstalled ?? 'missing'}, equal to its pin`);
-  console.log('to publish: cd packages/site && pnpm exec cf deploy ./dist');
+  console.log('to publish: cd packages/site && node ../../node_modules/cf/bin/cf deploy ./dist');
   process.exit(0);
 }
 
