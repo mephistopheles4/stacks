@@ -15,6 +15,7 @@ restated here, because a rule with two homes is a rule that drifts
 
 - [`pnpm lint` — the rule set, the fix flag, and the file it is not in](#pnpm-lint--the-rule-set-the-fix-flag-and-the-file-it-is-not-in)
 - [`pnpm format` and `pnpm format:check` — and the quarter of the site they never open](#pnpm-format-and-pnpm-formatcheck--and-the-quarter-of-the-site-they-never-open)
+- [Deploy your own — what to set, and what needs a zone](#deploy-your-own--what-to-set-and-what-needs-a-zone)
 - [`pnpm deploy:site` — the branch guard](#pnpm-deploysite--the-branch-guard)
 - [`pnpm deploy:site` — the upload, and what it refuses](#pnpm-deploysite--the-upload-and-what-it-refuses)
 - [`pnpm deploy:site` — what it checks after the upload](#pnpm-deploysite--what-it-checks-after-the-upload)
@@ -138,6 +139,47 @@ that a second time here is what
 is an input to what the check *means*, and a minor bump that changes a default
 turns an unchanged tree red.
 
+## Deploy your own — what to set, and what needs a zone
+
+Stacks is public, and nothing in the deploy names its owner: a copy deploys as
+whoever runs it, from four environment names in `.env`, with no file edited
+([ADR-0238](adr/0238-deploy-identity-comes-from-env-and-ask-needs-a-zone.md)).
+
+| Name | What it is | Unset |
+| --- | --- | --- |
+| `SITE_URL` | `https://<host>`, nothing after the host | `deploy:site` refuses |
+| `STACKS_ZONE` | the Cloudflare zone the host is in, by name or 32-character id | no route: the site serves on `workers.dev`, and `deploy:ask` refuses |
+| `STACKS_SITE_WORKER` | the site Worker's name | `stacks-site` |
+| `STACKS_ASK_WORKER` | the Ask Worker's name | `stacks-ask` |
+
+The scripts check them before `cf` runs and refuse a value of the wrong shape: a
+`SITE_URL` with a path or port, a zone the host is not in, a zone beside a
+`workers.dev` host, a Worker name Cloudflare would not take. Both
+`cloudflare.config.ts` files read them through `scripts/lib/deploy-identity.ts`.
+
+**The site alone needs no domain.** Leave `STACKS_ZONE` unset, set
+`SITE_URL=https://<site worker>.<your subdomain>.workers.dev`, and `pnpm
+deploy:site` uploads a Worker with no route, served on `workers.dev`. **Ask the
+library needs a zone**: it answers at `/api/chat` on the site's own host, which
+takes a route, so on `workers.dev` the drawer finds nothing behind it and
+`pnpm deploy:ask` refuses.
+
+**The whole of it, in order:**
+
+1. `pnpm exec cf auth login`, once: every `cf` call uses that login, and `cf`
+   reads no `.env` of ours. Set `CLOUDFLARE_ACCOUNT_ID` if the login holds more
+   than one account.
+2. The four names above, and `STACKS_VAULT`, in `.env` (`.env.example` says each).
+3. For Ask, on a zone: apply `infra/` ([its README](../infra/README.md): the
+   rate rule, the AI Gateway `stacks-ask` with its spend policy and the Health
+   Check, with `TF_VAR_host` and `TF_VAR_zone_id` the same host and zone), then
+   `pnpm deploy:ask`, then `pnpm turnstile --create` for the widget on the
+   site's host and `PUBLIC_TURNSTILE_SITE_KEY`.
+4. `pnpm deploy:site`. Its gates and refusals are the sections below.
+
+Each deploy prints the Worker and the route it carries; `--dry-run` shows both
+and uploads nothing.
+
 ## `pnpm deploy:site` — the branch guard
 
 **It publishes `main` and refuses anything else**, before the gates rather than
@@ -176,11 +218,13 @@ holds every script that runs `cf` to that one form
 ([ADR-0116](adr/0116-wrangler-is-a-pinned-dev-dependency.md),
 [ADR-0235](adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md)).
 
-**It uploads the site Worker, `stacks-site`.** `cf deploy ./dist` runs from
+**It uploads the site Worker, `STACKS_SITE_WORKER` (`stacks-site` unset).** `cf deploy ./dist` runs from
 `packages/site`, whose `cloudflare.config.ts` declares an assets-only Worker: no
 code, every unknown path answered with the shelf's `index.html`
-(`single-page-application`), the headers still set by `_headers`, and the route
-`stacks.aymandiab.com/*` on the `aymandiab.com` zone. ⚠️ **A route, not a custom
+(`single-page-application`), the headers still set by `_headers`, and, with
+`STACKS_ZONE` set, the route `<SITE_URL's host>/*` on that zone; without it no route,
+and the Worker serves on `workers.dev` ([Deploy your own](#deploy-your-own--what-to-set-and-what-needs-a-zone)).
+The run prints which. ⚠️ **On the owner's deploy, a route, not a custom
 domain**: the hostname's DNS record still points at the Pages project the site
 moved from, and the route runs in front of it, so **deleting the route is the way
 back** and hands the hostname straight to Pages. ⚠️ **That way back serves the
@@ -197,7 +241,9 @@ so they keep `/api/chat`.
 install would otherwise upload with whatever `cf` that path holds. Cleared by `pnpm install`; no flag clears it.
 `--dry-run` runs it, prints the version it checked, and runs `cf`'s own dry run
 (`cf deploy ./dist --dry-run`), which checks the Worker's configuration and the
-assets offline and uploads nothing.
+assets offline and uploads nothing. It prints `to publish: pnpm deploy:site`, never the bare
+upload: `cf` reads no `.env` of ours, so typed by hand from `packages/site` it would deploy the
+Worker with no route, off its own host.
 
 **The upload's environment is the shell's, less what `.env` supplied.** The
 Google Books key, the vault path and every other key `loadEnv` set are left out,
@@ -205,7 +251,10 @@ except names starting `CLOUDFLARE_` or `CF_`; every `BROWSERSTACK_` name is
 dropped (G9), and `cf`'s usage telemetry is switched off for the call
 (`CF_SEND_TELEMETRY=false`, `DO_NOT_TRACK=1`), as is its delegation (`CF_DELEGATION=1`). The Cloudflare credential is
 `cf auth login`'s store in the user profile, which the shell's user-profile
-variables (`USERPROFILE` or `HOME`) still reach.
+variables (`USERPROFILE` or `HOME`) still reach. **The four deploy identity names go in
+explicitly**: `SITE_URL`, `STACKS_ZONE`, `STACKS_SITE_WORKER` and `STACKS_ASK_WORKER`, checked
+first and then set on the child in every letter case's place, an unset one as empty, so the config
+evaluates exactly what was checked.
 
 **`cf` reads `CLOUDFLARE_*` names from one place on disk**: the `.env` and
 `.env.local` in the folder it runs in, and an environment variable beats either
@@ -453,6 +502,10 @@ builds once and ships that build**: `cf build` writes the Worker under
 file that holds the vault or checkout path, and then `cf deploy --prebuilt
 --provision=false` uploads exactly what was checked. G67 holds the file to
 running `cf` by its entry path, with no shell. It runs before `deploy:site`.
+**It refuses without `STACKS_ZONE`**, on `--dry-run` too: the Worker answers on the site's
+own host at `<host>/api/chat` and `<host>/api/chat/health`, two routes on that zone, and a
+site on `workers.dev` has none ([Deploy your own](#deploy-your-own--what-to-set-and-what-needs-a-zone)).
+`pnpm ask:status` reads the logs of `STACKS_ASK_WORKER` the same way.
 
 - **`--dry-run`** builds, runs both checks, and uploads nothing.
 - **`--ai-off`** deploys with `ASK_AI_ENABLED` false and no commit: the emergency
@@ -580,10 +633,10 @@ name, never a value. The account id is not a secret to Cloudflare, but `--accoun
 `$env:CLOUDFLARE_ACCOUNT_ID = ...` line land in PowerShell history; that is accepted.
 
 **Then, in order:** the typed token must verify as active with an expiry within 24 hours;
-the `stacks-ask` Worker must exist (a read-only `cf workers deployments list`, parsed and never
+the Ask Worker (`STACKS_ASK_WORKER`, else `stacks-ask`) must exist (a read-only `cf workers deployments list`, parsed and never
 printed), or the script says to run `pnpm deploy:ask` first, so it never creates a widget or
 rotates a secret it has nowhere to store; the widget must be named `stacks-ask` with exactly
-`stacks.aymandiab.com` as its domain, checked before a rotate and again on the response; then
+`SITE_URL`'s host as its domain, checked before a rotate and again on the response; then
 the change, then `cf workers secrets update TURNSTILE_SECRET --type secret_text` with the secret
 on **stdin only**, then `cf workers secrets list` to confirm the name is there (the value is never read). A create is
 `name: stacks-ask`, Managed mode, other fields at their defaults; a rotate always sends
@@ -638,10 +691,11 @@ pnpm preview:fixture --delete            # a preview is public until deleted: de
 pnpm exec tsx scripts/browserstack-local.ts --binary <path> [--port 8766]   # the key is already in this shell, see below
 ```
 
-The upload is one named preview of the site Worker, `stacks-site`: `cf previews deploy` from `packages/site`
-under the constant name `preview-fixture`, and `--delete` runs `cf previews delete preview-fixture
---worker stacks-site --force`. ⚠️ **`--delete` removes the named preview, not the version behind
-it**: the upload also made a version of `stacks-site`, and that version's own preview URL keeps
+The upload is one named preview of the site Worker (`STACKS_SITE_WORKER`, else `stacks-site`): `cf previews deploy` from `packages/site`
+under the constant name `preview-fixture`, with the deploy identity checked and passed as
+`deploy:site` passes it, and `--delete` runs `cf previews delete preview-fixture
+--worker <site worker> --force`. ⚠️ **`--delete` removes the named preview, not the version behind
+it**: the upload also made a version of the site Worker, and that version's own preview URL keeps
 serving the fixture build until preview URLs are turned off in
 `packages/site/cloudflare.config.ts` and the site deployed. A name that reads as `main` or the
 production branch is refused. Read

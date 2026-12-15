@@ -15,10 +15,23 @@ Pinned: Terraform `1.17.1`, `cloudflare/cloudflare` provider `5.28.1`
 
 | Resource | What it does |
 | --- | --- |
-| `cloudflare_ruleset.ask_rate_limit` (zone, `http_ratelimit`) | `stacks.aymandiab.com`, path starting `/api/chat` ignoring case, any method, per IP and data centre (`cf.colo.id` and `ip.src`, which the API requires), 10 per 60 s, block 600 s |
+| `cloudflare_ruleset.ask_rate_limit` (zone, `http_ratelimit`) | `var.host`, path starting `/api/chat` ignoring case, any method, per IP and data centre (`cf.colo.id` and `ip.src`, which the API requires), 10 per 60 s, block 600 s |
 | `cloudflare_ai_gateway.ask` (`stacks-ask`) | authentication on, logs off, cache off, spend limit 0.09 per day, sliding |
-| `cloudflare_healthcheck.ask` | HTTPS GET `/api/chat/health`, expects 200 and the body `stacks-ask: up` (the site Worker answers unknown paths with 200 HTML), every 60 s, one region |
+| `cloudflare_healthcheck.ask` | HTTPS GET `/api/chat/health` on `var.host`, expects 200 and the body `stacks-ask: up` (the site Worker answers unknown paths with 200 HTML), every 60 s, one region |
 | `cloudflare_notification_policy.ask_health` | alerts on that check, to the sensitive `alert_recipient` variable |
+
+`infra/` holds no deployer's identity: the host, the zone and the account are variables with no
+default (ADR-0238), the same values the deploy scripts read from `.env`.
+
+| Variable | What it is |
+| --- | --- |
+| `host` | the site's host, `SITE_URL` without `https://` |
+| `zone_id` | the id of the zone that host is in, the zone `STACKS_ZONE` names |
+| `account_id` | the Cloudflare account |
+| `alert_recipient` | where Health Check alerts go (sensitive) |
+
+All of this needs the site on a zone: Ask answers on the site's own host, and a site on
+`workers.dev` has no zone for a rate rule or a Health Check.
 
 `infra/` holds no email address (ask-the-library C16). The recipient is `var.alert_recipient`:
 sensitive, no default.
@@ -30,7 +43,7 @@ Permissions, from the resources above (names per
 <https://developers.cloudflare.com/fundamentals/api/reference/permissions/>; the
 provider docs for each resource list the same groups):
 
-- Zone > Zone WAF > Edit (rate limiting ruleset), scoped to the `aymandiab.com` zone
+- Zone > Zone WAF > Edit (rate limiting ruleset), scoped to the site's zone
 - Zone > Health Checks > Edit, same zone
 - Account > AI Gateway > Edit (account-wide: Cloudflare cannot scope it to one gateway)
 - Account > Notifications > Edit
@@ -47,7 +60,8 @@ entrypoint was not confirmable from Cloudflare's documentation; the first `terra
 ```sh
 cd infra
 export TF_VAR_account_id=...        # the account id
-export TF_VAR_zone_id=...           # the aymandiab.com zone id
+export TF_VAR_zone_id=...           # the id of the zone the site's host is in
+export TF_VAR_host=...              # the site's host, e.g. books.example.com
 export TF_VAR_alert_recipient=...   # or an ignored terraform.tfvars
 terraform init
 CLOUDFLARE_API_TOKEN=... terraform plan  -out=ask.tfplan
