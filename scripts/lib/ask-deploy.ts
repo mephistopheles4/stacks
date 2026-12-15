@@ -148,15 +148,35 @@ export function observabilityProblems(built: unknown): string[] {
   return problems;
 }
 
+/** The real gateway: the one `packages/ask/cloudflare.config.ts` falls back to. */
+export const REAL_GATEWAY = 'stacks-ask';
+
 /**
- * The environment names `packages/ask/cloudflare.config.ts` reads for one deploy. Only names
- * this script sets; the config refuses any other shape.
+ * The environment names `packages/ask/cloudflare.config.ts` reads for one deploy, both always
+ * set, so a value left in the shell under either name never reaches the build. The AI value is
+ * the decided one, or else `true`: `decideAi` decides nothing only when the live Worker has AI on
+ * or there is no live Worker, and the config's own fallback is `true`. The config refuses any
+ * other shape.
  */
 export function overrideEnv(decision: AiDecision, flags: AskFlags): Record<string, string> {
   return {
-    ...(decision.value !== undefined && { STACKS_ASK_AI_ENABLED: decision.value }),
-    ...(flags.gateway !== undefined && { STACKS_ASK_GATEWAY_ID: flags.gateway }),
+    STACKS_ASK_AI_ENABLED: decision.value ?? 'true',
+    STACKS_ASK_GATEWAY_ID: flags.gateway ?? REAL_GATEWAY,
   };
+}
+
+/**
+ * `env` with every name in `overrides` removed in any letter case, then the overrides added.
+ * Windows reads environment names without case, so a `stacks_ask_gateway_id` left beside the
+ * override could be the one the child reads.
+ */
+export function withOverrides(
+  env: NodeJS.ProcessEnv,
+  overrides: Readonly<Record<string, string>>,
+): NodeJS.ProcessEnv {
+  const names = new Set(Object.keys(overrides).map((name) => name.toUpperCase()));
+  const kept = Object.entries(env).filter(([name]) => !names.has(name.toUpperCase()));
+  return { ...Object.fromEntries(kept), ...overrides };
 }
 
 /** Cloudflare's published Turnstile test keys: 1x, 2x and 3x, then zeros, then two letters. */

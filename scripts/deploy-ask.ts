@@ -28,6 +28,7 @@ import {
   observabilityProblems,
   overrideEnv,
   parseAskArgs,
+  withOverrides,
 } from './lib/ask-deploy.ts';
 import { readLiveAi } from './lib/ask-live.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
@@ -93,8 +94,9 @@ if (flags.gateway !== undefined) {
 }
 
 // One build, which every check below reads and the upload ships. The two values this deploy
-// sets reach `cloudflare.config.ts` as environment names, and nothing else does.
-const buildEnv = { ...env, ...overrideEnv(decision, flags) };
+// sets reach `cloudflare.config.ts` as environment names, always both and in one letter case,
+// whatever the shell held under those names.
+const buildEnv = withOverrides(env, overrideEnv(decision, flags));
 const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
 
 /** One `cf` call from `packages/ask`; a failing `cf` stops the run. */

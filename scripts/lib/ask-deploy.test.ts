@@ -8,6 +8,8 @@ import {
   observabilityProblems,
   overrideEnv,
   parseAskArgs,
+  REAL_GATEWAY,
+  withOverrides,
   type AskFlags,
 } from './ask-deploy.ts';
 
@@ -140,6 +142,14 @@ describe('observabilityProblems (C42)', () => {
       'observability is not enabled',
     ]);
   });
+  it('passes the committed packages/ask/cloudflare.config.ts, read by importing it (integrity I2)', async () => {
+    // The source block, evaluated with neither STACKS_ASK_ name set. What ships is checked again
+    // at deploy time, in the `worker.config.json` that `cf build` writes from it.
+    const config = (await import('../../packages/ask/cloudflare.config.ts')).default as {
+      worker?: unknown;
+    };
+    expect(observabilityProblems(config.worker)).toEqual([]);
+  });
   it('is checked by deploy:ask outside every dry-run branch, so a dry run refuses too', async () => {
     const { readFileSync } = await import('node:fs');
     const script = readFileSync('scripts/deploy-ask.ts', 'utf8');
@@ -151,11 +161,27 @@ describe('observabilityProblems (C42)', () => {
 });
 
 describe('overrideEnv', () => {
-  it('passes only what this deploy sets', () => {
-    expect(overrideEnv({}, flags())).toEqual({});
+  it('always sets both names: the decided value and gateway, else AI on and the real gateway', () => {
+    expect(overrideEnv({}, flags())).toEqual({
+      STACKS_ASK_AI_ENABLED: 'true',
+      STACKS_ASK_GATEWAY_ID: REAL_GATEWAY,
+    });
     expect(overrideEnv({ value: 'false' }, flags({ gateway: 'g1' }))).toEqual({
       STACKS_ASK_AI_ENABLED: 'false',
       STACKS_ASK_GATEWAY_ID: 'g1',
+    });
+  });
+  it('replaces a shell value under either name, in any letter case (A6)', () => {
+    const shell = {
+      PATH: 'p',
+      stacks_ask_gateway_id: 'left-over',
+      Stacks_Ask_Ai_Enabled: 'false',
+      STACKS_ASK_AI_ENABLED: 'false',
+    };
+    expect(withOverrides(shell, overrideEnv({}, flags()))).toEqual({
+      PATH: 'p',
+      STACKS_ASK_AI_ENABLED: 'true',
+      STACKS_ASK_GATEWAY_ID: REAL_GATEWAY,
     });
   });
   it('names exactly what packages/ask/cloudflare.config.ts reads', async () => {
