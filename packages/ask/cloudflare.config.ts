@@ -1,0 +1,68 @@
+// The Ask the library Worker, as `cf` deploys it. Owner-run through `pnpm deploy:ask`, never a
+// bare `cf deploy`: only that script reads the live off switch (docs/commands.md). The secrets
+// TURNSTILE_SECRET and VISITOR_KEY are set with `cf workers secrets update`, never here.
+import { bindings, defineConfig, exports, triggers } from 'cf/config';
+
+const NAME = 'stacks-ask';
+
+// What `deploy:ask` may change for one deploy, in place of wrangler's `--var`. Anything else in
+// these two names is refused rather than shipped: a typo must not reach the Worker.
+function deployOverride(name: string, shape: RegExp, fallback: string): string {
+  const value = process.env[name];
+  if (value === undefined || value === '') return fallback;
+  if (!shape.test(value)) throw new Error(`${name} is not a value deploy:ask sets`);
+  return value;
+}
+const aiEnabled = deployOverride('STACKS_ASK_AI_ENABLED', /^(?:true|false)$/, 'true');
+const gatewayId = deployOverride(
+  'STACKS_ASK_GATEWAY_ID',
+  /^[a-z0-9][a-z0-9-]{0,63}$/,
+  'stacks-ask',
+);
+
+export default defineConfig({
+  worker: {
+    name: NAME,
+    entrypoint: './src/index.ts',
+    compatibilityDate: '2026-06-01',
+
+    // Exact paths, no wildcard: a query string, a trailing slash or another case falls through
+    // to the site's Worker, which serves the shelf.
+    triggers: [
+      triggers.fetch({ pattern: 'stacks.aymandiab.com/api/chat', zone: 'aymandiab.com' }),
+      triggers.fetch({ pattern: 'stacks.aymandiab.com/api/chat/health', zone: 'aymandiab.com' }),
+      triggers.scheduled({ schedule: '17 4 * * *' }),
+    ],
+    workersDev: false,
+    previewUrls: false,
+
+    env: {
+      AI: bindings.ai(),
+      // Approximate by design; the Durable Object is the exact count.
+      RATE: bindings.rateLimit({ namespace: '5320', simple: { limit: 5, period: 60 } }),
+      VISITORS: bindings.durableObject({ worker: NAME, exportName: 'VisitorCounter' }),
+      HEALTH: bindings.durableObject({ worker: NAME, exportName: 'HealthState' }),
+      SITE_ORIGIN: bindings.text('https://stacks.aymandiab.com'),
+      ASK_GATEWAY_ID: bindings.text(gatewayId),
+      ASK_AI_ENABLED: bindings.text(aiEnabled),
+      TURNSTILE_SECRET: bindings.secret(),
+      VISITOR_KEY: bindings.secret(),
+    },
+
+    // Replaces wrangler's `migrations` (tag v1, new_sqlite_classes). Both classes are live, so
+    // both are declared, as SQLite: a live class left out fails the deploy, and a Worker deployed
+    // with `exports` cannot go back to `migrations`.
+    exports: {
+      VisitorCounter: exports.durableObject({ storage: 'sqlite' }),
+      HealthState: exports.durableObject({ storage: 'sqlite' }),
+    },
+
+    // ask-the-library C42: every line kept, so ask:status counts the day and not a sample of
+    // it, and Cloudflare's own per-request records stay off. deploy:ask refuses anything else.
+    observability: {
+      enabled: true,
+      headSamplingRate: 1,
+      logs: { invocationLogs: false },
+    },
+  },
+});

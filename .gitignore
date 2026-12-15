@@ -74,6 +74,8 @@ survivors/
 *.tfplan
 .dev.vars*
 .wrangler/
+# `cf`'s build output and generated types.
+.cloudflare/
 
 # The room's Blender pipeline (packages/site/rooms/, ADR-0161). The scenes
 # are rebuilt by the scripts and too large to keep in history; the TRELLIS
