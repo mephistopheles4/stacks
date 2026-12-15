@@ -288,19 +288,6 @@ const pinProblems = (packageJson: string, cli: 'wrangler' | 'cf' = 'wrangler'): 
 
 /** A package runner, which fetches a wrangler of its own: the form G67 refuses everywhere. */
 const runnerPattern = /\b(?:dlx|npx|pnpx|bunx)\b|--package\b/;
-/** What a script that reads the owner's wrangler login may not do (conventions F15, integrity F18). */
-const readerProblems = (source: string): string[] => [
-  ...(runnerPattern.test(source) ? ['names a package runner'] : []),
-  ...(source.includes('wrangler@') ? ['names a wrangler version of its own'] : []),
-  ...(source.includes("'pnpm exec wrangler auth token'")
-    ? []
-    : ['does not run the login read as `pnpm exec wrangler auth token`']),
-  ...(/\bwrangler\b[^'`\n]*\bauth token/.test(
-    source.replace(/'pnpm exec wrangler auth token'/g, ''),
-  )
-    ? ['reads the login in another form']
-    : []),
-];
 /**
  * A script that asks wrangler for the owner's login token, in either spelling: the string form
  * (`wrangler ... auth token`) and the array form (`['auth', 'token']`, which is how this module
@@ -520,14 +507,18 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
     expect(read('scripts/lib/ask-live.ts')).not.toMatch(/['"`]wrangler\b/);
     // The two scripts that read the owner's wrangler login run it as one string through
     // `pnpm exec`: neither may name a package runner or a wrangler version of its own.
-    expect(readerProblems(read('scripts/evals-ask.ts')), 'scripts/evals-ask.ts').toEqual([]);
-    // STACKS-13: ask:status goes through the owner's cf login, by cf's own entry point in the
-    // lockfile's node_modules, behind the pin check; it names no runner and no wrangler.
-    const status = read('scripts/ask-status.ts');
-    expect(runnerPattern.test(status)).toBe(false);
-    expect(status).not.toMatch(/['"`]wrangler\b|wrangler auth token/);
-    expect(status).toContain("join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf')");
-    expect(status).toContain('if (refusal !== undefined) fail(refusal);');
+    // STACKS-13: ask:status and evals:ask go through the owner's cf login, by cf's own entry point
+    // in the lockfile's node_modules, behind the pin check; neither names a runner or wrangler.
+    for (const [file, refusal] of [
+      ['scripts/ask-status.ts', 'if (refusal !== undefined) fail(refusal);'],
+      ['scripts/evals-ask.ts', 'if (cfRefusal !== undefined) fail(cfRefusal);'],
+    ] as const) {
+      const source = read(file);
+      expect(runnerPattern.test(source), file).toBe(false);
+      expect(source, file).not.toMatch(/['"`]wrangler\b|wrangler auth token/);
+      expect(source, file).toContain("join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf')");
+      expect(source, file).toContain(refusal);
+    }
     // #537: the Turnstile script runs wrangler in one place, in its module, and the entry that supplies
     // the real effects names it nowhere. Neither reads the owner's login, and the entry never loads `.env`.
     expect(
@@ -955,16 +946,6 @@ describe('G67 — door 3: wrangler is an exact pin, run through pnpm exec', () =
     expect(
       deployProblems(wrapped.replace('pnpm deploy:ask', 'pnpm exec wrangler deploy'), options),
     ).not.toEqual([]);
-    // The readers of the owner's login: a package runner in either is refused.
-    const good = "spawnSync('pnpm exec wrangler auth token');";
-    expect(readerProblems(good)).toEqual([]);
-    for (const reader of [
-      "spawnSync('pnpm dlx wrangler@4 auth token');",
-      "spawnSync('npx wrangler auth token');",
-      `${good} spawnSync('wrangler auth token');`,
-    ]) {
-      expect(readerProblems(reader), reader).not.toEqual([]);
-    }
     // #537: the Turnstile module's form, planted. One `'exec', 'wrangler'` call is the form; a second
     // call spelled any other way, a package runner, a wrangler version of its own and a read of the
     // login are each refused.

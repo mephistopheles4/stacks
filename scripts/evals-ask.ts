@@ -1,18 +1,19 @@
 /**
- * The Ask the library evals (docs/commands.md): the 18 cases, each
- * twice, through the Worker's own answer code and a test gateway. Live calls, so outside CI
- * (G21); docs/commands.md states its size and cost.
+ * The Ask the library evals (docs/commands.md): the 18 cases, each twice, through the Worker's own
+ * answer code, with every model call made by `cf ai run` under the owner's `cf` login. Live
+ * calls, so outside CI (G21); docs/commands.md states its size and cost.
  *
- *   pnpm evals:ask --gateway <test-gateway-id> [--site <dir>]
+ *   pnpm evals:ask [--site <dir>]
  *
  * Writes the full transcript, reasoning included, to `--out` (default: a folder in the system
- * temp directory, never the repo). Reads the real public build from `--site` (default `packages/site/dist`) and
- * refuses a library built from the fixture vault. Uses the owner's wrangler
- * login, plus `ASK_GATEWAY_TOKEN` if the gateway needs one, and prints neither.
- * `CLOUDFLARE_ACCOUNT_ID` names the account.
+ * temp directory, never the repo). Reads the real public build from `--site` (default
+ * `packages/site/dist`) and refuses a library built from the fixture vault. The calls go to
+ * Workers AI directly, not through an AI Gateway: `cf ai run` has none, and the owner chose the
+ * cf login over a gateway (STACKS-13), so no spend limit stands in front of an eval run.
+ * `CLOUDFLARE_ACCOUNT_ID`, when set, names the account.
  */
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ObsidianAdapter } from '../packages/core/src/adapters/obsidian-adapter.ts';
@@ -20,7 +21,6 @@ import { answerQuestion, type TraceEvent } from '../packages/ask/src/answer.ts';
 import type { Env } from '../packages/ask/src/env.ts';
 import { createLibrarySource } from '../packages/ask/src/library.ts';
 import { MODEL } from '../packages/ask/src/limits.ts';
-import { NOT_A_TEST_GATEWAY } from './lib/ask-deploy.ts';
 import {
   CASES,
   MEMORY_CASES,
@@ -36,6 +36,7 @@ import {
 import { browserstackRootRefusalsOnDisk, dropBrowserstack } from './lib/browserstack-key.ts';
 import { capture, type CallCapture } from './lib/ask-reasoning.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
+import { installedManifest, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
 const RUNS = 2;
 
@@ -50,17 +51,11 @@ const flag = (name: string): string | undefined => {
   return at < 0 ? undefined : process.argv[at + 1];
 };
 
-const gateway = flag('--gateway');
-if (
-  gateway === undefined ||
-  !/^[a-z0-9][a-z0-9-]{0,63}$/.test(gateway) ||
-  NOT_A_TEST_GATEWAY.has(gateway)
-) {
-  fail('--gateway <id> names a test gateway; the evals never run against default or the real one');
+if (process.argv.includes('--gateway')) {
+  fail(
+    '--gateway is gone: the evals call Workers AI through the cf login, which has no gateway (STACKS-13)',
+  );
 }
-const account = process.env['CLOUDFLARE_ACCOUNT_ID'];
-if (account === undefined || !/^[0-9a-f]{32}$/.test(account))
-  fail('CLOUDFLARE_ACCOUNT_ID is not set');
 const site = join(REPO_ROOT, flag('--site') ?? join('packages', 'site', 'dist'));
 
 // The origin is a label: every fetch is answered from the build folder.
@@ -96,16 +91,47 @@ if (looksLikeFixture(library, fixtureTitles)) {
   );
 }
 
-// wrangler's own login, held in memory and never printed.
-const token = spawnSync('pnpm exec wrangler auth token', {
-  cwd: REPO_ROOT,
-  env: dropBrowserstack(process.env),
-  shell: true,
-  encoding: 'utf8',
-});
-const bearer = /[A-Za-z0-9_.-]{20,}/.exec(token.stdout)?.[0];
-if (token.status !== 0 || bearer === undefined) fail('wrangler is not logged in (wrangler login)');
-const gatewayToken = process.env['ASK_GATEWAY_TOKEN'];
+// The owner's `cf` login: the lockfile's `cf`, behind its pin check, run by its own entry point
+// under this Node so no shell reads the request body, from packages/ask so the root .env stays out.
+const readIfThere = (file: string): string | undefined =>
+  existsSync(file) ? readFileSync(file, 'utf8') : undefined;
+const cfRefusal = pinMismatch(
+  versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf')))),
+  pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf'),
+  'cf',
+);
+if (cfRefusal !== undefined) fail(cfRefusal);
+const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
+// This script loads no .env, so nothing is dropped as loaded from one.
+const cfEnv = uploadEnv(dropBrowserstack(process.env), [], 'cf');
+
+/** One `cf ai run`, its stdout parsed; its output is never printed, only a fixed failure. */
+function cfAiRun(model: string, input: unknown): Promise<unknown> {
+  return new Promise((resolveRun, rejectRun) => {
+    const child = spawn(
+      process.execPath,
+      [CF_ENTRY, 'ai', 'run', model, '--body', JSON.stringify(input)],
+      { cwd: join(REPO_ROOT, 'packages', 'ask'), env: cfEnv },
+    );
+    let out = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk: string) => (out += chunk));
+    child.stderr.resume();
+    child.on('error', () => {
+      rejectRun(new Error('cf ai run could not start'));
+    });
+    child.on('close', (code) => {
+      if (code !== 0) {
+        rejectRun(new Error(`cf ai run exited ${String(code)}`));
+        return;
+      }
+      try {
+        resolveRun(JSON.parse(out) as unknown);
+      } catch {
+        rejectRun(new Error('cf ai run printed something that is not JSON'));
+      }
+    });
+  });
+}
 
 /**
  * What each model call's response carried besides its answer, in call order, tagged with the
@@ -116,30 +142,12 @@ const captures: { readonly question: number; readonly call: CallCapture }[] = []
 /** The question now being asked, counted from 1. */
 let asking = 0;
 
-/** The binding's `run`, over the gateway's REST address. */
+/** The binding's `run`, through `cf ai run`. The gateway option the Worker passes is not used here. */
 const env = {
   AI: {
-    run: async (model: string, input: unknown, options?: unknown): Promise<unknown> => {
+    run: async (model: string, input: unknown): Promise<unknown> => {
       const question = asking;
-      const id = (options as { gateway?: { id?: string } } | undefined)?.gateway?.id ?? gateway;
-      const response = await fetch(
-        `https://gateway.ai.cloudflare.com/v1/${account}/${id}/workers-ai/${model}`,
-        {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            authorization: `Bearer ${bearer}`,
-            'cf-aig-skip-cache': 'true',
-            ...(gatewayToken !== undefined && { 'cf-aig-authorization': `Bearer ${gatewayToken}` }),
-          },
-          body: JSON.stringify(input),
-        },
-      );
-      const body = (await response.json()) as { result?: unknown; errors?: { code?: number }[] };
-      if (!response.ok)
-        throw new Error(
-          `gateway ${String(response.status)} ${String(body.errors?.[0]?.code ?? '')}`,
-        );
+      const body = (await cfAiRun(model, input)) as { result?: unknown };
       const out = body.result ?? body;
       // The reasoning stays here, in the eval's own wrapper: the Worker's code is handed the same
       // response and never reads it.
@@ -147,7 +155,7 @@ const env = {
       return out;
     },
   },
-  ASK_GATEWAY_ID: gateway,
+  ASK_GATEWAY_ID: 'cf-ai-run',
   ASK_AI_ENABLED: 'true',
   SITE_ORIGIN: ORIGIN,
 } as unknown as Env;
