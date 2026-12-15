@@ -3,9 +3,6 @@ import { join } from 'node:path';
 import { REPO_ROOT } from './repo-root.ts';
 import { liveAiValue, type LiveAi } from './ask-deploy.ts';
 
-/** The Worker's name in `packages/ask/cloudflare.config.ts`. */
-export const ASK_WORKER = 'stacks-ask';
-
 interface Captured {
   readonly status: number | null;
   readonly stdout: string;
@@ -32,12 +29,12 @@ function capture(args: readonly string[], env: NodeJS.ProcessEnv): Captured {
 const NO_SUCH_WORKER = /\b10007\b/;
 
 /**
- * What `ASK_AI_ENABLED` is on the live Worker, read from its latest version.
+ * What `ASK_AI_ENABLED` is on the live Worker `worker`, read from its latest version.
  * `none` before the first deploy, `unreadable` for anything it cannot tell, which
  * a plain deploy refuses on. Run only after the pinned `cf` is checked.
  */
-export function readLiveAi(env: NodeJS.ProcessEnv): LiveAi {
-  const listed = capture(['workers', 'deployments', 'list', '--worker', ASK_WORKER], env);
+export function readLiveAi(env: NodeJS.ProcessEnv, worker: string): LiveAi {
+  const listed = capture(['workers', 'deployments', 'list', '--worker', worker], env);
   if (listed.status !== 0) {
     return NO_SUCH_WORKER.test(listed.stdout + listed.stderr) ? 'none' : 'unreadable';
   }
@@ -45,7 +42,7 @@ export function readLiveAi(env: NodeJS.ProcessEnv): LiveAi {
   // Only a list that parsed and held no deployment means "never deployed".
   if (versionId === 'none') return 'none';
   if (versionId === undefined) return 'unreadable';
-  const viewed = capture(['workers', 'versions', 'get', versionId, '--worker', ASK_WORKER], env);
+  const viewed = capture(['workers', 'versions', 'get', versionId, '--worker', worker], env);
   if (viewed.status !== 0) return 'unreadable';
   try {
     return liveAiValue(JSON.parse(viewed.stdout));

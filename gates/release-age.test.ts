@@ -565,10 +565,10 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
     expect(
       deployProblems(read('scripts/deploy.ts'), {
         ...UPLOAD,
-        printed: 'to publish: cd packages/site && node ../../node_modules/cf/bin/cf deploy ./dist',
+        printed: 'to publish: pnpm deploy:site',
         spawn: { env: 'cfEnv', cwd: 'SITE_PACKAGE' },
         holds: [
-          'const cfEnv = uploadEnv(process.env, loadedEnvKeys)',
+          'const cfEnv = withOverrides(uploadEnv(process.env, loadedEnvKeys), identityEnv(identity))',
           "const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site')",
         ],
       }),
@@ -583,7 +583,7 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
         spawn: { env: 'buildEnv', cwd: 'PROJECT' },
         holds: [
           'const env = uploadEnv(process.env, loadedEnvKeys)',
-          'const buildEnv = withOverrides(env, ',
+          'const buildEnv = withOverrides(env, { ...overrideEnv(decision, flags), ...identityEnv(identity) })',
           "const PROJECT = join(REPO_ROOT, 'packages', 'ask')",
         ],
       }),
@@ -595,7 +595,7 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
         printed: 'to publish: pnpm preview:fixture',
         spawn: { env: 'env', cwd: 'SITE_PACKAGE' },
         holds: [
-          'const env = uploadEnv(process.env, loadedEnvKeys)',
+          'const env = withOverrides(uploadEnv(process.env, loadedEnvKeys), identityEnv(identity))',
           "const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site')",
         ],
       }),
@@ -609,7 +609,7 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
         spawn: { env: 'env', cwd: "join(REPO_ROOT, 'packages', 'ask')" },
       }),
     ).toEqual([]);
-    expect(read('scripts/deploy-ask.ts')).toContain('readLiveAi(env)');
+    expect(read('scripts/deploy-ask.ts')).toContain('readLiveAi(env, identity.askWorker)');
     // ask:status and evals:ask go through the owner's cf login, each behind its own pin check.
     expect(
       deployProblems(read('scripts/ask-status.ts'), {

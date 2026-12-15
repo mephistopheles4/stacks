@@ -27,13 +27,11 @@
 
 import { join, resolve } from 'node:path';
 import { latestVersionId } from './ask-live.ts';
+import { IDENTITY_NAMES, identityFrom } from './deploy-identity.ts';
 
 /** The one origin every request goes to, read from no environment. */
 export const API_ORIGIN = 'https://api.cloudflare.com/client/v4';
 export const WIDGET_NAME = 'stacks-ask';
-export const WIDGET_DOMAIN = 'stacks.aymandiab.com';
-/** The Worker's name in `packages/ask/cloudflare.config.ts`; a test holds the two equal. */
-export const WORKER_NAME = 'stacks-ask';
 export const SECRET_NAME = 'TURNSTILE_SECRET';
 /** Where `cf` runs: it reads credentials only from a `.env` in the folder it runs in. */
 export const CF_CWD = 'packages/ask';
@@ -45,19 +43,25 @@ const GRACE_MS = 2 * HOUR_MS;
 const READ_TIMEOUT_MS = 60_000;
 const PUT_TIMEOUT_MS = 120_000;
 
-/** The three `cf` calls, each a literal: the Worker check, the put (the secret on stdin) and the confirm. */
-const DEPLOYMENTS = ['workers', 'deployments', 'list', '--worker', WORKER_NAME];
-const SECRET_PUT = [
+/** The three `cf` calls, each fixed but for the Worker: the Worker check, the put (the secret on stdin) and the confirm. */
+const deployments = (worker: string): string[] => [
+  'workers',
+  'deployments',
+  'list',
+  '--worker',
+  worker,
+];
+const secretPut = (worker: string): string[] => [
   'workers',
   'secrets',
   'update',
   SECRET_NAME,
   '--worker',
-  WORKER_NAME,
+  worker,
   '--type',
   'secret_text',
 ];
-const SECRET_LIST = ['workers', 'secrets', 'list', '--worker', WORKER_NAME];
+const secretList = (worker: string): string[] => ['workers', 'secrets', 'list', '--worker', worker];
 
 export type Mode = 'create' | 'rotate' | 'sync';
 
@@ -398,13 +402,17 @@ export function tokenProblem(result: unknown, now: number): string | undefined {
   return undefined;
 }
 
-/** Why a widget is not the Ask widget (name, exact domains, and the site key asked for), or `undefined`. */
-export function widgetProblem(widget: unknown, sitekey?: string): string | undefined {
+/** Why a widget is not the Ask widget (name, exactly `domain`, and the site key asked for), or `undefined`. */
+export function widgetProblem(
+  widget: unknown,
+  domain: string,
+  sitekey?: string,
+): string | undefined {
   if (!isRecord(widget)) return 'the answer was not a widget';
   if (widget['name'] !== WIDGET_NAME) return `the widget is not named ${WIDGET_NAME}`;
   const domains = widget['domains'];
-  if (!Array.isArray(domains) || domains.length !== 1 || domains[0] !== WIDGET_DOMAIN) {
-    return `the widget's domains are not exactly ${WIDGET_DOMAIN}`;
+  if (!Array.isArray(domains) || domains.length !== 1 || domains[0] !== domain) {
+    return `the widget's domains are not exactly ${domain}`;
   }
   if (sitekey !== undefined && widget['sitekey'] !== sitekey)
     return 'the widget has another site key than the one given';
@@ -425,10 +433,46 @@ function secretOf(widget: unknown): string | undefined {
 export interface Local {
   readonly shell: NodeJS.ProcessEnv;
   readonly envFiles: readonly EnvFile[];
+  /** The widget's domain and the Ask Worker, or why the deploy identity names neither. */
+  readonly site: SiteTarget | { readonly refusal: string };
   readonly branch: string | undefined;
   readonly clean: boolean | undefined;
   readonly headAtOriginMain: boolean | undefined;
   readonly cliRefusal: string | undefined;
+}
+
+/** The one domain the widget is registered for, and the Worker its secret goes to. */
+export interface SiteTarget {
+  readonly domain: string;
+  readonly worker: string;
+}
+
+/** The env files `loadEnv` would read, in its order: this checkout's `.env`, else the main checkout's. */
+const DOTENV_LABELS = ['the repo root .env', "the main checkout's .env"];
+
+/**
+ * The widget's domain (`SITE_URL`'s host) and the Ask Worker (`STACKS_ASK_WORKER`), from the
+ * deploy identity (ADR-0238). Each of the four names is read from the shell, else from the `.env`
+ * the deploy scripts load, which step 1 reads anyway; nothing else in that file is taken.
+ */
+export function siteTarget(
+  shell: NodeJS.ProcessEnv,
+  envFiles: readonly EnvFile[],
+): SiteTarget | { readonly refusal: string } {
+  const dotenv = DOTENV_LABELS.map((label) => envFiles.find((file) => file.label === label)).find(
+    (file) => file !== undefined,
+  );
+  const fromFile = new Map(
+    assignments(dotenv?.text ?? '').map(({ name, value }) => [name, value] as const),
+  );
+  const source: Partial<Record<(typeof IDENTITY_NAMES)[number], string | undefined>> = {};
+  for (const name of IDENTITY_NAMES) source[name] = shell[name] ?? fromFile.get(name);
+  const identity = identityFrom(source);
+  if ('refusal' in identity) return identity;
+  if (identity.host === undefined) {
+    return { refusal: "SITE_URL is not set: the widget's one domain is the site's host" };
+  }
+  return { domain: identity.host, worker: identity.askWorker };
 }
 
 /**
@@ -454,6 +498,7 @@ export function localRefusals(args: TurnstileArgs, local: Local): string[] {
     else if (!SITE_KEY.test(args.sitekey))
       found.push("the site key does not have a Turnstile site key's shape");
   }
+  if ('refusal' in local.site) found.push(local.site.refusal);
   if (local.cliRefusal !== undefined) found.push(local.cliRefusal);
   found.push(...transportRefusals(local.shell));
   found.push(...envRefusals(local.shell, local.envFiles));
@@ -523,6 +568,8 @@ export interface Deps {
 interface Context {
   readonly args: TurnstileArgs;
   readonly account: string;
+  /** The widget's one domain and the Ask Worker; empty only until the refusals have run. */
+  readonly site: SiteTarget;
   readonly deps: Deps;
   readonly say: (line: string) => void;
   readonly scrub: Scrubber;
@@ -595,25 +642,25 @@ function printPlan(ctx: Context): void {
     `dry run (${args.mode}): nothing is prompted, sent or run.`,
     'prompt for the API token (not echoed), then:',
     'GET /user/tokens/verify  (then /accounts/<account>/tokens/verify if that is refused)',
-    wr(DEPLOYMENTS),
+    wr(deployments(ctx.site.worker)),
     ...(args.mode === 'create'
       ? [
           `GET ${widgets}?filter=name%3A${WIDGET_NAME}&per_page=100`,
-          `POST ${widgets}  {"name":"${WIDGET_NAME}","domains":["${WIDGET_DOMAIN}"],"mode":"managed"}`,
+          `POST ${widgets}  {"name":"${WIDGET_NAME}","domains":["${ctx.site.domain}"],"mode":"managed"}`,
         ]
       : [`GET ${one}`]),
     ...(args.mode === 'rotate'
       ? [`POST ${one}/rotate_secret  {"invalidate_immediately":false}`]
       : []),
-    `${wr(SECRET_PUT)}  (the secret on stdin)`,
-    wr(SECRET_LIST),
+    `${wr(secretPut(ctx.site.worker))}  (the secret on stdin)`,
+    wr(secretList(ctx.site.worker)),
   ];
   for (const line of lines) ctx.say(line);
 }
 
 /** The Worker check: read-only, and its output is parsed here and never printed. */
 function workerExists(ctx: Context): boolean {
-  const reply = cf(ctx, DEPLOYMENTS, {
+  const reply = cf(ctx, deployments(ctx.site.worker), {
     timeoutMs: READ_TIMEOUT_MS,
   });
   if (reply === undefined || reply.timedOut || reply.status !== 0) return false;
@@ -649,7 +696,7 @@ async function putAndConfirm(
   const stranded = (why: string): number =>
     fail(ctx, `${why}. The widget's secret is not on the Worker. ${syncHint(sitekey)}`);
 
-  const put = cf(ctx, SECRET_PUT, {
+  const put = cf(ctx, secretPut(ctx.site.worker), {
     input: secret,
     timeoutMs: PUT_TIMEOUT_MS,
   });
@@ -667,7 +714,7 @@ async function putAndConfirm(
   ctx.say(`Uploaded secret ${SECRET_NAME}`);
   if (lines > 0) ctx.say(`${String(lines)} line${lines === 1 ? '' : 's'} of cf output withheld`);
 
-  const listed = cf(ctx, SECRET_LIST, {
+  const listed = cf(ctx, secretList(ctx.site.worker), {
     timeoutMs: READ_TIMEOUT_MS,
   });
   if (
@@ -679,7 +726,7 @@ async function putAndConfirm(
     return stranded(`${SECRET_NAME} could not be confirmed on the Worker`);
   }
   ctx.say(
-    `Confirmed: ${SECRET_NAME} is set on the ${WORKER_NAME} Worker (its value was not read).`,
+    `Confirmed: ${SECRET_NAME} is set on the ${ctx.site.worker} Worker (its value was not read).`,
   );
   return 0;
 }
@@ -732,7 +779,7 @@ async function create(ctx: Context): Promise<number> {
     ctx,
     'POST',
     widgets,
-    JSON.stringify({ name: WIDGET_NAME, domains: [WIDGET_DOMAIN], mode: 'managed' }),
+    JSON.stringify({ name: WIDGET_NAME, domains: [ctx.site.domain], mode: 'managed' }),
   );
   if (created.kind === 'ok') noteSecret(ctx, created.result);
   if (created.kind !== 'ok') {
@@ -741,7 +788,7 @@ async function create(ctx: Context): Promise<number> {
       `${describe(created)}. The widget may or may not exist. Run pnpm turnstile --create again: it lists by name, and if the widget exists it prints its site key for --sync.`,
     );
   }
-  const problem = widgetProblem(created.result);
+  const problem = widgetProblem(created.result, ctx.site.domain);
   if (problem !== undefined)
     return fail(ctx, `the widget was created but ${problem}; check the dashboard`);
   const sitekey = isRecord(created.result) ? created.result['sitekey'] : undefined;
@@ -767,7 +814,7 @@ async function rotateOrSync(ctx: Context, sitekey: string): Promise<number> {
   const current = await readWidget(ctx, sitekey);
   if (current.kind !== 'ok') return fail(ctx, `could not read the widget: ${describe(current)}`);
   noteSecret(ctx, current.result);
-  const before = widgetProblem(current.result, sitekey);
+  const before = widgetProblem(current.result, ctx.site.domain, sitekey);
   if (before !== undefined) return refuse(ctx, `${before}; nothing was changed`);
 
   let widget = current.result;
@@ -790,7 +837,7 @@ async function rotateOrSync(ctx: Context, sitekey: string): Promise<number> {
     if (rotated.kind !== 'ok') {
       return fail(ctx, `${describe(rotated)}. Whether it rotated is unknown. ${syncHint(sitekey)}`);
     }
-    const after = widgetProblem(rotated.result, sitekey);
+    const after = widgetProblem(rotated.result, ctx.site.domain, sitekey);
     if (after !== undefined) return fail(ctx, `after the rotate, ${after}. ${syncHint(sitekey)}`);
     widget = rotated.result;
     ctx.say(
@@ -836,7 +883,7 @@ async function flow(ctx: Context, local: Local): Promise<number> {
   if (!workerExists(ctx)) {
     return refuse(
       ctx,
-      `the ${WORKER_NAME} Worker could not be confirmed. Deploy it first: pnpm deploy:ask`,
+      `the ${ctx.site.worker} Worker could not be confirmed. Deploy it first: pnpm deploy:ask`,
     );
   }
 
@@ -863,6 +910,7 @@ export async function runTurnstile(args: TurnstileArgs, local: Local, deps: Deps
   const ctx: Context = {
     args,
     account,
+    site: 'refusal' in local.site ? { domain: '', worker: '' } : local.site,
     deps,
     say,
     scrub,

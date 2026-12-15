@@ -90,7 +90,8 @@ import {
 import { readDeclarations, scoreRun, type Tally } from './lib/mutation-score.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { inspectPublicBuild, type PublicBuildRule } from './lib/public-build.ts';
-import { keyProblem, siteKeyProblem } from './lib/ask-deploy.ts';
+import { keyProblem, siteKeyProblem, withOverrides } from './lib/ask-deploy.ts';
+import { identityEnv, identityFromProcess, siteRoutes } from './lib/deploy-identity.ts';
 import { numbersFrom } from './lib/pr-window.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runShell } from './lib/run.ts';
@@ -293,15 +294,16 @@ if (siteUrl === undefined || siteUrl.length === 0) {
   fail(
     'SITE_URL is not set.\n' +
       '  Set it to the address the site Worker’s route serves, in .env:\n' +
-      '      SITE_URL=https://stacks.aymandiab.com\n' +
+      '      SITE_URL=https://books.example.com\n' +
       '  Without it the link preview shows no image, which is the one thing it is for.',
   );
 }
-try {
-  new URL(siteUrl);
-} catch {
-  fail(`SITE_URL is not a valid URL: ${siteUrl}`);
-}
+
+// Who this deploy is: the site Worker's name, and its route when STACKS_ZONE names a zone, else
+// none and workers.dev (ADR-0238). Checked here, before anything builds, and handed to `cf` below
+// as checked: `cf` reads no `.env` of ours. No flag clears this.
+const identity = identityFromProcess();
+if ('refusal' in identity) fail(identity.refusal);
 
 // ── 0b. G39's deploy half: the reading ritual, and what a stale record refuses ─
 //
@@ -778,7 +780,14 @@ function localToday(): string {
 }
 
 console.log(`deploying ${vault}`);
-console.log(`        → ${siteUrl}  (the Worker stacks-site)`);
+const [siteRoute] = siteRoutes(identity);
+console.log(
+  `        → ${siteUrl}  (the Worker ${identity.siteWorker}, ${
+    siteRoute === undefined
+      ? 'on workers.dev, no route'
+      : `route ${siteRoute.pattern} on the zone ${siteRoute.zone}`
+  })`,
+);
 
 // ── 0d. Analytics: which of the two policy shapes this deploy is ───────────
 //
@@ -1115,11 +1124,12 @@ if (cfRefusal !== undefined) fail(cfRefusal);
 
 // The site is the assets-only Worker `packages/site/cloudflare.config.ts` declares, and `cf`
 // finds that file from the folder it runs in. Its environment is the shell's less everything
-// `.env` supplied, bar `cf`'s own names, and with `cf`'s usage telemetry off (`uploadEnv`). The
-// Cloudflare credential is `cf auth login`'s store in the user profile, which the shell's
-// user-profile variables still reach.
+// `.env` supplied, bar `cf`'s own names, and with `cf`'s usage telemetry off (`uploadEnv`), plus
+// the four deploy identity names as checked above, set in every letter case's place
+// (`identityEnv`), which is all the config reads. The Cloudflare credential is `cf auth login`'s
+// store in the user profile, which the shell's user-profile variables still reach.
 const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site');
-const cfEnv = uploadEnv(process.env, loadedEnvKeys);
+const cfEnv = withOverrides(uploadEnv(process.env, loadedEnvKeys), identityEnv(identity));
 const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
 
 /** One `cf` call from the site package; a failing `cf` stops the run. */
@@ -1139,7 +1149,9 @@ if (dryRun) {
   runCf(['deploy', './dist', '--dry-run']);
   console.log(`\n--dry-run: not uploading. ${DIST} is ready.`);
   console.log(`checked: the installed cf is ${cfInstalled ?? 'missing'}, equal to its pin`);
-  console.log('to publish: cd packages/site && node ../../node_modules/cf/bin/cf deploy ./dist');
+  // Not the bare upload: `cf` reads no `.env` of ours, so run by hand it would deploy the site
+  // with no route, off its own host.
+  console.log('to publish: pnpm deploy:site');
   process.exit(0);
 }
 

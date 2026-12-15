@@ -1,10 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   API_ORIGIN,
   CF_CWD,
-  WORKER_NAME,
   buildCfEnv,
   envFilePaths,
   envRefusals,
@@ -15,6 +13,7 @@ import {
   runTurnstile,
   tokenProblem,
   secretListed,
+  siteTarget,
   unexpectedLine,
   type Deps,
   type HttpRequest,
@@ -23,7 +22,6 @@ import {
   type RunReply,
   type TurnstileArgs,
 } from './turnstile.ts';
-import { REPO_ROOT } from './repo-root.ts';
 
 /**
  * Every fixture here is written by hand: a canary secret, a canary token, a
@@ -159,9 +157,13 @@ function harness(
   return { deps, rec, shell };
 }
 
+/** Not the default name, so a test that sees it in a cf call saw the deploy identity's. */
+const WORKER_NAME = 'books-ask';
+
 const GOOD_LOCAL = (shell: NodeJS.ProcessEnv): Local => ({
   shell,
   envFiles: [],
+  site: { domain: 'stacks.aymandiab.com', worker: WORKER_NAME },
   branch: 'main',
   clean: true,
   headAtOriginMain: true,
@@ -493,10 +495,48 @@ describe('buildCfEnv (an allowlist and the forced keys)', () => {
   });
 });
 
-describe('the Worker cf is asked about', () => {
-  it('the Worker name matches packages/ask/cloudflare.config.ts', () => {
-    const config = readFileSync(join(REPO_ROOT, CF_CWD, 'cloudflare.config.ts'), 'utf8');
-    expect(config).toContain(`const NAME = '${WORKER_NAME}';`);
+describe('siteTarget (ADR-0238)', () => {
+  const file = (label: string, text: string) => ({ label, text });
+
+  it("takes the widget's domain from SITE_URL and the Worker from STACKS_ASK_WORKER, else stacks-ask", () => {
+    expect(siteTarget({ SITE_URL: 'https://books.example.com' }, [])).toEqual({
+      domain: 'books.example.com',
+      worker: 'stacks-ask',
+    });
+    expect(
+      siteTarget({ SITE_URL: 'https://books.example.com', STACKS_ASK_WORKER: 'books-ask' }, []),
+    ).toEqual({ domain: 'books.example.com', worker: 'books-ask' });
+  });
+
+  it("reads this checkout's .env, else the main checkout's, and the shell over either", () => {
+    const root = file('the repo root .env', 'SITE_URL=https://root.example.com\n');
+    const main = file("the main checkout's .env", 'SITE_URL=https://main.example.com\n');
+    expect(siteTarget({}, [main, root])).toMatchObject({ domain: 'root.example.com' });
+    expect(siteTarget({}, [main])).toMatchObject({ domain: 'main.example.com' });
+    expect(siteTarget({ SITE_URL: 'https://shell.example.com' }, [root])).toMatchObject({
+      domain: 'shell.example.com',
+    });
+    // cf's own folder is not where the deploy scripts read SITE_URL from.
+    expect(
+      siteTarget({}, [file(`${CF_CWD}/.env`, 'SITE_URL=https://x.example.com')]),
+    ).toHaveProperty('refusal');
+  });
+
+  it('refuses with no SITE_URL, and refuses what the deploy identity refuses', () => {
+    expect(siteTarget({}, [])).toEqual({
+      refusal: "SITE_URL is not set: the widget's one domain is the site's host",
+    });
+    expect(siteTarget({ SITE_URL: 'https://books.example.com/shelf' }, [])).toHaveProperty(
+      'refusal',
+    );
+  });
+
+  it('stops the run before the prompt when there is no target', async () => {
+    const { code, rec } = await go(args(), {}, { site: { refusal: 'no SITE_URL here' } });
+    expect(code).toBe(1);
+    expect(output(rec)).toContain('REFUSED: no SITE_URL here');
+    expect(rec.prompts).toEqual([]);
+    expect(rec.runs).toEqual([]);
   });
 });
 
@@ -722,7 +762,7 @@ describe('the Worker must exist before any Turnstile request', () => {
     });
   }
 
-  it('asks cf for the stacks-ask deployments', async () => {
+  it('asks cf for the deployments of the Worker the deploy identity names', async () => {
     const { rec } = await go(args());
     expect(rec.runs[0]?.args).toEqual(['workers', 'deployments', 'list', '--worker', WORKER_NAME]);
   });

@@ -31,6 +31,7 @@ import {
   withOverrides,
 } from './lib/ask-deploy.ts';
 import { readLiveAi } from './lib/ask-live.ts';
+import { askRoutes, identityEnv, identityFromProcess } from './lib/deploy-identity.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { gitOutput } from './lib/git.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
@@ -69,6 +70,18 @@ if (!flags.dryRun) {
   }
 }
 
+// Who this deploy is (ADR-0238): the Worker's name, and its two routes on SITE_URL's host in the
+// zone STACKS_ZONE names. The Ask Worker answers on the site's own host, so without a zone there
+// is nothing to deploy it to, and this refuses before `cf` runs; the site alone still deploys to
+// workers.dev. No flag clears this, and a dry run reaches it too.
+const identity = identityFromProcess();
+if ('refusal' in identity) fail(identity.refusal);
+const routes = askRoutes(identity);
+if ('refusal' in routes) fail(routes.refusal);
+console.log(
+  `checked: the Worker ${identity.askWorker} answers on ${routes.map((route) => route.pattern).join(' and ')}, on the zone ${identity.zone ?? ''}`,
+);
+
 // The upload runs the `cf` the lockfile holds, by its entry point in the root `node_modules`
 // under this Node with no shell, and refuses one that is not the pin: no flag clears this.
 // G67 holds this file to that one form. See ADR-0116.
@@ -84,7 +97,8 @@ console.log(`checked: the installed cf is ${cfInstalled ?? 'missing'}, equal to 
 // undo anything. Every other path reads the live value first, and `--ai-off`
 // and `--ai-on` say what they want without it.
 const env = uploadEnv(process.env, loadedEnvKeys);
-const live = flags.dryRun || flags.aiOff || flags.aiOn ? 'none' : readLiveAi(env);
+const live =
+  flags.dryRun || flags.aiOff || flags.aiOn ? 'none' : readLiveAi(env, identity.askWorker);
 const decision = decideAi(flags, live);
 if (decision.refusal !== undefined) fail(decision.refusal);
 if (flags.gateway !== undefined) {
@@ -94,9 +108,10 @@ if (flags.gateway !== undefined) {
 }
 
 // One build, which every check below reads and the upload ships. The two values this deploy
-// sets reach `cloudflare.config.ts` as environment names, always both and in one letter case,
-// whatever the shell held under those names.
-const buildEnv = withOverrides(env, overrideEnv(decision, flags));
+// sets, and the four deploy identity names as checked above, reach `cloudflare.config.ts` as
+// environment names, always all of them and in one letter case, whatever the shell held under
+// those names: `cf` reads no `.env` of ours.
+const buildEnv = withOverrides(env, { ...overrideEnv(decision, flags), ...identityEnv(identity) });
 const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
 
 /** One `cf` call from `packages/ask`; a failing `cf` stops the run. */

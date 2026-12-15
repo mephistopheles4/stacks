@@ -20,16 +20,16 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
+import { withOverrides } from './lib/ask-deploy.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { writeProbe } from './lib/confinement-probe.ts';
+import { identityEnv, identityFromProcess, siteRoutes } from './lib/deploy-identity.ts';
 import { buildFixtureDist, judgeFixtureDist, runScratch } from './lib/fixture-dist.ts';
 import { branchRefusal, parsePreviewArgs, PREVIEW_BRANCH } from './lib/preview-fixture.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
 const loadedEnvKeys = loadEnv();
-/** The site Worker's name in `packages/site/cloudflare.config.ts`. */
-const SITE_WORKER = 'stacks-site';
 
 function fail(message: string): never {
   console.error(`\nFAILED: ${message}`);
@@ -47,6 +47,13 @@ if (typeof args === 'string') fail(args);
 const branchProblem = branchRefusal(PREVIEW_BRANCH);
 if (branchProblem !== undefined) fail(branchProblem);
 
+// The site Worker this previews, and the route its config carries, from the four deploy identity
+// names (ADR-0238), checked before `cf` runs and handed to it as checked: `cf` reads no `.env` of
+// ours, and a preview evaluates the same config a deploy does. No flag clears this.
+const identity = identityFromProcess();
+if ('refusal' in identity) fail(identity.refusal);
+const SITE_WORKER = identity.siteWorker;
+
 // The lockfile's `cf`, never another off the PATH. No flag clears this (ADR-0116).
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
@@ -57,7 +64,7 @@ if (cfRefusal !== undefined) fail(cfRefusal);
 
 // `cf` reads the site Worker's `cloudflare.config.ts` from the folder it runs in.
 const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site');
-const env = uploadEnv(process.env, loadedEnvKeys);
+const env = withOverrides(uploadEnv(process.env, loadedEnvKeys), identityEnv(identity));
 const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
 
 /** One `cf` call from the site package, each argument passed as one; a failing `cf` stops the run. */
@@ -99,6 +106,10 @@ if (args.probe) {
 if (args.dryRun) {
   console.log(`\n--dry-run: not uploading. ${scratch} is ready.`);
   console.log(`checked: the installed cf is ${cfInstalled ?? 'missing'}, equal to its pin`);
+  const route = siteRoutes(identity)[0];
+  console.log(
+    `checked: a preview of the Worker ${SITE_WORKER}, whose config carries ${route === undefined ? 'no route (workers.dev)' : `the route ${route.pattern} on the zone ${route.zone}`}`,
+  );
   const switches = [args.probe ? ' --probe' : '', args.control ? ' --control' : ''].join('');
   // Not the bare `cf previews deploy`: only this command builds the fixture and judges it first,
   // and keeps a BrowserStack key in the shell away from the upload.

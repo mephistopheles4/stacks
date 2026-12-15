@@ -13,6 +13,32 @@ import {
   type AskFlags,
 } from './ask-deploy.ts';
 
+/**
+ * The committed `packages/ask/cloudflare.config.ts`'s Worker, evaluated as `cf` evaluates it, with
+ * a deploy identity in the environment (ADR-0238) and every other name it reads unset.
+ */
+async function committedAskWorker(): Promise<{
+  env: { ASK_GATEWAY_ID: { value: string } };
+}> {
+  vi.stubEnv('SITE_URL', 'https://books.example.com');
+  vi.stubEnv('STACKS_ZONE', 'example.com');
+  vi.stubEnv('STACKS_ASK_WORKER', undefined);
+  vi.stubEnv('STACKS_SITE_WORKER', undefined);
+  vi.stubEnv('STACKS_ASK_AI_ENABLED', undefined);
+  vi.stubEnv('STACKS_ASK_GATEWAY_ID', undefined);
+  vi.resetModules();
+  try {
+    const config = (await import('../../packages/ask/cloudflare.config.ts')).default as {
+      worker: (ctx: { isPreview: boolean; mode: string | undefined }) => unknown;
+    };
+    return config.worker({ isPreview: false, mode: undefined }) as {
+      env: { ASK_GATEWAY_ID: { value: string } };
+    };
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}
+
 const flags = (over: Partial<AskFlags> = {}): AskFlags => ({
   dryRun: false,
   aiOff: false,
@@ -145,10 +171,7 @@ describe('observabilityProblems (C42)', () => {
   it('passes the committed packages/ask/cloudflare.config.ts, read by importing it (integrity I2)', async () => {
     // The source block, evaluated with neither STACKS_ASK_ name set. What ships is checked again
     // at deploy time, in the `worker.config.json` that `cf build` writes from it.
-    const config = (await import('../../packages/ask/cloudflare.config.ts')).default as {
-      worker?: unknown;
-    };
-    expect(observabilityProblems(config.worker)).toEqual([]);
+    expect(observabilityProblems(await committedAskWorker())).toEqual([]);
   });
   it('is checked by deploy:ask outside every dry-run branch, so a dry run refuses too', async () => {
     const { readFileSync } = await import('node:fs');
@@ -174,17 +197,8 @@ describe('overrideEnv', () => {
   it('falls back to the gateway the committed config falls back to (integrity I3)', async () => {
     // The config evaluated with the name unset, so what it binds is its own fallback; a
     // REAL_GATEWAY that drifted from it would deploy against a gateway the config never names.
-    vi.stubEnv('STACKS_ASK_GATEWAY_ID', undefined);
-    vi.resetModules();
-    try {
-      const config = (await import('../../packages/ask/cloudflare.config.ts')).default as {
-        worker: { env: { ASK_GATEWAY_ID: { value: string } } };
-      };
-      const fallback = config.worker.env.ASK_GATEWAY_ID.value;
-      expect(overrideEnv({}, flags())['STACKS_ASK_GATEWAY_ID']).toBe(fallback);
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    const fallback = (await committedAskWorker()).env.ASK_GATEWAY_ID.value;
+    expect(overrideEnv({}, flags())['STACKS_ASK_GATEWAY_ID']).toBe(fallback);
   });
   it('replaces a shell value under either name, in any letter case (A6)', () => {
     const shell = {

@@ -244,6 +244,8 @@ function deploy(repo: string, args: readonly string[] = []): { status: number; o
       env: {
         ...process.env,
         SITE_URL: 'https://example.invalid',
+        // Set, so a zone in this machine's .env cannot refuse the invented host first.
+        STACKS_ZONE: '',
         STACKS_VAULT: join(REPO_ROOT, 'no-such-vault-for-this-gate'),
         GIT_DIR: join(repo, '.git'),
         GIT_WORK_TREE: repo,

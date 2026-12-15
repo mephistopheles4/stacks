@@ -1,7 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PRODUCTION_HOST } from '../../packages/site/src/analytics/events.ts';
-import { WIDGET_DOMAIN } from './turnstile.ts';
 import {
   callsMissing,
   foreignRequests,
@@ -10,13 +8,6 @@ import {
   type AnalyticsWalk,
   type Attempt,
 } from './analytics-gate.ts';
-
-describe('the production host', () => {
-  it('is the one host the Ask widget is registered for', () => {
-    // If the two drift, the tracker quietly never starts, so they are held equal.
-    expect(PRODUCTION_HOST).toBe(WIDGET_DOMAIN);
-  });
-});
 
 describe('gateBuildEnv', () => {
   it('removes the switch from a parent that holds it, and keeps the rest', () => {

@@ -188,6 +188,8 @@ function deploy(options: { repo?: string; args?: readonly string[] } = {}): {
       env: {
         ...process.env,
         SITE_URL: 'https://example.invalid',
+        // Set, so a zone in this machine's .env cannot refuse the invented host first.
+        STACKS_ZONE: '',
         STACKS_VAULT: join(REPO_ROOT, 'no-such-vault-for-this-gate'),
         // Absent, the guard reads this checkout — which is what the last test
         // here wants and what every other test here must not depend on.

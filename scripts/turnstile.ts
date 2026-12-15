@@ -29,6 +29,7 @@ import {
   isInteractive,
   parseTurnstileArgs,
   runTurnstile,
+  siteTarget,
   unexpectedLine,
   type Deps,
   type EnvFile,
@@ -88,6 +89,7 @@ function localFacts(shell: NodeJS.ProcessEnv): Local {
   return {
     shell,
     envFiles: files,
+    site: siteTarget(shell, files),
     branch: gitOutput(['rev-parse', '--abbrev-ref', 'HEAD'], REPO_ROOT),
     clean: status === undefined ? undefined : status === '',
     headAtOriginMain: head === undefined || origin === undefined ? undefined : head === origin,

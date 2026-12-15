@@ -31,6 +31,7 @@ import {
   type QueryName,
 } from './lib/ask-status.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
+import { identityFromProcess } from './lib/deploy-identity.ts';
 import { renderAskDay } from './lib/metrics.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
@@ -49,6 +50,11 @@ if ('error' in parsed) fail(parsed.error);
 const { record, days } = parsed;
 
 const loaded = loadEnv();
+// The Worker whose logs are read: STACKS_ASK_WORKER, else stacks-ask (ADR-0238).
+const found = identityFromProcess();
+if ('refusal' in found) fail(found.refusal);
+// Narrowed once, here, so the functions below see a checked identity.
+const identity = found;
 const account = process.env['CLOUDFLARE_ACCOUNT_ID'];
 if (account === undefined || !/^[0-9a-f]{32}$/.test(account)) {
   fail('CLOUDFLARE_ACCOUNT_ID is not set in .env (pnpm exec cf auth whoami prints it)');
@@ -114,7 +120,7 @@ function askThroughLogin(name: QueryName, dayStart: number): unknown {
       'telemetry',
       'query',
       '--body',
-      JSON.stringify(queryBody(name, dayStart)),
+      JSON.stringify(queryBody(name, dayStart, identity.askWorker)),
     ],
     {
       // `packages/ask`: `cf` reads credentials from a `.env` in the folder it runs in, and the
@@ -148,7 +154,7 @@ async function ask(name: QueryName, dayStart: number): Promise<unknown> {
       {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${ownToken}` },
-        body: JSON.stringify(queryBody(name, dayStart)),
+        body: JSON.stringify(queryBody(name, dayStart, identity.askWorker)),
         signal: AbortSignal.timeout(30_000),
       },
     );
@@ -187,7 +193,7 @@ if (refused > 0) {
   console.log(
     '\nA refused day is read again by the next run while its logs are kept. In the dashboard:',
   );
-  console.log('  Workers & Pages > stacks-ask > Logs > Query Builder, group by outcome');
+  console.log(`  Workers & Pages > ${identity.askWorker} > Logs > Query Builder, group by outcome`);
   if (usingLogin) {
     console.log('');
     console.log(
