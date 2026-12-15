@@ -101,7 +101,7 @@ optional-Plausible spec).
 ### Deploy
 
 **Crosses:** out, by the owner's hand from their machine: the built `dist/` to
-Cloudflare Pages (`pnpm deploy:site`), the Worker bundle and its two secrets
+the site Worker, `stacks-site` (`pnpm deploy:site`), the Worker bundle and its two secrets
 (`pnpm deploy:ask`) and the Terraform change in `infra/`.
 
 **Controls:**
@@ -109,15 +109,15 @@ Cloudflare Pages (`pnpm deploy:site`), the Worker bundle and its two secrets
 - *Repo.* `deploy:site` runs the gates first, builds from the real vault last,
   and re-checks the real `dist/` (G20's rules) before upload. It refuses any
   branch but `main` (G17); `--any-branch` overrides that on purpose.
-- *Repo.* wrangler is an exact root devDependency, and each deploy script
+- *Repo.* `cf` is an exact root devDependency, and each deploy script
   allows one form of call with no package runner (G67). A change to which
-  packages may run install scripts is the owner's call. wrangler reloads the
-  root `.env`, so the Google key and the vault path reach it and its packages;
-  the owner accepted that (`docs/commands.md`).
+  packages may run install scripts is the owner's call. `cf` runs from
+  `packages/site` or `packages/ask`, so the root `.env`, with the Google key and
+  the vault path, does not reach it (`docs/commands.md`).
 - *Repo.* `deploy:ask` reads the live AI switch first and refuses to turn AI
   back on without `--ai-on`, and refuses log sampling below every line. It checks
   the Worker's own settings and never the gateway's.
-- *Repo.* `preview:fixture` uploads a fixture build, never to `main`.
+- *Repo.* `preview:fixture` uploads a fixture build to one named preview, never to `main`.
 
 **Residual:** What you publish. The rule it rests on: the Cloudflare
 token for Terraform has an expiry, is set only on the command, and never enters

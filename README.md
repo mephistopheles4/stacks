@@ -112,7 +112,7 @@ pnpm stacks build --public --vault /path/to/your/vault
 pnpm --filter @stacks/site build
 ```
 
-This writes the static bundle to `packages/site/dist/`, ready to deploy to Cloudflare Pages, GitHub Pages, Netlify, or any static file server.
+This writes the static bundle to `packages/site/dist/`, ready to deploy to Cloudflare Workers static assets (as this repository's own `pnpm deploy:site` does), Cloudflare Pages, GitHub Pages, Netlify, or any static file server.
 
 ### CLI commands
 

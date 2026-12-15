@@ -38,11 +38,11 @@ author and whether it has Thoughts.
 
 The Worker has two routes, `/api/chat` and `/api/chat/health`, and no
 `workers.dev` address or preview address. An extra address would answer outside
-the zone's rate rule. That is also why this is a Worker and not a Pages Function.
+the zone's rate rule.
 
 An exact route matches the bare path only. A query string, a trailing slash or
-another letter case falls through to Pages, which answers 200 with the shelf's
-HTML. So a 200 proves nothing by itself: the drawer checks for JSON, and the
+another letter case falls through to the site Worker, which answers 200 with the
+shelf's HTML. So a 200 proves nothing by itself: the drawer checks for JSON, and the
 Health Check matches the body `stacks-ask: up`.
 
 [A Worker, and the first outbound flow](../../adr/0127-the-ask-worker-is-the-sites-first-endpoint-and-its-first-outbound-flow.md)
@@ -68,7 +68,7 @@ too.
 A read is kept for five minutes at most. When it expires and the refresh fails,
 the old copy is not served, because the owner may have taken a book or its
 Thoughts down. Each note expires on its own clock, so reading the catalogue again
-does not extend a note. Pages answers a missing note with 200 and HTML, so the
+does not extend a note. The site Worker answers a missing note with 200 and HTML, so the
 reader checks the content type. A note read that failed is not remembered as "no
 Thoughts".
 
@@ -140,7 +140,7 @@ domain, so a plan that changes any other rule is a reason to stop.
 
 The rate rule matches any path that starts with `/api/chat`, in any case and with
 any method. It is wider than the Worker's routes on purpose, so the paths that
-fall through to Pages are covered too.
+fall through to the site Worker are covered too.
 
 The body `stacks-ask: up` is written in two places, the Worker's
 [`health.ts`](../../../packages/ask/src/health.ts) and
@@ -318,9 +318,11 @@ test can do this, and no comparison is recorded yet.
 
 ## The evals run live, outside CI
 
-`pnpm evals:ask` runs the Worker's own answer code against a test gateway and the
-real public build. It refuses the real gateway, so a run cannot spend the
-visitors' budget, and it refuses a library built from the fixtures. The full
+`pnpm evals:ask` runs the Worker's own answer code against the real public build,
+with each model call made by `cf ai run` under the owner's `cf` login, straight to
+Workers AI. No gateway stands in front of it, so no spend limit does either
+([ADR-0235](../../adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md)).
+It refuses a library built from the fixtures. The full
 transcript holds the model's reasoning and is written outside the repository by
 default. The Worker itself never reads, logs or returns that reasoning.
 
@@ -342,7 +344,7 @@ The tests use stand-ins for Cloudflare. These checks need the live Worker, and t
 owner runs them by hand:
 
 - A real question on the live page returns an AI answer under the real CSP.
-- A small spend limit on a test gateway stops the Worker's calls near that limit.
+- A small spend cap on a test gateway stops the Worker's calls near that cap.
   `deploy:ask --gateway <id>` exists for this run.
 - The Worker's own refusals come back for a long body, a missing token, a made-up
   token and another origin, and the `workers.dev` address does not answer.

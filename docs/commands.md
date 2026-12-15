@@ -162,41 +162,52 @@ is a harmless look at the branch guard, `SITE_URL` and the trend record.
 
 ## `pnpm deploy:site` — the upload, and what it refuses
 
-**The upload runs the wrangler the lockfile holds**, through `pnpm exec`, not a
-version fetched at deploy time. wrangler is an exact-pinned root devDependency, so
+**The upload runs the `cf` the lockfile holds**, through `pnpm exec`, not a
+version fetched at deploy time. `cf` is an exact-pinned root devDependency, so
 the lockfile's release-age window and trust policy cover the one install that
 carries the Cloudflare credential, and G67 (`release-age`) holds the pin and
 holds `scripts/deploy.ts` to that one form
-([ADR-0116](adr/0116-wrangler-is-a-pinned-dev-dependency.md)).
+([ADR-0116](adr/0116-wrangler-is-a-pinned-dev-dependency.md),
+[ADR-0235](adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md)).
+
+**It uploads the site Worker, `stacks-site`.** `cf deploy ./dist` runs from
+`packages/site`, whose `cloudflare.config.ts` declares an assets-only Worker: no
+code, every unknown path answered with the shelf's `index.html`
+(`single-page-application`), the headers still set by `_headers`, and the route
+`stacks.aymandiab.com/*` on the `aymandiab.com` zone. ⚠️ **A route, not a custom
+domain**: the hostname's DNS record still points at the Pages project the site
+moved from, and the route runs in front of it, so **deleting the route is the way
+back** and hands the hostname straight to Pages. The Pages project stays until the
+owner removes it. The Ask Worker's two exact routes are more specific than `/*`,
+so they keep `/api/chat`.
 
 **It refuses before the upload** unless the version in the repository's own
-`node_modules/wrangler/package.json` equals the pin in `package.json`, because
+`node_modules/cf/package.json` equals the pin in `package.json`, because
 `pnpm exec` puts `node_modules/.bin` first on the PATH and a stale install would
-otherwise run some other wrangler. Cleared by `pnpm install`; no flag clears it.
-`--dry-run` runs it and prints the version it checked.
+otherwise run some other `cf`. Cleared by `pnpm install`; no flag clears it.
+`--dry-run` runs it, prints the version it checked, and runs `cf`'s own dry run
+(`cf deploy ./dist --dry-run`), which checks the Worker's configuration and the
+assets offline and uploads nothing.
 
 **The upload's environment is the shell's, less what `.env` supplied.** The
 Google Books key, the vault path and every other key `loadEnv` set are left out,
-except names starting `CLOUDFLARE_` or `WRANGLER_`, and wrangler's usage
-telemetry is switched off for the call. The Cloudflare credential is wrangler's
-own `wrangler login`, stored in the user profile, which the shell's
-user-profile variables (`USERPROFILE` or `HOME`) still reach.
+except names starting `CLOUDFLARE_` or `CF_`; every `BROWSERSTACK_` name is
+dropped (G9), and `cf`'s usage telemetry is switched off for the call
+(`CF_SEND_TELEMETRY=false`, `DO_NOT_TRACK=1`). The Cloudflare credential is
+`cf auth login`'s store in the user profile, which the shell's user-profile
+variables (`USERPROFILE` or `HOME`) still reach.
 
-⚠️ **That narrowing covers the inherited environment only.** wrangler itself
-loads the repository root's `.env` and `.env.local` when it starts, and puts them
-back in its own environment, so where a `.env` sits at the root the Google Books
-key and the vault path still reach wrangler and its packages. Measured by reading
-the pinned wrangler's start-up code, not by a deploy. The owner accepted this;
-the threat model
-records it under Deploy.
+**`cf` reads `CLOUDFLARE_*` names from one place on disk**: the `.env` and
+`.env.local` in the folder it runs in, and an environment variable beats either
+file. The upload runs it from `packages/site`, so the repository root's `.env`
+does not reach it.
 
-**After a wrangler bump merges, run `pnpm install` before the next deploy**: the
+**After a `cf` bump merges, run `pnpm install` before the next deploy**: the
 refusal above is that reminder, and it fires after the three gates, so run the
-install first and save the minutes. **Only a real deploy shows** that wrangler
-reaches its login through that environment and that `workerd: false` is enough
-for `pages deploy`; both fail safe, since a failing upload publishes nothing.
-A variable that only `.env` supplies, a proxy setting say, does not reach the
-upload unless it is a `CLOUDFLARE_` or `WRANGLER_` name.
+install first and save the minutes. **Only a real deploy shows** that `cf`
+reaches its login through that environment; it fails safe, since a failing upload
+publishes nothing. A variable that only `.env` supplies, a proxy setting say, does
+not reach the upload unless it is a `CLOUDFLARE_` or `CF_` name.
 
 ## `pnpm deploy:site` — what it checks after the upload
 
@@ -210,7 +221,7 @@ identical and the cover check passes against either build. The cover check
 remains for the opposite case, a cached copy carrying the right name and an
 older image. The build check
 waits out edge propagation before complaining, since a deploy is not live the
-instant wrangler returns.
+instant `cf` returns.
 
 The cover check compares each cover's **size**, not its bytes: it reads the
 `content-length` the origin answers with. A different image of exactly the same
@@ -282,11 +293,14 @@ If `stacks enrich` has run since the heading went, it wrote a fresh
 1. **Delete or empty the section and deploy.** The build prunes `notes/` to
    exactly the files it wrote, and the `/notes/*` block in `_headers`
    revalidates, so the production address and browsers drop it.
-2. **Delete the earlier Cloudflare Pages deployments**, or put per-deployment
-   addresses behind Cloudflare Access. Every deployment keeps its own address
-   under the project's `pages.dev` host until it is deleted, and still serves
-   what it shipped to anyone holding that address. The prune cannot reach them.
-   Third-party caches and web archives are beyond both moves.
+2. **Take down the earlier copies**, or put their addresses behind Cloudflare
+   Access. Every version of the site Worker keeps its own preview URL while
+   `previewUrls` is on in `packages/site/cloudflare.config.ts`, and every Pages
+   deployment from before the move keeps its own address under the project's
+   `pages.dev` host until it is deleted. Each still serves what it shipped to
+   anyone holding that address; turn preview URLs off and deploy, and delete the
+   Pages deployments. The prune cannot reach them. Third-party caches and web
+   archives are beyond both moves.
 
 **To switch the stage off**, set `PUBLISH_THOUGHTS` in
 `packages/core/src/publish.ts` to `false`. It then reads no note and writes no
@@ -305,16 +319,15 @@ copy of each public cover over 512px, in `held-covers/`. To take
 them all down, set `PUBLISH_HELD_COVERS` in `packages/core/src/publish.ts` to
 `false`: the stage stages nothing and still prunes, and `gate:public`'s held
 checks follow the switch. Never a bare revert, and keep the `/held-covers/*`
-block. Earlier Pages deployments keep their copies until they are deleted, as
-for `notes/` above, and a held copy is the larger file, named for its book.
-**To finish a takedown, delete the earlier deployments in the Pages
-dashboard** — and the same goes for **one book**: making a book `private`, or
+block. Earlier Worker versions and Pages deployments keep their copies at their
+own addresses, as for `notes/` above, and a held copy is the larger file, named
+for its book. **To finish a takedown, take those addresses down as step 2
+above says** — and the same goes for **one book**: making a book `private`, or
 replacing its cover, after a deploy removes its held copy from the next
-deployment only. This project has no access policy on its per-deployment
-addresses, so every earlier one stays public until it is
-deleted; an access policy covering them would make this step unnecessary, and
-nobody has yet checked that one does cover a production deployment's own
-address.
+deployment only. This project has no access policy on those addresses, so every
+earlier one stays public until it is taken down; an access policy covering them
+would make this step unnecessary, and nobody has yet checked that one covers
+them all.
 
 ## `pnpm deploy:site` — the trend panel, and what a stale record refuses
 
@@ -404,10 +417,9 @@ holds these four sections to `scripts/deploy.ts` in both directions, so a flag
 documented here and unread, or read there and undocumented, is a red build.
 ⚠️ **That is why the retired flag above is not in backticks**: the gate reads a
 flag as a code span, so writing a dead one that way would demand the script grow
-it back. **The same applies to the six flags this command merely forwards** —
---public, --vault and --assets go to `stacks build`, --filter to pnpm,
---project-name and --branch to wrangler, and not one of them is a flag you can
-type at `deploy:site`. Name those in prose, as this paragraph does, and never in
+it back. **The same applies to the four flags this command merely forwards** —
+--public, --vault and --assets go to `stacks build` and --filter to pnpm, and
+not one of them is a flag you can type at `deploy:site`. Name those in prose, as this paragraph does, and never in
 a code span.
 
 `ignored` — the disable-directive counter beside each floor — is the one field
@@ -421,34 +433,41 @@ All three are owner-run and none is a gate.
 
 **`pnpm deploy:ask` publishes `packages/ask`** with `deploy:site`'s guards and its
 own: `main` only (`--any-branch` overrides; `--dry-run` skips it), the lockfile's
-wrangler refused unless it equals its pin, an environment narrowed to wrangler's own
-names, and a refusal if `wrangler.jsonc` does not pin
-`observability.logs.invocation_logs` to false. G67 holds the file to `pnpm exec
-wrangler`. It runs before `deploy:site`.
+`cf` refused unless it equals its pin, and an environment narrowed to `cf`'s own
+names. The Worker is configured by `packages/ask/cloudflare.config.ts`. **It
+builds once and ships that build**: `cf build` writes the Worker under
+`packages/ask/.cloudflare/output/v1/workers/default/`, the script refuses a built
+`worker.config.json` that samples any log or keeps invocation logs, and a built
+file that holds the vault or checkout path, and then `cf deploy --prebuilt
+--provision=false` uploads exactly what was checked. G67 holds the file to
+`pnpm exec cf`. It runs before `deploy:site`.
 
-- **`--dry-run`** bundles to a temp folder, checks that no file holds the vault or
-  checkout path, and uploads nothing.
+- **`--dry-run`** builds, runs both checks, and uploads nothing.
 - **`--ai-off`** deploys with `ASK_AI_ENABLED` false and no commit: the emergency
   switch, to be committed afterwards. **`--ai-on`** turns it back on.
 - **A plain deploy reads the live value first** and refuses to turn a switched-off
   Worker back on without `--ai-on`. ⚠️ **It also refuses when it cannot read the
-  value**, and the read (`wrangler deployments list`, then `versions view`) has
-  only been run against fakes, and no live run is recorded.
+  value**, and the read (`cf workers deployments list`, then `cf workers versions
+  get`) has only been run against fakes, and no live run is recorded.
 - **`--gateway <id>`** deploys `main` against a test gateway, only to see
-  its spend limit stop the Worker. A plain `deploy:ask` afterwards puts the real one back.
+  its spend cap stop the Worker. A plain `deploy:ask` afterwards puts the real one back.
 
 **`pnpm deploy:site` and the Turnstile site key.** The drawer's `PUBLIC_TURNSTILE_SITE_KEY` is read at build
 time (`.env.example` says where to set it), and `deploy:site` refuses to upload a page built with it
 empty or with one of Cloudflare's test keys, on `--dry-run` as well; `--check-only` builds nothing and
 skips it.
 
-**`pnpm evals:ask --gateway <id>`** asks its questions (the ten, the memory cases and the search-tool cases) twice through the
-Worker's own answer code and a test gateway, over the real public build in
+**`pnpm evals:ask`** asks its questions (the ten, the memory cases and the search-tool cases) twice through the
+Worker's own answer code, over the real public build in
 `packages/site/dist` (`--site` names another folder), and refuses a library built
-from the fixture vault. It uses the owner's `wrangler login` and
-`CLOUDFLARE_ACCOUNT_ID`, plus `ASK_GATEWAY_TOKEN` if the gateway needs one, and
-prints none of them. It prints, per question, the tools called with their arguments, tool errors, model calls, Neurons, the answer and a hand-check sheet, writes the full transcript, with the model's reasoning per call, to `--out` (default: the system temp directory, outside the repo), asks 18 cases twice,
-spends real Neurons on the test gateway (943 and 650 for the two recorded passes,
+from the fixture vault. Every model call is `cf ai run` under the owner's `cf` login: the
+lockfile's `cf` behind its pin check, run by its own entry point from `packages/ask`, with
+`cf`'s usage telemetry off. `CLOUDFLARE_ACCOUNT_ID`, when set, names the account, and nothing
+prints it. ⚠️ **The calls go straight to Workers AI, through no gateway**, because `cf ai run`
+has none, so **no spend limit stands in front of an eval run**
+([ADR-0235](adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md));
+`--gateway` is refused. It prints, per question, the tools called with their arguments, tool errors, model calls, Neurons, the answer and a hand-check sheet, writes the full transcript, with the model's reasoning per call, to `--out` (default: the system temp directory, outside the repo), asks 18 cases twice,
+spends real Neurons on the account (943 and 650 for the two recorded passes,
 [ADR-0136](adr/0136-ask-the-library-runs-on-deepseek-v4-1-flash.md)) and is outside CI, because G21
 forbids live calls. Neurons print as the responses reported them (`usage.neurons`, when every model call of the
 question carried it) or, marked `~` and "estimated", from the model's published rates. A case also fails when
@@ -456,11 +475,13 @@ its answer still holds the follow-ups marker the Worker should have cut off. A f
 whether the check or the answer was wrong. The two "was it any good" cases print
 their answer even on a pass, because only a person can see an invented reason.
 
-**Running the Worker locally with AI.** `wrangler dev --config packages/ask/wrangler.jsonc` (not `--local`, under which the AI binding is not supported)
-reads `packages/ask/.dev.vars` over the config's `vars`. The config names the real gateway,
+**Running the Worker locally with AI.** `pnpm --dir packages/ask exec cf dev --port 8787
+--strictPort` serves the Worker through its Vite dev server on port 8787, where the site's
+`/api/chat` dev proxy expects it. Its secrets come from `packages/ask/.dev.vars`, and its
+local state goes to `packages/ask/.cloudflare/state`. The config names the real gateway,
 `stacks-ask`, which does not exist until the owner applies Terraform, so for a local run set
-`ASK_GATEWAY_ID` to a test gateway and `ASK_AI_ENABLED=true` in `.dev.vars`, or every question
-falls back to search within milliseconds. Without `--local` the AI binding reaches Cloudflare,
+`STACKS_ASK_GATEWAY_ID` to a test gateway in the shell that starts `cf dev`, or every question
+falls back to search within milliseconds. The AI binding reaches Cloudflare,
 so a local answer spends real Neurons. The log says why a question fell back:
 `reason` is `budget` (with `code` 2045), `timeout`, `blank` or `error`; `toolCalls` counts the model's tool calls; and `code` is the
 platform's four-digit code when its message starts with one (such as 3043); it is digits only.
@@ -469,15 +490,15 @@ platform's four-digit code when its message starts with one (such as 3043); it i
 the questions, outcomes by reason and limit, Neurons, AI time, and how many visitor-days
 reached 1, 5, 10, 20 and 30 questions
 ([how the totals are read](spec/ask-the-library/02-design-patterns.md#daily-totals-are-read-by-hand-and-a-gap-is-shown)).
-It reads `CLOUDFLARE_ACCOUNT_ID` from `.env` (`pnpm exec wrangler whoami` prints it).
-⚠️ **It needs `ASK_STATUS_TOKEN` too**: an API token with one permission, **Account →
+It reads `CLOUDFLARE_ACCOUNT_ID` from `.env` (`pnpm exec cf auth whoami` prints it).
+**`ASK_STATUS_TOKEN` comes first when it is set**: an API token with one permission, **Account →
 Workers → Metadata Read-only** (the current group; it covers observability, and the legacy
 "Workers Observability Read" is the fallback), with an expiry and nothing else. It reads
-every Worker's logs on the account, and is kept in plaintext `.env` on the owner's choice. `ask:status` never hands
-it to wrangler, though wrangler reads `.env` itself on every run. `wrangler login`'s OAuth scopes have no observability
-scope, and every query answered 403 with its token. Without the variable
-it falls back to the login, with wrangler's usage telemetry off, and says why a 403
-came back.
+every Worker's logs on the account, and is kept in plaintext `.env` on the owner's choice.
+**Without it, the query goes through the owner's `cf` login**: `cf o11y telemetry query`, the
+lockfile's `cf` behind its pin check, run by its own entry point from `packages/ask` with
+`cf`'s usage telemetry off. Only its exit status is read on a failure, never its output, and
+a refusal says the login may lack a Workers Observability scope.
 
 - **A day is read** once it ended an hour ago, and only while all of it is kept: 3 days
   of logs, 7 for logs from 2026-12-01. Run it at least every 6 days; a day missed is a gap on the page, never a low number.
@@ -502,7 +523,7 @@ came back.
 
 Why a script makes the widget: [ADR-0135](adr/0135-the-turnstile-widget-is-made-and-rotated-by-a-script.md).
 **Owner-run at a terminal, and never by an agent**: it needs the owner's API token typed at a prompt and the owner's
-`wrangler login`. It is not a gate, and the agent guard does not refuse it; what stops
+`cf auth login`. It is not a gate, and the agent guard does not refuse it; what stops
 an agent is that it has no token and no terminal.
 
 ```bash
@@ -523,38 +544,39 @@ would reach the shell. A pasted token may stay in the clipboard history: type it
 manager's typing feature.
 
 **What it refuses before it asks for anything** (no flag clears these): off `main`, a dirty
-tree or a `HEAD` that is not `origin/main` (except `--dry-run`); a wrangler that is not the
-pin; the shell, the repo root `.env` or `.env.local`, or the main checkout's `.env` naming
+tree or a `HEAD` that is not `origin/main` (except `--dry-run`); a `cf` that is not the
+pin; the shell, the repo root `.env` or `.env.local`, `packages/ask/.env` or `.env.local` (the
+two files `cf` reads, since it runs from there), or the main checkout's `.env` naming
 `TURNSTILE_API_TOKEN`, `CLOUDFLARE_API_TOKEN`, `CF_API_TOKEN`, `CLOUDFLARE_API_KEY`,
 `CF_API_KEY`, `CLOUDFLARE_EMAIL`, `CF_EMAIL`, `CF_API_BASE_URL`, `CLOUDFLARE_BASE_URL` or a
-`CLOUDFLARE_API_BASE_URL` that is not Cloudflare's own (each would replace the owner's wrangler
+`CLOUDFLARE_API_BASE_URL` that is not Cloudflare's own (each would replace the owner's `cf`
 login, put a token on disk or move the API host; **close the shell that held the Terraform
 token first**); `NODE_TLS_REJECT_UNAUTHORIZED` in the shell unless `1`; `NODE_EXTRA_CA_CERTS`,
 `NODE_USE_SYSTEM_CA` and `NODE_USE_ENV_PROXY` in the shell, and a `NODE_OPTIONS` holding
 `--use-env-proxy`, `--use-system-ca`, `--use-openssl-ca` or `--tls-keylog`, in either the dash or the
 underscore spelling Node reads as the same (the first three change who the script's own requests
 trust or go through, and `--tls-keylog` writes their TLS session keys to a file; Node reads them for
-its `fetch` as well as wrangler's); and an account id
+its `fetch` as well as `cf`'s); and an account id
 (`CLOUDFLARE_ACCOUNT_ID` or `--account`) or site key (`PUBLIC_TURNSTILE_SITE_KEY` or
 `--sitekey`, for rotate and sync) of the wrong shape. Refusals name the place and the
 name, never a value. The account id is not a secret to Cloudflare, but `--account` and a
 `$env:CLOUDFLARE_ACCOUNT_ID = ...` line land in PowerShell history; that is accepted.
 
 **Then, in order:** the typed token must verify as active with an expiry within 24 hours;
-the `stacks-ask` Worker must exist (a read-only `wrangler deployments list`, parsed and never
+the `stacks-ask` Worker must exist (a read-only `cf workers deployments list`, parsed and never
 printed), or the script says to run `pnpm deploy:ask` first, so it never creates a widget or
 rotates a secret it has nowhere to store; the widget must be named `stacks-ask` with exactly
 `stacks.aymandiab.com` as its domain, checked before a rotate and again on the response; then
-the change, then `wrangler secret put TURNSTILE_SECRET` with the secret on **stdin only**, then
-`wrangler secret list` to confirm the name is there (the value is never read). A create is
+the change, then `cf workers secrets update TURNSTILE_SECRET --type secret_text` with the secret
+on **stdin only**, then `cf workers secrets list` to confirm the name is there (the value is never read). A create is
 `name: stacks-ask`, Managed mode, other fields at their defaults; a rotate always sends
 `invalidate_immediately: false`.
 
 **What it prints.** The site key (public), the time the old secret stops working, and its own
-messages. It never prints the secret, the token, a response body or wrangler's raw output
-(only the one success line and a count of the lines withheld), and the account id appears as
-`<account>`. An error it did not raise prints only its class. Run the read-only wrangler
-command by hand to see wrangler's own error.
+messages. It never prints the secret, the token, a response body or any `cf` output (only its
+own success line and a count of the lines withheld), and the account id appears as
+`<account>`. An error it did not raise prints only its class. Run the read-only `cf`
+command by hand, from `packages/ask`, to see `cf`'s own error.
 
 **If something fails after a secret exists**, the secret is still at Cloudflare:
 `pnpm turnstile --sync` reads it back and sets it. It is safe whether or not the failed put
@@ -566,22 +588,21 @@ refused by Cloudflare. A 4xx answer means nothing changed, and the script says s
 `success: false`, or an answer it cannot read, does not say whether the rotation ran, so the script says that instead and
 names `--sync`.
 
-**wrangler runs under its own rules.** Every call is `pnpm exec wrangler`, with
-`--env-file scripts/turnstile.empty.env` (a committed empty file, so wrangler loads no `.env`
-or `.env.local`), and an environment built from an **allowlist** of what the spawn and the
-login store need plus eight forced values: the run's account id, Cloudflare's API base URL,
-`NODE_TLS_REJECT_UNAUTHORIZED=1`, telemetry and error reports off, `WRANGLER_WRITE_LOGS=false`
-(no log file), log sanitising on, and `WRANGLER_LOG=log`. The allowlist leaves out
-`XDG_CONFIG_HOME`: if the login lives there, the Worker check refuses and says so. G67 holds
-both files to `pnpm exec wrangler`.
+**`cf` runs under its own rules.** Every call is `pnpm exec cf`, run from `packages/ask`, whose
+`.env` and `.env.local` are refused above, with an environment built from an **allowlist** of
+what the spawn and the login store need plus forced values, which beat any file: the run's
+account id, Cloudflare's API base URL, `NODE_TLS_REJECT_UNAUTHORIZED=1`, telemetry off
+(`CF_SEND_TELEMETRY=false`, `DO_NOT_TRACK=1`) and log sanitising on. The allowlist leaves out
+`XDG_CONFIG_HOME` and `CLOUDFLARE_AUTH_PROFILE`: if the login relies on either, the Worker check
+refuses and says so. G67 holds both files to `pnpm exec cf`.
 
 **Accepted, and recorded in the ADR:** the secret stays readable at Cloudflare by any token with
 Turnstile Sites Read or Account Settings Read (true of every widget); the secret and the token sit
 in this process's memory for one run; there is no mode that invalidates the old secret
 immediately (the dashboard's rotation remains); and a hostile process running as the owner is out
 of scope. ⚠️ **Nothing here has run against Cloudflare**: the account-token verify path, the
-error a second rotation gets, a site key's exact length, wrangler's output lines, and whether
-`pnpm exec` restores a `NODE_OPTIONS` from `.npmrc` into wrangler's environment are unverified until
+error a second rotation gets, a site key's exact length, `cf`'s output, and whether
+`pnpm exec` restores a `NODE_OPTIONS` from `.npmrc` into `cf`'s environment are unverified until
 the first run, and each fails closed.
 
 ## `pnpm preview:fixture` and `scripts/browserstack-local.ts` — the room on a real device
@@ -599,7 +620,9 @@ pnpm preview:fixture --delete            # a preview is public until deleted: de
 pnpm exec tsx scripts/browserstack-local.ts --binary <path> [--port 8766]   # the key is already in this shell, see below
 ```
 
-The preview branch is the constant `preview-fixture`; `main` and the production branch are refused. Read
+The upload is one named preview of the site Worker, `stacks-site`: `cf previews deploy` from `packages/site`
+under the constant name `preview-fixture`, and `--delete` runs `cf previews delete preview-fixture
+--worker stacks-site --force`. A name that reads as `main` or the production branch is refused. Read
 the `_headers` block on `/rooms/basis/ktx2-worker.js`, the probe (`/probe.html`: green is `eval` reached and
 `fetch`, `worker` and `importScripts` blocked) and the room's transfer size there. The launcher's `--only`
 names `localhost`, `127.0.0.1` and `bs-local.com` on one port, and sends the key by a temp `--config-file`
@@ -1610,8 +1633,8 @@ time, from the shell or `.env`. Unset is a complete and supported build.
   the plain run.
 - **Marking a book private** after it was published does not remove its past events from
   Plausible. A shared or public Plausible dashboard would expose the `book` values.
-- **Rollback.** Unset the variable and run `deploy:site`. Earlier Pages deployments keep the
-  tracker at their own addresses until they are deleted.
+- **Rollback.** Unset the variable and run `deploy:site`. Earlier Worker versions and Pages
+  deployments keep the tracker at their own addresses until they are taken down.
 
 ## Environment findings
 
