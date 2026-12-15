@@ -307,7 +307,7 @@ export function claimsSheet(
 }
 
 /**
- * Workers AI's published rates, in Neurons per million tokens, for deepseek-v4.1-flash-1017. The
+ * Workers AI's published rates, in Neurons per million tokens, for deepseek-v4.1-flash-1214, the same as 1017's. The
  * estimate prices every input token at the full rate, as a cold cache would: the trace does not say
  * how many were cached (a cached one is 545), and a response that reports its own Neurons is
  * preferred (`neuronsSpent`).
