@@ -165,7 +165,11 @@ is a harmless look at the branch guard, `SITE_URL` and the trend record.
 **The upload runs the `cf` the lockfile holds**, by its entry point in the root
 `node_modules` (`node_modules/cf/bin/cf`) under the deploy's own Node, with no
 shell, not a version fetched at deploy time and not whatever `cf` a PATH lookup
-or a package folder's `.bin` would find. `cf` is an exact-pinned root devDependency, so
+or a package folder's `.bin` would find. ⚠️ **That holds only with `cf`'s delegation
+off**: `cf` 1.0.0's bin hands the run to whichever `cf` the folder it runs in resolves, a
+package's own `node_modules/cf` first, unless `CF_DELEGATION` is set to anything non-empty
+(`node_modules/cf/dist/delegate-*.mjs`), and the pin check below reads only the root copy. So
+every script sets `CF_DELEGATION=1` beside the telemetry switches. `cf` is an exact-pinned root devDependency, so
 the lockfile's release-age window and trust policy cover the one install that
 carries the Cloudflare credential, and G67 (`release-age`) holds the pin and
 holds every script that runs `cf` to that one form
@@ -199,7 +203,7 @@ assets offline and uploads nothing.
 Google Books key, the vault path and every other key `loadEnv` set are left out,
 except names starting `CLOUDFLARE_` or `CF_`; every `BROWSERSTACK_` name is
 dropped (G9), and `cf`'s usage telemetry is switched off for the call
-(`CF_SEND_TELEMETRY=false`, `DO_NOT_TRACK=1`). The Cloudflare credential is
+(`CF_SEND_TELEMETRY=false`, `DO_NOT_TRACK=1`), as is its delegation (`CF_DELEGATION=1`). The Cloudflare credential is
 `cf auth login`'s store in the user profile, which the shell's user-profile
 variables (`USERPROFILE` or `HOME`) still reach.
 
@@ -492,8 +496,8 @@ local state goes to `packages/ask/.cloudflare/state`. The config names the real 
 falls back to search within milliseconds. The AI binding reaches Cloudflare,
 so a local answer spends real Neurons. ⚠️ **`cf` sends usage telemetry by
 default.** The scripts switch it off for every call they make, and the "ask worker"
-entry in `.claude/launch.json` sets `CF_SEND_TELEMETRY=false` and `DO_NOT_TRACK=1`;
-a `cf` command typed by hand gets neither. This machine has it off for good through
+entry in `.claude/launch.json` sets `CF_SEND_TELEMETRY=false` and `DO_NOT_TRACK=1`, with
+`CF_DELEGATION=1`; a `cf` command typed by hand gets none of them. This machine has it off for good through
 `cf cli telemetry disable` (`cf cli telemetry status` says which), and
 `DO_NOT_TRACK=1` in the shell works too. The log says why a question fell back:
 `reason` is `budget` (with `code` 2045), `timeout`, `blank` or `error`; `toolCalls` counts the model's tool calls; and `code` is the
@@ -606,7 +610,7 @@ Node with no shell from `packages/ask`, whose
 `.env` and `.env.local` are refused above, with an environment built from an **allowlist** of
 what the spawn and the login store need plus forced values, which beat any file: the run's
 account id, Cloudflare's API base URL, `NODE_TLS_REJECT_UNAUTHORIZED=1`, telemetry off
-(`CF_SEND_TELEMETRY=false`, `DO_NOT_TRACK=1`) and log sanitising on. The allowlist leaves out
+(`CF_SEND_TELEMETRY=false`, `DO_NOT_TRACK=1`), delegation off (`CF_DELEGATION=1`) and log sanitising on. The allowlist leaves out
 `XDG_CONFIG_HOME` and `CLOUDFLARE_AUTH_PROFILE`: if the login relies on either, the Worker check
 refuses and says so. G67 holds the entry file to that form, and the module to naming `cf`
 nowhere.

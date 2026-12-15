@@ -41,9 +41,18 @@ Cloudflare's docs, because it is the one cutover with no gap and a one-step way 
 
 ## Consequences
 
-- `cf` reads `CLOUDFLARE_*` credentials only from a `.env` in the folder it runs in (Cloudflare's docs
-  say so; it was not measured here), so the scripts run it from `packages/ask` or `packages/site`.
-  Only the Turnstile script refuses a `.env` there that names one; the other scripts do not look.
+- `cf` reads credentials from disk only in the folder it runs in, so the scripts run it from
+  `packages/ask` or `packages/site`. `cf` 1.0.0's dist (`dotenv-*.mjs`) shows what it reads: `.env`
+  and `.env.local` there, plus `.env.<mode>` and `.env.<mode>.local` under `--mode`, and of those only
+  `CLOUDFLARE_ACCESS_CLIENT_ID`, `CLOUDFLARE_ACCESS_CLIENT_SECRET`, `CLOUDFLARE_ACCOUNT_ID`,
+  `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_COMPLIANCE_REGION`, `CLOUDFLARE_DEPENDENCIES_INSTRUMENTATION`,
+  `CLOUDFLARE_ZONE_ID` and `WRANGLER_API_ENVIRONMENT`; a name in the environment beats a file. Only
+  the Turnstile script refuses a `.env` there that names one; the other scripts do not look.
+- **The pinned `cf` runs only because delegation is off.** `cf` 1.0.0's bin hands the run to whichever
+  `cf` the folder it runs in resolves, a package's own `node_modules/cf` first, unless `CF_DELEGATION`
+  is set to anything non-empty (`dist/delegate-*.mjs`). The pin check reads the root copy, so every
+  script sets `CF_DELEGATION=1` beside the telemetry switches, and so does the "ask worker" entry in
+  `.claude/launch.json`.
 - **The way back serves the build from before the cutover.** The Pages project's production
   deployment is frozen at the last Pages deploy and cannot be deleted while the project exists, so
   deleting the route puts that build back on the hostname, and a book made private since would

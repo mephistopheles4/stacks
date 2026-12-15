@@ -109,6 +109,13 @@ preview URL, which serves what it shipped while `previewUrls` is on, after a
 until the owner deletes it: its production deployment holds the last Pages build at its
 `pages.dev` address, cannot be deleted while the project exists, and takes the hostname again if
 the route is deleted, books made private since included (What you publish).
+`cf` also sends of its own accord, wherever it runs. Its usage telemetry is on by
+default: every script switches it off for the calls it makes (`CF_SEND_TELEMETRY=false`,
+`DO_NOT_TRACK=1`) and the owner's machine has it off for good (`cf cli telemetry
+disable`), so only a command typed by hand on another machine sends it. And run with
+stderr on a terminal outside CI, a script's call included, it asks `registry.npmjs.org`
+for a newer release at most once a day, in a background process. No telemetry switch
+stops that check; npm is already a third party here (Updates and CI).
 
 **Controls:**
 
@@ -121,9 +128,19 @@ the route is deleted, books made private since included (What you publish).
   the owner's call. The scripts drop every key the root `.env` loaded except
   `CLOUDFLARE_*` and `CF_*` names, so the Google key and the vault path do not
   reach `cf` (`uploadEnv`), and run it from `packages/site` or `packages/ask`, so
-  it reads no root `.env` file itself. That `cf` reads `CLOUDFLARE_*` names from
-  the `.env` in the folder it runs in is from Cloudflare's docs, not measured
-  here; only `pnpm turnstile` refuses such a file (`docs/commands.md`).
+  it reads no root `.env` file itself. The pinned copy is the one that runs
+  because every script also sets `CF_DELEGATION=1`: without it, `cf` 1.0.0's bin
+  hands the run to whichever `cf` the folder it runs in resolves, a package's own
+  `node_modules/cf` first (`dist/delegate-*.mjs`), and the pin check reads only
+  the root copy. What `cf` 1.0.0 reads from disk is measured in its dist
+  (`dotenv-*.mjs`): `.env` and `.env.local` in the folder it runs in, and
+  `.env.<mode>` and `.env.<mode>.local` under `--mode`, nothing above it; of
+  those it takes only `CLOUDFLARE_ACCESS_CLIENT_ID`,
+  `CLOUDFLARE_ACCESS_CLIENT_SECRET`, `CLOUDFLARE_ACCOUNT_ID`,
+  `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_COMPLIANCE_REGION`,
+  `CLOUDFLARE_DEPENDENCIES_INSTRUMENTATION`, `CLOUDFLARE_ZONE_ID` and
+  `WRANGLER_API_ENVIRONMENT`, and the environment beats a file. Only
+  `pnpm turnstile` refuses such a file (`docs/commands.md`).
 - *Repo.* `deploy:ask` reads the live AI switch first and refuses to turn AI
   back on without `--ai-on`, and refuses log sampling below every line. It checks
   the Worker's own settings and never the gateway's.
