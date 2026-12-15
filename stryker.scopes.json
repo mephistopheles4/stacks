@@ -76,6 +76,10 @@
       "mechanism": "The files directly in it - `cloudflare.config.ts` and `vite.config.ts` - are build configuration that `cf` and Vite load when the Worker is built; no spec imports them, so nothing runs them in-process. What they produce is checked instead, on the built `worker.config.json`, by `deploy:ask` (`observabilityProblems`). Non-recursive: `src/` below it has its own entry."
     },
     {
+      "path": "packages/site",
+      "mechanism": "The file directly in it - `cloudflare.config.ts` - is the site Worker's configuration, which `cf` loads when it deploys `dist/`; no spec imports it, so nothing runs it in-process. Non-recursive: `src/` below it has its own entries."
+    },
+    {
       "path": "packages/site/src",
       "mechanism": "The files directly in it - `site-meta.ts` today - are imported only by `.astro` pages, which are not in the Vitest project, so nothing runs them in-process. Same mechanism as `shelf/start.ts`, one directory up. Non-recursive: `shelf/` below it is a declared scope."
     }

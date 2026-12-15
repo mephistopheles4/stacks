@@ -487,7 +487,16 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
     ).toBeUndefined();
     expect(pinProblems(read('package.json'))).toEqual([]);
     expect(pinProblems(read('package.json'), 'cf')).toEqual([]);
-    expect(deployProblems(read('scripts/deploy.ts'))).toEqual([]);
+    // STACKS-13: the site is an assets-only Worker, uploaded by `cf` from packages/site; its dry
+    // run is `cf`'s own, offline. Two calls, and no wrangler anywhere in the file's code.
+    expect(
+      deployProblems(read('scripts/deploy.ts'), {
+        cli: 'cf',
+        calls: 2,
+        printed: 'to publish: cd packages/site && pnpm exec cf deploy ./dist',
+      }),
+    ).toEqual([]);
+    expect(read('scripts/deploy.ts')).not.toMatch(/['"`]wrangler\b/);
     // #532, STACKS-13: the Worker's deploy is held to the same form on `cf` (a build and the
     // upload of what was built), and its live read (two `cf` calls, both through `pnpm exec`) to
     // the form alone.
@@ -547,12 +556,18 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
     // The site deploy calls both Turnstile key checks, which are tested on their own (integrity N1).
     expect(read('scripts/deploy.ts')).toContain('siteKeyProblem(html)');
     expect(read('scripts/deploy.ts')).toContain('keyProblem(process.env');
-    // ADR-0165: `preview:fixture` runs wrangler in three places, the upload, the list and the
-    // delete, each as `'exec', 'wrangler'`, behind the same refusal and the same narrowed environment,
-    // and it never reads the owner's login. G67 holds its one form of call.
+    // ADR-0165, STACKS-13: `preview:fixture` runs `cf` in two places, the upload and the delete of
+    // one named preview of the site Worker, each as `'exec', 'cf'`, behind the same refusal and the
+    // same narrowed environment, and it never reads the owner's login. G67 holds its one form of call.
     expect(
-      deployProblems(read('scripts/preview-fixture.ts'), { file: 'preview-fixture.ts', calls: 3 }),
+      deployProblems(read('scripts/preview-fixture.ts'), {
+        file: 'preview-fixture.ts',
+        calls: 2,
+        cli: 'cf',
+        printed: 'to publish: pnpm preview:fixture',
+      }),
     ).toEqual([]);
+    expect(read('scripts/preview-fixture.ts')).not.toMatch(/['"`]wrangler\b/);
     expect(readsLogin(read('scripts/preview-fixture.ts'))).toBe(false);
     // C3's first half: the list is these two and nothing else.
     expect(readList(read('pnpm-workspace.yaml'), TRUST_EXCLUDE).items).toEqual([

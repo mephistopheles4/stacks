@@ -4,7 +4,7 @@
  * Until worktrees, "am I on the right branch" answered itself: there was one
  * checkout and you were standing in it. Now there can be four, each on a
  * different branch, each with a shell open — and they all read the same `.env`,
- * so every one of them has SITE_URL and CF_PAGES_PROJECT and can publish to the
+ * so every one of them has SITE_URL and a Cloudflare login and can publish to the
  * live domain with a command that looks identical from all four.
  *
  * ADR-0019 already accepts that the live site may drift from `main`.

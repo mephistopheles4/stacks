@@ -94,7 +94,7 @@ import { numbersFrom } from './lib/pr-window.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runShell } from './lib/run.ts';
 import { emptyScopes, sourceFiles } from './lib/scope-check.ts';
-import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
+import { installedManifest, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 import {
   asDate,
   renderPanel,
@@ -110,7 +110,7 @@ import {
 // because only the CLI was ever reading the file.
 //
 // The names it set are kept: the upload leaves every one of them out of its
-// environment, bar wrangler's own (`uploadEnv`).
+// environment, bar `cf`'s own (`uploadEnv`).
 const loadedEnvKeys = loadEnv();
 
 const DIST = join(REPO_ROOT, 'packages', 'site', 'dist');
@@ -188,7 +188,7 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-// The BrowserStack key never rests where wrangler reads it (ADR-0165). **No flag clears
+// The BrowserStack key never rests where the Cloudflare CLI reads it (ADR-0165). **No flag clears
 // this**: a root `.env` that names a `BROWSERSTACK_` variable would hand the key to the upload.
 const keyInRootEnv = browserstackRootRefusalsOnDisk();
 if (keyInRootEnv.length > 0) fail(keyInRootEnv.join('\n'));
@@ -229,7 +229,7 @@ function run(
 // Until worktrees, "am I on the right branch" answered itself: there was one
 // checkout and you were standing in it. Now there can be four, each on a
 // different branch, each with a shell open, and every one of them reads the
-// same `.env` — so every one of them has SITE_URL and CF_PAGES_PROJECT and can
+// same `.env` — so every one of them has SITE_URL and a Cloudflare login and can
 // publish to the live domain with one command that looks identical in all four.
 //
 // ADR-0019 already accepts that the live site may drift from `main`;
@@ -291,9 +291,8 @@ const siteUrl = process.env['SITE_URL'];
 if (siteUrl === undefined || siteUrl.length === 0) {
   fail(
     'SITE_URL is not set.\n' +
-      '  Cloudflare Pages serves your production branch at https://<project>.pages.dev,\n' +
-      '  so set it to that (or your custom domain) in .env:\n' +
-      '      SITE_URL=https://stacks.pages.dev\n' +
+      '  Set it to the address the site Worker’s route serves, in .env:\n' +
+      '      SITE_URL=https://stacks.aymandiab.com\n' +
       '  Without it the link preview shows no image, which is the one thing it is for.',
   );
 }
@@ -777,10 +776,8 @@ function localToday(): string {
   return localDay(new Date());
 }
 
-const project = process.env['CF_PAGES_PROJECT'] ?? 'stacks';
-
 console.log(`deploying ${vault}`);
-console.log(`        → ${siteUrl}  (Cloudflare Pages project "${project}")`);
+console.log(`        → ${siteUrl}  (the Worker stacks-site)`);
 
 // ── 0d. Analytics: which of the two policy shapes this deploy is ───────────
 //
@@ -1097,61 +1094,49 @@ if (checkOnly) {
   process.exit(0);
 }
 
-// The upload runs the wrangler the lockfile holds, through `pnpm exec`: the
-// lockfile puts it under the release-age window **and** the trust policy, which
-// the one-shot fetch it replaced did not (it applied the window only), and the
-// upload carries the Cloudflare credentials. `pnpm exec` puts `node_modules/.bin`
-// first on the PATH and `verifyDepsBeforeRun: warn` does not stop a stale
-// install, so without the refusal below an upload could run some other wrangler.
-// G67 holds this file to that one form. See ADR-0116.
+// The upload runs the `cf` the lockfile holds, through `pnpm exec`: the
+// lockfile puts it under the release-age window **and** the trust policy, and
+// the upload carries the Cloudflare credentials. `pnpm exec` puts
+// `node_modules/.bin` first on the PATH and `verifyDepsBeforeRun: warn` does not
+// stop a stale install, so without the refusal below an upload could run some
+// other `cf`. G67 holds this file to that one form. See ADR-0116.
 //
 // **Which flags clear this refusal: none.** `--dry-run` runs it and prints the
 // version it checked; `--check-only` returned above and uploads nothing.
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
-const wranglerPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')));
-// The repository's own node_modules, never a wrangler off the PATH.
-const wranglerInstalled = versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST)));
-const wranglerRefusal = pinMismatch(wranglerInstalled, wranglerPin);
-if (wranglerRefusal !== undefined) fail(wranglerRefusal);
+const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf');
+// The repository's own node_modules, never a `cf` off the PATH.
+const cfInstalled = versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf'))));
+const cfRefusal = pinMismatch(cfInstalled, cfPin, 'cf');
+if (cfRefusal !== undefined) fail(cfRefusal);
+
+// The site is the assets-only Worker `packages/site/cloudflare.config.ts` declares, and `cf`
+// finds that file from the folder it runs in. Its environment is the shell's less everything
+// `.env` supplied, bar `cf`'s own names, and with `cf`'s usage telemetry off (`uploadEnv`). The
+// Cloudflare credential is `cf auth login`'s store in the user profile, which the shell's
+// user-profile variables still reach.
+const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site');
+const cfEnv = uploadEnv(process.env, loadedEnvKeys, 'cf');
 
 if (dryRun) {
+  // `cf`'s own dry run checks the Worker's configuration and the assets offline, and uploads
+  // nothing; it needs no credential.
+  runShell('pnpm', ['exec', 'cf', 'deploy', './dist', '--dry-run'], {
+    cwd: SITE_PACKAGE,
+    wholeEnv: cfEnv,
+  });
   console.log(`\n--dry-run: not uploading. ${DIST} is ready.`);
-  console.log(
-    `checked: the installed wrangler is ${wranglerInstalled ?? 'missing'}, equal to its pin`,
-  );
-  console.log(
-    `to publish: pnpm exec wrangler pages deploy packages/site/dist --project-name ${project}`,
-  );
+  console.log(`checked: the installed cf is ${cfInstalled ?? 'missing'}, equal to its pin`);
+  console.log('to publish: cd packages/site && pnpm exec cf deploy ./dist');
   process.exit(0);
 }
 
-// The upload itself, and the last refusal in the file: a failing `wrangler`
-// stops the run here. `--dry-run` and `--check-only` clear it by returning
-// above; nothing clears it on a path that publishes, which is the only kind of
-// path that reaches this line.
-//
-// Its environment is the shell's less everything `.env` supplied, bar wrangler's
-// own names, and with wrangler's usage telemetry off (`uploadEnv`). The Cloudflare
-// credential is wrangler's own `wrangler login` store in the user profile, which
-// the shell's user-profile variables still reach.
-run(
-  'pnpm',
-  [
-    'exec',
-    'wrangler',
-    'pages',
-    'deploy',
-    'packages/site/dist',
-    '--project-name',
-    project,
-    '--branch',
-    'main',
-  ],
-  {},
-  uploadEnv(process.env, loadedEnvKeys),
-);
-
+// The upload itself, and the last refusal in the file: a failing `cf` stops the
+// run here. `--dry-run` and `--check-only` clear it by returning above; nothing
+// clears it on a path that publishes, which is the only kind of path that
+// reaches this line.
+runShell('pnpm', ['exec', 'cf', 'deploy', './dist'], { cwd: SITE_PACKAGE, wholeEnv: cfEnv });
 console.log(`\ndeployed → ${siteUrl}`);
 
 // ── 5. What a visitor actually gets ─────────────────────────────────────────

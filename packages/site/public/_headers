@@ -1,4 +1,5 @@
-# Cloudflare Pages reads this file and applies the headers to matching paths.
+# The site Worker's static assets read this file and apply the headers to
+# matching paths (developers.cloudflare.com/workers/static-assets/headers/).
 #
 # The `noindex` meta tag in index.astro is the primary signal; this covers what
 # a meta tag cannot. `og.png` and every cover are images, with no HTML to carry
@@ -57,11 +58,14 @@
 
 # Images must expire on the same schedule as the index that describes them.
 #
-# Cloudflare Pages serves HTML and JSON with `max-age=0, must-revalidate` and
-# images with `max-age=14400` — four hours. Every filename here is a slug of a
-# book title and is *rewritten in place* by each deploy, so those two defaults
-# put the site into a state where `library.json` is current and the covers it
-# points at are up to four hours old.
+# Cloudflare Pages, where the site used to be, served HTML and JSON with
+# `max-age=0, must-revalidate` and images with `max-age=14400` — four hours.
+# Every filename here is a slug of a book title and is *rewritten in place* by
+# each deploy, so those two defaults put the site into a state where
+# `library.json` was current and the covers it pointed at up to four hours old.
+# Workers static assets serve everything with `max-age=0, must-revalidate` by
+# default (STACKS-13); the blocks below say so rather than lean on a default
+# this repository does not control, and which a host move once changed.
 #
 # That is not merely stale, it is incoherent: `coverAspect` in library.json is
 # measured from the file this build staged, and the shelf draws each cover at
@@ -81,16 +85,17 @@
 # A book's published Thoughts, one `notes/<id>.json` each, revalidated for the
 # covers' reason and one of their own: a section the owner withdraws is pruned
 # from the next build, and must not live on in a browser cache after it.
-# Pages already serves JSON with `max-age=0`; this says so rather than leaning
+# The host already serves JSON with `max-age=0`; this says so rather than leaning
 # on a default nobody here controls. The `headers` rule in
 # `scripts/lib/public-build.ts` requires this block.
 /notes/*
   Cache-Control: public, max-age=0, must-revalidate
 
 # A book's held copy, the 1200px cover the enlarged view shows, one
-# `held-covers/<name>` each. Images, so Pages' four-hour default would apply
-# exactly as it did to `covers/`: a cover taken down, or a book made private,
-# would linger in browsers that long after the prune removed the file. The
+# `held-covers/<name>` each. Images, so a host's image default (Pages' was
+# four hours) would apply exactly as it did to `covers/`: a cover taken down,
+# or a book made private, would linger in browsers that long after the prune
+# removed the file. The
 # `headers` rule in `scripts/lib/public-build.ts` requires this block.
 /held-covers/*
   Cache-Control: public, max-age=0, must-revalidate
