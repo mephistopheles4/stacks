@@ -3,7 +3,7 @@
  * (issue #537; `docs/commands.md`, "`pnpm turnstile`").
  *
  * Owner-run, at a terminal: it needs the owner's API token, typed at a prompt,
- * and the owner's `wrangler login`. Agents never run it. Every decision lives in
+ * and the owner's `cf auth login`. Agents never run it. Every decision lives in
  * `./lib/turnstile.ts`, which takes its effects as parameters; this file only
  * supplies the real ones, which is why nothing here is tested and nothing here
  * decides anything.
@@ -13,8 +13,8 @@
  *   pnpm turnstile --sync               set the widget's current secret, rotating nothing
  *   pnpm turnstile --dry-run [mode]     print the calls; prompt, send and run nothing
  *
- * It loads no `.env` file: no key from one reaches this process, and wrangler is
- * told to load an empty file in place of `.env` (ADR-0135).
+ * It loads no `.env` file: no key from one reaches this process, and `cf` runs
+ * from `packages/ask`, whose own `.env` files are refused like the root's (ADR-0135).
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -25,8 +25,7 @@ import { REPO_ROOT } from './lib/repo-root.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { shellCommand } from './lib/run.ts';
 import {
-  EMPTY_ENV_FILE,
-  envFileIsEmpty,
+  CF_CWD,
   envFilePaths,
   isInteractive,
   parseTurnstileArgs,
@@ -36,7 +35,7 @@ import {
   type EnvFile,
   type Local,
 } from './lib/turnstile.ts';
-import { INSTALLED_MANIFEST, pinIn, pinMismatch, versionIn } from './lib/upload.ts';
+import { installedManifest, pinIn, pinMismatch, versionIn } from './lib/upload.ts';
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
@@ -92,11 +91,11 @@ function localFacts(shell: NodeJS.ProcessEnv): Local {
     branch: gitOutput(['rev-parse', '--abbrev-ref', 'HEAD'], REPO_ROOT),
     clean: status === undefined ? undefined : status === '',
     headAtOriginMain: head === undefined || origin === undefined ? undefined : head === origin,
-    wranglerRefusal: pinMismatch(
-      versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST))),
-      pinIn(readIfThere(join(REPO_ROOT, 'package.json'))),
+    cliRefusal: pinMismatch(
+      versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf')))),
+      pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf'),
+      'cf',
     ),
-    emptyEnvFileIsEmpty: envFileIsEmpty(readIfThere(join(REPO_ROOT, EMPTY_ENV_FILE))),
   };
 }
 
@@ -119,7 +118,7 @@ const deps: Deps = {
     // `pnpm` is a .cmd shim on Windows, so it needs a shell (ADR-0030); every
     // argument is a literal from `./lib/turnstile.ts`. The secret goes on stdin.
     const result = spawnSync(shellCommand('pnpm', args), {
-      cwd: REPO_ROOT,
+      cwd: join(REPO_ROOT, CF_CWD),
       shell: true,
       encoding: 'utf8',
       input: options.input,

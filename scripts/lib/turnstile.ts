@@ -10,17 +10,18 @@
  * `scripts/turnstile.ts` supplies the real ones and runs only for the owner.
  *
  * **What it promises about the secret.** It is held in one variable, goes to
- * wrangler on stdin and nowhere else, and every line this module prints passes
+ * `cf` on stdin and nowhere else, and every line this module prints passes
  * a scrub first. Nothing is written to a file. A response body is never quoted:
  * one function parses them all and says only "unreadable response (N bytes)"
  * for what it cannot read. An error this module did not raise prints its class
  * and nothing more, because a library's message can quote a fragment of the
  * body it choked on.
  *
- * **What it promises about wrangler.** Every wrangler call is `pnpm exec
- * wrangler` (G67), told to load one committed empty env file in place of `.env`
- * and `.env.local`, and given an environment built from an allowlist plus a few
- * forced values, never the shell minus a denylist.
+ * **What it promises about `cf`.** Every `cf` call is `pnpm exec cf` (G67),
+ * run from `packages/ask`, whose `.env` and `.env.local` (the only files `cf`
+ * reads credentials from) are refused like the root's, and given an environment
+ * built from an allowlist plus a few forced values, never the shell minus a
+ * denylist; a forced variable beats any file.
  */
 
 import { join, resolve } from 'node:path';
@@ -30,12 +31,11 @@ import { latestVersionId } from './ask-live.ts';
 export const API_ORIGIN = 'https://api.cloudflare.com/client/v4';
 export const WIDGET_NAME = 'stacks-ask';
 export const WIDGET_DOMAIN = 'stacks.aymandiab.com';
-/** The Worker's name in `packages/ask/wrangler.jsonc`; a test holds the two equal. */
+/** The Worker's name in `packages/ask/cloudflare.config.ts`; a test holds the two equal. */
 export const WORKER_NAME = 'stacks-ask';
 export const SECRET_NAME = 'TURNSTILE_SECRET';
-export const WRANGLER_CONFIG = 'packages/ask/wrangler.jsonc';
-/** The committed, empty file wrangler loads in place of `.env` and `.env.local`. */
-export const EMPTY_ENV_FILE = 'scripts/turnstile.empty.env';
+/** Where `cf` runs: it reads credentials only from a `.env` in the folder it runs in. */
+export const CF_CWD = 'packages/ask';
 
 const ACCOUNT_ID = /^[0-9a-f]{32}$/i;
 const SITE_KEY = /^0x[0-9A-Za-z_-]{16,64}$/;
@@ -43,6 +43,20 @@ const HOUR_MS = 3_600_000;
 const GRACE_MS = 2 * HOUR_MS;
 const READ_TIMEOUT_MS = 60_000;
 const PUT_TIMEOUT_MS = 120_000;
+
+/** The three `cf` calls, each a literal: the Worker check, the put (the secret on stdin) and the confirm. */
+const DEPLOYMENTS = ['workers', 'deployments', 'list', '--worker', WORKER_NAME];
+const SECRET_PUT = [
+  'workers',
+  'secrets',
+  'update',
+  SECRET_NAME,
+  '--worker',
+  WORKER_NAME,
+  '--type',
+  'secret_text',
+];
+const SECRET_LIST = ['workers', 'secrets', 'list', '--worker', WORKER_NAME];
 
 export type Mode = 'create' | 'rotate' | 'sync';
 
@@ -100,7 +114,7 @@ export function parseTurnstileArgs(
 /* What the shell and the env files may not name                      */
 /* ------------------------------------------------------------------ */
 
-/** Names that would replace the owner's wrangler login, put a token at rest, or move the API host. */
+/** Names that would replace the owner's `cf` login, put a token at rest, or move the API host. */
 const REFUSED_NAMES: readonly string[] = [
   'TURNSTILE_API_TOKEN',
   'CLOUDFLARE_API_TOKEN',
@@ -150,7 +164,7 @@ export function envRefusals(shell: NodeJS.ProcessEnv, files: readonly EnvFile[])
     const upper = name.toUpperCase();
     if (REFUSED_NAMES.includes(upper)) {
       found.push(
-        `${label} names ${upper}, which could replace the owner's wrangler login or move the API host`,
+        `${label} names ${upper}, which could replace the owner's cf login or move the API host`,
       );
     } else if (upper === BASE_URL_NAME && value !== API_ORIGIN) {
       found.push(`${label} names ${BASE_URL_NAME} with a value other than Cloudflare's own`);
@@ -181,7 +195,7 @@ const TRANSPORT_FLAGS: readonly string[] = [
 /**
  * What in the shell could turn off certificate checks or send the script's
  * requests through another trust store or proxy. Node reads these for the
- * script's own `fetch` too, so forcing wrangler's environment is not enough.
+ * script's own `fetch` too, so forcing `cf`'s environment is not enough.
  * Each refusal names the variable and never prints its value.
  */
 function transportRefusals(shell: NodeJS.ProcessEnv): string[] {
@@ -210,25 +224,20 @@ function transportRefusals(shell: NodeJS.ProcessEnv): string[] {
 }
 
 /* ------------------------------------------------------------------ */
-/* wrangler: its arguments and its environment                        */
+/* cf: its arguments and its environment                              */
 /* ------------------------------------------------------------------ */
 
-/**
- * The one place wrangler is named. `pnpm exec wrangler` is the lockfile's
- * pinned build (G67), and `--env-file` points at an empty file so wrangler
- * loads no `.env` or `.env.local` of its own.
- */
-export function wranglerArgs(sub: readonly string[]): string[] {
-  return ['exec', 'wrangler', ...sub, '--env-file', EMPTY_ENV_FILE];
+/** The one place `cf` is named. `pnpm exec cf` is the lockfile's pinned build (G67). */
+export function cfArgs(sub: readonly string[]): string[] {
+  return ['exec', 'cf', ...sub];
 }
 
 /**
- * What the spawn and wrangler's login store need, by upper-cased name: `PATH`
- * to find pnpm and Node, the Windows system names Node and cmd need, and the
- * home and app-data names the login store is found from (`xdgConfig` in the
- * pinned wrangler reads `XDG_CONFIG_HOME`, else `APPDATA` or the home folder).
- * `XDG_CONFIG_HOME` is left out on purpose: if the owner relies on it, wrangler
- * finds no login and the Worker check refuses, which fails closed.
+ * What the spawn and `cf`'s login store need, by upper-cased name: `PATH` to
+ * find pnpm and Node, the Windows system names Node and cmd need, and the home
+ * and app-data names the login store is found from. `XDG_CONFIG_HOME` and
+ * `CLOUDFLARE_AUTH_PROFILE` are left out on purpose: if the owner relies on
+ * either, `cf` finds no login and the Worker check refuses, which fails closed.
  */
 const KEPT_NAMES: ReadonlySet<string> = new Set([
   'PATH',
@@ -250,11 +259,11 @@ const KEPT_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * wrangler's environment: the allowlist above from the shell, then the forced
- * values. A name appears once in any letter case, so what wrangler sees does
- * not depend on how the platform orders duplicate keys.
+ * `cf`'s environment: the allowlist above from the shell, then the forced
+ * values. A name appears once in any letter case, so what `cf` sees does not
+ * depend on how the platform orders duplicate keys.
  */
-export function buildWranglerEnv(shell: NodeJS.ProcessEnv, account: string): NodeJS.ProcessEnv {
+export function buildCfEnv(shell: NodeJS.ProcessEnv, account: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   const seen = new Set<string>();
   for (const [name, value] of Object.entries(shell)) {
@@ -268,11 +277,9 @@ export function buildWranglerEnv(shell: NodeJS.ProcessEnv, account: string): Nod
     CLOUDFLARE_ACCOUNT_ID: account,
     CLOUDFLARE_API_BASE_URL: API_ORIGIN,
     NODE_TLS_REJECT_UNAUTHORIZED: '1',
-    WRANGLER_SEND_METRICS: 'false',
-    WRANGLER_SEND_ERROR_REPORTS: 'false',
-    WRANGLER_WRITE_LOGS: 'false',
+    CF_SEND_TELEMETRY: 'false',
+    DO_NOT_TRACK: '1',
     WRANGLER_LOG_SANITIZE: 'true',
-    WRANGLER_LOG: 'log',
   };
 }
 
@@ -416,8 +423,7 @@ export interface Local {
   readonly branch: string | undefined;
   readonly clean: boolean | undefined;
   readonly headAtOriginMain: boolean | undefined;
-  readonly wranglerRefusal: string | undefined;
-  readonly emptyEnvFileIsEmpty: boolean;
+  readonly cliRefusal: string | undefined;
 }
 
 /**
@@ -443,8 +449,7 @@ export function localRefusals(args: TurnstileArgs, local: Local): string[] {
     else if (!SITE_KEY.test(args.sitekey))
       found.push("the site key does not have a Turnstile site key's shape");
   }
-  if (local.wranglerRefusal !== undefined) found.push(local.wranglerRefusal);
-  if (!local.emptyEnvFileIsEmpty) found.push(`${EMPTY_ENV_FILE} is missing or not empty`);
+  if (local.cliRefusal !== undefined) found.push(local.cliRefusal);
   found.push(...transportRefusals(local.shell));
   found.push(...envRefusals(local.shell, local.envFiles));
   return found;
@@ -463,8 +468,9 @@ export function isInteractive(
 }
 
 /**
- * The env files whose names step 1 reads: the repo root's `.env` and `.env.local`, and the main
- * checkout's `.env` when that is another folder (a worktree). The entry reads whichever exist.
+ * The env files whose names step 1 reads: the repo root's `.env` and `.env.local`, the two in
+ * `CF_CWD` that `cf` itself reads, and the main checkout's `.env` when that is another folder (a
+ * worktree). The entry reads whichever exist.
  */
 export function envFilePaths(
   root: string,
@@ -473,15 +479,12 @@ export function envFilePaths(
   return [
     { label: 'the repo root .env', path: join(root, '.env') },
     { label: 'the repo root .env.local', path: join(root, '.env.local') },
+    { label: `${CF_CWD}/.env`, path: join(root, CF_CWD, '.env') },
+    { label: `${CF_CWD}/.env.local`, path: join(root, CF_CWD, '.env.local') },
     ...(main !== undefined && resolve(main) !== resolve(root)
       ? [{ label: "the main checkout's .env", path: join(main, '.env') }]
       : []),
   ];
-}
-
-/** The committed env file is right only if it exists and holds nothing at all. */
-export function envFileIsEmpty(text: string | undefined): boolean {
-  return text === '';
 }
 
 export interface HttpRequest {
@@ -517,7 +520,7 @@ interface Context {
   readonly deps: Deps;
   readonly say: (line: string) => void;
   readonly scrub: Scrubber;
-  readonly wranglerEnv: NodeJS.ProcessEnv;
+  readonly cfEnv: NodeJS.ProcessEnv;
   token: string;
 }
 
@@ -540,14 +543,14 @@ async function request(
   }
 }
 
-/** A wrangler call; `undefined` if it could not even be started. */
-function wrangler(
+/** A `cf` call; `undefined` if it could not even be started. */
+function cf(
   ctx: Context,
   sub: readonly string[],
   options: { input?: string; timeoutMs: number },
 ): RunReply | undefined {
   try {
-    return ctx.deps.run(wranglerArgs(sub), { ...options, env: ctx.wranglerEnv });
+    return ctx.deps.run(cfArgs(sub), { ...options, env: ctx.cfEnv });
   } catch {
     return undefined;
   }
@@ -577,14 +580,14 @@ function widgetPath(account: string, sitekey: string): string {
 
 function printPlan(ctx: Context): void {
   const { args, account } = ctx;
-  const wr = (sub: readonly string[]): string => ['pnpm', ...wranglerArgs(sub)].join(' ');
+  const wr = (sub: readonly string[]): string => ['pnpm', ...cfArgs(sub)].join(' ');
   const widgets = widgetsPath(account);
   const one = widgetPath(account, args.sitekey ?? '<site key>');
   const lines = [
     `dry run (${args.mode}): nothing is prompted, sent or run.`,
     'prompt for the API token (not echoed), then:',
     'GET /user/tokens/verify  (then /accounts/<account>/tokens/verify if that is refused)',
-    wr(['deployments', 'list', '--name', WORKER_NAME, '--json']),
+    wr(DEPLOYMENTS),
     ...(args.mode === 'create'
       ? [
           `GET ${widgets}?filter=name%3A${WIDGET_NAME}&per_page=100`,
@@ -594,15 +597,15 @@ function printPlan(ctx: Context): void {
     ...(args.mode === 'rotate'
       ? [`POST ${one}/rotate_secret  {"invalidate_immediately":false}`]
       : []),
-    `${wr(['secret', 'put', SECRET_NAME, '--config', WRANGLER_CONFIG])}  (the secret on stdin)`,
-    wr(['secret', 'list', '--config', WRANGLER_CONFIG]),
+    `${wr(SECRET_PUT)}  (the secret on stdin, from ${CF_CWD})`,
+    wr(SECRET_LIST),
   ];
   for (const line of lines) ctx.say(line);
 }
 
 /** The Worker check: read-only, and its output is parsed here and never printed. */
 function workerExists(ctx: Context): boolean {
-  const reply = wrangler(ctx, ['deployments', 'list', '--name', WORKER_NAME, '--json'], {
+  const reply = cf(ctx, DEPLOYMENTS, {
     timeoutMs: READ_TIMEOUT_MS,
   });
   if (reply === undefined || reply.timedOut || reply.status !== 0) return false;
@@ -618,13 +621,10 @@ async function verifyToken(ctx: Context): Promise<string | undefined> {
   return tokenProblem(reply.result, ctx.deps.now());
 }
 
-/** wrangler output lines that are not the one we know, for the "withheld" count. */
+/** The lines of `cf` output, none of which is ever printed, for the "withheld" count. */
 function withheld(reply: RunReply): number {
-  return `${reply.stdout}\n${reply.stderr}`
-    .split(/\r?\n/)
-    .filter(
-      (line) => line.trim() !== '' && !line.includes(`Success! Uploaded secret ${SECRET_NAME}`),
-    ).length;
+  return `${reply.stdout}\n${reply.stderr}`.split(/\r?\n/).filter((line) => line.trim() !== '')
+    .length;
 }
 
 /** What the failure message tells the owner to do when the secret is not on the Worker. */
@@ -641,17 +641,14 @@ async function putAndConfirm(
   const stranded = (why: string): number =>
     fail(ctx, `${why}. The widget's secret is not on the Worker. ${syncHint(sitekey)}`);
 
-  const put = wrangler(ctx, ['secret', 'put', SECRET_NAME, '--config', WRANGLER_CONFIG], {
+  const put = cf(ctx, SECRET_PUT, {
     input: secret,
     timeoutMs: PUT_TIMEOUT_MS,
   });
-  if (put === undefined) return stranded('The wrangler call could not be started');
-  const text = `${put.stdout}\n${put.stderr}`;
+  if (put === undefined) return stranded('The cf call could not be started');
   const lines = withheld(put);
   const note =
-    lines > 0
-      ? ` (${String(lines)} line${lines === 1 ? '' : 's'} of wrangler output withheld)`
-      : '';
+    lines > 0 ? ` (${String(lines)} line${lines === 1 ? '' : 's'} of cf output withheld)` : '';
   if (put.timedOut) {
     return stranded(
       `secret put timed out, and may still have landed; --sync is safe either way${note}`,
@@ -659,20 +656,10 @@ async function putAndConfirm(
   }
   if (put.status !== 0)
     return stranded(`secret put did not succeed (exit ${String(put.status)})${note}`);
-  if (
-    text.includes('Using fallback value in non-interactive context') ||
-    text.includes('Creating new Worker')
-  ) {
-    return stranded(`The wrangler call asked a question or made a draft Worker${note}`);
-  }
-  if (!text.includes(`Success! Uploaded secret ${SECRET_NAME}`)) {
-    return stranded(`secret put did not report success${note}`);
-  }
-  ctx.say(`Success! Uploaded secret ${SECRET_NAME}`);
-  if (lines > 0)
-    ctx.say(`${String(lines)} line${lines === 1 ? '' : 's'} of wrangler output withheld`);
+  ctx.say(`Uploaded secret ${SECRET_NAME}`);
+  if (lines > 0) ctx.say(`${String(lines)} line${lines === 1 ? '' : 's'} of cf output withheld`);
 
-  const listed = wrangler(ctx, ['secret', 'list', '--config', WRANGLER_CONFIG], {
+  const listed = cf(ctx, SECRET_LIST, {
     timeoutMs: READ_TIMEOUT_MS,
   });
   if (
@@ -689,16 +676,18 @@ async function putAndConfirm(
   return 0;
 }
 
-function secretListed(stdout: string): boolean {
+/** Whether `cf workers secrets list` named the secret: a bare list, or one under `result` or `secrets`. */
+export function secretListed(stdout: string): boolean {
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(stdout);
-    return (
-      Array.isArray(parsed) &&
-      parsed.some((entry) => isRecord(entry) && entry['name'] === SECRET_NAME)
-    );
+    parsed = JSON.parse(stdout);
   } catch {
     return false;
   }
+  const list = isRecord(parsed) ? (parsed['result'] ?? parsed['secrets']) : parsed;
+  return (
+    Array.isArray(list) && list.some((entry) => isRecord(entry) && entry['name'] === SECRET_NAME)
+  );
 }
 
 async function create(ctx: Context): Promise<number> {
@@ -869,7 +858,7 @@ export async function runTurnstile(args: TurnstileArgs, local: Local, deps: Deps
     deps,
     say,
     scrub,
-    wranglerEnv: buildWranglerEnv(local.shell, account),
+    cfEnv: buildCfEnv(local.shell, account),
     token: '',
   };
   try {

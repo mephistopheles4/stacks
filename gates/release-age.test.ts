@@ -530,6 +530,7 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
         file: 'turnstile.ts',
         calls: 1,
         full: false,
+        cli: 'cf',
       }),
     ).toEqual([]);
     expect(
@@ -537,10 +538,12 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
         file: 'turnstile entry',
         calls: 0,
         full: false,
+        cli: 'cf',
       }),
     ).toEqual([]);
     for (const file of ['scripts/lib/turnstile.ts', 'scripts/turnstile.ts']) {
       expect(readsLogin(read(file)), file).toBe(false);
+      expect(read(file), file).not.toMatch(/['"`]wrangler\b/);
     }
     expect(read('scripts/turnstile.ts')).toContain('pinMismatch(');
     expect(read('scripts/turnstile.ts')).not.toContain('loadEnv');
@@ -548,7 +551,7 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
     for (const call of [
       'isInteractive(process.stdin.isTTY, process.stdout.isTTY)',
       'envFilePaths(',
-      'envFileIsEmpty(',
+      'cwd: join(REPO_ROOT, CF_CWD)',
       'setRawMode(true)',
     ]) {
       expect(read('scripts/turnstile.ts'), call).toContain(call);
