@@ -22,7 +22,10 @@ configs hard-coded the owner's host, zone and Worker names.
   `.env` would otherwise never reach the config.
 - **With a zone, routes; without one, `workers.dev`.** With `STACKS_ZONE` the site Worker takes
   `<host>/*` and the Ask Worker `<host>/api/chat` and `<host>/api/chat/health` on that zone, which
-  is the owner's deploy unchanged. Without it the site Worker has no route and `workersDev: true`.
+  is the owner's deploy unchanged. Without it the site Worker has no route and `workersDev: true`,
+  and `SITE_URL` must then be the site Worker's own `workers.dev` address: a host of one's own
+  with no zone is refused, because deployed with no route the Worker would land on `workers.dev`
+  while the hostname went on serving whatever answered it before, with nothing said.
 - **Ask needs a zone.** It answers on the site's own host, which takes a route, so `deploy:ask`
   refuses without `STACKS_ZONE`, and the Ask config throws if evaluated without one. The site alone
   still deploys.
@@ -58,8 +61,8 @@ owner's routes, or commit its own. The facts this rests on, checked in `cf` 1.0.
 ## Consequences
 
 - **The owner's `.env` needs `STACKS_ZONE=aymandiab.com`** beside its `SITE_URL`, and infra needs
-  `TF_VAR_host`; nothing else changes for them. Without the zone the next `deploy:site` would drop
-  the route, so the dry run prints the route it carries.
+  `TF_VAR_host`; nothing else changes for them. Without the zone, `deploy:site` refuses, naming
+  `STACKS_ZONE`, rather than dropping the route; the dry run prints the route it carries.
 - A bare `cf deploy` from `packages/site` without the names deploys no route. The dry run now
   prints `pnpm deploy:site` as the way to publish, not the bare upload.
 - The analytics `PRODUCTION_HOST` stays the owner's: Plausible is opt-in, and on another host the

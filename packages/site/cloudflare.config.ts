@@ -23,7 +23,7 @@ import { identityFromProcess, orThrow, siteRoutes } from '../../scripts/lib/depl
 export default defineConfig({
   worker: () => {
     const identity = orThrow(identityFromProcess());
-    const routes = siteRoutes(identity);
+    const routes = orThrow(siteRoutes(identity));
     return {
       name: identity.siteWorker,
       compatibilityDate: '2026-06-01',

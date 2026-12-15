@@ -197,10 +197,25 @@ export function identityFromProcess(): DeployIdentity | Refusal {
   });
 }
 
-/** The site Worker's route: `<host>/*` on the zone, or none, which serves it on `workers.dev`. */
-export function siteRoutes(identity: DeployIdentity): Route[] {
+/**
+ * The site Worker's route: `<host>/*` on the zone, or none, which serves it on `workers.dev`.
+ *
+ * A host of your own with no zone is refused rather than given no route: deployed like that, the
+ * Worker would land on `workers.dev` and the hostname would go on serving whatever answered it
+ * before, with nothing said. One missing `.env` line must stop the deploy, not move the site.
+ */
+export function siteRoutes(identity: DeployIdentity): Route[] | Refusal {
   const { host, zone } = identity;
-  return host === undefined || zone === undefined ? [] : [{ pattern: `${host}/*`, zone }];
+  if (host === undefined) return [];
+  if (zone === undefined) {
+    if (host.endsWith('.workers.dev')) return [];
+    return {
+      refusal:
+        `SITE_URL ${host} is not a workers.dev address, so it needs STACKS_ZONE: the zone it ` +
+        `is in, for the route ${host}/*`,
+    };
+  }
+  return [{ pattern: `${host}/*`, zone }];
 }
 
 /**

@@ -52,6 +52,8 @@ if (branchProblem !== undefined) fail(branchProblem);
 // ours, and a preview evaluates the same config a deploy does. No flag clears this.
 const identity = identityFromProcess();
 if ('refusal' in identity) fail(identity.refusal);
+const siteRouting = siteRoutes(identity);
+if ('refusal' in siteRouting) fail(siteRouting.refusal);
 const SITE_WORKER = identity.siteWorker;
 
 // The lockfile's `cf`, never another off the PATH. No flag clears this (ADR-0116).
@@ -106,7 +108,7 @@ if (args.probe) {
 if (args.dryRun) {
   console.log(`\n--dry-run: not uploading. ${scratch} is ready.`);
   console.log(`checked: the installed cf is ${cfInstalled ?? 'missing'}, equal to its pin`);
-  const route = siteRoutes(identity)[0];
+  const route = siteRouting[0];
   console.log(
     `checked: a preview of the Worker ${SITE_WORKER}, whose config carries ${route === undefined ? 'no route (workers.dev)' : `the route ${route.pattern} on the zone ${route.zone}`}`,
   );

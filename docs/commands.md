@@ -148,7 +148,7 @@ whoever runs it, from four environment names in `.env`, with no file edited
 | Name | What it is | Unset |
 | --- | --- | --- |
 | `SITE_URL` | `https://<host>`, nothing after the host | `deploy:site` refuses |
-| `STACKS_ZONE` | the Cloudflare zone the host is in, by name or 32-character id | no route: the site serves on `workers.dev`, and `deploy:ask` refuses |
+| `STACKS_ZONE` | the Cloudflare zone the host is in, by name or 32-character id | with a `workers.dev` `SITE_URL`, no route and the site serves there; with a host of your own, the site deploys refuse, since it would land with no route; `deploy:ask` refuses either way |
 | `STACKS_SITE_WORKER` | the site Worker's name | `stacks-site` |
 | `STACKS_ASK_WORKER` | the Ask Worker's name | `stacks-ask` |
 
@@ -222,8 +222,9 @@ holds every script that runs `cf` to that one form
 `packages/site`, whose `cloudflare.config.ts` declares an assets-only Worker: no
 code, every unknown path answered with the shelf's `index.html`
 (`single-page-application`), the headers still set by `_headers`, and, with
-`STACKS_ZONE` set, the route `<SITE_URL's host>/*` on that zone; without it no route,
-and the Worker serves on `workers.dev` ([Deploy your own](#deploy-your-own--what-to-set-and-what-needs-a-zone)).
+`STACKS_ZONE` set, the route `<SITE_URL's host>/*` on that zone; without it, a
+`workers.dev` `SITE_URL` gets no route and the Worker serves there, and a host of your own
+is refused rather than deployed with no route ([Deploy your own](#deploy-your-own--what-to-set-and-what-needs-a-zone)).
 The run prints which. ⚠️ **On the owner's deploy, a route, not a custom
 domain**: the hostname's DNS record still points at the Pages project the site
 moved from, and the route runs in front of it, so **deleting the route is the way

@@ -50,10 +50,18 @@ describe('identityFrom (ADR-0238)', () => {
   });
 
   it('gives the site no route without a zone, and Ask a refusal', () => {
-    for (const source of [{}, { SITE_URL: 'https://books.example.com', STACKS_ZONE: '' }]) {
-      const identity = ok(source);
-      expect(siteRoutes(identity)).toEqual([]);
-      expect(askRoutes(identity)).toEqual({ refusal: ASK_NEEDS_A_ZONE });
+    const identity = ok({});
+    expect(siteRoutes(identity)).toEqual([]);
+    expect(askRoutes(identity)).toEqual({ refusal: ASK_NEEDS_A_ZONE });
+  });
+
+  it('refuses the site on a host of its own with no zone, rather than deploy it with no route', () => {
+    for (const STACKS_ZONE of [undefined, '']) {
+      expect(siteRoutes(ok({ SITE_URL: 'https://books.example.com', STACKS_ZONE }))).toEqual({
+        refusal:
+          'SITE_URL books.example.com is not a workers.dev address, so it needs STACKS_ZONE: ' +
+          'the zone it is in, for the route books.example.com/*',
+      });
     }
   });
 
@@ -173,6 +181,9 @@ describe('the committed configs read the deploy identity', () => {
     await expect(committedWorker('site', { STACKS_ZONE: 'example.com' })).rejects.toThrow(
       /SITE_URL is not/,
     );
+    await expect(
+      committedWorker('site', { SITE_URL: 'https://books.example.com' }),
+    ).rejects.toThrow(/needs STACKS_ZONE/);
   });
 
   it('Ask: its two routes and SITE_ORIGIN on the host, and a refusal with no zone', async () => {

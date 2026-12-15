@@ -304,6 +304,8 @@ if (siteUrl === undefined || siteUrl.length === 0) {
 // as checked: `cf` reads no `.env` of ours. No flag clears this.
 const identity = identityFromProcess();
 if ('refusal' in identity) fail(identity.refusal);
+const siteRouting = siteRoutes(identity);
+if ('refusal' in siteRouting) fail(siteRouting.refusal);
 
 // ── 0b. G39's deploy half: the reading ritual, and what a stale record refuses ─
 //
@@ -780,7 +782,7 @@ function localToday(): string {
 }
 
 console.log(`deploying ${vault}`);
-const [siteRoute] = siteRoutes(identity);
+const [siteRoute] = siteRouting;
 console.log(
   `        → ${siteUrl}  (the Worker ${identity.siteWorker}, ${
     siteRoute === undefined
