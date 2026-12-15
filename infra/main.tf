@@ -103,6 +103,11 @@ resource "cloudflare_ruleset" "ask_rate_limit" {
 # binding with the gateway option did trip it with error 2045. The changelog names
 # only Unified Billing and BYOK requests, so this is one gateway on one day: a run
 # on the deployed Worker still decides.
+#
+# Deprecated by Cloudflare: policies replace spend limits. The same cap is one
+# gateway policy created with cf (README.md, "The spend limit moves to a gateway
+# policy"); both are enforced while both exist, so this block stays until that
+# policy reads back, and is then deleted here (STACKS-13).
 resource "cloudflare_ai_gateway" "ask" {
   account_id = var.account_id
   id         = "stacks-ask"

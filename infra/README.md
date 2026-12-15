@@ -74,6 +74,28 @@ first; the plan or apply error says so.
 touch nothing outside `infra/`. Delete the Turnstile widget by hand, and make a new
 one with `pnpm turnstile --create` once the Worker is redeployed.
 
+## The spend limit moves to a gateway policy
+
+Cloudflare has deprecated gateway spend limits in favour of
+[policies](https://developers.cloudflare.com/ai-gateway/features/policies/), which the
+provider pinned here (5.28.1) has no resource for. The same cap, $0.09 over a sliding
+86,400 seconds for every request, is one policy, created once with the owner's `cf`
+login (STACKS-13):
+
+```sh
+pnpm exec cf ai-gateway policies create stacks-ask --name "everyone: 0.09 USD a day" \
+  --actor everyone --condition true --action-type limit --action-amount 0.09 \
+  --action-technique sliding --action-window 86400
+```
+
+Add `--dry-run` first to see the request. Both are enforced while both exist, so the
+order is: create the policy, read it back (`pnpm exec cf ai-gateway policies list
+stacks-ask`), let up to 15 minutes pass for it to apply everywhere, and only then
+delete the `spend_limits` block from `main.tf` and apply. ⚠️ **The first policy
+turns on enforcement**: from then on a request no policy matches is refused with a
+403, so this catch-all must exist before any narrower one. ⚠️ **A policy fails open**:
+if the gateway cannot read current spend it allows the request, as its docs say.
+
 ## Open items (not verified live, nothing here has been applied)
 
 - **Spend limit units.** The provider has `spend_limits` with `limit`, `limit_type =
