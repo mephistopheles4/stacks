@@ -32,7 +32,7 @@ export default defineConfig({
   // package ships a `.css` file; see `scripts/lib/tuner-css-plugin.ts`.
   //
   // `server.proxy` is the dev server only: it sends the drawer's /api/chat to a
-  // local Worker (`wrangler dev` in packages/ask), the way the zone's route does
+  // local Worker (`cf dev` in packages/ask, which runs its Vite dev server), the way the zone's route does
   // in production. A build has no server, so it carries none of this.
   vite: {
     plugins: [tunerCssPlugin()],

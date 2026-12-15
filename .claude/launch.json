@@ -11,13 +11,14 @@
       "name": "ask worker",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
+        "--dir",
+        "packages/ask",
         "exec",
-        "wrangler",
+        "cf",
         "dev",
-        "--config",
-        "packages/ask/wrangler.jsonc",
         "--port",
-        "8787"
+        "8787",
+        "--strictPort"
       ],
       "port": 8787
     },
