@@ -12,10 +12,11 @@
  * real vault. The preview's name is a constant (`PREVIEW_BRANCH`) and the command refuses one that
  * reads as production. A preview is a public address: read it, then `--delete`.
  *
- * The upload runs the `cf` the lockfile holds, through `pnpm exec` (G67), refuses one that is
- * not the pin, and gives `cf` an environment without any `.env` key or BrowserStack variable
+ * The upload runs the `cf` the lockfile holds, by its entry point in the root `node_modules`
+ * under this Node with no shell (G67), refuses one that is not the pin, and gives `cf` an environment without any `.env` key or BrowserStack variable
  * (`uploadEnv`). It is the owner's to run. See `docs/commands.md`.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
@@ -24,7 +25,6 @@ import { writeProbe } from './lib/confinement-probe.ts';
 import { buildFixtureDist, judgeFixtureDist, runScratch } from './lib/fixture-dist.ts';
 import { branchRefusal, parsePreviewArgs, PREVIEW_BRANCH } from './lib/preview-fixture.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
-import { runShell } from './lib/run.ts';
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
 const loadedEnvKeys = loadEnv();
@@ -58,14 +58,22 @@ if (cfRefusal !== undefined) fail(cfRefusal);
 // `cf` reads the site Worker's `cloudflare.config.ts` from the folder it runs in.
 const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site');
 const env = uploadEnv(process.env, loadedEnvKeys);
+const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
+
+/** One `cf` call from the site package, each argument passed as one; a failing `cf` stops the run. */
+function runCf(args: readonly string[]): void {
+  console.log(`\n$ cf ${args.join(' ')}`);
+  const run = spawnSync(process.execPath, [CF_ENTRY, ...args], {
+    cwd: SITE_PACKAGE,
+    env,
+    stdio: 'inherit',
+  });
+  if (run.status !== 0) fail(`cf ${args.join(' ')} exited ${String(run.status)}`);
+}
 
 if (args.remove) {
   // The one named preview and nothing else: a name, never a list read back and acted on.
-  runShell(
-    'pnpm',
-    ['exec', 'cf', 'previews', 'delete', PREVIEW_BRANCH, '--worker', SITE_WORKER, '--force'],
-    { cwd: SITE_PACKAGE, wholeEnv: env },
-  );
+  runCf(['previews', 'delete', PREVIEW_BRANCH, '--worker', SITE_WORKER, '--force']);
   console.log(`deleted the preview ${PREVIEW_BRANCH} of ${SITE_WORKER}`);
   process.exit(0);
 }
@@ -99,11 +107,7 @@ if (args.dryRun) {
 }
 
 // The upload, and the last refusal in the file: a failing `cf` stops the run here.
-runShell(
-  'pnpm',
-  ['exec', 'cf', 'previews', 'deploy', `"${scratch}"`, '--preview-name', PREVIEW_BRANCH],
-  { cwd: SITE_PACKAGE, wholeEnv: env },
-);
+runCf(['previews', 'deploy', scratch, '--preview-name', PREVIEW_BRANCH]);
 console.log(
   '\nuploaded to a preview. Read it, then `pnpm preview:fixture --delete`: a preview is a public address.',
 );

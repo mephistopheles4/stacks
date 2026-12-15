@@ -20,11 +20,11 @@ const CLI = 'cf';
 /**
  * Why the installed CLI is not the pinned one, or `undefined` when it is.
  *
- * ⚠️ **`pnpm exec` puts `node_modules/.bin` first on the PATH, and
- * `verifyDepsBeforeRun: warn` does not stop a stale install.** Without this
+ * ⚠️ **`verifyDepsBeforeRun: warn` does not stop a stale install.** The
+ * scripts run the CLI by its path in the root `node_modules`, so without this
  * refusal a checkout whose `node_modules` predates a bump would upload with the
- * old CLI, or with some other one the PATH happens to offer — and the
- * lockfile's age and trust checks would have covered neither. No flag clears it.
+ * old CLI, which the lockfile's age and trust checks never covered. No flag
+ * clears it.
  */
 export function pinMismatch(
   installed: string | undefined,

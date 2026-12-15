@@ -38,8 +38,8 @@ describe('pinMismatch — the deploy refuses a cf that is not the pinned one', (
     expect(stale).toContain('cf 0.9.0');
     expect(stale).toContain('1.0.0');
 
-    // Nothing installed is a mismatch too, not a pass: `pnpm exec` would then
-    // run whatever cf the PATH offers.
+    // Nothing installed is a mismatch too, not a pass: there is no cf at the path
+    // the scripts run.
     expect(pinMismatch(undefined, '1.0.0')).toContain('1.0.0');
     expect(pinMismatch(undefined, undefined)).toBe(
       'package.json does not pin cf as a devDependency',

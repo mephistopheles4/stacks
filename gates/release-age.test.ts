@@ -22,7 +22,8 @@
  *    chromium-bidi's following `puppeteer-core`'s snapshot. No
  *    `trustPolicyIgnoreAfter`, `configDependencies` or `pnpmfile`.
  * 3. `cf` an exact root devDependency, and every script that runs it running it
- *    through `pnpm exec` and no other way.
+ *    by its entry point in the root `node_modules` (`node_modules/cf/bin/cf`)
+ *    under this Node, with no shell, and no other way.
  * 4. The github-actions cooldown in `dependabot.yml` is **not** gated, matching
  *    the npm entry's.
  *
@@ -295,63 +296,92 @@ const runnerPattern = /\b(?:dlx|npx|pnpx|bunx)\b|--package\b/;
  */
 const readsLogin = (source: string): boolean =>
   /\bcf\b[^\n]*\bauth token\b/.test(source) || /['"`]auth['"`]\s*,\s*['"`]token['"`]/.test(source);
+
+/** The one form every script runs cf in: its entry point in the root node_modules, by path. */
+const CF_ENTRY = "join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf')";
+
 /**
- * `scripts/deploy.ts` runs at import, so G67 reads its source text. An
- * allowlist, as invariant 2 is: the upload's argument list starts
- * `'exec', 'cf'`, the printed command starts `pnpm exec cf`, and every other
- * way of naming a package runner fails closed.
+ * Each script that runs cf is held to one form, read from its source text because most of
+ * them run at import. An allowlist, as invariant 2 is:
+ *
+ * - the entry path written exactly once, and `process.execPath` exactly `spawns` times, so a
+ *   second call is a count that disagrees;
+ * - a quoted `'cf'` nowhere but in that path, so `spawnSync('cf', …)` (a PATH lookup) or
+ *   `'exec', 'cf'` (pnpm's `.bin`, the package folder's first) is a count that disagrees too;
+ * - no `shell: true`, no command string starting `cf`, no package runner, no `cf@` version;
+ * - where the script is the one that decides to run cf (`refusal`), its pin refusal and its
+ *   narrowed environment present, and (`printed`) exactly one printed command.
+ *
+ * The printed command is for a person and may stay `pnpm exec cf`.
  */
 const deployProblems = (
   source: string,
   options: {
     file?: string;
-    calls?: number;
-    full?: boolean;
+    spawns?: number;
+    refusal?: string;
+    env?: string;
     printed?: string;
   } = {},
 ): string[] => {
   const cli = 'cf';
   const file = options.file ?? 'deploy.ts';
-  const calls = options.calls ?? 1;
-  const full = options.full ?? true;
-  const bare = `to publish: pnpm exec ${cli} `;
-  const printed = options.printed ?? bare;
+  const spawns = options.spawns ?? 1;
   const problems: string[] = [];
   const runner = runnerPattern.exec(source);
   if (runner !== null) problems.push(`${file} names a package runner: ${runner[0]}`);
   if (source.includes(`${cli}@`)) problems.push(`${file} names a ${cli} version of its own`);
   // Whole-line comments talk about the CLI in backticks; code is what runs.
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const listed = (code.match(new RegExp(`(?<='exec',\\s*)'${cli}'`, 'g')) ?? []).length;
-  // cf's name appears only in its calls, so a quoted `cf` anywhere else in the code is a call
-  // started some other way (`['cf', ...]`, a shell string), and the counts disagree.
-  const named = (code.match(/['"`]cf\b/g) ?? []).length;
-  if (named !== calls || listed !== calls) {
-    problems.push(`${file} runs ${cli} other than as 'exec', '${cli}' in ${String(calls)} call(s)`);
+  const entries = code.split(CF_ENTRY).length - 1;
+  const execPaths = (code.match(/\bprocess\.execPath\b/g) ?? []).length;
+  const quoted = (code.match(/['"`]cf['"`]/g) ?? []).length;
+  const wantEntries = spawns > 0 ? 1 : 0;
+  if (entries !== wantEntries) {
+    problems.push(
+      `${file} names cf's entry path ${String(entries)} time(s), not ${String(wantEntries)}`,
+    );
   }
-  if (/'pnpm',\s*\[\s*'cf'|['"`](?:pnpm\s+)?cf\s+(?:deploy|build|workers|previews)\b/.test(code)) {
-    problems.push(`${file} runs cf other than through pnpm exec`);
+  if (execPaths !== spawns) {
+    problems.push(`${file} spawns Node ${String(execPaths)} time(s), not ${String(spawns)}`);
   }
-  // The two lines that make the form safe: the refusal, and the narrowed env. A
-  // file that only reads (ask-live.ts) is called after both, so it carries neither.
-  if (full) {
-    for (const line of ['fail(cfRefusal)', 'uploadEnv(process.env, loadedEnvKeys)']) {
-      if (!source.includes(line)) problems.push(`${file} no longer holds ${line}`);
-    }
-    if (source.split(printed).length - 1 !== 1) {
-      problems.push(`${file} does not print exactly one \`${printed.trim()}\` command`);
-    }
-    // A script that wraps the upload in its own checks must not print the bare upload: the
-    // printed command would skip them (the Worker's switch-off read, #532).
-    if (printed !== bare && source.includes(bare)) {
-      problems.push(`${file} prints the bare ${cli} upload, which skips this script's checks`);
-    }
+  // The entry path holds two; any other quoted `cf` is a call started some other way.
+  if (quoted !== 2 * wantEntries) {
+    problems.push(`${file} names cf other than in its entry path`);
+  }
+  if (/['"`]exec['"`]\s*,\s*['"`]cf['"`]/.test(code)) {
+    problems.push(`${file} runs cf through pnpm exec, where a package's .bin comes first`);
+  }
+  if (/\bshell\s*:\s*true\b/.test(code)) problems.push(`${file} spawns with shell: true`);
+  if (/['"`](?:pnpm\s+(?:exec\s+)?)?cf\s+(?:deploy|build|workers|previews)\b/.test(code)) {
+    problems.push(`${file} runs cf as a command string`);
   }
   if (new RegExp(`\\bpnpm\\s+(?!exec\\s+${cli}\\b)[\\w:-]+\\s+${cli}\\b`).test(source)) {
     problems.push(`${file} runs ${cli} through a pnpm form other than exec`);
   }
+  // The two lines that make the form safe: the refusal, and the narrowed env. A file that only
+  // runs what another decided (ask-live.ts, the Turnstile module) carries neither.
+  for (const line of [options.refusal, options.env]) {
+    if (line !== undefined && !source.includes(line)) {
+      problems.push(`${file} no longer holds ${line}`);
+    }
+  }
+  if (options.printed !== undefined) {
+    const bare = `to publish: pnpm exec ${cli} `;
+    if (source.split(options.printed).length - 1 !== 1) {
+      problems.push(`${file} does not print exactly one \`${options.printed.trim()}\` command`);
+    }
+    // A script that wraps the upload in its own checks must not print the bare upload: the
+    // printed command would skip them (the Worker's switch-off read, #532).
+    if (options.printed !== bare && source.includes(bare)) {
+      problems.push(`${file} prints the bare ${cli} upload, which skips this script's checks`);
+    }
+  }
   return problems;
 };
+
+/** The pin refusal and narrowed environment the three upload scripts share. */
+const UPLOAD = { refusal: 'fail(cfRefusal)', env: 'uploadEnv(process.env, loadedEnvKeys)' };
 
 /**
  * Settings that switch the window off with the key still at 10080, each
@@ -463,67 +493,81 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
       problemOf(read('pnpm-workspace.yaml'), { lock: read('pnpm-lock.yaml'), rootFiles }),
     ).toBeUndefined();
     expect(pinProblems(read('package.json'))).toEqual([]);
-    // STACKS-13: the site is an assets-only Worker, uploaded by `cf` from packages/site; its dry
-    // run is `cf`'s own, offline. Two calls, and no wrangler anywhere in the file's code.
+    // STACKS-13: every script that runs cf runs the lockfile's by its entry path under this Node,
+    // with no shell (owner's call, review round 1, A2). The site upload and its offline dry run
+    // share one spawn; the Worker's build and upload share one; preview:fixture's upload and
+    // delete share one. Each is behind the pin refusal and the narrowed environment.
     expect(
       deployProblems(read('scripts/deploy.ts'), {
-        calls: 2,
+        ...UPLOAD,
         printed: 'to publish: cd packages/site && pnpm exec cf deploy ./dist',
       }),
     ).toEqual([]);
-    expect(read('scripts/deploy.ts')).not.toMatch(/['"`]wrangler\b/);
-    // #532, STACKS-13: the Worker's deploy is held to the same form on `cf` (a build and the
-    // upload of what was built), and its live read (two `cf` calls, both through `pnpm exec`) to
-    // the form alone.
+    // #532: the Worker's deploy prints its own command, never the bare upload, which would skip
+    // the live off-switch read.
     expect(
       deployProblems(read('scripts/deploy-ask.ts'), {
+        ...UPLOAD,
         file: 'deploy-ask.ts',
         printed: 'to publish: pnpm deploy:ask',
-        calls: 2,
       }),
     ).toEqual([]);
-    expect(read('scripts/deploy-ask.ts')).not.toMatch(/['"`]wrangler\b/);
     expect(
-      deployProblems(read('scripts/lib/ask-live.ts'), {
-        file: 'ask-live.ts',
-        calls: 2,
-        full: false,
+      deployProblems(read('scripts/preview-fixture.ts'), {
+        ...UPLOAD,
+        file: 'preview-fixture.ts',
+        printed: 'to publish: pnpm preview:fixture',
       }),
     ).toEqual([]);
-    expect(read('scripts/lib/ask-live.ts')).not.toMatch(/['"`]wrangler\b/);
-    // STACKS-13: ask:status and evals:ask go through the owner's cf login, by cf's own entry point
-    // in the lockfile's node_modules, behind the pin check; neither names a runner or wrangler.
-    for (const [file, refusal] of [
-      ['scripts/ask-status.ts', 'if (refusal !== undefined) fail(refusal);'],
-      ['scripts/evals-ask.ts', 'if (cfRefusal !== undefined) fail(cfRefusal);'],
-    ] as const) {
-      const source = read(file);
-      expect(runnerPattern.test(source), file).toBe(false);
-      expect(source, file).not.toMatch(/['"`]wrangler\b|wrangler auth token/);
-      expect(source, file).toContain("join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf')");
-      expect(source, file).toContain(refusal);
-    }
-    // #537: the Turnstile script runs cf in one place, in its module, and the entry that supplies
-    // the real effects names it nowhere. Neither reads the owner's login, and the entry never loads `.env`.
+    expect(readsLogin(read('scripts/preview-fixture.ts'))).toBe(false);
+    // The live off-switch read runs only after deploy-ask.ts's refusal, so it carries neither line.
+    expect(deployProblems(read('scripts/lib/ask-live.ts'), { file: 'ask-live.ts' })).toEqual([]);
+    // ask:status and evals:ask go through the owner's cf login, each behind its own pin check.
     expect(
-      deployProblems(read('scripts/lib/turnstile.ts'), {
-        file: 'turnstile.ts',
-        calls: 1,
-        full: false,
+      deployProblems(read('scripts/ask-status.ts'), {
+        file: 'ask-status.ts',
+        refusal: 'if (refusal !== undefined) fail(refusal);',
+        env: 'uploadEnv(process.env, loaded)',
       }),
+    ).toEqual([]);
+    expect(
+      deployProblems(read('scripts/evals-ask.ts'), {
+        file: 'evals-ask.ts',
+        refusal: 'if (cfRefusal !== undefined) fail(cfRefusal);',
+        env: 'uploadEnv(dropBrowserstack(process.env), [])',
+      }),
+    ).toEqual([]);
+    // integrity I3: evals:ask refuses --gateway before anything runs, since `cf ai run` has none.
+    expect(read('scripts/evals-ask.ts')).toMatch(
+      /^if \(process\.argv\.includes\('--gateway'\)\) \{\n {2}fail\(/m,
+    );
+    // #537: the Turnstile module names cf nowhere and spawns nothing; the entry that supplies the
+    // real effects runs it, from packages/ask, behind the pin check. Neither reads the owner's
+    // login, and the entry never loads `.env`.
+    expect(
+      deployProblems(read('scripts/lib/turnstile.ts'), { file: 'turnstile.ts', spawns: 0 }),
     ).toEqual([]);
     expect(
       deployProblems(read('scripts/turnstile.ts'), {
         file: 'turnstile entry',
-        calls: 0,
-        full: false,
+        refusal: 'pinMismatch(',
       }),
     ).toEqual([]);
+    for (const file of [
+      'scripts/deploy.ts',
+      'scripts/deploy-ask.ts',
+      'scripts/preview-fixture.ts',
+      'scripts/lib/ask-live.ts',
+      'scripts/ask-status.ts',
+      'scripts/evals-ask.ts',
+      'scripts/lib/turnstile.ts',
+      'scripts/turnstile.ts',
+    ]) {
+      expect(read(file), file).not.toMatch(/['"`]wrangler\b|wrangler auth token/);
+    }
     for (const file of ['scripts/lib/turnstile.ts', 'scripts/turnstile.ts']) {
       expect(readsLogin(read(file)), file).toBe(false);
-      expect(read(file), file).not.toMatch(/['"`]wrangler\b/);
     }
-    expect(read('scripts/turnstile.ts')).toContain('pinMismatch(');
     expect(read('scripts/turnstile.ts')).not.toContain('loadEnv');
     // The entry calls the helpers whose decisions are tested, and hides the typed token.
     for (const call of [
@@ -537,51 +581,11 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
     // The site deploy calls both Turnstile key checks, which are tested on their own (integrity N1).
     expect(read('scripts/deploy.ts')).toContain('siteKeyProblem(html)');
     expect(read('scripts/deploy.ts')).toContain('keyProblem(process.env');
-    // ADR-0165, STACKS-13: `preview:fixture` runs `cf` in two places, the upload and the delete of
-    // one named preview of the site Worker, each as `'exec', 'cf'`, behind the same refusal and the
-    // same narrowed environment, and it never reads the owner's login. G67 holds its one form of call.
-    expect(
-      deployProblems(read('scripts/preview-fixture.ts'), {
-        file: 'preview-fixture.ts',
-        calls: 2,
-        printed: 'to publish: pnpm preview:fixture',
-      }),
-    ).toEqual([]);
-    expect(read('scripts/preview-fixture.ts')).not.toMatch(/['"`]wrangler\b/);
-    expect(readsLogin(read('scripts/preview-fixture.ts'))).toBe(false);
     // C3's first half: the list is these two and nothing else.
     expect(readList(read('pnpm-workspace.yaml'), TRUST_EXCLUDE).items).toEqual([
       'semver@6.3.1',
       'chromium-bidi@157.0.8090-0',
     ]);
-  });
-
-  it('holds a cf upload to the same form, and fails each way out of it', () => {
-    const good = [
-      'const cfRefusal = pinMismatch(cfInstalled, cfPin);',
-      'if (cfRefusal !== undefined) fail(cfRefusal);',
-      'const env = uploadEnv(process.env, loadedEnvKeys);',
-      "runShell('pnpm', ['exec', 'cf', 'build'], {});",
-      "console.log('to publish: pnpm deploy:x');",
-    ].join('\n');
-    const opts = { printed: 'to publish: pnpm deploy:x' };
-    expect(deployProblems(good, opts)).toEqual([]);
-    expect(deployProblems(good.replace("['exec', 'cf'", "['cf'"), opts).join()).toContain(
-      "other than as 'exec', 'cf'",
-    );
-    expect(deployProblems(`${good}\nrunShell('npx', ['cf', 'deploy'])`, opts).join()).toContain(
-      'package runner',
-    );
-    expect(deployProblems(good.replace('fail(cfRefusal)', 'void 0'), opts)).toEqual([
-      'deploy.ts no longer holds fail(cfRefusal)',
-    ]);
-    expect(
-      deployProblems(`${good}\nconsole.log('to publish: pnpm exec cf deploy')`, opts).join(),
-    ).toContain('prints the bare cf upload');
-    expect(deployProblems(`${good}\nspawnSync('cf deploy')`, opts).join()).toContain(
-      'other than through pnpm exec',
-    );
-    expect(pinProblems('{"devDependencies":{"cf":"^1.0.0"}}')).toHaveLength(1);
   });
 
   it('passes seven days exactly, and longer', () => {
@@ -862,90 +866,100 @@ describe('G67 — door 2: the trust policy is on, and its excludes are held', ()
   });
 });
 
-describe('G67 — door 3: cf is an exact pin, run through pnpm exec', () => {
+describe('G67 — door 3: cf is an exact pin, run by its entry path with no shell', () => {
   const manifest = (cf: string | undefined): string =>
     JSON.stringify({ devDependencies: cf === undefined ? {} : { cf } });
   const upload = [
+    'const cfRefusal = pinMismatch(cfInstalled, cfPin);',
     'if (cfRefusal !== undefined) fail(cfRefusal);',
-    "run('pnpm', [",
-    "  'exec',",
-    "  'cf',",
-    "  'deploy',",
-    '], {}, uploadEnv(process.env, loadedEnvKeys));',
-    'console.log(`to publish: pnpm exec cf deploy ${dist}`);',
+    'const env = uploadEnv(process.env, loadedEnvKeys);',
+    "const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');",
+    'function runCf(args) {',
+    "  spawnSync(process.execPath, [CF_ENTRY, ...args], { cwd, env, stdio: 'inherit' });",
+    '}',
+    "runCf(['deploy', './dist']);",
+    "console.log('to publish: pnpm deploy:x');",
   ].join('\n');
+  const opts = { ...UPLOAD, printed: 'to publish: pnpm deploy:x' };
 
-  it('requires an exact pin, and no package runner in the deploy script (C6)', () => {
+  it('requires an exact pin (C6)', () => {
     expect(pinProblems(manifest('1.0.0'))).toEqual([]);
     for (const pin of ['^1.0.0', '~1.0.0', '1', 'latest', 'workspace:*', 'npm:cf@1', '>=1']) {
       expect(pinProblems(manifest(pin)), pin).not.toEqual([]);
     }
     expect(pinProblems(manifest(undefined))).not.toEqual([]);
+  });
 
-    expect(deployProblems(upload)).toEqual([]);
-    for (const [name, source] of [
-      ['a dlx call', upload.replace("'exec',", "'dlx',")],
-      ['npx', `${upload}\nrun('npx', ['cf']);`],
-      ['a --package form', `${upload}\n// run('--package')`],
-      ['a pinned fetch', upload.replace("'cf',", "'cf@1',")],
-      ['a bare command string', `${upload}\nrun('cf deploy');`],
-      ['cf without exec', upload.replace("  'exec',\n", '')],
-      ['a second call without exec', `${upload}\nrun(['cf', 'deploy']);`],
-      ['a pnpm run form', `${upload}\n// pnpm run cf deploy`],
-      ['no printed command', upload.replace('to publish: pnpm exec cf', 'to publish: cf')],
+  it('passes the by-path form, and fails each way out of it', () => {
+    expect(deployProblems(upload, opts)).toEqual([]);
+    for (const [name, source, why] of [
+      ['a PATH cf', `${upload}\nspawnSync('cf', ['deploy']);`, 'other than in its entry path'],
+      ['pnpm exec', `${upload}\nrunShell('pnpm', ['exec', 'cf', 'deploy']);`, 'through pnpm exec'],
+      [
+        'a shell',
+        upload.replace("stdio: 'inherit'", "stdio: 'inherit', shell: true"),
+        'shell: true',
+      ],
+      [
+        'a second call',
+        `${upload}\nspawnSync(process.execPath, [CF_ENTRY, 'deploy']);`,
+        'spawns Node 2 time(s)',
+      ],
+      [
+        'a second entry',
+        `${upload}\nconst again = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');`,
+        'entry path 2 time(s)',
+      ],
+      [
+        'a package folder cf',
+        upload.replace("join(REPO_ROOT, 'node_modules'", "join(SITE, 'node_modules'"),
+        'entry path 0 time(s)',
+      ],
+      ['a command string', `${upload}\nexecSync(\`cf deploy\`);`, 'command string'],
+      ['npx', `${upload}\nrun('npx', ['wrangler']);`, 'package runner'],
+      ['dlx', `${upload}\n// pnpm dlx cf`, 'package runner'],
+      ['a --package form', `${upload}\n// run('--package')`, 'package runner'],
+      ['a pinned fetch', `${upload}\nrun('cf@1');`, 'version of its own'],
+      ['a pnpm run form', `${upload}\n// pnpm run cf deploy`, 'pnpm form other than exec'],
+      [
+        'no refusal',
+        upload.replace('fail(cfRefusal)', 'void 0'),
+        'no longer holds fail(cfRefusal)',
+      ],
+      [
+        'a wide env',
+        upload.replace('uploadEnv(process.env, loadedEnvKeys)', 'process.env'),
+        'no longer holds',
+      ],
+      ['no printed command', upload.replace('to publish: pnpm deploy:x', 'done'), 'exactly one'],
+      [
+        'the bare upload printed',
+        `${upload}\n// to publish: pnpm exec cf deploy`,
+        'prints the bare cf upload',
+      ],
     ] as const) {
-      expect(deployProblems(source), name).not.toEqual([]);
+      expect(deployProblems(source, opts).join('\n'), name).toContain(why);
     }
   });
 
-  it('holds the Worker deploy to printing its own command, and its readers to no runner (#532)', () => {
-    const wrapped = [
-      "run('pnpm', ['exec', 'cf', 'deploy']);",
-      'fail(cfRefusal);',
-      'uploadEnv(process.env, loadedEnvKeys);',
-      "console.log('to publish: pnpm deploy:ask');",
-    ].join(String.fromCharCode(10));
-    const options = { printed: 'to publish: pnpm deploy:ask' };
-    expect(deployProblems(wrapped, options)).toEqual([]);
-    // The bare upload skips the off-switch read: the bare line, planted.
-    expect(
-      deployProblems(
-        `${wrapped}${String.fromCharCode(10)}// to publish: pnpm exec cf deploy`,
-        options,
-      ),
-    ).not.toEqual([]);
-    expect(
-      deployProblems(wrapped.replace('pnpm deploy:ask', 'pnpm exec cf deploy'), options),
-    ).not.toEqual([]);
-    // #537: the Turnstile module's form, planted. One `'exec', 'cf'` call is the form; a second
-    // call spelled any other way, a package runner, a cf version of its own and a read of the
-    // login are each refused.
-    const turnstileOptions = { file: 'turnstile.ts', calls: 1, full: false };
-    const call = "run(['exec', 'cf', 'workers', 'secrets', 'update']);";
-    expect(deployProblems(call, turnstileOptions)).toEqual([]);
+  it('holds a module that only builds arguments to naming cf nowhere and spawning nothing', () => {
+    const module = "run(['workers', 'secrets', 'update']);";
+    const options = { file: 'turnstile.ts', spawns: 0 };
+    expect(deployProblems(module, options)).toEqual([]);
     for (const [name, source] of [
-      ['a second call', `${call} run(['cf', 'workers', 'secrets', 'list']);`],
-      ['a package runner', `${call} run(['dlx', 'cf']);`],
-      ['a version of its own', `${call} run('pnpm exec cf@1 workers');`],
-      ['a pnpm form other than exec', `${call} // pnpm run cf workers`],
-      ['no call at all', "run(['workers', 'secrets', 'update']);"],
+      ['pnpm exec', "run(['exec', 'cf', 'workers', 'secrets', 'update']);"],
+      ['a spawn of its own', `${module}\nspawnSync(process.execPath, ['x']);`],
+      ['the entry path', `${module}\njoin(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');`],
+      ['a version of its own', `${module} run('pnpm exec cf@1 workers');`],
     ] as const) {
-      expect(deployProblems(source, turnstileOptions), name).not.toEqual([]);
+      expect(deployProblems(source, options), name).not.toEqual([]);
     }
     expect(readsLogin("spawnSync('pnpm exec cf auth token');")).toBe(true);
-    expect(readsLogin("run(['exec', 'cf', 'workers', 'secrets', 'update']);")).toBe(false);
+    expect(readsLogin(module)).toBe(false);
     // S2: the array form, written through the module's own helper, is refused too.
     expect(readsLogin("cf(ctx, ['auth', 'token'], { timeoutMs: 1 });")).toBe(true);
     expect(readsLogin('cf(ctx, ["auth", "token"], { timeoutMs: 1 });')).toBe(true);
     expect(readsLogin('cf(ctx, [`auth`,`token`], { timeoutMs: 1 });')).toBe(true);
     expect(readsLogin("cf(ctx, ['workers', 'list'], { timeoutMs: 1 });")).toBe(false);
-    // ask-live.ts: a dlx call is refused (conventions F15).
-    expect(
-      deployProblems("run('pnpm', ['dlx', 'cf']);", {
-        file: 'ask-live.ts',
-        calls: 2,
-        full: false,
-      }),
-    ).not.toEqual([]);
   });
 });

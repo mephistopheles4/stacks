@@ -6,7 +6,6 @@ import {
   CF_CWD,
   WORKER_NAME,
   buildCfEnv,
-  cfArgs,
   envFilePaths,
   envRefusals,
   isInteractive,
@@ -492,17 +491,7 @@ describe('buildCfEnv (an allowlist and the forced keys)', () => {
   });
 });
 
-describe('cfArgs', () => {
-  it('runs the pinned cf through pnpm exec', () => {
-    expect(cfArgs(['workers', 'secrets', 'list'])).toEqual([
-      'exec',
-      'cf',
-      'workers',
-      'secrets',
-      'list',
-    ]);
-  });
-
+describe('the Worker cf is asked about', () => {
   it('the Worker name matches packages/ask/cloudflare.config.ts', () => {
     const config = readFileSync(join(REPO_ROOT, CF_CWD, 'cloudflare.config.ts'), 'utf8');
     expect(config).toContain(`const NAME = '${WORKER_NAME}';`);
@@ -733,9 +722,7 @@ describe('the Worker must exist before any Turnstile request', () => {
 
   it('asks cf for the stacks-ask deployments', async () => {
     const { rec } = await go(args());
-    expect(rec.runs[0]?.args).toEqual(
-      cfArgs(['workers', 'deployments', 'list', '--worker', WORKER_NAME]),
-    );
+    expect(rec.runs[0]?.args).toEqual(['workers', 'deployments', 'list', '--worker', WORKER_NAME]);
   });
 });
 
@@ -756,18 +743,16 @@ describe('--create', () => {
     expect(widgetCalls(rec)[0]?.url).toContain('filter=name%3Astacks-ask');
     expect(output(rec)).toContain(SITEKEY);
     const put = rec.runs.find((r) => r.args.includes('update'));
-    expect(put?.args).toEqual(
-      cfArgs([
-        'workers',
-        'secrets',
-        'update',
-        'TURNSTILE_SECRET',
-        '--worker',
-        WORKER_NAME,
-        '--type',
-        'secret_text',
-      ]),
-    );
+    expect(put?.args).toEqual([
+      'workers',
+      'secrets',
+      'update',
+      'TURNSTILE_SECRET',
+      '--worker',
+      WORKER_NAME,
+      '--type',
+      'secret_text',
+    ]);
     expect(put?.input).toBe(SECRET);
     expectNoLeak(rec);
   });
@@ -1026,7 +1011,7 @@ describe('putting the secret', () => {
   it('secret list reads names only, and is asked about the same Worker', async () => {
     const { rec } = await go(args());
     const list = rec.runs.find((r) => r.args.includes('secrets') && r.args.includes('list'));
-    expect(list?.args).toEqual(cfArgs(['workers', 'secrets', 'list', '--worker', WORKER_NAME]));
+    expect(list?.args).toEqual(['workers', 'secrets', 'list', '--worker', WORKER_NAME]);
     expect(list?.input).toBeUndefined();
   });
 
@@ -1045,7 +1030,7 @@ describe('putting the secret', () => {
 });
 
 describe('what cf is run with', () => {
-  it('every cf call is the pinned cf with a clean, forced environment', async () => {
+  it('every cf call is a workers subcommand with a clean, forced environment', async () => {
     const clean = {
       PATH: 'p',
       USERPROFILE: 'u',
@@ -1058,7 +1043,8 @@ describe('what cf is run with', () => {
     expect(await runTurnstile(args(), GOOD_LOCAL(clean), ok2.deps)).toBe(0);
     expect(ok2.rec.runs).toHaveLength(3);
     for (const run of ok2.rec.runs) {
-      expect(run.args.slice(0, 2)).toEqual(['exec', 'cf']);
+      // The subcommand alone: the entry file runs the lockfile's cf by path (G67).
+      expect(run.args[0]).toBe('workers');
       const names = Object.keys(run.env).map((n) => n.toUpperCase());
       for (const bad of [
         'WRANGLER_TOKEN_URL',

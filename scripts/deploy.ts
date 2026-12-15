@@ -33,6 +33,7 @@
  * docs/gates.md, "G2 in full", rule 1.
  */
 
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -1094,12 +1095,13 @@ if (checkOnly) {
   process.exit(0);
 }
 
-// The upload runs the `cf` the lockfile holds, through `pnpm exec`: the
-// lockfile puts it under the release-age window **and** the trust policy, and
-// the upload carries the Cloudflare credentials. `pnpm exec` puts
-// `node_modules/.bin` first on the PATH and `verifyDepsBeforeRun: warn` does not
-// stop a stale install, so without the refusal below an upload could run some
-// other `cf`. G67 holds this file to that one form. See ADR-0116.
+// The upload runs the `cf` the lockfile holds, by its own entry point in the root
+// `node_modules` under this Node, with no shell: the lockfile puts it under the
+// release-age window **and** the trust policy, and the upload carries the
+// Cloudflare credentials. Run by path, no PATH lookup and no package folder's
+// `.bin` can put another `cf` in its place, and `verifyDepsBeforeRun: warn` does
+// not stop a stale install, so the refusal below checks the version at that path.
+// G67 holds this file to that one form. See ADR-0116.
 //
 // **Which flags clear this refusal: none.** `--dry-run` runs it and prints the
 // version it checked; `--check-only` returned above and uploads nothing.
@@ -1118,14 +1120,23 @@ if (cfRefusal !== undefined) fail(cfRefusal);
 // user-profile variables still reach.
 const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site');
 const cfEnv = uploadEnv(process.env, loadedEnvKeys);
+const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
+
+/** One `cf` call from the site package; a failing `cf` stops the run. */
+function runCf(args: readonly string[]): void {
+  console.log(`\n$ cf ${args.join(' ')}`);
+  const run = spawnSync(process.execPath, [CF_ENTRY, ...args], {
+    cwd: SITE_PACKAGE,
+    env: cfEnv,
+    stdio: 'inherit',
+  });
+  if (run.status !== 0) fail(`cf ${args.join(' ')} exited ${String(run.status)}`);
+}
 
 if (dryRun) {
   // `cf`'s own dry run checks the Worker's configuration and the assets offline, and uploads
   // nothing; it needs no credential.
-  runShell('pnpm', ['exec', 'cf', 'deploy', './dist', '--dry-run'], {
-    cwd: SITE_PACKAGE,
-    wholeEnv: cfEnv,
-  });
+  runCf(['deploy', './dist', '--dry-run']);
   console.log(`\n--dry-run: not uploading. ${DIST} is ready.`);
   console.log(`checked: the installed cf is ${cfInstalled ?? 'missing'}, equal to its pin`);
   console.log('to publish: cd packages/site && pnpm exec cf deploy ./dist');
@@ -1136,7 +1147,7 @@ if (dryRun) {
 // run here. `--dry-run` and `--check-only` clear it by returning above; nothing
 // clears it on a path that publishes, which is the only kind of path that
 // reaches this line.
-runShell('pnpm', ['exec', 'cf', 'deploy', './dist'], { cwd: SITE_PACKAGE, wholeEnv: cfEnv });
+runCf(['deploy', './dist']);
 console.log(`\ndeployed → ${siteUrl}`);
 
 // ── 5. What a visitor actually gets ─────────────────────────────────────────

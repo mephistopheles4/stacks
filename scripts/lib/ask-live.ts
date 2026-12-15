@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
 import { REPO_ROOT } from './repo-root.ts';
 import { liveAiValue, type LiveAi } from './ask-deploy.ts';
 
@@ -11,11 +12,16 @@ interface Captured {
   readonly stderr: string;
 }
 
-/** Runs the repository's `cf` through `pnpm exec` and keeps its output. */
+const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
+
+/**
+ * Runs the repository's `cf` by its entry point under this Node, with no shell, and keeps its
+ * output. From `packages/ask`: `cf` reads credentials from a `.env` in the folder it runs in, and
+ * the root's holds other keys.
+ */
 function capture(args: readonly string[], env: NodeJS.ProcessEnv): Captured {
-  const result = spawnSync(['pnpm', ...args].join(' '), {
-    cwd: REPO_ROOT,
-    shell: true,
+  const result = spawnSync(process.execPath, [CF_ENTRY, ...args], {
+    cwd: join(REPO_ROOT, 'packages', 'ask'),
     encoding: 'utf8',
     env,
   });
@@ -31,10 +37,7 @@ const NO_SUCH_WORKER = /\b10007\b/;
  * a plain deploy refuses on. Run only after the pinned `cf` is checked.
  */
 export function readLiveAi(env: NodeJS.ProcessEnv): LiveAi {
-  const listed = capture(
-    ['exec', 'cf', 'workers', 'deployments', 'list', '--worker', ASK_WORKER],
-    env,
-  );
+  const listed = capture(['workers', 'deployments', 'list', '--worker', ASK_WORKER], env);
   if (listed.status !== 0) {
     return NO_SUCH_WORKER.test(listed.stdout + listed.stderr) ? 'none' : 'unreadable';
   }
@@ -42,10 +45,7 @@ export function readLiveAi(env: NodeJS.ProcessEnv): LiveAi {
   // Only a list that parsed and held no deployment means "never deployed".
   if (versionId === 'none') return 'none';
   if (versionId === undefined) return 'unreadable';
-  const viewed = capture(
-    ['exec', 'cf', 'workers', 'versions', 'get', versionId, '--worker', ASK_WORKER],
-    env,
-  );
+  const viewed = capture(['workers', 'versions', 'get', versionId, '--worker', ASK_WORKER], env);
   if (viewed.status !== 0) return 'unreadable';
   try {
     return liveAiValue(JSON.parse(viewed.stdout));

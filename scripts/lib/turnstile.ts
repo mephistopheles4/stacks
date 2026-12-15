@@ -17,8 +17,9 @@
  * and nothing more, because a library's message can quote a fragment of the
  * body it choked on.
  *
- * **What it promises about `cf`.** Every `cf` call is `pnpm exec cf` (G67),
- * run from `packages/ask`, whose `.env` and `.env.local` (the only files `cf`
+ * **What it promises about `cf`.** Every `cf` call is the lockfile's `cf`, run
+ * by the entry file in `scripts/turnstile.ts` by its path under Node with no
+ * shell (G67), from `packages/ask`, whose `.env` and `.env.local` (the only files `cf`
  * reads credentials from) are refused like the root's, and given an environment
  * built from an allowlist plus a few forced values, never the shell minus a
  * denylist; a forced variable beats any file.
@@ -227,15 +228,10 @@ function transportRefusals(shell: NodeJS.ProcessEnv): string[] {
 /* cf: its arguments and its environment                              */
 /* ------------------------------------------------------------------ */
 
-/** The one place `cf` is named. `pnpm exec cf` is the lockfile's pinned build (G67). */
-export function cfArgs(sub: readonly string[]): string[] {
-  return ['exec', 'cf', ...sub];
-}
-
 /**
- * What the spawn and `cf`'s login store need, by upper-cased name: `PATH` to
- * find pnpm and Node, the Windows system names Node and cmd need, and the home
- * and app-data names the login store is found from. `XDG_CONFIG_HOME` and
+ * What the spawn and `cf`'s login store need, by upper-cased name: `PATH`, the
+ * Windows system names Node needs, and the home and app-data names the login
+ * store is found from. `XDG_CONFIG_HOME` and
  * `CLOUDFLARE_AUTH_PROFILE` are left out on purpose: if the owner relies on
  * either, `cf` finds no login and the Worker check refuses, which fails closed.
  */
@@ -279,7 +275,12 @@ export function buildCfEnv(shell: NodeJS.ProcessEnv, account: string): NodeJS.Pr
     NODE_TLS_REJECT_UNAUTHORIZED: '1',
     CF_SEND_TELEMETRY: 'false',
     DO_NOT_TRACK: '1',
-    // `cf` 1.0.0 still reads this name, and several other `WRANGLER_` ones the allowlist drops.
+    // `cf` 1.0.0 still reads this name (default true: under `DEBUG` it leaves sensitive data out of
+    // its debug output),
+    // so it is pinned rather than left to the default. The names the wrangler-era script also
+    // forced are gone because `cf` 1.0.0 reads none of them: its dist holds no
+    // `WRANGLER_WRITE_LOGS`, reads no `WRANGLER_LOG` or `WRANGLER_SEND_ERROR_REPORTS` as a log
+    // switch, and has no log-file writer that a search of it found (STACKS-13 review, D5).
     WRANGLER_LOG_SANITIZE: 'true',
   };
 }
@@ -506,6 +507,7 @@ export interface RunReply {
 export interface Deps {
   readonly isTty: boolean;
   readonly http: (request: HttpRequest) => Promise<{ status: number; text: string }>;
+  /** Runs the lockfile's `cf` with these arguments, and nothing else. */
   readonly run: (
     args: readonly string[],
     options: { input?: string | undefined; env: NodeJS.ProcessEnv; timeoutMs: number },
@@ -551,7 +553,7 @@ function cf(
   options: { input?: string; timeoutMs: number },
 ): RunReply | undefined {
   try {
-    return ctx.deps.run(cfArgs(sub), { ...options, env: ctx.cfEnv });
+    return ctx.deps.run(sub, { ...options, env: ctx.cfEnv });
   } catch {
     return undefined;
   }
@@ -581,7 +583,7 @@ function widgetPath(account: string, sitekey: string): string {
 
 function printPlan(ctx: Context): void {
   const { args, account } = ctx;
-  const wr = (sub: readonly string[]): string => ['pnpm', ...cfArgs(sub)].join(' ');
+  const wr = (sub: readonly string[]): string => `pnpm exec cf ${sub.join(' ')}`;
   const widgets = widgetsPath(account);
   const one = widgetPath(account, args.sitekey ?? '<site key>');
   const lines = [

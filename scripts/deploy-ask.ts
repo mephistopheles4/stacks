@@ -18,6 +18,7 @@
  * that ships. Which flags clear which refusal is stated beside each, as in
  * `deploy.ts`.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
@@ -32,7 +33,6 @@ import { readLiveAi } from './lib/ask-live.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { gitOutput } from './lib/git.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
-import { runShell } from './lib/run.ts';
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
 const loadedEnvKeys = loadEnv();
@@ -68,9 +68,9 @@ if (!flags.dryRun) {
   }
 }
 
-// The upload runs the `cf` the lockfile holds, through `pnpm exec`, and
-// refuses one that is not the pin: no flag clears this. G67 holds this file to
-// that one form. See ADR-0116.
+// The upload runs the `cf` the lockfile holds, by its entry point in the root `node_modules`
+// under this Node with no shell, and refuses one that is not the pin: no flag clears this.
+// G67 holds this file to that one form. See ADR-0116.
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')));
@@ -95,7 +95,20 @@ if (flags.gateway !== undefined) {
 // One build, which every check below reads and the upload ships. The two values this deploy
 // sets reach `cloudflare.config.ts` as environment names, and nothing else does.
 const buildEnv = { ...env, ...overrideEnv(decision, flags) };
-runShell('pnpm', ['exec', 'cf', 'build'], { cwd: PROJECT, wholeEnv: buildEnv });
+const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
+
+/** One `cf` call from `packages/ask`; a failing `cf` stops the run. */
+function runCf(args: readonly string[]): void {
+  console.log(`\n$ cf ${args.join(' ')}`);
+  const run = spawnSync(process.execPath, [CF_ENTRY, ...args], {
+    cwd: PROJECT,
+    env: buildEnv,
+    stdio: 'inherit',
+  });
+  if (run.status !== 0) fail(`cf ${args.join(' ')} exited ${String(run.status)}`);
+}
+
+runCf(['build']);
 
 const builtConfig: unknown = (() => {
   try {
@@ -135,9 +148,6 @@ if (flags.dryRun) {
   console.log('to publish: pnpm deploy:ask');
 } else {
   // `--provision=false`: this Worker's bindings need nothing created, so nothing is.
-  runShell('pnpm', ['exec', 'cf', 'deploy', '--prebuilt', '--provision=false'], {
-    cwd: PROJECT,
-    wholeEnv: buildEnv,
-  });
+  runCf(['deploy', '--prebuilt', '--provision=false']);
   console.log('\ndeployed the Ask the library Worker');
 }

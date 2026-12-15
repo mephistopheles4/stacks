@@ -23,7 +23,6 @@ import { mainCheckout } from '../packages/cli/src/env.ts';
 import { gitOutput } from './lib/git.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
-import { shellCommand } from './lib/run.ts';
 import {
   CF_CWD,
   envFilePaths,
@@ -38,6 +37,7 @@ import {
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, versionIn } from './lib/upload.ts';
 
 const REQUEST_TIMEOUT_MS = 30_000;
+const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
 
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
@@ -114,11 +114,10 @@ const deps: Deps = {
     return { status: res.status, text: await res.text() };
   },
   run: (args, options) => {
-    // `pnpm` is a .cmd shim on Windows, so it needs a shell (ADR-0030); every
-    // argument is a literal from `./lib/turnstile.ts`. The secret goes on stdin.
-    const result = spawnSync(shellCommand('pnpm', args), {
+    // The lockfile's `cf` by its entry point under this Node, with no shell: each argument
+    // reaches `cf` as one, and no PATH lookup can pick another `cf` (G67). The secret goes on stdin.
+    const result = spawnSync(process.execPath, [CF_ENTRY, ...args], {
       cwd: join(REPO_ROOT, CF_CWD),
-      shell: true,
       encoding: 'utf8',
       input: options.input,
       env: options.env,
