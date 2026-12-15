@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { REPO_ROOT } from './repo-root.ts';
 import { liveAiValue, type LiveAi } from './ask-deploy.ts';
 
-/** The Worker's name in `packages/ask/wrangler.jsonc`. */
+/** The Worker's name in `packages/ask/cloudflare.config.ts`. */
 export const ASK_WORKER = 'stacks-ask';
 
 interface Captured {
@@ -11,7 +11,7 @@ interface Captured {
   readonly stderr: string;
 }
 
-/** Runs the repository's wrangler through `pnpm exec` and keeps its output. */
+/** Runs the repository's `cf` through `pnpm exec` and keeps its output. */
 function capture(args: readonly string[], env: NodeJS.ProcessEnv): Captured {
   const result = spawnSync(['pnpm', ...args].join(' '), {
     cwd: REPO_ROOT,
@@ -22,17 +22,17 @@ function capture(args: readonly string[], env: NodeJS.ProcessEnv): Captured {
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-/** wrangler's own error code for a Worker that does not exist yet, and nothing looser. */
+/** Cloudflare's API error code for a Worker that does not exist yet, and nothing looser. */
 const NO_SUCH_WORKER = /\b10007\b/;
 
 /**
  * What `ASK_AI_ENABLED` is on the live Worker, read from its latest version.
  * `none` before the first deploy, `unreadable` for anything it cannot tell, which
- * a plain deploy refuses on. Run only after the pinned wrangler is checked.
+ * a plain deploy refuses on. Run only after the pinned `cf` is checked.
  */
 export function readLiveAi(env: NodeJS.ProcessEnv): LiveAi {
   const listed = capture(
-    ['exec', 'wrangler', 'deployments', 'list', '--name', ASK_WORKER, '--json'],
+    ['exec', 'cf', 'workers', 'deployments', 'list', '--worker', ASK_WORKER],
     env,
   );
   if (listed.status !== 0) {
@@ -43,7 +43,7 @@ export function readLiveAi(env: NodeJS.ProcessEnv): LiveAi {
   if (versionId === 'none') return 'none';
   if (versionId === undefined) return 'unreadable';
   const viewed = capture(
-    ['exec', 'wrangler', 'versions', 'view', versionId, '--name', ASK_WORKER, '--json'],
+    ['exec', 'cf', 'workers', 'versions', 'get', versionId, '--worker', ASK_WORKER],
     env,
   );
   if (viewed.status !== 0) return 'unreadable';
@@ -56,8 +56,8 @@ export function readLiveAi(env: NodeJS.ProcessEnv): LiveAi {
 
 /**
  * The version id carrying the most traffic in the newest deployment of a
- * `deployments list --json` answer; `none` for a parsed list with no deployment;
- * undefined for anything it cannot read, which the caller treats as unreadable.
+ * `cf workers deployments list` answer, a bare list or the API's `{ deployments }`; `none` for
+ * a parsed list with no deployment; undefined for anything it cannot read, which the caller treats as unreadable.
  */
 export function latestVersionId(stdout: string): string | undefined {
   let deployments: unknown;
@@ -65,6 +65,9 @@ export function latestVersionId(stdout: string): string | undefined {
     deployments = JSON.parse(stdout);
   } catch {
     return undefined;
+  }
+  if (!Array.isArray(deployments)) {
+    deployments = (deployments as { deployments?: unknown } | null)?.deployments;
   }
   if (!Array.isArray(deployments)) return undefined;
   if (deployments.length === 0) return 'none';

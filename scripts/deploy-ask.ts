@@ -2,47 +2,49 @@
  * Publishing the Ask the library Worker (docs/commands.md).
  *
  * Owner-run, and the same shape as `deploy.ts`'s upload: main only, the
- * lockfile's wrangler refused unless it matches its pin, and an environment
- * narrowed to wrangler's own names. It never touches the site; run it before
+ * lockfile's `cf` refused unless it matches its pin, and an environment
+ * narrowed to `cf`'s own names. It never touches the site; run it before
  * `deploy:site`.
  *
  *   pnpm deploy:ask               deploy the Worker, leaving AI as it is live
- *   pnpm deploy:ask --dry-run     bundle and check, upload nothing
+ *   pnpm deploy:ask --dry-run     build and check, upload nothing
  *   pnpm deploy:ask --ai-off      deploy with AI off, with no commit
  *   pnpm deploy:ask --ai-on       deploy with AI on, over a switched-off Worker
  *   pnpm deploy:ask --gateway <id>  deploy main against a test gateway, to trip its spend limit
  *   pnpm deploy:ask --any-branch  deliberately publish a branch other than main
  *
- * Which flags clear which refusal is stated beside each, as in `deploy.ts`.
+ * It builds once, checks what was built, and uploads exactly that with
+ * `cf deploy --prebuilt`, so no check reads a different artifact from the one
+ * that ships. Which flags clear which refusal is stated beside each, as in
+ * `deploy.ts`.
  */
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
 import {
   bundleLeaks,
   decideAi,
-  fullSampling,
-  invocationLogsOff,
+  observabilityProblems,
+  overrideEnv,
   parseAskArgs,
-  varArgs,
 } from './lib/ask-deploy.ts';
 import { readLiveAi } from './lib/ask-live.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { gitOutput } from './lib/git.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runShell } from './lib/run.ts';
-import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
+import { installedManifest, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
 const loadedEnvKeys = loadEnv();
-const CONFIG = 'packages/ask/wrangler.jsonc';
+const PROJECT = join(REPO_ROOT, 'packages', 'ask');
+const OUTPUT = join(PROJECT, '.cloudflare', 'output', 'v1', 'workers', 'default');
 
 function fail(message: string): never {
   console.error(`\nFAILED: ${message}`);
   process.exit(1);
 }
 
-// The BrowserStack key never rests where wrangler reads it (ADR-0165). No flag clears this.
+// The BrowserStack key never rests where the CLI reads it (ADR-0165). No flag clears this.
 const keyInRootEnv = browserstackRootRefusalsOnDisk();
 if (keyInRootEnv.length > 0) fail(keyInRootEnv.join('\n'));
 
@@ -66,36 +68,21 @@ if (!flags.dryRun) {
   }
 }
 
-// The upload runs the wrangler the lockfile holds, through `pnpm exec`, and
+// The upload runs the `cf` the lockfile holds, through `pnpm exec`, and
 // refuses one that is not the pin: no flag clears this. G67 holds this file to
 // that one form. See ADR-0116.
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
-const wranglerPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')));
-const wranglerInstalled = versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST)));
-const wranglerRefusal = pinMismatch(wranglerInstalled, wranglerPin);
-if (wranglerRefusal !== undefined) fail(wranglerRefusal);
-console.log(
-  `checked: the installed wrangler is ${wranglerInstalled ?? 'missing'}, equal to its pin`,
-);
-
-// ask-the-library C42: Cloudflare's own per-request records stay off. No flag clears this.
-const config = readIfThere(join(REPO_ROOT, CONFIG));
-if (config === undefined || !invocationLogsOff(config)) {
-  fail(`${CONFIG} does not pin observability.logs.invocation_logs to false`);
-}
-console.log('checked: observability.logs.invocation_logs is false');
-
-// Every line kept, so ask:status counts the day and not a sample of it. No flag clears this.
-if (!fullSampling(config)) {
-  fail(`${CONFIG} does not pin observability.head_sampling_rate to 1`);
-}
-console.log('checked: observability.head_sampling_rate is 1');
+const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf');
+const cfInstalled = versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf'))));
+const cfRefusal = pinMismatch(cfInstalled, cfPin, 'cf');
+if (cfRefusal !== undefined) fail(cfRefusal);
+console.log(`checked: the installed cf is ${cfInstalled ?? 'missing'}, equal to its pin`);
 
 // The AI switch. A dry run reads nothing live: it uploads nothing, so it cannot
 // undo anything. Every other path reads the live value first, and `--ai-off`
 // and `--ai-on` say what they want without it.
-const env = uploadEnv(process.env, loadedEnvKeys);
+const env = uploadEnv(process.env, loadedEnvKeys, 'cf');
 const live = flags.dryRun || flags.aiOff || flags.aiOn ? 'none' : readLiveAi(env);
 const decision = decideAi(flags, live);
 if (decision.refusal !== undefined) fail(decision.refusal);
@@ -105,41 +92,52 @@ if (flags.gateway !== undefined) {
   );
 }
 
-const outdir = flags.dryRun ? mkdtempSync(join(tmpdir(), 'ask-bundle-')) : undefined;
-try {
-  runShell(
-    'pnpm',
-    [
-      'exec',
-      'wrangler',
-      'deploy',
-      '--config',
-      CONFIG,
-      ...varArgs(decision, flags),
-      ...(outdir === undefined ? [] : ['--dry-run', '--outdir', outdir]),
-    ],
-    { wholeEnv: env },
-  );
+// One build, which every check below reads and the upload ships. The two values this deploy
+// sets reach `cloudflare.config.ts` as environment names, and nothing else does.
+const buildEnv = { ...env, ...overrideEnv(decision, flags) };
+runShell('pnpm', ['exec', 'cf', 'build'], { cwd: PROJECT, wholeEnv: buildEnv });
 
-  if (outdir !== undefined) {
-    // ask-the-library C42: the vault path appears nowhere in what would be uploaded.
-    const bundles = new Map(
-      readdirSync(outdir)
-        .filter((name) => /\.(?:js|mjs|map)$/.test(name))
-        .map((name) => [name, readFileSync(join(outdir, name), 'utf8')] as const),
-    );
-    if (bundles.size === 0) fail('the dry run wrote no bundle to check');
-    const vaults = [process.env['STACKS_VAULT'] ?? '', REPO_ROOT];
-    const leaks = bundleLeaks(bundles, vaults);
-    if (leaks.length > 0) fail(leaks.join('\n'));
-    console.log(`checked: ${String(bundles.size)} bundle file(s) hold no vault or checkout path`);
-    console.log('\n--dry-run: not uploading.');
-    // Not `wrangler deploy`: only this script reads the live off switch, and a bare deploy would
-    // put `ASK_AI_ENABLED: "true"` back.
-    console.log('to publish: pnpm deploy:ask');
-  } else {
-    console.log('\ndeployed the Ask the library Worker');
+const builtConfig: unknown = (() => {
+  try {
+    return JSON.parse(readFileSync(join(OUTPUT, 'worker.config.json'), 'utf8')) as unknown;
+  } catch {
+    return fail('the build wrote no readable worker.config.json to check');
   }
-} finally {
-  if (outdir !== undefined) rmSync(outdir, { recursive: true, force: true });
+})();
+
+// ask-the-library C42: every log line kept, so ask:status counts the day and not a sample of it,
+// and Cloudflare's own per-request records off. No flag clears this.
+const observed = observabilityProblems(builtConfig);
+if (observed.length > 0) fail(observed.join('\n'));
+console.log('checked: the built Worker logs every request, with invocation logs off');
+
+// ask-the-library C42: the vault path appears nowhere in what would be uploaded. No flag clears
+// this; a dry run reaches it too.
+const files = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? files(path) : [path];
+  });
+const bundles = new Map(
+  files(OUTPUT)
+    .filter((path) => /\.(?:js|mjs|map|json)$/.test(path))
+    .map((path) => [path.slice(OUTPUT.length + 1), readFileSync(path, 'utf8')] as const),
+);
+if (![...bundles.keys()].some((name) => /\.m?js$/.test(name))) fail('the build wrote no bundle');
+const leaks = bundleLeaks(bundles, [process.env['STACKS_VAULT'] ?? '', REPO_ROOT]);
+if (leaks.length > 0) fail(leaks.join('\n'));
+console.log(`checked: ${String(bundles.size)} built file(s) hold no vault or checkout path`);
+
+if (flags.dryRun) {
+  console.log('\n--dry-run: not uploading.');
+  // Not a bare `cf deploy`: only this script reads the live off switch, and a bare deploy would
+  // put `ASK_AI_ENABLED: "true"` back.
+  console.log('to publish: pnpm deploy:ask');
+} else {
+  // `--provision=false`: this Worker's bindings need nothing created, so nothing is.
+  runShell('pnpm', ['exec', 'cf', 'deploy', '--prebuilt', '--provision=false'], {
+    cwd: PROJECT,
+    wholeEnv: buildEnv,
+  });
+  console.log('\ndeployed the Ask the library Worker');
 }

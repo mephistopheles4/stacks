@@ -272,20 +272,18 @@ const chromiumBidiProblems = (text: string, lock: string): string[] => {
     : [`${entry} is not the version puppeteer-core depends on: ${[...versions].join(', ')}`];
 };
 
-/** The root manifest must pin wrangler as one exact version. */
-const pinProblems = (packageJson: string): string[] => {
+/** The root manifest must pin each Cloudflare CLI an upload runs as one exact version. */
+const pinProblems = (packageJson: string, cli: 'wrangler' | 'cf' = 'wrangler'): string[] => {
   let pin: unknown;
   try {
     const manifest = JSON.parse(packageJson) as { devDependencies?: Record<string, unknown> };
-    pin = manifest.devDependencies?.['wrangler'];
+    pin = manifest.devDependencies?.[cli];
   } catch {
     return ['package.json is not readable JSON'];
   }
   return typeof pin === 'string' && /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(pin)
     ? []
-    : [
-        `package.json must pin wrangler in devDependencies as one exact version, not ${String(pin)}`,
-      ];
+    : [`package.json must pin ${cli} in devDependencies as one exact version, not ${String(pin)}`];
 };
 
 /** A package runner, which fetches a wrangler of its own: the form G67 refuses everywhere. */
@@ -319,29 +317,48 @@ const readsLogin = (source: string): boolean =>
  */
 const deployProblems = (
   source: string,
-  options: { file?: string; calls?: number; full?: boolean; printed?: string } = {},
+  options: {
+    file?: string;
+    calls?: number;
+    full?: boolean;
+    printed?: string;
+    cli?: 'wrangler' | 'cf';
+  } = {},
 ): string[] => {
+  const cli = options.cli ?? 'wrangler';
   const file = options.file ?? 'deploy.ts';
   const calls = options.calls ?? 1;
   const full = options.full ?? true;
-  const printed = options.printed ?? 'to publish: pnpm exec wrangler ';
+  const bare = `to publish: pnpm exec ${cli} `;
+  const printed = options.printed ?? bare;
   const problems: string[] = [];
   const runner = runnerPattern.exec(source);
   if (runner !== null) problems.push(`${file} names a package runner: ${runner[0]}`);
-  if (source.includes('wrangler@')) problems.push(`${file} names a wrangler version of its own`);
-  // Whole-line comments talk about wrangler in backticks; code is what runs.
+  if (source.includes(`${cli}@`)) problems.push(`${file} names a ${cli} version of its own`);
+  // Whole-line comments talk about the CLI in backticks; code is what runs.
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const named = (code.match(/['"`]wrangler\b/g) ?? []).length;
-  const listed = (code.match(/(?<='exec',\s*)'wrangler'/g) ?? []).length;
+  const listed = (code.match(new RegExp(`(?<='exec',\\s*)'${cli}'`, 'g')) ?? []).length;
+  // wrangler's name appears only in its calls. `cf` is also the argument that names the CLI to
+  // the pin check and the narrowed env, so for it only the call form is counted, and a call
+  // started any other way (`'pnpm', ['cf', ...]`, a shell string) is refused below.
+  const named = cli === 'wrangler' ? (code.match(/['"`]wrangler\b/g) ?? []).length : listed;
   if (named !== calls || listed !== calls) {
-    problems.push(
-      `${file} runs wrangler other than as 'exec', 'wrangler' in ${String(calls)} call(s)`,
-    );
+    problems.push(`${file} runs ${cli} other than as 'exec', '${cli}' in ${String(calls)} call(s)`);
+  }
+  if (
+    cli === 'cf' &&
+    /'pnpm',\s*\[\s*'cf'|['"`](?:pnpm\s+)?cf\s+(?:deploy|build|workers|previews)\b/.test(code)
+  ) {
+    problems.push(`${file} runs cf other than through pnpm exec`);
   }
   // The two lines that make the form safe: the refusal, and the narrowed env. A
   // file that only reads (ask-live.ts) is called after both, so it carries neither.
   if (full) {
-    for (const line of ['fail(wranglerRefusal)', 'uploadEnv(process.env, loadedEnvKeys)']) {
+    const lines =
+      cli === 'wrangler'
+        ? ['fail(wranglerRefusal)', 'uploadEnv(process.env, loadedEnvKeys)']
+        : ['fail(cfRefusal)', "uploadEnv(process.env, loadedEnvKeys, 'cf')"];
+    for (const line of lines) {
       if (!source.includes(line)) problems.push(`${file} no longer holds ${line}`);
     }
     if (source.split(printed).length - 1 !== 1) {
@@ -349,15 +366,12 @@ const deployProblems = (
     }
     // A script that wraps the upload in its own checks must not print the bare upload: the
     // printed command would skip them (the Worker's switch-off read, #532).
-    if (
-      printed !== 'to publish: pnpm exec wrangler ' &&
-      /to publish: pnpm exec wrangler /.test(source)
-    ) {
-      problems.push(`${file} prints the bare wrangler upload, which skips this script's checks`);
+    if (printed !== bare && source.includes(bare)) {
+      problems.push(`${file} prints the bare ${cli} upload, which skips this script's checks`);
     }
   }
-  if (/\bpnpm\s+(?!exec\s+wrangler\b)[\w:-]+\s+wrangler\b/.test(source)) {
-    problems.push(`${file} runs wrangler through a pnpm form other than exec`);
+  if (new RegExp(`\\bpnpm\\s+(?!exec\\s+${cli}\\b)[\\w:-]+\\s+${cli}\\b`).test(source)) {
+    problems.push(`${file} runs ${cli} through a pnpm form other than exec`);
   }
   return problems;
 };
@@ -472,22 +486,29 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
       problemOf(read('pnpm-workspace.yaml'), { lock: read('pnpm-lock.yaml'), rootFiles }),
     ).toBeUndefined();
     expect(pinProblems(read('package.json'))).toEqual([]);
+    expect(pinProblems(read('package.json'), 'cf')).toEqual([]);
     expect(deployProblems(read('scripts/deploy.ts'))).toEqual([]);
-    // #532: the Worker's deploy is held to the same form, and its live read (two
-    // wrangler calls, both through `pnpm exec`) to the form alone.
+    // #532, STACKS-13: the Worker's deploy is held to the same form on `cf` (a build and the
+    // upload of what was built), and its live read (two `cf` calls, both through `pnpm exec`) to
+    // the form alone.
     expect(
       deployProblems(read('scripts/deploy-ask.ts'), {
         file: 'deploy-ask.ts',
         printed: 'to publish: pnpm deploy:ask',
+        cli: 'cf',
+        calls: 2,
       }),
     ).toEqual([]);
+    expect(read('scripts/deploy-ask.ts')).not.toMatch(/['"`]wrangler\b/);
     expect(
       deployProblems(read('scripts/lib/ask-live.ts'), {
         file: 'ask-live.ts',
         calls: 2,
         full: false,
+        cli: 'cf',
       }),
     ).toEqual([]);
+    expect(read('scripts/lib/ask-live.ts')).not.toMatch(/['"`]wrangler\b/);
     // The two scripts that read the owner's wrangler login run it as one string through
     // `pnpm exec`: neither may name a package runner or a wrangler version of its own.
     for (const file of ['scripts/evals-ask.ts', 'scripts/ask-status.ts']) {
@@ -538,6 +559,34 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
       'semver@6.3.1',
       'chromium-bidi@157.0.8090-0',
     ]);
+  });
+
+  it('holds a cf upload to the same form, and fails each way out of it', () => {
+    const good = [
+      "const cfRefusal = pinMismatch(cfInstalled, cfPin, 'cf');",
+      'if (cfRefusal !== undefined) fail(cfRefusal);',
+      "const env = uploadEnv(process.env, loadedEnvKeys, 'cf');",
+      "runShell('pnpm', ['exec', 'cf', 'build'], {});",
+      "console.log('to publish: pnpm deploy:x');",
+    ].join('\n');
+    const opts = { cli: 'cf' as const, printed: 'to publish: pnpm deploy:x' };
+    expect(deployProblems(good, opts)).toEqual([]);
+    expect(deployProblems(good.replace("['exec', 'cf'", "['cf'"), opts).join()).toContain(
+      "other than as 'exec', 'cf'",
+    );
+    expect(deployProblems(`${good}\nrunShell('npx', ['cf', 'deploy'])`, opts).join()).toContain(
+      'package runner',
+    );
+    expect(deployProblems(good.replace('fail(cfRefusal)', 'void 0'), opts)).toEqual([
+      'deploy.ts no longer holds fail(cfRefusal)',
+    ]);
+    expect(
+      deployProblems(`${good}\nconsole.log('to publish: pnpm exec cf deploy')`, opts).join(),
+    ).toContain('prints the bare cf upload');
+    expect(deployProblems(`${good}\nspawnSync('cf deploy')`, opts).join()).toContain(
+      'other than through pnpm exec',
+    );
+    expect(pinProblems('{"devDependencies":{"cf":"^1.0.0"}}', 'cf')).toHaveLength(1);
   });
 
   it('passes seven days exactly, and longer', () => {

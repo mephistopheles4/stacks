@@ -27,4 +27,11 @@ describe('latestVersionId (C18: the live read fails closed)', () => {
     ];
     expect(latestVersionId(JSON.stringify(list))).toBe('major');
   });
+
+  it('reads the API shape cf prints, a list under `deployments`, the same way', () => {
+    const one = [dep('2026-02-01', [{ version_id: 'only', percentage: 100 }])];
+    expect(latestVersionId(JSON.stringify({ deployments: one }))).toBe('only');
+    expect(latestVersionId('{"deployments":[]}')).toBe('none');
+    expect(latestVersionId('{"deployments":{}}')).toBeUndefined();
+  });
 });

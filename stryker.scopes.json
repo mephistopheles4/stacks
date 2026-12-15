@@ -72,6 +72,10 @@
       "mechanism": "`gates/repo.ts:13` is `REPO_ROOT = resolve(process.cwd())` and Stryker's sandbox is not the repository, so in a sandbox every repo-shape gate silently retargets at a copy of the tree: four gates shell out to git into a directory that is not a checkout, and G23 regex-matches source text Stryker has rewritten by construction. Mutating anything here pulls those specs in and the run dies at the dry run. Measured, and reversible on a stated condition: `REPO_ROOT` resolved from a marker rather than from `cwd`."
     },
     {
+      "path": "packages/ask",
+      "mechanism": "The files directly in it - `cloudflare.config.ts` and `vite.config.ts` - are build configuration that `cf` and Vite load when the Worker is built; no spec imports them, so nothing runs them in-process. What they produce is checked instead, on the built `worker.config.json`, by `deploy:ask` (`observabilityProblems`). Non-recursive: `src/` below it has its own entry."
+    },
+    {
       "path": "packages/site/src",
       "mechanism": "The files directly in it - `site-meta.ts` today - are imported only by `.astro` pages, which are not in the Vitest project, so nothing runs them in-process. Same mechanism as `shelf/start.ts`, one directory up. Non-recursive: `shelf/` below it is a declared scope."
     }

@@ -41,6 +41,17 @@ describe('pinMismatch — the deploy refuses a wrangler that is not the pinned o
     // run whatever wrangler the PATH offers.
     expect(pinMismatch(undefined, '4.149.0')).toContain('4.149.0');
   });
+
+  it('names the CLI it checks, and reads that CLI’s pin and no other', () => {
+    expect(pinMismatch('0.9.0', '1.0.0', 'cf')).toContain('cf 0.9.0');
+    expect(pinMismatch(undefined, undefined, 'cf')).toBe(
+      'package.json does not pin cf as a devDependency',
+    );
+    const both = '{"devDependencies":{"wrangler":"4.162.0","cf":"1.0.0"}}';
+    expect(pinIn(both, 'cf')).toBe('1.0.0');
+    expect(pinIn(both, 'wrangler')).toBe('4.162.0');
+    expect(pinIn('{"devDependencies":{"wrangler":"4.162.0"}}', 'cf')).toBeUndefined();
+  });
 });
 
 describe('uploadEnv — the upload gets no .env key it does not need', () => {
@@ -93,6 +104,30 @@ describe('uploadEnv — the upload gets no .env key it does not need', () => {
       ['WRANGLER_SEND_METRICS'],
     );
     expect(spelled['KEPT']).toBe('1');
+  });
+
+  it('for cf, keeps CLOUDFLARE_ and CF_ names, drops WRANGLER_ ones from .env, and pins its telemetry off', () => {
+    const env = uploadEnv(
+      {
+        CLOUDFLARE_API_TOKEN: 'planted-token',
+        CF_AUTH_PROFILE_X: 'kept',
+        WRANGLER_HOME: 'from-env-file',
+        GOOGLE_BOOKS_API_KEY: 'planted-key',
+        Cf_Send_Telemetry: 'true',
+        DO_NOT_TRACK: '0',
+      },
+      ['CLOUDFLARE_API_TOKEN', 'CF_AUTH_PROFILE_X', 'WRANGLER_HOME', 'GOOGLE_BOOKS_API_KEY'],
+      'cf',
+    );
+    expect(env['CLOUDFLARE_API_TOKEN']).toBe('planted-token');
+    expect(env['CF_AUTH_PROFILE_X']).toBe('kept');
+    expect(env['WRANGLER_HOME']).toBeUndefined();
+    expect(env['GOOGLE_BOOKS_API_KEY']).toBeUndefined();
+    expect(Object.keys(env).filter((k) => k.toUpperCase() === 'CF_SEND_TELEMETRY')).toEqual([
+      'CF_SEND_TELEMETRY',
+    ]);
+    expect(env['CF_SEND_TELEMETRY']).toBe('false');
+    expect(env['DO_NOT_TRACK']).toBe('1');
   });
 
   it('is what runShell hands the child when it is given as the whole environment', () => {
