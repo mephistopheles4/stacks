@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   bundleLeaks,
   decideAi,
@@ -170,6 +170,21 @@ describe('overrideEnv', () => {
       STACKS_ASK_AI_ENABLED: 'false',
       STACKS_ASK_GATEWAY_ID: 'g1',
     });
+  });
+  it('falls back to the gateway the committed config falls back to (integrity I3)', async () => {
+    // The config evaluated with the name unset, so what it binds is its own fallback; a
+    // REAL_GATEWAY that drifted from it would deploy against a gateway the config never names.
+    vi.stubEnv('STACKS_ASK_GATEWAY_ID', undefined);
+    vi.resetModules();
+    try {
+      const config = (await import('../../packages/ask/cloudflare.config.ts')).default as {
+        worker: { env: { ASK_GATEWAY_ID: { value: string } } };
+      };
+      const fallback = config.worker.env.ASK_GATEWAY_ID.value;
+      expect(overrideEnv({}, flags())['STACKS_ASK_GATEWAY_ID']).toBe(fallback);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
   it('replaces a shell value under either name, in any letter case (A6)', () => {
     const shell = {

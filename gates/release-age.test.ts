@@ -300,6 +300,32 @@ const readsLogin = (source: string): boolean =>
 /** The one form every script runs cf in: its entry point in the root node_modules, by path. */
 const CF_ENTRY = "join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf')";
 
+/** Source with its comments out: whole-line comments talk about the CLI in backticks; code is what runs. */
+const codeOf = (source: string): string =>
+  source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Each call that spawns Node, from the `(` that opens it to the `)` that closes it, so an option
+ * is read on the spawn itself and not anywhere in the file (integrity I1).
+ */
+const spawnCalls = (code: string): string[] =>
+  [...code.matchAll(/\bprocess\.execPath\b/g)].map((match) => {
+    const open = code.lastIndexOf('(', match.index);
+    let depth = 0;
+    for (let i = open; i < code.length; i += 1) {
+      if (code[i] === '(') depth += 1;
+      else if (code[i] === ')' && --depth === 0) return code.slice(open, i + 1);
+    }
+    return code.slice(open);
+  });
+
+/** Whether a spawn's options give `key` exactly `value`, in full or as the shorthand `{ env }`. */
+const namesOption = (call: string, key: string, value: string): boolean =>
+  new RegExp(`\\b${key}\\s*:\\s*${escapeRegExp(value)}\\s*[,}\\n]`).test(call) ||
+  (value === key && new RegExp(`[{,]\\s*${key}\\s*[,}]`).test(call));
+
 /**
  * Each script that runs cf is held to one form, read from its source text because most of
  * them run at import. An allowlist, as invariant 2 is:
@@ -308,11 +334,15 @@ const CF_ENTRY = "join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf')";
  *   second call is a count that disagrees;
  * - a quoted `'cf'` nowhere but in that path, so `spawnSync('cf', …)` (a PATH lookup) or
  *   `'exec', 'cf'` (pnpm's `.bin`, the package folder's first) is a count that disagrees too;
- * - no `shell: true`, no command string starting `cf`, no package runner, no `cf@` version;
+ * - no `shell` option of any value, no command string starting `cf`, no package runner, no
+ *   `cf@` version; a `shell:` typed `NodeJS.ProcessEnv` is a parameter, not an option;
  * - where the script is the one that decides to run cf (`refusal`), its pin refusal and its
- *   narrowed environment present, and (`printed`) exactly one printed command.
+ *   narrowed environment present, and (`printed`) exactly one printed command;
+ * - (`spawn`) every spawn's own options naming the narrowed environment and the package folder
+ *   it runs from, and never `env: process.env` or `cwd: REPO_ROOT`; (`holds`) any other line the
+ *   form rests on, such as where a named folder is defined.
  *
- * The printed command is for a person and may stay `pnpm exec cf`.
+ * The printed command is for a person, and names what runs: the pinned copy by its path.
  */
 const deployProblems = (
   source: string,
@@ -322,6 +352,8 @@ const deployProblems = (
     refusal?: string;
     env?: string;
     printed?: string;
+    spawn?: { readonly env: string; readonly cwd: string };
+    holds?: readonly string[];
   } = {},
 ): string[] => {
   const cli = 'cf';
@@ -331,8 +363,7 @@ const deployProblems = (
   const runner = runnerPattern.exec(source);
   if (runner !== null) problems.push(`${file} names a package runner: ${runner[0]}`);
   if (source.includes(`${cli}@`)) problems.push(`${file} names a ${cli} version of its own`);
-  // Whole-line comments talk about the CLI in backticks; code is what runs.
-  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const code = codeOf(source);
   const entries = code.split(CF_ENTRY).length - 1;
   const execPaths = (code.match(/\bprocess\.execPath\b/g) ?? []).length;
   const quoted = (code.match(/['"`]cf['"`]/g) ?? []).length;
@@ -352,7 +383,27 @@ const deployProblems = (
   if (/['"`]exec['"`]\s*,\s*['"`]cf['"`]/.test(code)) {
     problems.push(`${file} runs cf through pnpm exec, where a package's .bin comes first`);
   }
-  if (/\bshell\s*:\s*true\b/.test(code)) problems.push(`${file} spawns with shell: true`);
+  // Any value: `shell: isWin` runs through cmd.exe on Windows as surely as `shell: true` (I2). The
+  // shorthand is read on the spawns only, where a `{ shell }` is an option and not a field.
+  if (
+    /\bshell\s*:(?!\s*NodeJS\.ProcessEnv\b)/.test(code) ||
+    spawnCalls(code).some((call) => /[{,]\s*shell\s*[,}]/.test(call))
+  ) {
+    problems.push(`${file} spawns with a shell option`);
+  }
+  if (options.spawn !== undefined) {
+    const { env, cwd } = options.spawn;
+    for (const call of spawnCalls(code)) {
+      if (/\benv\s*:\s*process\.env\s*[,}\n]/.test(call)) {
+        problems.push(`${file} hands a cf spawn the whole environment`);
+      }
+      if (/\bcwd\s*:\s*REPO_ROOT\s*[,}\n]/.test(call)) {
+        problems.push(`${file} runs cf from the repository root, where the root .env is`);
+      }
+      if (!namesOption(call, 'env', env)) problems.push(`${file} spawns cf without env: ${env}`);
+      if (!namesOption(call, 'cwd', cwd)) problems.push(`${file} spawns cf without cwd: ${cwd}`);
+    }
+  }
   if (/['"`](?:pnpm\s+(?:exec\s+)?)?cf\s+(?:deploy|build|workers|previews)\b/.test(code)) {
     problems.push(`${file} runs cf as a command string`);
   }
@@ -361,7 +412,7 @@ const deployProblems = (
   }
   // The two lines that make the form safe: the refusal, and the narrowed env. A file that only
   // runs what another decided (ask-live.ts, the Turnstile module) carries neither.
-  for (const line of [options.refusal, options.env]) {
+  for (const line of [options.refusal, options.env, ...(options.holds ?? [])]) {
     if (line !== undefined && !source.includes(line)) {
       problems.push(`${file} no longer holds ${line}`);
     }
@@ -382,6 +433,20 @@ const deployProblems = (
 
 /** The pin refusal and narrowed environment the three upload scripts share. */
 const UPLOAD = { refusal: 'fail(cfRefusal)', env: 'uploadEnv(process.env, loadedEnvKeys)' };
+
+/**
+ * evals:ask refuses `--gateway` at the top level, and before its cf spawn in the file, so the
+ * refusal stands ahead of every call (integrity I3 and I4).
+ */
+const gatewayRefusalProblem = (source: string): string | undefined => {
+  const code = codeOf(source);
+  const refusal = /^if \(process\.argv\.includes\('--gateway'\)\) \{\n {2}fail\(/m.exec(code);
+  if (refusal === null) return 'evals-ask.ts no longer refuses --gateway at the top level';
+  const spawn = code.search(/\bprocess\.execPath\b/);
+  return spawn !== -1 && spawn < refusal.index
+    ? 'evals-ask.ts refuses --gateway only after its cf spawn'
+    : undefined;
+};
 
 /**
  * Settings that switch the window off with the key still at 10080, each
@@ -501,6 +566,11 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
       deployProblems(read('scripts/deploy.ts'), {
         ...UPLOAD,
         printed: 'to publish: cd packages/site && node ../../node_modules/cf/bin/cf deploy ./dist',
+        spawn: { env: 'cfEnv', cwd: 'SITE_PACKAGE' },
+        holds: [
+          'const cfEnv = uploadEnv(process.env, loadedEnvKeys)',
+          "const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site')",
+        ],
       }),
     ).toEqual([]);
     // #532: the Worker's deploy prints its own command, never the bare upload, which would skip
@@ -510,6 +580,12 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
         ...UPLOAD,
         file: 'deploy-ask.ts',
         printed: 'to publish: pnpm deploy:ask',
+        spawn: { env: 'buildEnv', cwd: 'PROJECT' },
+        holds: [
+          'const env = uploadEnv(process.env, loadedEnvKeys)',
+          'const buildEnv = withOverrides(env, ',
+          "const PROJECT = join(REPO_ROOT, 'packages', 'ask')",
+        ],
       }),
     ).toEqual([]);
     expect(
@@ -517,17 +593,30 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
         ...UPLOAD,
         file: 'preview-fixture.ts',
         printed: 'to publish: pnpm preview:fixture',
+        spawn: { env: 'env', cwd: 'SITE_PACKAGE' },
+        holds: [
+          'const env = uploadEnv(process.env, loadedEnvKeys)',
+          "const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site')",
+        ],
       }),
     ).toEqual([]);
     expect(readsLogin(read('scripts/preview-fixture.ts'))).toBe(false);
-    // The live off-switch read runs only after deploy-ask.ts's refusal, so it carries neither line.
-    expect(deployProblems(read('scripts/lib/ask-live.ts'), { file: 'ask-live.ts' })).toEqual([]);
+    // The live off-switch read runs only after deploy-ask.ts's refusal, so it carries neither line;
+    // its env is deploy-ask.ts's narrowed one, passed in.
+    expect(
+      deployProblems(read('scripts/lib/ask-live.ts'), {
+        file: 'ask-live.ts',
+        spawn: { env: 'env', cwd: "join(REPO_ROOT, 'packages', 'ask')" },
+      }),
+    ).toEqual([]);
+    expect(read('scripts/deploy-ask.ts')).toContain('readLiveAi(env)');
     // ask:status and evals:ask go through the owner's cf login, each behind its own pin check.
     expect(
       deployProblems(read('scripts/ask-status.ts'), {
         file: 'ask-status.ts',
         refusal: 'if (refusal !== undefined) fail(refusal);',
         env: 'uploadEnv(process.env, loaded)',
+        spawn: { env: 'uploadEnv(process.env, loaded)', cwd: "join(REPO_ROOT, 'packages', 'ask')" },
       }),
     ).toEqual([]);
     expect(
@@ -535,12 +624,12 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
         file: 'evals-ask.ts',
         refusal: 'if (cfRefusal !== undefined) fail(cfRefusal);',
         env: 'uploadEnv(dropBrowserstack(process.env), [])',
+        spawn: { env: 'cfEnv', cwd: "join(REPO_ROOT, 'packages', 'ask')" },
+        holds: ['const cfEnv = uploadEnv(dropBrowserstack(process.env), [])'],
       }),
     ).toEqual([]);
     // integrity I3: evals:ask refuses --gateway before anything runs, since `cf ai run` has none.
-    expect(read('scripts/evals-ask.ts')).toMatch(
-      /^if \(process\.argv\.includes\('--gateway'\)\) \{\n {2}fail\(/m,
-    );
+    expect(gatewayRefusalProblem(read('scripts/evals-ask.ts'))).toBeUndefined();
     // #537: the Turnstile module names cf nowhere and spawns nothing; the entry that supplies the
     // real effects runs it, from packages/ask, behind the pin check. Neither reads the owner's
     // login, and the entry never loads `.env`.
@@ -551,6 +640,7 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
       deployProblems(read('scripts/turnstile.ts'), {
         file: 'turnstile entry',
         refusal: 'pinMismatch(',
+        spawn: { env: 'options.env', cwd: 'join(REPO_ROOT, CF_CWD)' },
       }),
     ).toEqual([]);
     for (const file of [
@@ -872,15 +962,19 @@ describe('G67 — door 3: cf is an exact pin, run by its entry path with no shel
   const upload = [
     'const cfRefusal = pinMismatch(cfInstalled, cfPin);',
     'if (cfRefusal !== undefined) fail(cfRefusal);',
-    'const env = uploadEnv(process.env, loadedEnvKeys);',
+    'const cfEnv = uploadEnv(process.env, loadedEnvKeys);',
     "const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');",
     'function runCf(args) {',
-    "  spawnSync(process.execPath, [CF_ENTRY, ...args], { cwd, env, stdio: 'inherit' });",
+    "  spawnSync(process.execPath, [CF_ENTRY, ...args], { cwd: SITE, env: cfEnv, stdio: 'inherit' });",
     '}',
     "runCf(['deploy', './dist']);",
     "console.log('to publish: pnpm deploy:x');",
   ].join('\n');
-  const opts = { ...UPLOAD, printed: 'to publish: pnpm deploy:x' };
+  const opts = {
+    ...UPLOAD,
+    printed: 'to publish: pnpm deploy:x',
+    spawn: { env: 'cfEnv', cwd: 'SITE' },
+  };
 
   it('requires an exact pin (C6)', () => {
     expect(pinProblems(manifest('1.0.0'))).toEqual([]);
@@ -898,7 +992,32 @@ describe('G67 — door 3: cf is an exact pin, run by its entry path with no shel
       [
         'a shell',
         upload.replace("stdio: 'inherit'", "stdio: 'inherit', shell: true"),
-        'shell: true',
+        'a shell option',
+      ],
+      [
+        'a shell on Windows only',
+        upload.replace("stdio: 'inherit'", "stdio: 'inherit', shell: isWin"),
+        'a shell option',
+      ],
+      [
+        'a shell by shorthand',
+        upload.replace("stdio: 'inherit'", "stdio: 'inherit', shell"),
+        'a shell option',
+      ],
+      [
+        'the whole environment on the spawn',
+        upload.replace('env: cfEnv', 'env: process.env'),
+        'the whole environment',
+      ],
+      [
+        'another environment on the spawn',
+        upload.replace('env: cfEnv', 'env: other'),
+        'without env: cfEnv',
+      ],
+      [
+        'the repository root as the folder',
+        upload.replace('cwd: SITE', 'cwd: REPO_ROOT'),
+        'from the repository root',
       ],
       [
         'a second call',
@@ -940,6 +1059,14 @@ describe('G67 — door 3: cf is an exact pin, run by its entry path with no shel
     ] as const) {
       expect(deployProblems(source, opts).join('\n'), name).toContain(why);
     }
+  });
+
+  it('holds the evals --gateway refusal ahead of the cf spawn (I4)', () => {
+    const refusal = "if (process.argv.includes('--gateway')) {\n  fail('--gateway is gone');\n}";
+    const spawn = "spawn(process.execPath, [CF_ENTRY, 'ai', 'run'], { cwd, env: cfEnv });";
+    expect(gatewayRefusalProblem(`${refusal}\n${spawn}`)).toBeUndefined();
+    expect(gatewayRefusalProblem(`${spawn}\n${refusal}`)).toMatch(/only after its cf spawn/);
+    expect(gatewayRefusalProblem(spawn)).toMatch(/no longer refuses/);
   });
 
   it('holds a module that only builds arguments to naming cf nowhere and spawning nothing', () => {
