@@ -777,12 +777,12 @@ describe('what a run writes (C44)', () => {
     expect(writeDecision({ record: true, onDisk: false })).toBe('write');
   });
 
-  it('the script wires the refusals, and runs wrangler with its telemetry off', async () => {
+  it('the script wires the refusals, and runs cf with its telemetry off', async () => {
     const { readFileSync } = await import('node:fs');
     const script = readFileSync('scripts/ask-status.ts', 'utf8');
     expect(script).toMatch(/const linked = checkoutIsLinked\(git\);/);
     expect(script).toMatch(/if \(linked\) \{\s*fail\(/);
-    expect(script).toContain('env: uploadEnv(process.env, loaded)');
+    expect(script).toContain("env: uploadEnv(process.env, loaded, 'cf')");
     // Every day goes through runDays, whose prints are fixed words or printDay's totals.
     expect(script).toMatch(/await runDays\(\{/);
     // The days come from parseArgs, so --day narrows what runDays reads.

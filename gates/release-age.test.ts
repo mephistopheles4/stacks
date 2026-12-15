@@ -520,9 +520,14 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
     expect(read('scripts/lib/ask-live.ts')).not.toMatch(/['"`]wrangler\b/);
     // The two scripts that read the owner's wrangler login run it as one string through
     // `pnpm exec`: neither may name a package runner or a wrangler version of its own.
-    for (const file of ['scripts/evals-ask.ts', 'scripts/ask-status.ts']) {
-      expect(readerProblems(read(file)), file).toEqual([]);
-    }
+    expect(readerProblems(read('scripts/evals-ask.ts')), 'scripts/evals-ask.ts').toEqual([]);
+    // STACKS-13: ask:status goes through the owner's cf login, by cf's own entry point in the
+    // lockfile's node_modules, behind the pin check; it names no runner and no wrangler.
+    const status = read('scripts/ask-status.ts');
+    expect(runnerPattern.test(status)).toBe(false);
+    expect(status).not.toMatch(/['"`]wrangler\b|wrangler auth token/);
+    expect(status).toContain("join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf')");
+    expect(status).toContain('if (refusal !== undefined) fail(refusal);');
     // #537: the Turnstile script runs wrangler in one place, in its module, and the entry that supplies
     // the real effects names it nowhere. Neither reads the owner's login, and the entry never loads `.env`.
     expect(

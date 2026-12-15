@@ -18,7 +18,7 @@
  * kept.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
 import {
@@ -33,7 +33,7 @@ import {
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { renderAskDay } from './lib/metrics.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
-import { uploadEnv } from './lib/upload.ts';
+import { installedManifest, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
 /** Ends the run with a message written here, never one quoting a reply or a token. */
 function fail(message: string): never {
@@ -51,7 +51,7 @@ const { record, days } = parsed;
 const loaded = loadEnv();
 const account = process.env['CLOUDFLARE_ACCOUNT_ID'];
 if (account === undefined || !/^[0-9a-f]{32}$/.test(account)) {
-  fail('CLOUDFLARE_ACCOUNT_ID is not set in .env (pnpm exec wrangler whoami prints it)');
+  fail('CLOUDFLARE_ACCOUNT_ID is not set in .env (pnpm exec cf auth whoami prints it)');
 }
 
 const store = join(REPO_ROOT, '.trend', 'local');
@@ -71,33 +71,69 @@ if (record) {
 }
 
 /**
- * The telemetry query needs an observability read, which `wrangler login`'s OAuth scopes do
- * not include: measured 2026-11-06, every query answered 403 with the login's token. So an API
- * token with Account > Workers > Metadata Read-only, as `ASK_STATUS_TOKEN` in `.env`, comes
- * first (measured the same day: every query 200); the login is the fallback.
+ * The telemetry query needs an observability read. `ASK_STATUS_TOKEN` in `.env`, an API token
+ * with Account > Workers > Metadata Read-only, comes first when it is set (measured 2026-11-06:
+ * every query 200). Otherwise the query goes through the owner's `cf` login (STACKS-13, the
+ * owner's choice): `cf o11y telemetry query` posts the same body to the same endpoint.
  */
 const TOKEN = /^[A-Za-z0-9_.-]{20,}$/;
-
-function bearerToken(): string | undefined {
-  const own = process.env['ASK_STATUS_TOKEN'];
-  if (own !== undefined && own !== '') {
-    // The login's token is held to this shape below, and this one is too: a stray character
-    // would make fetch refuse the header with a message that quotes it.
-    if (!TOKEN.test(own)) fail('ASK_STATUS_TOKEN is not an API token (letters, digits, _ . -)');
-    return own;
-  }
-  // wrangler's usage telemetry stays off, and .env's other keys stay out of the child (ADR-0116).
-  const token = spawnSync('pnpm exec wrangler auth token', {
-    cwd: REPO_ROOT,
-    shell: true,
-    encoding: 'utf8',
-    env: uploadEnv(process.env, loaded),
-  });
-  return token.status === 0 ? /[A-Za-z0-9_.-]{20,}/.exec(token.stdout)?.[0] : undefined;
+const ownToken = process.env['ASK_STATUS_TOKEN'] ?? '';
+// A stray character would make fetch refuse the header with a message that quotes it.
+if (ownToken !== '' && !TOKEN.test(ownToken)) {
+  fail('ASK_STATUS_TOKEN is not an API token (letters, digits, _ . -)');
 }
-const bearer = bearerToken();
-if (bearer === undefined) fail('no token: set ASK_STATUS_TOKEN in .env, or wrangler login');
-const usingLogin = (process.env['ASK_STATUS_TOKEN'] ?? '') === '';
+const usingLogin = ownToken === '';
+
+// The lockfile's `cf`, never another off the PATH. No flag clears this (ADR-0116).
+const readIfThere = (file: string): string | undefined =>
+  existsSync(file) ? readFileSync(file, 'utf8') : undefined;
+if (usingLogin) {
+  const refusal = pinMismatch(
+    versionIn(readIfThere(join(REPO_ROOT, ...installedManifest('cf')))),
+    pinIn(readIfThere(join(REPO_ROOT, 'package.json')), 'cf'),
+    'cf',
+  );
+  if (refusal !== undefined) fail(refusal);
+}
+
+/**
+ * `cf`'s answer as the API's envelope: passed through when it is one, wrapped when `cf` printed
+ * the result alone. Anything else is left for the parser to refuse.
+ */
+function asEnvelope(parsed: unknown): unknown {
+  if (typeof parsed === 'object' && parsed !== null && 'success' in parsed) return parsed;
+  return { success: true, errors: [], messages: [], result: parsed };
+}
+
+/** One query through the `cf` login: `cf`'s own entry point under this Node, so no shell reads the body. */
+function askThroughLogin(name: QueryName, dayStart: number): unknown {
+  const run = spawnSync(
+    process.execPath,
+    [
+      join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf'),
+      'o11y',
+      'telemetry',
+      'query',
+      '--body',
+      JSON.stringify(queryBody(name, dayStart)),
+    ],
+    {
+      // `packages/ask`: `cf` reads credentials from a `.env` in the folder it runs in, and the
+      // root's holds other keys. The environment is narrowed to `cf`'s own names (ADR-0116).
+      cwd: join(REPO_ROOT, 'packages', 'ask'),
+      encoding: 'utf8',
+      env: uploadEnv(process.env, loaded, 'cf'),
+      timeout: 60_000,
+    },
+  );
+  // The exit status only: `cf`'s output is never printed (ask-the-library C43).
+  if (run.status !== 0) throw new Refused(name, run.status ?? 'unreachable');
+  try {
+    return asEnvelope(JSON.parse(run.stdout) as unknown);
+  } catch {
+    throw new Refused(name, 'not JSON');
+  }
+}
 
 /**
  * One telemetry query for one day, parsed. Every way it can fail, unreachable, refused or not
@@ -105,13 +141,14 @@ const usingLogin = (process.env['ASK_STATUS_TOKEN'] ?? '') === '';
  * (ask-the-library C43).
  */
 async function ask(name: QueryName, dayStart: number): Promise<unknown> {
+  if (usingLogin) return askThroughLogin(name, dayStart);
   let response: Response;
   try {
     response = await fetch(
       `https://api.cloudflare.com/client/v4/accounts/${account ?? ''}/workers/observability/telemetry/query`,
       {
         method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${bearer ?? ''}` },
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${ownToken}` },
         body: JSON.stringify(queryBody(name, dayStart)),
         signal: AbortSignal.timeout(30_000),
       },
@@ -155,7 +192,7 @@ if (refused > 0) {
   if (usingLogin) {
     console.log('');
     console.log(
-      'The wrangler login has no Workers Observability scope, and a 403 is what that looks like.',
+      'If the cf login lacks a Workers Observability scope, that is what a refusal looks like.',
     );
     console.log(
       'Set ASK_STATUS_TOKEN in .env to an API token with Account > Workers > Metadata Read-only.',
