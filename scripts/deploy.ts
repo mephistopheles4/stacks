@@ -306,6 +306,9 @@ const identity = identityFromProcess();
 if ('refusal' in identity) fail(identity.refusal);
 const siteRouting = siteRoutes(identity);
 if ('refusal' in siteRouting) fail(siteRouting.refusal);
+// From here on the site's address is the checked one, `https://<host>`, never the raw text: a
+// spelling `new URL` would rewrite must not be built into the page or asked about live.
+const siteOrigin = identity.origin ?? fail('SITE_URL is not set.');
 
 // ── 0b. G39's deploy half: the reading ritual, and what a stale record refuses ─
 //
@@ -784,7 +787,7 @@ function localToday(): string {
 console.log(`deploying ${vault}`);
 const [siteRoute] = siteRouting;
 console.log(
-  `        → ${siteUrl}  (the Worker ${identity.siteWorker}, ${
+  `        → ${siteOrigin}  (the Worker ${identity.siteWorker}, ${
     siteRoute === undefined
       ? 'on workers.dev, no route'
       : `route ${siteRoute.pattern} on the zone ${siteRoute.zone}`
@@ -864,7 +867,7 @@ if (!checkOnly) {
     '--assets',
     'packages/site/public',
   ]);
-  run('pnpm', ['--filter', '@stacks/site', 'run', 'build'], { SITE_URL: siteUrl });
+  run('pnpm', ['--filter', '@stacks/site', 'run', 'build'], { SITE_URL: siteOrigin });
 }
 
 // ── 3. Pre-flight on the artifact that is actually about to be published ────
@@ -893,7 +896,7 @@ const html = existsSync(join(DIST, 'index.html'))
   ? readFileSync(join(DIST, 'index.html'), 'utf8')
   : '';
 
-const report = await inspectPublicBuild(DIST, { origin: siteUrl, analytics: analyticsBuilt });
+const report = await inspectPublicBuild(DIST, { origin: siteOrigin, analytics: analyticsBuilt });
 for (const observation of report.observations) console.log(`  ${observation}`);
 
 const problems: { rule: PublicBuildRule | 'stale-fixtures'; message: string }[] = [
@@ -1102,7 +1105,7 @@ console.log(
 
 // ── 4. Upload ───────────────────────────────────────────────────────────────
 if (checkOnly) {
-  await verifyLive(siteUrl.replace(/\/$/, ''));
+  await verifyLive(siteOrigin);
   process.exit(0);
 }
 
@@ -1162,7 +1165,7 @@ if (dryRun) {
 // clears it on a path that publishes, which is the only kind of path that
 // reaches this line.
 runCf(['deploy', './dist']);
-console.log(`\ndeployed → ${siteUrl}`);
+console.log(`\ndeployed → ${siteOrigin}`);
 
 // ── 5. What a visitor actually gets ─────────────────────────────────────────
 //
@@ -1180,7 +1183,7 @@ console.log(`\ndeployed → ${siteUrl}`);
 // this check nothing to read, and it says so rather than guessing. A check that
 // cannot tell "stale" from "refused" is worse than no check, because it spends
 // the owner's trust on a diagnosis it did not make.
-await verifyLive(siteUrl.replace(/\/$/, ''));
+await verifyLive(siteOrigin);
 
 /**
  * Which build the origin is actually serving.

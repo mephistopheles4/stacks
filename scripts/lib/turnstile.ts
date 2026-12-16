@@ -26,6 +26,7 @@
  */
 
 import { join, resolve } from 'node:path';
+import { parseEnvText } from '../../packages/cli/src/env.ts';
 import { latestVersionId } from './ask-live.ts';
 import { IDENTITY_NAMES, identityFrom } from './deploy-identity.ts';
 
@@ -453,7 +454,9 @@ const DOTENV_LABELS = ['the repo root .env', "the main checkout's .env"];
 /**
  * The widget's domain (`SITE_URL`'s host) and the Ask Worker (`STACKS_ASK_WORKER`), from the
  * deploy identity (ADR-0238). Each of the four names is read from the shell, else from the `.env`
- * the deploy scripts load, which step 1 reads anyway; nothing else in that file is taken.
+ * the deploy scripts load, which step 1 reads anyway; nothing else in that file is taken. The
+ * file is parsed by `loadEnv`'s own rules (`parseEnvText`), so a duplicated line resolves here
+ * exactly as it does for `deploy:ask`: the first assignment wins.
  */
 export function siteTarget(
   shell: NodeJS.ProcessEnv,
@@ -462,9 +465,7 @@ export function siteTarget(
   const dotenv = DOTENV_LABELS.map((label) => envFiles.find((file) => file.label === label)).find(
     (file) => file !== undefined,
   );
-  const fromFile = new Map(
-    assignments(dotenv?.text ?? '').map(({ name, value }) => [name, value] as const),
-  );
+  const fromFile = parseEnvText(dotenv?.text ?? '');
   const source: Partial<Record<(typeof IDENTITY_NAMES)[number], string | undefined>> = {};
   for (const name of IDENTITY_NAMES) source[name] = shell[name] ?? fromFile.get(name);
   const identity = identityFrom(source);

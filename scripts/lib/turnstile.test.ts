@@ -516,6 +516,12 @@ describe('siteTarget (ADR-0238)', () => {
     expect(siteTarget({ SITE_URL: 'https://shell.example.com' }, [root])).toMatchObject({
       domain: 'shell.example.com',
     });
+    // A duplicated line resolves as loadEnv resolves it for deploy:ask: the first one wins.
+    const twice = file(
+      'the repo root .env',
+      'SITE_URL=https://first.example.com\nSITE_URL=https://second.example.com\n',
+    );
+    expect(siteTarget({}, [twice])).toMatchObject({ domain: 'first.example.com' });
     // cf's own folder is not where the deploy scripts read SITE_URL from.
     expect(
       siteTarget({}, [file(`${CF_CWD}/.env`, 'SITE_URL=https://x.example.com')]),

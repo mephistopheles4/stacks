@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   ASK_NEEDS_A_ZONE,
+  SITE_NEEDS_A_HOST,
   IDENTITY_NAMES,
   askRoutes,
   identityEnv,
@@ -49,9 +50,9 @@ describe('identityFrom (ADR-0238)', () => {
     );
   });
 
-  it('gives the site no route without a zone, and Ask a refusal', () => {
+  it('refuses both Workers with no SITE_URL, rather than build the site with no route', () => {
     const identity = ok({});
-    expect(siteRoutes(identity)).toEqual([]);
+    expect(siteRoutes(identity)).toEqual({ refusal: SITE_NEEDS_A_HOST });
     expect(askRoutes(identity)).toEqual({ refusal: ASK_NEEDS_A_ZONE });
   });
 
@@ -90,6 +91,10 @@ describe('identityFrom (ADR-0238)', () => {
       'https://books.example.com/?x',
       'https://books.example.com/#top',
       'https://user@books.example.com',
+      // Spellings `new URL` rewrites: upper case, a tab, a trailing backslash.
+      'https://Books.example.com',
+      'https://books.exa\tmple.com',
+      'https://books.example.com\\',
       'https://192.168.0.1',
       'https://localhost',
       'not a url',
@@ -173,11 +178,11 @@ describe('the committed configs read the deploy identity', () => {
       triggers: [{ type: 'fetch', pattern: 'books.example.com/*', zone: 'example.com' }],
       workersDev: false,
     });
-    expect(await committedWorker('site', {})).toMatchObject({
-      name: 'stacks-site',
-      triggers: [],
-      workersDev: true,
-    });
+    expect(
+      await committedWorker('site', { SITE_URL: 'https://stacks-site.someone.workers.dev' }),
+    ).toMatchObject({ name: 'stacks-site', triggers: [], workersDev: true });
+    // A bare `cf deploy` from packages/site, which reads no .env of ours.
+    await expect(committedWorker('site', {})).rejects.toThrow(SITE_NEEDS_A_HOST);
     await expect(committedWorker('site', { STACKS_ZONE: 'example.com' })).rejects.toThrow(
       /SITE_URL is not/,
     );

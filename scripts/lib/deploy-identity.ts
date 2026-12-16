@@ -50,6 +50,11 @@ export interface Refusal {
   readonly refusal: string;
 }
 
+/** Why the site Worker cannot be built without `SITE_URL`. */
+export const SITE_NEEDS_A_HOST =
+  'SITE_URL is not set, so the site Worker has no host to route or to name: set SITE_URL (and ' +
+  'STACKS_ZONE for a host of your own), or deploy with `pnpm deploy:site`, which reads `.env`';
+
 /** Why the Ask Worker cannot be deployed without a zone. */
 export const ASK_NEEDS_A_ZONE =
   'the Ask Worker answers on the site’s own host, at /api/chat, which takes a route on a ' +
@@ -82,7 +87,7 @@ function present(value: string | undefined): string | undefined {
 
 /** The host of a `SITE_URL` that is exactly `https://<host>` (a trailing `/` allowed). */
 function hostOf(siteUrl: string): string | Refusal {
-  const shape = `SITE_URL must be https://<host>, with no path, port, query or credentials: ${siteUrl}`;
+  const shape = `SITE_URL must be https://<host>, in lower case, with no path, port, query or credentials: ${siteUrl}`;
   let url: URL;
   try {
     url = new URL(siteUrl);
@@ -97,8 +102,10 @@ function hostOf(siteUrl: string): string | Refusal {
     url.pathname !== '/' ||
     url.search !== '' ||
     url.hash !== '' ||
-    // `new URL` accepts a trailing `?` or `#` and drops it; the text must not carry one either.
-    !/^https:\/\/[^/?#]+\/?$/i.test(siteUrl)
+    // The text itself, not only what `new URL` makes of it: the parser drops a trailing `?` or
+    // `#`, deletes tabs and newlines, reads `\` as `/` and lower-cases the host, so a spelling it
+    // rewrites would be checked as one host and handed on raw as another. Lower case only.
+    !/^https:\/\/[a-z0-9.-]+\/?$/.test(siteUrl)
   ) {
     return { refusal: shape };
   }
@@ -206,7 +213,9 @@ export function identityFromProcess(): DeployIdentity | Refusal {
  */
 export function siteRoutes(identity: DeployIdentity): Route[] | Refusal {
   const { host, zone } = identity;
-  if (host === undefined) return [];
+  // No host is refused like a host with no zone: a bare `cf deploy` from `packages/site` sees no
+  // `.env` of ours, and deployed routeless it would put the shelf on a second public address.
+  if (host === undefined) return { refusal: SITE_NEEDS_A_HOST };
   if (zone === undefined) {
     if (host.endsWith('.workers.dev')) return [];
     return {

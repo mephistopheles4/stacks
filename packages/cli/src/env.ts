@@ -91,7 +91,23 @@ export function loadEnv(file = '.env'): string[] {
     return set; // Unreadable is the same as absent: a default that did not apply.
   }
 
-  for (const line of contents.split(/\r?\n/)) {
+  for (const [key, value] of parseEnvText(contents)) {
+    if (process.env[key] !== undefined) continue;
+    process.env[key] = value;
+    set.push(key);
+  }
+  return set;
+}
+
+/**
+ * The assignments in a `.env` file's text, by the one set of rules every reader here uses:
+ * `KEY=VALUE` lines, comments and blanks skipped, one layer of quotes stripped, and the
+ * **first** assignment of a key kept, as `loadEnv` keeps it. Pure, so a caller that must not
+ * touch `process.env` (the Turnstile entry) reads the file exactly as the deploys do.
+ */
+export function parseEnvText(text: string): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (trimmed.length === 0 || trimmed.startsWith('#')) continue;
 
@@ -99,7 +115,7 @@ export function loadEnv(file = '.env'): string[] {
     if (separator <= 0) continue;
 
     const key = trimmed.slice(0, separator).trim();
-    if (process.env[key] !== undefined) continue;
+    if (found.has(key)) continue;
 
     let value = trimmed.slice(separator + 1).trim();
     if (
@@ -108,8 +124,7 @@ export function loadEnv(file = '.env'): string[] {
     ) {
       value = value.slice(1, -1);
     }
-    process.env[key] = value;
-    set.push(key);
+    found.set(key, value);
   }
-  return set;
+  return found;
 }
