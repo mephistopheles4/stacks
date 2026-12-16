@@ -367,4 +367,4 @@ quadrantChart
 
 ## Open issues
 
-- The Ask Worker's host controls (a WAF rate rule, and an AI Gateway with authentication on, logging off and a spend limit) are declared in `infra/`, not applied. No control is named for them, and until they are applied and read back AI spend has no cap and the two Ask classes rest on a promise nothing checks: bring the owner a finding on the Worker's cost, flooding or retention ([#532](https://github.com/mephistopheles4/stacks/issues/532)).
+- The Ask Worker's host controls (a WAF rate rule, and an AI Gateway with authentication on and logging off) are declared in `infra/`, not applied; its $0.09-a-day spend cap is a gateway policy created by hand with `cf` (`infra/README.md`). No control is named for them, and until they are applied and read back AI spend has no cap and the two Ask classes rest on a promise nothing checks: bring the owner a finding on the Worker's cost, flooding or retention ([#532](https://github.com/mephistopheles4/stacks/issues/532)).
