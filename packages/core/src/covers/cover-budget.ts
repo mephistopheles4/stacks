@@ -21,7 +21,7 @@
  *   blows the budget with perfectly reasonable covers in it.
  */
 
-import sharp from 'sharp';
+import sharp from './sharp.ts';
 
 /**
  * Longest edge of a staged cover, in pixels.
