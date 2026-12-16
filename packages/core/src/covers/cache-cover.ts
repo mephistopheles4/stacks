@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import sharp from 'sharp';
+import sharp from './sharp.ts';
 import { coverSourceFor, type CoverSource } from './cover-source.ts';
 import { spineColour } from './dominant-colour.ts';
 import type { VaultAdapter } from '../adapters/vault-adapter.ts';

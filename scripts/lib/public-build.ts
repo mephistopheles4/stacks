@@ -1381,7 +1381,7 @@ async function inspectCoverMetadata(dir: string): Promise<PublicBuildReport> {
   if (!existsSync(coversDir)) return { problems: [], observations: [] };
 
   // Loaded here, never at the top of the module: see `inspectHeld`.
-  const { default: sharp } = await import('sharp');
+  const { default: sharp } = await import('../../packages/core/src/covers/sharp.ts');
 
   const problems: BuildProblem[] = [];
   const staged = walk(coversDir).map((file) => ({ file, name: posix(relative(coversDir, file)) }));
@@ -1455,7 +1455,7 @@ async function inspectHeld(dir: string, books: readonly ShippedBook[]): Promise<
   // G17 and G39 spawn only to watch it refuse before any inspection. A static
   // import pushed G17's five spawns past vitest's five-second timeout
   // (`docs/gates.md`, G17).
-  const { default: sharp } = await import('sharp');
+  const { default: sharp } = await import('../../packages/core/src/covers/sharp.ts');
 
   const problems: BuildProblem[] = [];
   const named = new Set(

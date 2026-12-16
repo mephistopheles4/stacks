@@ -24,7 +24,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
-import sharp from 'sharp';
+import sharp from '../packages/core/src/covers/sharp.ts';
 import { ObsidianAdapter } from '../packages/core/src/adapters/obsidian-adapter.ts';
 import { HELD_COVER_EDGE, MAX_COVER_EDGE } from '../packages/core/src/covers/cover-budget.ts';
 import { coverFileName } from '../packages/core/src/covers/cover-path.ts';
