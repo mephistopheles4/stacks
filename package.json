@@ -91,7 +91,7 @@
     "happy-dom": "21.0.4",
     "husky": "9.1.7",
     "jscpd": "5.4.3",
-    "lint-staged": "17.6.0",
+    "lint-staged": "17.7.0",
     "markdownlint-cli2": "0.24.2",
     "prettier": "3.10.2",
     "puppeteer-core": "^26.0.0",
