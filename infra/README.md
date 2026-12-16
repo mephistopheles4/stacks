@@ -61,7 +61,10 @@ entrypoint was not confirmable from Cloudflare's documentation; the first `terra
 cd infra
 export TF_VAR_account_id=...        # the account id
 export TF_VAR_zone_id=...           # the id of the zone the site's host is in
-export TF_VAR_host=...              # the site's host, e.g. books.example.com
+# the site's host, taken from SITE_URL in the repo's .env (its first line, as the deploys read
+# it), never typed: the rate rule must guard the host deploy:ask routes, and two inputs drift
+export TF_VAR_host="$(sed -n 's#^SITE_URL=https://\([a-z0-9.-]*\)/\{0,1\}$#\1#p' ../.env | head -n 1)"
+test -n "$TF_VAR_host" || echo "SITE_URL not found in ../.env: set TF_VAR_host by hand" >&2
 export TF_VAR_alert_recipient=...   # or an ignored terraform.tfvars
 terraform init
 CLOUDFLARE_API_TOKEN=... terraform plan  -out=ask.tfplan

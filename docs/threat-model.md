@@ -101,9 +101,10 @@ optional-Plausible spec).
 ### Deploy
 
 **Crosses:** out, by the owner's hand from their machine: the built `dist/` to
-the site Worker, `stacks-site` (`pnpm deploy:site`), the Worker bundle and its two secrets
+the site Worker, named by `STACKS_SITE_WORKER` (`stacks-site` by default; ADR-0238), on its
+route, or on `workers.dev` when no zone is set (`pnpm deploy:site`), the Worker bundle and its two secrets
 (`pnpm deploy:ask`), the fixture build to one named preview (`pnpm preview:fixture`) and the
-Terraform change in `infra/`. Every upload to `stacks-site` also makes a version with its own
+Terraform change in `infra/`. Every upload to the site Worker also makes a version with its own
 preview URL, which serves what it shipped while `previewUrls` is on, after a
 `preview:fixture --delete` too (What you publish). The Pages project the site moved from is kept
 until the owner deletes it: its production deployment holds the last Pages build at its

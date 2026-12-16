@@ -10,8 +10,11 @@ configs hard-coded the owner's host, zone and Worker names.
 
 - **Four environment names say who a deploy is**: `SITE_URL` (`https://<host>`), `STACKS_ZONE` (the
   zone's name or id), `STACKS_SITE_WORKER` (default `stacks-site`) and `STACKS_ASK_WORKER` (default
-  `stacks-ask`). No file in the repository names the owner's host or zone; a copy deploys as
-  whoever runs it, with no file edited.
+  `stacks-ask`). No deploy config and no script that runs `cf` names the owner's host or zone; a
+  copy deploys as whoever runs it, with no file edited. Three owner-specific constants stay on
+  purpose, none of them reaching `cf`: the analytics host (`PRODUCTION_HOST`, so a copy's
+  visitors are never counted in the owner's analytics), the phone check's `LIVE_URL`, and the
+  AI Gateway id, which is per account.
 - **One zero-dependency module parses them**, `scripts/lib/deploy-identity.ts`, and both
   `cloudflare.config.ts` files and every script that runs `cf` for a Worker (`deploy:site`,
   `deploy:ask`, `preview:fixture`, `turnstile`, `ask:status`) read them through it. A value of the

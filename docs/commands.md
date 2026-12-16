@@ -147,7 +147,7 @@ whoever runs it, from four environment names in `.env`, with no file edited
 
 | Name | What it is | Unset |
 | --- | --- | --- |
-| `SITE_URL` | `https://<host>`, nothing after the host | `deploy:site` refuses |
+| `SITE_URL` | `https://<host>`, lower case, nothing after the host | every deploy and `preview:fixture` refuse, and so does the site config under a bare `cf deploy` |
 | `STACKS_ZONE` | the Cloudflare zone the host is in, by name or 32-character id | with a `workers.dev` `SITE_URL`, no route and the site serves there; with a host of your own, the site deploys refuse, since it would land with no route; `deploy:ask` refuses either way |
 | `STACKS_SITE_WORKER` | the site Worker's name | `stacks-site` |
 | `STACKS_ASK_WORKER` | the Ask Worker's name | `stacks-ask` |
@@ -181,6 +181,24 @@ does not do for you:
   which needs a proxied record for `www` too.
 - **Anything else on that host stops answering**, apart from Ask's two `/api/chat`
   paths, which are more specific than `<host>/*` and win.
+
+**Everything you upload stays public at its own address.** The site config turns
+preview URLs on (`previewUrls: true`), so every `deploy:site` and every
+`preview:fixture` leaves a version with its own `workers.dev` preview URL, and your
+`workers.dev` address is public too. Marking a book `private: true` later takes it
+off the next deploy only, never off a version already uploaded; how to take those
+down is in [published Thoughts, and taking them back](#pnpm-deploysite--published-thoughts-and-taking-them-back).
+Set `previewUrls: false` in `packages/site/cloudflare.config.ts` if you want no
+version URLs at all.
+
+Two values are taken on trust, and Cloudflare, not this repo, checks them:
+
+- **A zone id** is passed as given. A zone *name* is looked up inside the account
+  you deploy to and checked to hold the host; an id is not checked against the
+  host here, so prefer the name unless you have a reason not to.
+- **A `workers.dev` `SITE_URL`** is checked for the site Worker's name, not for your
+  account's subdomain. Copy it from the first deploy's output rather than typing it:
+  a wrong subdomain puts another account's address in the page's link preview.
 
 **The whole of it, in order:**
 
