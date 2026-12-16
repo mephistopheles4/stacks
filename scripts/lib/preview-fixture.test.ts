@@ -3,13 +3,7 @@
  * branch, takes no branch argument, and deletes only what is the preview branch's.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  branchRefusal,
-  parsePreviewArgs,
-  PREVIEW_BRANCH,
-  previewDeploymentIds,
-  projectRefusal,
-} from './preview-fixture.ts';
+import { branchRefusal, parsePreviewArgs, PREVIEW_BRANCH } from './preview-fixture.ts';
 
 describe('branchRefusal', () => {
   it('refuses main in every spelling, and the production branch it is told', () => {
@@ -65,54 +59,5 @@ describe('parsePreviewArgs', () => {
     ]) {
       expect(typeof parsePreviewArgs(bad), bad.join(' ')).toBe('string');
     }
-  });
-});
-
-describe('projectRefusal', () => {
-  it('accepts a Pages project name only', () => {
-    expect(projectRefusal('stacks')).toBeUndefined();
-    for (const bad of ['', 'Stacks', 'a b', '-x', 'a;b', 'a'.repeat(60)]) {
-      expect(projectRefusal(bad), bad).toBeDefined();
-    }
-  });
-});
-
-describe('previewDeploymentIds', () => {
-  /** The shape `wrangler pages deployment list --json` prints (wrangler 4.149.0). */
-  const entry = (id: string, branch: unknown, environment = 'Preview') => ({
-    Id: id,
-    Environment: environment,
-    Branch: branch,
-    Source: 'abc1234',
-    Deployment: 'https://x.pages.dev',
-  });
-
-  it('keeps preview deployments of the preview branch and nothing else', () => {
-    const list = JSON.stringify([
-      entry('aaaaaaaa-1111', PREVIEW_BRANCH),
-      entry('bbbbbbbb-2222', 'main'),
-      entry('cccccccc-3333', 'main', 'Production'),
-      entry('dddddddd-4444', PREVIEW_BRANCH, 'Production'),
-    ]);
-    expect(previewDeploymentIds(list)).toEqual(['aaaaaaaa-1111']);
-  });
-
-  it('answers undefined on a shape nobody expected, so the command stops and deletes nothing', () => {
-    for (const odd of [
-      '',
-      'not json',
-      '{}',
-      '"x"',
-      '[null]',
-      '[{"id": "aaaaaaaa-1111"}]',
-      '[{"Id": 4}]',
-    ]) {
-      expect(previewDeploymentIds(odd), odd).toBeUndefined();
-    }
-  });
-
-  it('leaves out an id that is not a plain id', () => {
-    expect(previewDeploymentIds(JSON.stringify([entry('x y; rm', PREVIEW_BRANCH)]))).toEqual([]);
-    expect(previewDeploymentIds('[]')).toEqual([]);
   });
 });

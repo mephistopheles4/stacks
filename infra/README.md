@@ -15,10 +15,23 @@ Pinned: Terraform `1.17.1`, `cloudflare/cloudflare` provider `5.28.1`
 
 | Resource | What it does |
 | --- | --- |
-| `cloudflare_ruleset.ask_rate_limit` (zone, `http_ratelimit`) | `stacks.aymandiab.com`, path starting `/api/chat` ignoring case, any method, per IP and data centre (`cf.colo.id` and `ip.src`, which the API requires), 10 per 60 s, block 600 s |
+| `cloudflare_ruleset.ask_rate_limit` (zone, `http_ratelimit`) | `var.host`, path starting `/api/chat` ignoring case, any method, per IP and data centre (`cf.colo.id` and `ip.src`, which the API requires), 10 per 60 s, block 600 s |
 | `cloudflare_ai_gateway.ask` (`stacks-ask`) | authentication on, logs off, cache off, spend limit 0.09 per day, sliding |
-| `cloudflare_healthcheck.ask` | HTTPS GET `/api/chat/health`, expects 200 and the body `stacks-ask: up` (Pages answers unknown paths with 200 HTML), every 60 s, one region |
+| `cloudflare_healthcheck.ask` | HTTPS GET `/api/chat/health` on `var.host`, expects 200 and the body `stacks-ask: up` (the site Worker answers unknown paths with 200 HTML), every 60 s, one region |
 | `cloudflare_notification_policy.ask_health` | alerts on that check, to the sensitive `alert_recipient` variable |
+
+`infra/` holds no deployer's identity: the host, the zone and the account are variables with no
+default (ADR-0238), the same values the deploy scripts read from `.env`.
+
+| Variable | What it is |
+| --- | --- |
+| `host` | the site's host, `SITE_URL` without `https://` |
+| `zone_id` | the id of the zone that host is in, the zone `STACKS_ZONE` names |
+| `account_id` | the Cloudflare account |
+| `alert_recipient` | where Health Check alerts go (sensitive) |
+
+All of this needs the site on a zone: Ask answers on the site's own host, and a site on
+`workers.dev` has no zone for a rate rule or a Health Check.
 
 `infra/` holds no email address (ask-the-library C16). The recipient is `var.alert_recipient`:
 sensitive, no default.
@@ -30,7 +43,7 @@ Permissions, from the resources above (names per
 <https://developers.cloudflare.com/fundamentals/api/reference/permissions/>; the
 provider docs for each resource list the same groups):
 
-- Zone > Zone WAF > Edit (rate limiting ruleset), scoped to the `aymandiab.com` zone
+- Zone > Zone WAF > Edit (rate limiting ruleset), scoped to the site's zone
 - Zone > Health Checks > Edit, same zone
 - Account > AI Gateway > Edit (account-wide: Cloudflare cannot scope it to one gateway)
 - Account > Notifications > Edit
@@ -47,7 +60,11 @@ entrypoint was not confirmable from Cloudflare's documentation; the first `terra
 ```sh
 cd infra
 export TF_VAR_account_id=...        # the account id
-export TF_VAR_zone_id=...           # the aymandiab.com zone id
+export TF_VAR_zone_id=...           # the id of the zone the site's host is in
+# the site's host, taken from SITE_URL in the repo's .env (its first line, as the deploys read
+# it), never typed: the rate rule must guard the host deploy:ask routes, and two inputs drift
+export TF_VAR_host="$(sed -n 's#^SITE_URL=https://\([a-z0-9.-]*\)/\{0,1\}$#\1#p' ../.env | head -n 1)"
+test -n "$TF_VAR_host" || echo "SITE_URL not found in ../.env: set TF_VAR_host by hand" >&2
 export TF_VAR_alert_recipient=...   # or an ignored terraform.tfvars
 terraform init
 CLOUDFLARE_API_TOKEN=... terraform plan  -out=ask.tfplan
@@ -73,6 +90,35 @@ first; the plan or apply error says so.
 `terraform destroy` removes all four resources. Read the destroy plan first; it must
 touch nothing outside `infra/`. Delete the Turnstile widget by hand, and make a new
 one with `pnpm turnstile --create` once the Worker is redeployed.
+
+## The spend limit moves to a gateway policy
+
+Cloudflare has deprecated gateway spend limits in favour of
+[policies](https://developers.cloudflare.com/ai-gateway/features/policies/), which the
+provider pinned here (5.28.1) has no resource for. The same cap, $0.09 over a sliding
+86,400 seconds for every request, is one policy, created once with the owner's `cf`
+login (STACKS-13):
+
+```sh
+pnpm exec cf ai-gateway policies create stacks-ask --name "everyone: 0.09 USD a day" \
+  --actor everyone --condition true --action-type limit --action-amount 0.09 \
+  --action-technique sliding --action-window 86400
+```
+
+Add `--dry-run` first to see the request. Both are enforced while both exist, so the
+order is: create the policy, read it back (`pnpm exec cf ai-gateway policies list
+stacks-ask`), let up to 15 minutes pass for it to apply everywhere, and only then
+delete the `spend_limits` block from `main.tf` and apply. ⚠️ **The first policy
+turns on enforcement**: from then on a request no policy matches is refused with a
+403, so this catch-all must exist before any narrower one. ⚠️ **A policy fails open**:
+if the gateway cannot read current spend it allows the request, as its docs say.
+What the old `spend_limits` did on a spend-read failure was never measured (#532), so
+the move cannot be said to keep or lose that behaviour.
+
+⚠️ **`cf` sends usage telemetry by default**, and these commands are typed by hand,
+so no script switches it off for them. This machine has it off for good through
+`cf cli telemetry disable` (`cf cli telemetry status` says which); `DO_NOT_TRACK=1`
+in the shell works too.
 
 ## Open items (not verified live, nothing here has been applied)
 

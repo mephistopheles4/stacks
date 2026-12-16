@@ -23,7 +23,7 @@ A throwaway Worker, `stacks-535-probe`, with two static files and a `fetch` hand
 2. Version 2 deployed without the file. The live address answered 404. **The version 1 address still served the canary, 200.**
 3. Version 4 deployed with `"preview_urls": false`. The version 1 address answered 404 (Cloudflare error 1042). The live address still served.
 
-So Workers has the same private-book exposure as Pages, with a one-line switch where Pages needs each old deployment deleted by hand. Pages has a second way, per-deployment addresses behind Cloudflare Access, which [`docs/commands.md`](../commands.md) records as unchecked for a production deployment's own address; nothing here tested it. [`packages/ask/wrangler.jsonc`](../../packages/ask/wrangler.jsonc) already sets that switch for the Ask Worker.
+So Workers has the same private-book exposure as Pages, with a one-line switch where Pages needs each old deployment deleted by hand. Pages has a second way, per-deployment addresses behind Cloudflare Access, which [`docs/commands.md`](../commands.md) records as unchecked for a production deployment's own address; nothing here tested it. `packages/ask/wrangler.jsonc` (since replaced by [`cloudflare.config.ts`](../../packages/ask/cloudflare.config.ts), STACKS-13) already sets that switch for the Ask Worker.
 
 **Not tested:** whether `"workers_dev": false` alone turns version addresses off. The docs say version addresses follow `workers_dev` when unset; the probe had `workers_dev: true` throughout. A real move would set both, as the Ask Worker does.
 

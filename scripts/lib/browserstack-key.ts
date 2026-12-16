@@ -2,14 +2,15 @@
  * Where the BrowserStack key may and may not be (ADR-0165).
  *
  * The key belongs in the tunnel launcher's own environment, set for that one
- * command, and in nothing the repository's root `.env` reaches: **wrangler loads
- * the root `.env` and `.env.local` itself on every run**, so a key written there
- * would reach the Cloudflare upload. Three rules keep it out, and this module
- * holds the decisions so a test can drive them:
+ * command, and in nothing the repository's root `.env` reaches: **the deploys
+ * load the root `.env` and `.env.local` into their own environment
+ * (`loadEnv`)**, so a key written there would reach every process they start.
+ * Three rules keep it out, and this module holds the decisions so a test can
+ * drive them:
  *
  * - `deploy:site`, `deploy:ask` and the launcher refuse to run while a root env
  *   file names a `BROWSERSTACK_` variable (`browserstackFileRefusals`);
- * - the environment the upload hands wrangler drops every `BROWSERSTACK_`
+ * - the environment the upload hands `cf` drops every `BROWSERSTACK_`
  *   variable, whichever way it got there (`dropBrowserstack`, called by
  *   `uploadEnv`);
  * - nothing here ever returns, prints or logs a value.
@@ -34,7 +35,7 @@ export function browserstackFileRefusals(files: readonly EnvFile[]): string[] {
     for (const { name } of assignments(file.text)) {
       if (isBrowserstackName(name)) {
         found.push(
-          `${file.label} names ${name.toUpperCase()}, which wrangler would read from it: keep the BrowserStack key in the launcher's own environment`,
+          `${file.label} names ${name.toUpperCase()}, which the deploys would load from it: keep the BrowserStack key in the launcher's own environment`,
         );
       }
     }
@@ -63,8 +64,8 @@ export function browserstackRootRefusals(
 /**
  * The same refusals read off this checkout's disk, for an entry to call before it does anything.
  * No flag clears them: the deploys carry the Cloudflare credentials and the launcher carries the
- * BrowserStack key, and a root env file naming one of its variables puts the key where wrangler
- * reads it.
+ * BrowserStack key, and a root env file naming one of its variables puts the key in the deploys'
+ * own environment.
  */
 export function browserstackRootRefusalsOnDisk(): string[] {
   return browserstackRootRefusals(REPO_ROOT, mainCheckout(), (path) =>

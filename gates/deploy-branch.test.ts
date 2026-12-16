@@ -4,7 +4,7 @@
  * Until worktrees, "am I on the right branch" answered itself: there was one
  * checkout and you were standing in it. Now there can be four, each on a
  * different branch, each with a shell open — and they all read the same `.env`,
- * so every one of them has SITE_URL and CF_PAGES_PROJECT and can publish to the
+ * so every one of them has SITE_URL and a Cloudflare login and can publish to the
  * live domain with a command that looks identical from all four.
  *
  * ADR-0019 already accepts that the live site may drift from `main`.
@@ -188,6 +188,8 @@ function deploy(options: { repo?: string; args?: readonly string[] } = {}): {
       env: {
         ...process.env,
         SITE_URL: 'https://example.invalid',
+        // The zone holding the invented host, set so a zone in this machine's .env is never read.
+        STACKS_ZONE: 'example.invalid',
         STACKS_VAULT: join(REPO_ROOT, 'no-such-vault-for-this-gate'),
         // Absent, the guard reads this checkout — which is what the last test
         // here wants and what every other test here must not depend on.

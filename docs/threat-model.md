@@ -101,23 +101,51 @@ optional-Plausible spec).
 ### Deploy
 
 **Crosses:** out, by the owner's hand from their machine: the built `dist/` to
-Cloudflare Pages (`pnpm deploy:site`), the Worker bundle and its two secrets
-(`pnpm deploy:ask`) and the Terraform change in `infra/`.
+the site Worker, named by `STACKS_SITE_WORKER` (`stacks-site` by default; ADR-0238), on its
+route, or on `workers.dev` when no zone is set (`pnpm deploy:site`), the Worker bundle and its two secrets
+(`pnpm deploy:ask`), the fixture build to one named preview (`pnpm preview:fixture`) and the
+Terraform change in `infra/`. Every upload to the site Worker also makes a version with its own
+preview URL, which serves what it shipped while `previewUrls` is on, after a
+`preview:fixture --delete` too (What you publish). The Pages project the site moved from is kept
+until the owner deletes it: its production deployment holds the last Pages build at its
+`pages.dev` address, cannot be deleted while the project exists, and takes the hostname again if
+the route is deleted, books made private since included (What you publish).
+`cf` also sends of its own accord, wherever it runs. Its usage telemetry is on by
+default: every script switches it off for the calls it makes (`CF_SEND_TELEMETRY=false`,
+`DO_NOT_TRACK=1`) and the owner's machine has it off for good (`cf cli telemetry
+disable`), so only a command typed by hand on another machine sends it. And run with
+stderr on a terminal outside CI, a script's call included, it asks `registry.npmjs.org`
+for a newer release at most once a day, in a background process. No telemetry switch
+stops that check; npm is already a third party here (Updates and CI).
 
 **Controls:**
 
 - *Repo.* `deploy:site` runs the gates first, builds from the real vault last,
   and re-checks the real `dist/` (G20's rules) before upload. It refuses any
   branch but `main` (G17); `--any-branch` overrides that on purpose.
-- *Repo.* wrangler is an exact root devDependency, and each deploy script
-  allows one form of call with no package runner (G67). A change to which
-  packages may run install scripts is the owner's call. wrangler reloads the
-  root `.env`, so the Google key and the vault path reach it and its packages;
-  the owner accepted that (`docs/commands.md`).
+- *Repo.* `cf` is an exact root devDependency, and every script that runs it
+  runs it by its entry point in the root `node_modules`, with no shell and no
+  package runner (G67). A change to which packages may run install scripts is
+  the owner's call. The scripts drop every key the root `.env` loaded except
+  `CLOUDFLARE_*` and `CF_*` names, so the Google key and the vault path do not
+  reach `cf` (`uploadEnv`), and run it from `packages/site` or `packages/ask`, so
+  it reads no root `.env` file itself. The pinned copy is the one that runs
+  because every script also sets `CF_DELEGATION=1`: without it, `cf` 1.0.0's bin
+  hands the run to whichever `cf` the folder it runs in resolves, a package's own
+  `node_modules/cf` first (`dist/delegate-*.mjs`), and the pin check reads only
+  the root copy. What `cf` 1.0.0 reads from disk is measured in its dist
+  (`dotenv-*.mjs`): `.env` and `.env.local` in the folder it runs in, and
+  `.env.<mode>` and `.env.<mode>.local` under `--mode`, nothing above it; of
+  those it takes only `CLOUDFLARE_ACCESS_CLIENT_ID`,
+  `CLOUDFLARE_ACCESS_CLIENT_SECRET`, `CLOUDFLARE_ACCOUNT_ID`,
+  `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_COMPLIANCE_REGION`,
+  `CLOUDFLARE_DEPENDENCIES_INSTRUMENTATION`, `CLOUDFLARE_ZONE_ID` and
+  `WRANGLER_API_ENVIRONMENT`, and the environment beats a file. Only
+  `pnpm turnstile` refuses such a file (`docs/commands.md`).
 - *Repo.* `deploy:ask` reads the live AI switch first and refuses to turn AI
   back on without `--ai-on`, and refuses log sampling below every line. It checks
   the Worker's own settings and never the gateway's.
-- *Repo.* `preview:fixture` uploads a fixture build, never to `main`.
+- *Repo.* `preview:fixture` uploads a fixture build to one named preview, never to `main`.
 
 **Residual:** What you publish. The rule it rests on: the Cloudflare
 token for Terraform has an expiry, is set only on the command, and never enters
@@ -238,7 +266,10 @@ build telemetry from CI, which the owner's machine switches off.
 **Crosses:** in: a visitor's question at `/api/chat`, and catalogue text a
 provider wrote, which the model reads through its tools. Out: the question, the
 catalogue and some Thoughts to Workers AI through an AI Gateway, and the visitor's
-address to Turnstile. The host keeps a hashed-address count for a day and outcome
+address to Turnstile. Also out, by the owner's hand: `pnpm evals:ask` sends its fixed
+questions with the public build's catalogue and Thoughts to Workers AI directly, under the
+owner's `cf` login and through no gateway, so no spend limit stands in front of a run (the
+owner's choice, ADR-0235; Questions reach Workers AI). The host keeps a hashed-address count for a day and outcome
 lines carrying that count for a week. The Worker reads public build output only,
 so invariants 1, 2 and 4 hold by structure.
 
@@ -324,14 +355,14 @@ quadrantChart
 
 ## Accepted threat classes
 
-- **What you publish:** a public build ships titles, authors, reading dates, ratings, covers and each book's Thoughts as plain text, which is the product; a deploy sends that and the Worker from the owner's machine; earlier deployments keep what they held until deleted.
+- **What you publish:** a public build ships titles, authors, reading dates, ratings, covers and each book's Thoughts as plain text, which is the product; a deploy sends that and the Worker from the owner's machine; earlier deployments, each site Worker version's preview URL and the retained Pages project keep what they held until deleted.
 - **Provider bytes are trusted:** a provider's reply or an import file's fields are taken as facts, and the bytes at a cover URL as an image wherever it leads, so a decoder flaw, a wrong fact or text that steers the Ask model gets through.
 - **What you install and CI run:** dependencies, actions and the two packages allowed install scripts run with the maintainer's or the runner's reach, and neither a pin's version comment nor an advisory below high stops a merge.
 - **Review rests on gates:** one maintainer merges their own pull requests with no approving review required, so the required check and CodeQL catch what that maintainer misses, and the gates do too, except a change to the gates themselves.
 - **Text steers a session:** an agent session reading tracker text, pull requests, fetched pages or cloned files can be steered by them; only the harness's prompts, where on, hold what it then does, and a post is public before anyone reads it back.
 - **Posts are public:** an issue, comment or pull request is public the moment it posts and may be cached or indexed after deletion; the posting rules and the read before posting are the only check.
 - **Ask availability can be spent:** a few addresses can use up the Worker's request allowance and keep AI off, search keeps working, and ADR-0127 accepts it.
-- **Questions reach Workers AI:** a visitor's question, the catalogue and some Thoughts go to Workers AI through the gateway, and Turnstile sees the address and browser signals; the Worker stores no question, and ADR-0127 approves the flow.
+- **Questions reach Workers AI:** a visitor's question, the catalogue and some Thoughts go to Workers AI through the gateway, and Turnstile sees the address and browser signals; the Worker stores no question, and ADR-0127 approves the flow. An eval run sends the owner's fixed questions and the same public text straight to Workers AI, with no gateway and no spend cap, and ADR-0235 records that choice.
 - **A device cloud runs the probe:** a BrowserStack session loads the fixture build or the live site on a cloud phone and keeps its recordings; a real-vault build on the tunnel's port would cross it, which `--check-served` refuses.
 
 ## Open issues

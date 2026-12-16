@@ -113,12 +113,12 @@ const ALLOWED = [
   // this invariant working rather than an exception to it. Nothing here parses
   // a note.
   'scripts/deploy.ts',
-  // The Ask the library Worker's deploy: reads the repository's own wrangler
-  // config and the bundle a dry run wrote to a temp folder, to refuse one that
-  // holds the vault path. It never reads a note, and it is how a Worker that has
+  // The Ask the library Worker's deploy: reads the config and the bundle `cf build`
+  // wrote under `packages/ask/.cloudflare/output`, to refuse one that holds the
+  // vault path. It never reads a note, and it is how a Worker that has
   // no access to the vault is checked for having none.
   'scripts/deploy-ask.ts',
-  // The Turnstile widget script: reads the repository's package manifest and wrangler's manifest
+  // The Turnstile widget script: reads the repository's package manifest and cf's manifest
   // (the pin check), the committed empty env file, and the names (never the values) in `.env`
   // files, to refuse a credential that would replace the owner's login. It never reads a note.
   'scripts/turnstile.ts',

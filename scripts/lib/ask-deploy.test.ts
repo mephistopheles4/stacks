@@ -1,16 +1,43 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   bundleLeaks,
   decideAi,
-  fullSampling,
-  invocationLogsOff,
   keyProblem,
   siteKeyProblem,
   liveAiValue,
+  observabilityProblems,
+  overrideEnv,
   parseAskArgs,
-  varArgs,
+  REAL_GATEWAY,
+  withOverrides,
   type AskFlags,
 } from './ask-deploy.ts';
+
+/**
+ * The committed `packages/ask/cloudflare.config.ts`'s Worker, evaluated as `cf` evaluates it, with
+ * a deploy identity in the environment (ADR-0238) and every other name it reads unset.
+ */
+async function committedAskWorker(): Promise<{
+  env: { ASK_GATEWAY_ID: { value: string } };
+}> {
+  vi.stubEnv('SITE_URL', 'https://books.example.com');
+  vi.stubEnv('STACKS_ZONE', 'example.com');
+  vi.stubEnv('STACKS_ASK_WORKER', undefined);
+  vi.stubEnv('STACKS_SITE_WORKER', undefined);
+  vi.stubEnv('STACKS_ASK_AI_ENABLED', undefined);
+  vi.stubEnv('STACKS_ASK_GATEWAY_ID', undefined);
+  vi.resetModules();
+  try {
+    const config = (await import('../../packages/ask/cloudflare.config.ts')).default as {
+      worker: (ctx: { isPreview: boolean; mode: string | undefined }) => unknown;
+    };
+    return config.worker({ isPreview: false, mode: undefined }) as {
+      env: { ASK_GATEWAY_ID: { value: string } };
+    };
+  } finally {
+    vi.unstubAllEnvs();
+  }
+}
 
 const flags = (over: Partial<AskFlags> = {}): AskFlags => ({
   dryRun: false,
@@ -99,75 +126,99 @@ describe('bundleLeaks (C42)', () => {
   });
 });
 
-describe('invocationLogsOff (C42)', () => {
-  const config = (v: string): string =>
-    `{ // c\n "observability": { "enabled": true, "logs": { "invocation_logs": ${v} } } }`;
-  it('accepts false and refuses true or absent', () => {
-    expect(invocationLogsOff(config('false'))).toBe(true);
-    expect(invocationLogsOff(config('true'))).toBe(false);
-    expect(invocationLogsOff('{ "observability": { "enabled": true } }')).toBe(false);
-  });
-  it('is not fooled by a commented-out false', () => {
-    expect(
-      invocationLogsOff(
-        '// "invocation_logs": false\n{ "observability": { "logs": { "invocation_logs": true } } }',
-      ),
-    ).toBe(false);
-  });
-  it('holds for the real wrangler.jsonc', async () => {
-    const { readFileSync } = await import('node:fs');
-    expect(invocationLogsOff(readFileSync('packages/ask/wrangler.jsonc', 'utf8'))).toBe(true);
-  });
-});
+describe('observabilityProblems (C42)', () => {
+  const built = (obs: Record<string, unknown>): unknown => ({ name: 'w', observability: obs });
+  const good = { enabled: true, headSamplingRate: 1, logs: { invocationLogs: false } };
 
-describe('fullSampling (C42)', () => {
-  const config = (top: string, logs = ''): string =>
-    `{ // c\n "observability": { "enabled": true, ${top} "logs": { ${logs} "invocation_logs": false } } }`;
-  it('accepts a head sampling rate of exactly 1', () => {
-    expect(fullSampling(config('"head_sampling_rate": 1,'))).toBe(true);
-    expect(fullSampling(config('"head_sampling_rate": 1.0,'))).toBe(true);
-    expect(fullSampling(config('"head_sampling_rate": 1,', '"head_sampling_rate": 1,'))).toBe(true);
+  it('accepts full sampling with invocation logs off', () => {
+    expect(observabilityProblems(built(good))).toEqual([]);
+    expect(
+      observabilityProblems(
+        built({ ...good, logs: { headSamplingRate: 1, invocationLogs: false } }),
+      ),
+    ).toEqual([]);
   });
-  it('refuses a rate left out, below 1, or overridden under logs', () => {
-    expect(fullSampling(config(''))).toBe(false);
-    expect(fullSampling(config('"head_sampling_rate": 0.5,'))).toBe(false);
-    expect(fullSampling(config('"head_sampling_rate": 1.5,'))).toBe(false);
-    expect(fullSampling(config('"head_sampling_rate": 10,'))).toBe(false);
-    expect(fullSampling(config('"head_sampling_rate": 1,', '"head_sampling_rate": 0.1,'))).toBe(
-      false,
-    );
+  it('refuses a missing block, a rate left out, a sampled rate anywhere, or a rate as text', () => {
+    expect(observabilityProblems({ name: 'w' })).toEqual([
+      'the built Worker sets no observability',
+    ]);
+    expect(observabilityProblems(null)).toHaveLength(1);
+    expect(observabilityProblems(built({ ...good, headSamplingRate: undefined }))).toEqual([
+      'observability.headSamplingRate is not 1',
+    ]);
+    expect(observabilityProblems(built({ ...good, headSamplingRate: 0.5 }))).toHaveLength(1);
+    expect(observabilityProblems(built({ ...good, headSamplingRate: '1' }))).toHaveLength(1);
+    expect(
+      observabilityProblems(
+        built({ ...good, logs: { headSamplingRate: 0.1, invocationLogs: false } }),
+      ),
+    ).toEqual(['observability.logs.headSamplingRate is not 1']);
+    expect(observabilityProblems(built({ ...good, traces: { headSamplingRate: 0.1 } }))).toEqual([
+      'observability.traces.headSamplingRate is not 1',
+    ]);
   });
-  it('is not fooled by a commented-out rate, in either kind of comment', () => {
-    expect(fullSampling(config('// "head_sampling_rate": 1,\n'))).toBe(false);
-    expect(fullSampling(config('/* "head_sampling_rate": 1, */'))).toBe(false);
+  it('refuses invocation logs on or left at their default', () => {
+    expect(observabilityProblems(built({ ...good, logs: { invocationLogs: true } }))).toEqual([
+      'observability.logs.invocationLogs is not false',
+    ]);
+    expect(observabilityProblems(built({ ...good, logs: {} }))).toEqual([
+      'observability.logs.invocationLogs is not false',
+    ]);
+    expect(observabilityProblems(built({ ...good, enabled: false }))).toEqual([
+      'observability is not enabled',
+    ]);
   });
-  it('refuses a rate written as text', () => {
-    expect(fullSampling(config('"head_sampling_rate": "0.1",'))).toBe(false);
-    expect(fullSampling(config('"head_sampling_rate": 1,', '"head_sampling_rate": "0.1",'))).toBe(
-      false,
-    );
+  it('passes the committed packages/ask/cloudflare.config.ts, read by importing it (integrity I2)', async () => {
+    // The source block, evaluated with neither STACKS_ASK_ name set. What ships is checked again
+    // at deploy time, in the `worker.config.json` that `cf build` writes from it.
+    expect(observabilityProblems(await committedAskWorker())).toEqual([]);
   });
   it('is checked by deploy:ask outside every dry-run branch, so a dry run refuses too', async () => {
     const { readFileSync } = await import('node:fs');
     const script = readFileSync('scripts/deploy-ask.ts', 'utf8');
     // At the top level of the script, not inside a block a flag can skip.
-    expect(script).toMatch(/^if \(!fullSampling\(config\)\) \{\n {2}fail\(/m);
-  });
-  it('holds for the real wrangler.jsonc', async () => {
-    const { readFileSync } = await import('node:fs');
-    expect(fullSampling(readFileSync('packages/ask/wrangler.jsonc', 'utf8'))).toBe(true);
+    expect(script).toMatch(
+      /^const observed = observabilityProblems\(builtConfig\);\nif \(observed\.length > 0\) fail\(/m,
+    );
   });
 });
 
-describe('varArgs', () => {
-  it('passes only what this deploy sets', () => {
-    expect(varArgs({}, flags())).toEqual([]);
-    expect(varArgs({ value: 'false' }, flags({ gateway: 'g1' }))).toEqual([
-      '--var',
-      'ASK_AI_ENABLED:false',
-      '--var',
-      'ASK_GATEWAY_ID:g1',
-    ]);
+describe('overrideEnv', () => {
+  it('always sets both names: the decided value and gateway, else AI on and the real gateway', () => {
+    expect(overrideEnv({}, flags())).toEqual({
+      STACKS_ASK_AI_ENABLED: 'true',
+      STACKS_ASK_GATEWAY_ID: REAL_GATEWAY,
+    });
+    expect(overrideEnv({ value: 'false' }, flags({ gateway: 'g1' }))).toEqual({
+      STACKS_ASK_AI_ENABLED: 'false',
+      STACKS_ASK_GATEWAY_ID: 'g1',
+    });
+  });
+  it('falls back to the gateway the committed config falls back to (integrity I3)', async () => {
+    // The config evaluated with the name unset, so what it binds is its own fallback; a
+    // REAL_GATEWAY that drifted from it would deploy against a gateway the config never names.
+    const fallback = (await committedAskWorker()).env.ASK_GATEWAY_ID.value;
+    expect(overrideEnv({}, flags())['STACKS_ASK_GATEWAY_ID']).toBe(fallback);
+  });
+  it('replaces a shell value under either name, in any letter case (A6)', () => {
+    const shell = {
+      PATH: 'p',
+      stacks_ask_gateway_id: 'left-over',
+      Stacks_Ask_Ai_Enabled: 'false',
+      STACKS_ASK_AI_ENABLED: 'false',
+    };
+    expect(withOverrides(shell, overrideEnv({}, flags()))).toEqual({
+      PATH: 'p',
+      STACKS_ASK_AI_ENABLED: 'true',
+      STACKS_ASK_GATEWAY_ID: REAL_GATEWAY,
+    });
+  });
+  it('names exactly what packages/ask/cloudflare.config.ts reads', async () => {
+    const { readFileSync } = await import('node:fs');
+    const config = readFileSync('packages/ask/cloudflare.config.ts', 'utf8');
+    for (const name of Object.keys(overrideEnv({ value: 'true' }, flags({ gateway: 'g' })))) {
+      expect(config).toContain(`'${name}'`);
+    }
   });
 });
 

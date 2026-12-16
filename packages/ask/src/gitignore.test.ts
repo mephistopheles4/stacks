@@ -15,7 +15,7 @@ const PATHS = [
   'infra/out.tfplan',
   'packages/ask/.dev.vars',
   'packages/ask/.dev.vars.local',
-  'packages/ask/.wrangler/state/x',
+  'packages/ask/.cloudflare/state/x',
 ];
 
 describe('C17: the Worker and Terraform leave no tracked secret', () => {

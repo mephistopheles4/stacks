@@ -45,7 +45,7 @@ export function parseAskArgs(argv: readonly string[]): AskFlags | { readonly ref
 /** The live value of `ASK_AI_ENABLED`: a string, `none` before any deploy, `unreadable` otherwise. */
 export type LiveAi = string;
 
-/** Finds the `ASK_AI_ENABLED` binding anywhere in a `wrangler versions view --json` answer. */
+/** Finds the `ASK_AI_ENABLED` binding anywhere in a `cf workers versions get` answer. */
 export function liveAiValue(view: unknown): LiveAi {
   const found: unknown[] = [];
   const walk = (node: unknown): void => {
@@ -113,42 +113,70 @@ export function bundleLeaks(
   );
 }
 
-/** Whether the config pins `observability.logs.invocation_logs` to false (C42). */
-export function invocationLogsOff(jsonc: string): boolean {
-  const code = jsonc.replace(/^\s*\/\/.*$/gm, '');
-  return /"observability"\s*:\s*\{[^}]*"logs"\s*:\s*\{[^}]*"invocation_logs"\s*:\s*false\b/.test(
-    code,
-  );
+/**
+ * Why the built Worker's observability would sample or keep Cloudflare's per-request records, or
+ * nothing when it does neither (C42). Read from the `worker.config.json` that `cf build` writes,
+ * so what is checked is what `cf deploy --prebuilt` uploads, never the source it came from.
+ *
+ * Every head sampling rate present must be the number 1, the top-level one must be there, and
+ * invocation logs must be exactly `false`: a sampled log makes every count `pnpm ask:status`
+ * prints wrong, and nothing would show it.
+ */
+export function observabilityProblems(built: unknown): string[] {
+  const o = (built as { observability?: unknown } | null)?.observability;
+  if (typeof o !== 'object' || o === null) return ['the built Worker sets no observability'];
+  const obs = o as {
+    enabled?: unknown;
+    headSamplingRate?: unknown;
+    logs?: { headSamplingRate?: unknown; invocationLogs?: unknown } | null;
+    traces?: { headSamplingRate?: unknown } | null;
+  };
+  const problems: string[] = [];
+  if (obs.enabled !== true) problems.push('observability is not enabled');
+  if (obs.headSamplingRate !== 1) problems.push('observability.headSamplingRate is not 1');
+  for (const [where, rate] of [
+    ['logs', obs.logs?.headSamplingRate],
+    ['traces', obs.traces?.headSamplingRate],
+  ] as const) {
+    if (rate !== undefined && rate !== 1) {
+      problems.push(`observability.${where}.headSamplingRate is not 1`);
+    }
+  }
+  if (obs.logs?.invocationLogs !== false) {
+    problems.push('observability.logs.invocationLogs is not false');
+  }
+  return problems;
+}
+
+/** The real gateway: the one `packages/ask/cloudflare.config.ts` falls back to. */
+export const REAL_GATEWAY = 'stacks-ask';
+
+/**
+ * The environment names `packages/ask/cloudflare.config.ts` reads for one deploy, both always
+ * set, so a value left in the shell under either name never reaches the build. The AI value is
+ * the decided one, or else `true`: `decideAi` decides nothing only when the live Worker has AI on
+ * or there is no live Worker, and the config's own fallback is `true`. The config refuses any
+ * other shape.
+ */
+export function overrideEnv(decision: AiDecision, flags: AskFlags): Record<string, string> {
+  return {
+    STACKS_ASK_AI_ENABLED: decision.value ?? 'true',
+    STACKS_ASK_GATEWAY_ID: flags.gateway ?? REAL_GATEWAY,
+  };
 }
 
 /**
- * Whether the config keeps every log line: `observability.head_sampling_rate` set to 1, and no
- * rate anywhere set to anything else (C42). A sampled log makes every count `pnpm ask:status`
- * prints wrong, and nothing would show it.
+ * `env` with every name in `overrides` removed in any letter case, then the overrides added.
+ * Windows reads environment names without case, so a `stacks_ask_gateway_id` left beside the
+ * override could be the one the child reads.
  */
-export function fullSampling(jsonc: string): boolean {
-  // Every `//` and `/* */` comment, wherever it starts, but never one inside a string (a URL).
-  const code = jsonc.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) =>
-    m.startsWith('"') ? m : '',
-  );
-  // Every time the key is written, it must be followed by a bare number: a quoted "0.1" counts
-  // as a rate that is not 1, never as no rate at all.
-  const keys = code.match(/"head_sampling_rate"\s*:/g) ?? [];
-  const rates = [...code.matchAll(/"head_sampling_rate"\s*:\s*(-?[0-9][0-9.eE+-]*)\s*[,}\n]/g)].map(
-    (m) => Number(m[1]),
-  );
-  // Directly under `observability`: a nested block such as `logs` is stepped over whole.
-  const top =
-    /"observability"\s*:\s*\{(?:[^{}]|\{[^{}]*\})*?"head_sampling_rate"\s*:\s*-?[0-9]/.test(code);
-  return top && rates.length === keys.length && rates.every((rate) => rate === 1);
-}
-
-/** `--var NAME:value` pairs for the deploy. Only names this script sets. */
-export function varArgs(decision: AiDecision, flags: AskFlags): string[] {
-  return [
-    ...(decision.value !== undefined ? ['--var', `ASK_AI_ENABLED:${decision.value}`] : []),
-    ...(flags.gateway !== undefined ? ['--var', `ASK_GATEWAY_ID:${flags.gateway}`] : []),
-  ];
+export function withOverrides(
+  env: NodeJS.ProcessEnv,
+  overrides: Readonly<Record<string, string>>,
+): NodeJS.ProcessEnv {
+  const names = new Set(Object.keys(overrides).map((name) => name.toUpperCase()));
+  const kept = Object.entries(env).filter(([name]) => !names.has(name.toUpperCase()));
+  return { ...Object.fromEntries(kept), ...overrides };
 }
 
 /** Cloudflare's published Turnstile test keys: 1x, 2x and 3x, then zeros, then two letters. */

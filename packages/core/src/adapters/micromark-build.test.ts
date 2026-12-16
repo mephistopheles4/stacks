@@ -198,7 +198,8 @@ describe('N65: the build that loads', { timeout: SPAWN_BUDGET_MS }, () => {
  * the named cases and G2 green and the new version at least seven days old.
  * `supports-color` comes through `debug`'s optional peer, which pnpm links
  * because the workspace holds it. It moved from 7.2.0 (with `has-flag`) to
- * 10.2.2 when wrangler joined the tree (#459); no parser code moved with it.
+ * 10.2.2 when `miniflare` joined the tree (#459), which `cf` and
+ * `@cloudflare/vite-plugin` bring now; no parser code moved with it.
  */
 const CLOSURE = [
   '@types/debug@4.1.13',

@@ -24,7 +24,7 @@ variable "account_id" {
 
 variable "zone_id" {
   type        = string
-  description = "Zone id of aymandiab.com. Pass as TF_VAR_zone_id."
+  description = "Id of the zone the site's host is in (the zone STACKS_ZONE names). Pass as TF_VAR_zone_id."
 }
 
 variable "alert_recipient" {
@@ -34,8 +34,15 @@ variable "alert_recipient" {
   # No default, on purpose.
 }
 
-locals {
-  host = "stacks.aymandiab.com"
+variable "host" {
+  type        = string
+  description = "The site's host, SITE_URL without https://, which the Ask Worker answers on. Pass as TF_VAR_host."
+  # No default: it is the deployer's own (ADR-0238).
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", var.host))
+    error_message = "host is a lower-case DNS name, with no scheme, path or port."
+  }
 }
 
 # 1. WAF rate limit.
@@ -70,7 +77,7 @@ resource "cloudflare_ruleset" "ask_rate_limit" {
     action      = "block"
     description = "Ask the library, per IP"
     enabled     = true
-    expression  = "http.host eq \"${local.host}\" and starts_with(lower(http.request.uri.path), \"/api/chat\")"
+    expression  = "http.host eq \"${var.host}\" and starts_with(lower(http.request.uri.path), \"/api/chat\")"
     ratelimit = {
       characteristics     = ["cf.colo.id", "ip.src"]
       period              = 60
@@ -103,6 +110,11 @@ resource "cloudflare_ruleset" "ask_rate_limit" {
 # binding with the gateway option did trip it with error 2045. The changelog names
 # only Unified Billing and BYOK requests, so this is one gateway on one day: a run
 # on the deployed Worker still decides.
+#
+# Deprecated by Cloudflare: policies replace spend limits. The same cap is one
+# gateway policy created with cf (README.md, "The spend limit moves to a gateway
+# policy"); both are enforced while both exist, so this block stays until that
+# policy reads back, and is then deleted here (STACKS-13).
 resource "cloudflare_ai_gateway" "ask" {
   account_id = var.account_id
   id         = "stacks-ask"
@@ -147,7 +159,7 @@ resource "cloudflare_healthcheck" "ask" {
   zone_id     = var.zone_id
   name        = "stacks-ask-health"
   description = "Ask the library: GET /api/chat/health must return 200"
-  address     = local.host
+  address     = var.host
   type        = "HTTPS"
 
   interval              = 60
@@ -170,7 +182,7 @@ resource "cloudflare_healthcheck" "ask" {
     follow_redirects = false
     allow_insecure   = false
     header = {
-      Host = [local.host]
+      Host = [var.host]
     }
   }
 }

@@ -75,7 +75,7 @@ Browser behaviour that only the retired headless check read is marked "Held by n
 
 **C31.** Every page address and referrer sent keeps only `ref`, `source` and the five `utm_` parameters, and no fragment. Test: [`packages/site/src/analytics/events.test.ts`](../../../packages/site/src/analytics/events.test.ts), "keeps exactly the seven campaign parameters" · "drops every other parameter and the fragment" · [`packages/site/src/analytics/tracker.test.ts`](../../../packages/site/src/analytics/tracker.test.ts), "scrubs u and r on every request and sends nothing for an outbound click".
 
-**C32.** The path is sent whole, and Cloudflare Pages serves the shelf at every unknown path, so whatever a visitor types after the host reaches Plausible in an on build. The owner accepted this. Held by no test.
+**C32.** The path is sent whole, and the site Worker serves the shelf at every unknown path, so whatever a visitor types after the host reaches Plausible in an on build. The owner accepted this. Held by no test.
 
 **C33.** An event asked for before the tracker is ready is dropped and never sent later, and a blocked or failed download of the tracker leaves every event doing nothing. Test: [`packages/site/src/analytics/events.test.ts`](../../../packages/site/src/analytics/events.test.ts), "drops events before the tracker is ready, but records the attempt" · "survives a failed import: unstarted, events are no-ops, no unhandled rejection".
 

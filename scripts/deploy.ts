@@ -33,6 +33,7 @@
  * docs/gates.md, "G2 in full", rule 1.
  */
 
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -89,7 +90,8 @@ import {
 import { readDeclarations, scoreRun, type Tally } from './lib/mutation-score.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { inspectPublicBuild, type PublicBuildRule } from './lib/public-build.ts';
-import { keyProblem, siteKeyProblem } from './lib/ask-deploy.ts';
+import { keyProblem, siteKeyProblem, withOverrides } from './lib/ask-deploy.ts';
+import { identityEnv, identityFromProcess, siteRoutes } from './lib/deploy-identity.ts';
 import { numbersFrom } from './lib/pr-window.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runShell } from './lib/run.ts';
@@ -110,7 +112,7 @@ import {
 // because only the CLI was ever reading the file.
 //
 // The names it set are kept: the upload leaves every one of them out of its
-// environment, bar wrangler's own (`uploadEnv`).
+// environment, bar `cf`'s own (`uploadEnv`).
 const loadedEnvKeys = loadEnv();
 
 const DIST = join(REPO_ROOT, 'packages', 'site', 'dist');
@@ -188,7 +190,7 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-// The BrowserStack key never rests where wrangler reads it (ADR-0165). **No flag clears
+// The BrowserStack key never rests where the Cloudflare CLI reads it (ADR-0165). **No flag clears
 // this**: a root `.env` that names a `BROWSERSTACK_` variable would hand the key to the upload.
 const keyInRootEnv = browserstackRootRefusalsOnDisk();
 if (keyInRootEnv.length > 0) fail(keyInRootEnv.join('\n'));
@@ -229,7 +231,7 @@ function run(
 // Until worktrees, "am I on the right branch" answered itself: there was one
 // checkout and you were standing in it. Now there can be four, each on a
 // different branch, each with a shell open, and every one of them reads the
-// same `.env` — so every one of them has SITE_URL and CF_PAGES_PROJECT and can
+// same `.env` — so every one of them has SITE_URL and a Cloudflare login and can
 // publish to the live domain with one command that looks identical in all four.
 //
 // ADR-0019 already accepts that the live site may drift from `main`;
@@ -291,17 +293,22 @@ const siteUrl = process.env['SITE_URL'];
 if (siteUrl === undefined || siteUrl.length === 0) {
   fail(
     'SITE_URL is not set.\n' +
-      '  Cloudflare Pages serves your production branch at https://<project>.pages.dev,\n' +
-      '  so set it to that (or your custom domain) in .env:\n' +
-      '      SITE_URL=https://stacks.pages.dev\n' +
+      '  Set it to the address the site Worker’s route serves, in .env:\n' +
+      '      SITE_URL=https://books.example.com\n' +
       '  Without it the link preview shows no image, which is the one thing it is for.',
   );
 }
-try {
-  new URL(siteUrl);
-} catch {
-  fail(`SITE_URL is not a valid URL: ${siteUrl}`);
-}
+
+// Who this deploy is: the site Worker's name, and its route when STACKS_ZONE names a zone, else
+// none and workers.dev (ADR-0238). Checked here, before anything builds, and handed to `cf` below
+// as checked: `cf` reads no `.env` of ours. No flag clears this.
+const identity = identityFromProcess();
+if ('refusal' in identity) fail(identity.refusal);
+const siteRouting = siteRoutes(identity);
+if ('refusal' in siteRouting) fail(siteRouting.refusal);
+// From here on the site's address is the checked one, `https://<host>`, never the raw text: a
+// spelling `new URL` would rewrite must not be built into the page or asked about live.
+const siteOrigin = identity.origin ?? fail('SITE_URL is not set.');
 
 // ── 0b. G39's deploy half: the reading ritual, and what a stale record refuses ─
 //
@@ -777,10 +784,15 @@ function localToday(): string {
   return localDay(new Date());
 }
 
-const project = process.env['CF_PAGES_PROJECT'] ?? 'stacks';
-
 console.log(`deploying ${vault}`);
-console.log(`        → ${siteUrl}  (Cloudflare Pages project "${project}")`);
+const [siteRoute] = siteRouting;
+console.log(
+  `        → ${siteOrigin}  (the Worker ${identity.siteWorker}, ${
+    siteRoute === undefined
+      ? 'on workers.dev, no route'
+      : `route ${siteRoute.pattern} on the zone ${siteRoute.zone}`
+  })`,
+);
 
 // ── 0d. Analytics: which of the two policy shapes this deploy is ───────────
 //
@@ -855,7 +867,7 @@ if (!checkOnly) {
     '--assets',
     'packages/site/public',
   ]);
-  run('pnpm', ['--filter', '@stacks/site', 'run', 'build'], { SITE_URL: siteUrl });
+  run('pnpm', ['--filter', '@stacks/site', 'run', 'build'], { SITE_URL: siteOrigin });
 }
 
 // ── 3. Pre-flight on the artifact that is actually about to be published ────
@@ -884,7 +896,7 @@ const html = existsSync(join(DIST, 'index.html'))
   ? readFileSync(join(DIST, 'index.html'), 'utf8')
   : '';
 
-const report = await inspectPublicBuild(DIST, { origin: siteUrl, analytics: analyticsBuilt });
+const report = await inspectPublicBuild(DIST, { origin: siteOrigin, analytics: analyticsBuilt });
 for (const observation of report.observations) console.log(`  ${observation}`);
 
 const problems: { rule: PublicBuildRule | 'stale-fixtures'; message: string }[] = [
@@ -1093,66 +1105,67 @@ console.log(
 
 // ── 4. Upload ───────────────────────────────────────────────────────────────
 if (checkOnly) {
-  await verifyLive(siteUrl.replace(/\/$/, ''));
+  await verifyLive(siteOrigin);
   process.exit(0);
 }
 
-// The upload runs the wrangler the lockfile holds, through `pnpm exec`: the
-// lockfile puts it under the release-age window **and** the trust policy, which
-// the one-shot fetch it replaced did not (it applied the window only), and the
-// upload carries the Cloudflare credentials. `pnpm exec` puts `node_modules/.bin`
-// first on the PATH and `verifyDepsBeforeRun: warn` does not stop a stale
-// install, so without the refusal below an upload could run some other wrangler.
+// The upload runs the `cf` the lockfile holds, by its own entry point in the root
+// `node_modules` under this Node, with no shell: the lockfile puts it under the
+// release-age window **and** the trust policy, and the upload carries the
+// Cloudflare credentials. Run by path, no PATH lookup and no package folder's
+// `.bin` can put another `cf` in its place, and `verifyDepsBeforeRun: warn` does
+// not stop a stale install, so the refusal below checks the version at that path.
 // G67 holds this file to that one form. See ADR-0116.
 //
 // **Which flags clear this refusal: none.** `--dry-run` runs it and prints the
 // version it checked; `--check-only` returned above and uploads nothing.
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
-const wranglerPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')));
-// The repository's own node_modules, never a wrangler off the PATH.
-const wranglerInstalled = versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST)));
-const wranglerRefusal = pinMismatch(wranglerInstalled, wranglerPin);
-if (wranglerRefusal !== undefined) fail(wranglerRefusal);
+const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')));
+// The repository's own node_modules, never a `cf` off the PATH.
+const cfInstalled = versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST)));
+const cfRefusal = pinMismatch(cfInstalled, cfPin);
+if (cfRefusal !== undefined) fail(cfRefusal);
+
+// The site is the assets-only Worker `packages/site/cloudflare.config.ts` declares, and `cf`
+// finds that file from the folder it runs in. Its environment is the shell's less everything
+// `.env` supplied, bar `cf`'s own names, and with `cf`'s usage telemetry off (`uploadEnv`), plus
+// the four deploy identity names as checked above, set in every letter case's place
+// (`identityEnv`), which is all the config reads. The Cloudflare credential is `cf auth login`'s
+// store in the user profile, which the shell's user-profile variables still reach.
+const SITE_PACKAGE = join(REPO_ROOT, 'packages', 'site');
+const cfEnv = withOverrides(uploadEnv(process.env, loadedEnvKeys), identityEnv(identity));
+const CF_ENTRY = join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf');
+
+/** One `cf` call from the site package; a failing `cf` stops the run. */
+function runCf(args: readonly string[]): void {
+  console.log(`\n$ cf ${args.join(' ')}`);
+  const run = spawnSync(process.execPath, [CF_ENTRY, ...args], {
+    cwd: SITE_PACKAGE,
+    env: cfEnv,
+    stdio: 'inherit',
+  });
+  if (run.status !== 0) fail(`cf ${args.join(' ')} exited ${String(run.status)}`);
+}
 
 if (dryRun) {
+  // `cf`'s own dry run checks the Worker's configuration and the assets offline, and uploads
+  // nothing; it needs no credential.
+  runCf(['deploy', './dist', '--dry-run']);
   console.log(`\n--dry-run: not uploading. ${DIST} is ready.`);
-  console.log(
-    `checked: the installed wrangler is ${wranglerInstalled ?? 'missing'}, equal to its pin`,
-  );
-  console.log(
-    `to publish: pnpm exec wrangler pages deploy packages/site/dist --project-name ${project}`,
-  );
+  console.log(`checked: the installed cf is ${cfInstalled ?? 'missing'}, equal to its pin`);
+  // Not the bare upload: `cf` reads no `.env` of ours, so run by hand it would deploy the site
+  // with no route, off its own host.
+  console.log('to publish: pnpm deploy:site');
   process.exit(0);
 }
 
-// The upload itself, and the last refusal in the file: a failing `wrangler`
-// stops the run here. `--dry-run` and `--check-only` clear it by returning
-// above; nothing clears it on a path that publishes, which is the only kind of
-// path that reaches this line.
-//
-// Its environment is the shell's less everything `.env` supplied, bar wrangler's
-// own names, and with wrangler's usage telemetry off (`uploadEnv`). The Cloudflare
-// credential is wrangler's own `wrangler login` store in the user profile, which
-// the shell's user-profile variables still reach.
-run(
-  'pnpm',
-  [
-    'exec',
-    'wrangler',
-    'pages',
-    'deploy',
-    'packages/site/dist',
-    '--project-name',
-    project,
-    '--branch',
-    'main',
-  ],
-  {},
-  uploadEnv(process.env, loadedEnvKeys),
-);
-
-console.log(`\ndeployed → ${siteUrl}`);
+// The upload itself, and the last refusal in the file: a failing `cf` stops the
+// run here. `--dry-run` and `--check-only` clear it by returning above; nothing
+// clears it on a path that publishes, which is the only kind of path that
+// reaches this line.
+runCf(['deploy', './dist']);
+console.log(`\ndeployed → ${siteOrigin}`);
 
 // ── 5. What a visitor actually gets ─────────────────────────────────────────
 //
@@ -1170,7 +1183,7 @@ console.log(`\ndeployed → ${siteUrl}`);
 // this check nothing to read, and it says so rather than guessing. A check that
 // cannot tell "stale" from "refused" is worse than no check, because it spends
 // the owner's trust on a diagnosis it did not make.
-await verifyLive(siteUrl.replace(/\/$/, ''));
+await verifyLive(siteOrigin);
 
 /**
  * Which build the origin is actually serving.

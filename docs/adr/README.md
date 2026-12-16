@@ -196,3 +196,6 @@ Two other files hold what these deliberately do not:
 | [0220](./0220-a-spec-is-a-linear-document-on-its-issue.md) | A spec is a Linear document on its issue, approved by a comment that gives its last-edited time (STACKS-30; supersedes 0145, 0196 and 0215 for new specs) |
 | [0224](./0224-the-older-specs-fold-into-the-docs-that-say-what-holds-now.md) | The older specs fold into the docs that say what holds now, and five parts get a document of numbered claims (STACKS-30; supersedes the clauses in 0145 and 0220 that kept them) |
 | [0227](./0227-consistency-is-a-defect-here-so-a-style-rule-may-block-a-merge.md) | Consistency is a defect here, so a style rule may block a merge (#229) |
+| [0232](./0232-ask-the-library-runs-on-deepseek-v4-1-flash-1214.md) | Ask the library runs on DeepSeek V4.1 Flash 1214 (changes 0136's model id) |
+| [0235](./0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md) | The site is a Workers static-assets Worker, and `cf` replaces wrangler (owner decision; overrules 0140, supersedes 0116's CLI) |
+| [0238](./0238-deploy-identity-comes-from-env-and-ask-needs-a-zone.md) | Deploy identity comes from the environment: the site needs no zone and serves on `workers.dev` without one, and Ask needs one (owner decision; amends 0235) |

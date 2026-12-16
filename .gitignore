@@ -66,14 +66,15 @@ survivors/
 
 # The Ask the library Worker and its Terraform (ask-the-library C17). State,
 # plans and variable files can hold account ids, tokens and the alert recipient;
-# `.dev.vars` holds local secrets; `.wrangler/` is wrangler's local state.
-# Ignored before any of them can exist on a build branch.
+# `.dev.vars` holds local secrets; `.cloudflare/` is `cf`'s build output,
+# generated types and local state (`cf dev`'s `.cloudflare/state`). Ignored
+# before any of them can exist on a build branch.
 *.tfstate*
 .terraform/
 *.tfvars
 *.tfplan
 .dev.vars*
-.wrangler/
+.cloudflare/
 
 # The room's Blender pipeline (packages/site/rooms/, ADR-0161). The scenes
 # are rebuilt by the scripts and too large to keep in history; the TRELLIS

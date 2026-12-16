@@ -115,7 +115,7 @@ describe('G9 — env contract', () => {
  * The decisions are tested in `scripts/lib/browserstack-key.test.ts`; what no unit test can see is
  * an entry that stopped calling them, so these read the entries' code.
  */
-describe('G9 — the BrowserStack key stays out of the root .env and out of wrangler', () => {
+describe('G9 — the BrowserStack key stays out of the root .env and out of cf', () => {
   const entries = [
     'scripts/deploy.ts',
     'scripts/deploy-ask.ts',
@@ -134,7 +134,7 @@ describe('G9 — the BrowserStack key stays out of the root .env and out of wran
     );
   });
 
-  it('hands wrangler an environment without one, through the one function every upload uses', () => {
+  it('hands cf an environment without one, through the one function every upload uses', () => {
     expect(codeOf('scripts/lib/upload.ts')).toContain('dropBrowserstack(shell)');
   });
 

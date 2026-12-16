@@ -253,8 +253,8 @@ export const QUERIES = {
 
 export type QueryName = keyof typeof QUERIES;
 
-/** The telemetry query's body for one query over the day starting at `dayStart`. */
-export function queryBody(name: QueryName, dayStart: number): unknown {
+/** The telemetry query's body for one query over the day starting at `dayStart`, for the Worker `worker`. */
+export function queryBody(name: QueryName, dayStart: number, worker: string): unknown {
   const query: Query = QUERIES[name];
   const type = (key: string) =>
     ['outcome', 'reason', 'limit'].includes(key) ? 'string' : 'number';
@@ -266,7 +266,7 @@ export function queryBody(name: QueryName, dayStart: number): unknown {
     parameters: {
       datasets: ['cloudflare-workers'],
       filters: [
-        { key: '$metadata.service', operation: 'eq', type: 'string', value: 'stacks-ask' },
+        { key: '$metadata.service', operation: 'eq', type: 'string', value: worker },
         ...query.exists.map((key) => ({ key, operation: 'exists', type: type(key) })),
         ...(query.where === undefined
           ? []

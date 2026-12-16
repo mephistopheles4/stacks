@@ -1,13 +1,13 @@
 /**
  * The Worker's limits in one place (docs/spec/ask-the-library/02-design-patterns.md), except
  * three that live beside their code: the follow-up limits in `followups.ts`, the input budget's
- * framing margin in `answer.ts`, and the 5-a-minute rate limit, which is in `wrangler.jsonc`.
+ * framing margin in `answer.ts`, and the 5-a-minute rate limit, which is in `cloudflare.config.ts`.
  */
 export const MAX_BODY_BYTES = 8 * 1024;
 export const MAX_QUESTION_CHARS = 1_500;
 export const MAX_TOKEN_CHARS = 2_048;
 export const DAILY_LIMIT = 30;
-export const MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
+export const MODEL = '@cf/deepseek-ai/deepseek-v4.1-flash-1214';
 export const MAX_OUTPUT_TOKENS = 1_500;
 /** One deadline for the whole question, every model call in it included. */
 export const AI_DEADLINE_MS = 30_000;

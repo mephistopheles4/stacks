@@ -173,9 +173,9 @@ describe('which days a run reads (C44)', () => {
 });
 
 describe('the queries', () => {
-  it('asks the stacks-ask service for one day, with an explicit group limit', () => {
+  it('asks the named Worker for one day, with an explicit group limit', () => {
     for (const name of Object.keys(QUERIES) as QueryName[]) {
-      const body = queryBody(name, NOV_5) as {
+      const body = queryBody(name, NOV_5, 'books-ask') as {
         timeframe: { from: number; to: number };
         view: string;
         limit: number;
@@ -187,13 +187,13 @@ describe('the queries', () => {
       expect(body.parameters.limit).toBe(GROUP_LIMIT);
       expect(body.parameters.filters[0]).toMatchObject({
         key: '$metadata.service',
-        value: 'stacks-ask',
+        value: 'books-ask',
       });
     }
   });
 
   it('counts outcomes over every line: grouped on outcome alone, filtered by service alone', () => {
-    const body = queryBody('outcomes', NOV_5) as {
+    const body = queryBody('outcomes', NOV_5, 'stacks-ask') as {
       parameters: { groupBys: unknown[]; filters: { key: string }[] };
     };
     expect(body.parameters.groupBys).toEqual([{ type: 'string', value: 'outcome' }]);
@@ -777,7 +777,7 @@ describe('what a run writes (C44)', () => {
     expect(writeDecision({ record: true, onDisk: false })).toBe('write');
   });
 
-  it('the script wires the refusals, and runs wrangler with its telemetry off', async () => {
+  it('the script wires the refusals, and runs cf with its telemetry off', async () => {
     const { readFileSync } = await import('node:fs');
     const script = readFileSync('scripts/ask-status.ts', 'utf8');
     expect(script).toMatch(/const linked = checkoutIsLinked\(git\);/);

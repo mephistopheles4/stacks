@@ -244,6 +244,8 @@ function deploy(repo: string, args: readonly string[] = []): { status: number; o
       env: {
         ...process.env,
         SITE_URL: 'https://example.invalid',
+        // The zone holding the invented host, set so a zone in this machine's .env is never read.
+        STACKS_ZONE: 'example.invalid',
         STACKS_VAULT: join(REPO_ROOT, 'no-such-vault-for-this-gate'),
         GIT_DIR: join(repo, '.git'),
         GIT_WORK_TREE: repo,

@@ -93,11 +93,11 @@ function flagsRead(): string[] {
  * would make this gate demand that the deploy script read them.
  *
  * ⚠️ **Scoping narrows that trap and does not close it, because the deploy
- * *forwards* six flags it never reads**: `--public`, `--vault` and `--assets` to
- * `stacks build`, `--filter` to pnpm, `--project-name` and `--branch` to
- * wrangler. A deploy section explaining what the gates stage could name one in
- * backticks and go red here, because passing a flag on is not reading one. **The
- * failure is a false red and the message names the flag**, which is the safe
+ * *forwards* four flags it never reads**: `--public`, `--vault` and `--assets`
+ * to `stacks build`, and `--filter` to pnpm. A deploy section explaining what
+ * the gates stage could name one in backticks and go red here, because passing
+ * a flag on is not reading one. **The failure is a false red and the message
+ * names the flag**, which is the safe
  * direction — and `docs/commands.md` carries the note where somebody would hit
  * it. Not closed by widening the script side to any `'--flag'` literal: that
  * would let a documented flag be satisfied by a string the deploy hands to a

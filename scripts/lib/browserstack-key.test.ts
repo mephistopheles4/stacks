@@ -1,7 +1,7 @@
 /**
  * The key rules T6 adds (ADR-0165): the BrowserStack key lives in the
  * launcher's own environment and nowhere the repo's root `.env` reaches, because
- * wrangler reads that file itself on every run.
+ * the deploys load that file into their own environment.
  */
 
 import { join } from 'node:path';
@@ -96,7 +96,7 @@ describe('dropBrowserstack', () => {
   });
 });
 
-describe('uploadEnv — wrangler is never handed a BrowserStack variable', () => {
+describe('uploadEnv — cf is never handed a BrowserStack variable', () => {
   it('drops them from the shell even when .env did not supply them', () => {
     const env = uploadEnv(
       { BROWSERSTACK_ACCESS_KEY: 'k', Browserstack_Username: 'u', PATH: '/bin' },
@@ -106,6 +106,6 @@ describe('uploadEnv — wrangler is never handed a BrowserStack variable', () =>
       false,
     );
     expect(env['PATH']).toBe('/bin');
-    expect(env['WRANGLER_SEND_METRICS']).toBe('false');
+    expect(env['CF_SEND_TELEMETRY']).toBe('false');
   });
 });

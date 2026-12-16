@@ -98,7 +98,7 @@ key there and not here is exactly the drift that gate exists to catch.
 
 `shelf_order` places a book by hand, lowest first. Books carrying one come before every book without one, so a few favourites can be pinned without numbering the whole shelf. Unset means the default order: newest finished first.
 
-`private: true` keeps a book out of every public build. It still appears in a local build and on your own machine — private means "not published", not "hidden from you". **It is the only control**: a wishlist book not private publishes ([ADR-0170](docs/adr/0170-private-is-the-only-control-on-a-wishlist-book.md)). ⚠️ **Marking a book private after it was published takes it off the next deployment only**: every earlier Pages deployment keeps its cover and held copy at its own address until it is deleted (`docs/commands.md`).
+`private: true` keeps a book out of every public build. It still appears in a local build and on your own machine — private means "not published", not "hidden from you". **It is the only control**: a wishlist book not private publishes ([ADR-0170](docs/adr/0170-private-is-the-only-control-on-a-wishlist-book.md)). ⚠️ **Marking a book private after it was published takes it off the next deployment only**: every earlier site Worker version and Pages deployment keeps its cover and held copy at its own address until it is taken down, and the Pages project's production deployment, frozen at the last Pages deploy, can only go with the project (`docs/commands.md`).
 
 **It fails closed, unlike every other key.** Anything present that is not clearly a "no" means private, because `private: yes` is a *string* under YAML 1.2 and a strict boolean check would drop it and publish the book. Wrongly private is a missing spine you notice in a second; wrongly public is someone's reading on a URL that may already have been shared or crawled. Only one of those is undoable.
 
@@ -224,8 +224,8 @@ pnpm check:devices       # phase 2 gate: the fixture build on three real devices
 pnpm gate:public         # phase 3 gate: the public build leaks nothing
 pnpm deploy:site         # gates, then build from the real vault, then publish
 pnpm deploy:ask          # the Ask the library Worker: main only   (--dry-run, --ai-off, --ai-on, --gateway <id>)
-pnpm preview:fixture     # the fixture site on a Pages preview   (--probe, --control, --delete)
-pnpm evals:ask           # the Ask the library evals, live, through a test gateway   (--gateway <id>, --site <dir>)
+pnpm preview:fixture     # the fixture site on a named preview of the site Worker   (--probe, --control, --delete)
+pnpm evals:ask           # the Ask the library evals, live, straight to Workers AI   (--site <dir>, --out <dir>)
 pnpm ask:status          # the Worker's daily totals, from Workers Logs   (--record, --day <date>)
 pnpm turnstile           # the Ask widget: create it once, rotate its secret later   (--create, --sync, --dry-run)
 pnpm duplication:report  # jscpd over the ten scopes and the whole tree, as a table   (--history)

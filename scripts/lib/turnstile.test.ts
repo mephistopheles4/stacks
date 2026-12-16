@@ -1,12 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   API_ORIGIN,
-  EMPTY_ENV_FILE,
-  WORKER_NAME,
-  buildWranglerEnv,
-  envFileIsEmpty,
+  CF_CWD,
+  buildCfEnv,
   envFilePaths,
   envRefusals,
   isInteractive,
@@ -15,8 +12,9 @@ import {
   readResponse,
   runTurnstile,
   tokenProblem,
+  secretListed,
+  siteTarget,
   unexpectedLine,
-  wranglerArgs,
   type Deps,
   type HttpRequest,
   type Local,
@@ -24,7 +22,6 @@ import {
   type RunReply,
   type TurnstileArgs,
 } from './turnstile.ts';
-import { REPO_ROOT } from './repo-root.ts';
 
 /**
  * Every fixture here is written by hand: a canary secret, a canary token, a
@@ -95,10 +92,10 @@ const DEPLOYMENTS = JSON.stringify([
 function runReply(args: readonly string[]): RunReply {
   if (args.includes('deployments'))
     return { status: 0, stdout: DEPLOYMENTS, stderr: '', timedOut: false };
-  if (args.includes('put')) {
+  if (args.includes('update')) {
     return {
       status: 0,
-      stdout: '✨ Success! Uploaded secret TURNSTILE_SECRET\n',
+      stdout: '{"name":"TURNSTILE_SECRET","type":"secret_text"}\n',
       stderr: '',
       timedOut: false,
     };
@@ -160,14 +157,17 @@ function harness(
   return { deps, rec, shell };
 }
 
+/** Not the default name, so a test that sees it in a cf call saw the deploy identity's. */
+const WORKER_NAME = 'books-ask';
+
 const GOOD_LOCAL = (shell: NodeJS.ProcessEnv): Local => ({
   shell,
   envFiles: [],
+  site: { domain: 'stacks.aymandiab.com', worker: WORKER_NAME },
   branch: 'main',
   clean: true,
   headAtOriginMain: true,
-  wranglerRefusal: undefined,
-  emptyEnvFileIsEmpty: true,
+  cliRefusal: undefined,
 });
 
 const args = (over: Partial<TurnstileArgs> = {}): TurnstileArgs => ({
@@ -305,11 +305,13 @@ describe('localRefusals', () => {
     expect(refusals(args({ mode: 'create', sitekey: undefined }), {})).toEqual([]);
   });
 
-  it('refuses the wrangler pin mismatch and a missing or non-empty env file', () => {
-    expect(refusals(args(), { wranglerRefusal: 'node_modules holds wrangler 1.0.0' })).not.toEqual(
-      [],
-    );
-    expect(refusals(args(), { emptyEnvFileIsEmpty: false })).not.toEqual([]);
+  it('refuses the cf pin mismatch, and a credential in the .env cf itself would read', () => {
+    expect(refusals(args(), { cliRefusal: 'node_modules holds cf 0.9.0' })).not.toEqual([]);
+    expect(
+      refusals(args(), {
+        envFiles: [{ label: `${CF_CWD}/.env`, text: 'CLOUDFLARE_API_TOKEN=x' }],
+      }),
+    ).not.toEqual([]);
   });
 
   it('refuses NODE_TLS_REJECT_UNAUTHORIZED in the shell unless unset or 1', () => {
@@ -431,7 +433,7 @@ describe('envRefusals (credentials and hosts that could replace the intended one
   });
 });
 
-describe('buildWranglerEnv (an allowlist and the forced keys)', () => {
+describe('buildCfEnv (an allowlist and the forced keys)', () => {
   const PLANTED = {
     CLOUDFLARE_ENV: 'x',
     DOTENV_KEY: 'x',
@@ -441,6 +443,7 @@ describe('buildWranglerEnv (an allowlist and the forced keys)', () => {
     WRANGLER_TOKEN_URL: 'https://evil.test/token',
     WRANGLER_AUTH_DOMAIN: 'evil.test',
     XDG_CONFIG_HOME: 'C:\\elsewhere',
+    CLOUDFLARE_AUTH_PROFILE: 'other',
     NODE_OPTIONS: '--require x',
     HTTPS_PROXY: 'http://evil.test',
     // mixed case, as PowerShell can leave them
@@ -450,7 +453,7 @@ describe('buildWranglerEnv (an allowlist and the forced keys)', () => {
   };
 
   it('keeps what the spawn and the login store need, and nothing else from the shell', () => {
-    const env = buildWranglerEnv(
+    const env = buildCfEnv(
       { PATH: 'p', Path: 'dupe', USERPROFILE: 'u', appdata: 'a', ...PLANTED, SOMETHING_ELSE: 'x' },
       ACCOUNT,
     );
@@ -465,17 +468,16 @@ describe('buildWranglerEnv (an allowlist and the forced keys)', () => {
     expect(JSON.stringify(env)).not.toContain(TOKEN);
   });
 
-  it('forces the eight values whatever the shell says', () => {
-    const env = buildWranglerEnv(
+  it('forces the seven values whatever the shell says', () => {
+    const env = buildCfEnv(
       {
         cloudflare_account_id: 'b'.repeat(32),
         CLOUDFLARE_API_BASE_URL: 'http://evil.test',
         node_tls_reject_unauthorized: '0',
-        WRANGLER_SEND_METRICS: 'true',
-        wrangler_send_error_reports: 'true',
-        WRANGLER_WRITE_LOGS: 'true',
+        cf_send_telemetry: 'true',
+        DO_NOT_TRACK: '0',
+        CF_DELEGATION: '',
         WRANGLER_LOG_SANITIZE: 'false',
-        WRANGLER_LOG: 'debug',
       },
       ACCOUNT,
     );
@@ -483,28 +485,76 @@ describe('buildWranglerEnv (an allowlist and the forced keys)', () => {
       CLOUDFLARE_ACCOUNT_ID: ACCOUNT,
       CLOUDFLARE_API_BASE_URL: 'https://api.cloudflare.com/client/v4',
       NODE_TLS_REJECT_UNAUTHORIZED: '1',
-      WRANGLER_SEND_METRICS: 'false',
-      WRANGLER_SEND_ERROR_REPORTS: 'false',
-      WRANGLER_WRITE_LOGS: 'false',
+      CF_SEND_TELEMETRY: 'false',
+      DO_NOT_TRACK: '1',
+      CF_DELEGATION: '1',
       WRANGLER_LOG_SANITIZE: 'true',
-      WRANGLER_LOG: 'log',
     });
     const names = Object.keys(env).map((n) => n.toUpperCase());
     expect(new Set(names).size).toBe(names.length);
   });
 });
 
-describe('wranglerArgs', () => {
-  it('runs the pinned wrangler through pnpm exec, with the empty env file last', () => {
-    const built = wranglerArgs(['secret', 'list']);
-    expect(built.slice(0, 2)).toEqual(['exec', 'wrangler']);
-    expect(built.slice(-2)).toEqual(['--env-file', EMPTY_ENV_FILE]);
+describe('siteTarget (ADR-0238)', () => {
+  const file = (label: string, text: string) => ({ label, text });
+
+  it("takes the widget's domain from SITE_URL and the Worker from STACKS_ASK_WORKER, else stacks-ask", () => {
+    expect(siteTarget({ SITE_URL: 'https://books.example.com' }, [])).toEqual({
+      domain: 'books.example.com',
+      worker: 'stacks-ask',
+    });
+    expect(
+      siteTarget({ SITE_URL: 'https://books.example.com', STACKS_ASK_WORKER: 'books-ask' }, []),
+    ).toEqual({ domain: 'books.example.com', worker: 'books-ask' });
   });
 
-  it('the committed env file exists and is empty; the Worker name matches wrangler.jsonc', () => {
-    expect(readFileSync(join(REPO_ROOT, EMPTY_ENV_FILE), 'utf8')).toBe('');
-    const config = readFileSync(join(REPO_ROOT, 'packages/ask/wrangler.jsonc'), 'utf8');
-    expect(config).toMatch(new RegExp(`"name":\\s*"${WORKER_NAME}"`));
+  it("reads this checkout's .env, else the main checkout's, and the shell over either", () => {
+    const root = file('the repo root .env', 'SITE_URL=https://root.example.com\n');
+    const main = file("the main checkout's .env", 'SITE_URL=https://main.example.com\n');
+    expect(siteTarget({}, [main, root])).toMatchObject({ domain: 'root.example.com' });
+    expect(siteTarget({}, [main])).toMatchObject({ domain: 'main.example.com' });
+    expect(siteTarget({ SITE_URL: 'https://shell.example.com' }, [root])).toMatchObject({
+      domain: 'shell.example.com',
+    });
+    // A duplicated line resolves as loadEnv resolves it for deploy:ask: the first one wins.
+    const twice = file(
+      'the repo root .env',
+      'SITE_URL=https://first.example.com\nSITE_URL=https://second.example.com\n',
+    );
+    expect(siteTarget({}, [twice])).toMatchObject({ domain: 'first.example.com' });
+    // cf's own folder is not where the deploy scripts read SITE_URL from.
+    expect(
+      siteTarget({}, [file(`${CF_CWD}/.env`, 'SITE_URL=https://x.example.com')]),
+    ).toHaveProperty('refusal');
+  });
+
+  it('refuses with no SITE_URL, and refuses what the deploy identity refuses', () => {
+    expect(siteTarget({}, [])).toEqual({
+      refusal: "SITE_URL is not set: the widget's one domain is the site's host",
+    });
+    expect(siteTarget({ SITE_URL: 'https://books.example.com/shelf' }, [])).toHaveProperty(
+      'refusal',
+    );
+  });
+
+  it('stops the run before the prompt when there is no target', async () => {
+    const { code, rec } = await go(args(), {}, { site: { refusal: 'no SITE_URL here' } });
+    expect(code).toBe(1);
+    expect(output(rec)).toContain('REFUSED: no SITE_URL here');
+    expect(rec.prompts).toEqual([]);
+    expect(rec.runs).toEqual([]);
+  });
+});
+
+describe('secretListed (names only, in either shape cf may print)', () => {
+  it('finds the secret in a bare list or under result or secrets, and nothing else', () => {
+    const entry = { name: 'TURNSTILE_SECRET', type: 'secret_text' };
+    expect(secretListed(JSON.stringify([entry]))).toBe(true);
+    expect(secretListed(JSON.stringify({ result: [entry] }))).toBe(true);
+    expect(secretListed(JSON.stringify({ secrets: [entry] }))).toBe(true);
+    expect(secretListed(JSON.stringify([{ name: 'OTHER' }]))).toBe(false);
+    expect(secretListed(JSON.stringify({ result: entry }))).toBe(false);
+    expect(secretListed('not json')).toBe(false);
   });
 });
 
@@ -642,7 +692,7 @@ describe('the token must be short-lived', () => {
   const active = (extra: Record<string, unknown>) => ({ id: 'a', status: 'active', ...extra });
   const soon = new Date(NOW + 2 * HOUR).toISOString();
 
-  it('refuses each unsafe verify answer before any Turnstile request or wrangler call', async () => {
+  it('refuses each unsafe verify answer before any Turnstile request or cf call', async () => {
     const cases: [string, Routes][] = [
       ['no expiry', verify(active({}))],
       [
@@ -706,7 +756,7 @@ describe('the Worker must exist before any Turnstile request', () => {
   ];
 
   for (const mode of ['create', 'rotate', 'sync'] as const) {
-    it(`${mode} refuses, names pnpm deploy:ask, calls no widget endpoint and prints no wrangler output`, async () => {
+    it(`${mode} refuses, names pnpm deploy:ask, calls no widget endpoint and prints no cf output`, async () => {
       for (const [name, run] of cases) {
         const { code, rec } = await go(args({ mode }), { run });
         expect(code, name).toBe(1);
@@ -718,13 +768,9 @@ describe('the Worker must exist before any Turnstile request', () => {
     });
   }
 
-  it('asks wrangler for the stacks-ask deployments with the empty env file', async () => {
+  it('asks cf for the deployments of the Worker the deploy identity names', async () => {
     const { rec } = await go(args());
-    const first = rec.runs[0]?.args ?? [];
-    expect(first).toEqual(
-      expect.arrayContaining(['deployments', 'list', '--name', WORKER_NAME, '--json']),
-    );
-    expect(first.slice(-2)).toEqual(['--env-file', EMPTY_ENV_FILE]);
+    expect(rec.runs[0]?.args).toEqual(['workers', 'deployments', 'list', '--worker', WORKER_NAME]);
   });
 });
 
@@ -744,16 +790,17 @@ describe('--create', () => {
     });
     expect(widgetCalls(rec)[0]?.url).toContain('filter=name%3Astacks-ask');
     expect(output(rec)).toContain(SITEKEY);
-    const put = rec.runs.find((r) => r.args.includes('put'));
-    expect(put?.args).toEqual(
-      expect.arrayContaining([
-        'secret',
-        'put',
-        'TURNSTILE_SECRET',
-        '--config',
-        'packages/ask/wrangler.jsonc',
-      ]),
-    );
+    const put = rec.runs.find((r) => r.args.includes('update'));
+    expect(put?.args).toEqual([
+      'workers',
+      'secrets',
+      'update',
+      'TURNSTILE_SECRET',
+      '--worker',
+      WORKER_NAME,
+      '--type',
+      'secret_text',
+    ]);
     expect(put?.input).toBe(SECRET);
     expectNoLeak(rec);
   });
@@ -765,7 +812,7 @@ describe('--create', () => {
     expect(code).toBe(1);
     expect(widgetCalls(rec).some((r) => r.method === 'POST')).toBe(false);
     expect(output(rec)).toContain(SITEKEY);
-    expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+    expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
   });
 
   it('does not take a longer name containing it for the same widget (the filter is a substring match)', async () => {
@@ -791,7 +838,7 @@ describe('--create', () => {
     const { code, rec } = await go(args(), { routes: { [`POST ${WIDGETS}`]: () => 'throw' } });
     expect(code).toBe(1);
     expect(output(rec)).toContain('--create');
-    expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+    expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
     expectNoLeak(rec);
   });
 
@@ -802,7 +849,7 @@ describe('--create', () => {
       },
     });
     expect(code).toBe(1);
-    expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+    expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
   });
 });
 
@@ -824,7 +871,7 @@ describe('rotate', () => {
       `POST ${WIDGETS}/${SITEKEY}/rotate_secret`,
     ]);
     expect(widgetCalls(rec)[1]?.body).toBe('{"invalidate_immediately":false}');
-    expect(rec.runs.find((r) => r.args.includes('put'))?.input).toBe(SECRET);
+    expect(rec.runs.find((r) => r.args.includes('update'))?.input).toBe(SECRET);
     expect(output(rec)).toContain('2 hours');
     expectNoLeak(rec, [SECRET, TOKEN, ACCOUNT, 'OLD-SECRET-VALUE-0000']);
   });
@@ -842,21 +889,21 @@ describe('rotate', () => {
       });
       expect(code).toBe(1);
       expect(widgetCalls(rec).some((r) => r.method === 'POST')).toBe(false);
-      expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+      expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
     }
   });
 
   it('puts nothing when the rotate response is not the expected widget', async () => {
     const { code, rec } = await go(rotate(), { routes: { [ROTATE]: ok(widget({ name: 'x' })) } });
     expect(code).toBe(1);
-    expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+    expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
   });
 
   it('puts nothing when the response has no usable secret', async () => {
     for (const secret of [undefined, '', 'has space', 42]) {
       const { code, rec } = await go(rotate(), { routes: { [ROTATE]: ok(widget({ secret })) } });
       expect(code).toBe(1);
-      expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+      expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
       expect(output(rec)).toContain('--sync');
     }
   });
@@ -866,7 +913,7 @@ describe('rotate', () => {
       routes: { [ROTATE]: failure(409, 10_042, 'rotation in progress') },
     });
     expect(code).toBe(1);
-    expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+    expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
     const text = output(rec);
     expect(text).toContain('409');
     expect(text).toContain('10042');
@@ -884,7 +931,7 @@ describe('rotate', () => {
       expect(output(rec), String(status)).not.toContain('nothing changed');
       expect(output(rec), String(status)).toContain('--sync');
       expect(output(rec)).toContain(String(status));
-      expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+      expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
     }
     for (const status of [400, 403, 409, 429]) {
       const { rec } = await go(rotate(), { routes: { [ROTATE]: failure(status, 1, 'no') } });
@@ -897,7 +944,7 @@ describe('rotate', () => {
     expect(code).toBe(1);
     expect(output(rec)).not.toContain('nothing changed');
     expect(output(rec)).toContain('--sync');
-    expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+    expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
   });
 
   it('the old secret read before the rotate is scrubbed from a later error', async () => {
@@ -917,7 +964,7 @@ describe('rotate', () => {
     const { code, rec } = await go(rotate(), { routes: { [ROTATE]: () => 'throw' } });
     expect(code).toBe(1);
     expect(output(rec)).toContain('--sync');
-    expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+    expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
     expectNoLeak(rec);
   });
 });
@@ -927,7 +974,7 @@ describe('--sync', () => {
     const { code, rec } = await go(args({ mode: 'sync' }));
     expect(code).toBe(0);
     expect(widgetCalls(rec).map((r) => r.method)).toEqual(['GET']);
-    expect(rec.runs.find((r) => r.args.includes('put'))?.input).toBe(SECRET);
+    expect(rec.runs.find((r) => r.args.includes('update'))?.input).toBe(SECRET);
   });
 
   it('refuses another widget', async () => {
@@ -935,24 +982,24 @@ describe('--sync', () => {
       routes: { [`GET ${WIDGETS}/${SITEKEY}`]: ok(widget({ name: 'other' })) },
     });
     expect(code).toBe(1);
-    expect(rec.runs.some((r) => r.args.includes('put'))).toBe(false);
+    expect(rec.runs.some((r) => r.args.includes('update'))).toBe(false);
   });
 });
 
 describe('putting the secret', () => {
   const put = (reply: RunReply | 'throw') => (a: readonly string[]) =>
-    a.includes('put') ? reply : runReply(a);
+    a.includes('update') ? reply : runReply(a);
   const result = (stdout: string, status: number | null = 0, timedOut = false): RunReply => ({
     status,
     stdout,
     stderr: '',
     timedOut,
   });
-  const SUCCESS = '✨ Success! Uploaded secret TURNSTILE_SECRET\n';
+  const SUCCESS = '{"name":"TURNSTILE_SECRET","type":"secret_text"}\n';
 
   it('the secret is on stdin only, with a fixed argument list', async () => {
     const { rec } = await go(args());
-    const run = rec.runs.find((r) => r.args.includes('put'));
+    const run = rec.runs.find((r) => r.args.includes('update'));
     expect(run?.input).toBe(SECRET);
     expect(run?.args.join(' ')).not.toContain('CANARY');
     expect(rec.runs.filter((r) => r.input !== undefined)).toHaveLength(1);
@@ -963,12 +1010,6 @@ describe('putting the secret', () => {
     const failures: [string, RunReply | 'throw'][] = [
       ['non-zero exit', result(`${SUCCESS}${noise}`, 1)],
       ['timeout', result(`${SUCCESS}${noise}`, null, true)],
-      ['no success line', result(`nothing happened\n${noise}`)],
-      [
-        'fallback answer',
-        result(`${SUCCESS}Using fallback value in non-interactive context: yes\n${noise}`),
-      ],
-      ['draft worker', result(`🌀 Creating new Worker "stacks-ask"...\n${SUCCESS}${noise}`)],
       ['spawn failure', 'throw'],
     ];
     for (const [name, reply] of failures) {
@@ -976,28 +1017,28 @@ describe('putting the secret', () => {
       expect(code, name).toBe(1);
       expect(output(rec), name).toContain('--sync');
       if (reply !== 'throw') {
-        expect(output(rec), name).toMatch(/\d+ lines? of wrangler output withheld/);
+        expect(output(rec), name).toMatch(/\d+ lines? of cf output withheld/);
         expect(output(rec), name).not.toContain(EMAIL);
         expect(output(rec), name).not.toContain('an unknown line');
       }
       if (name === 'timeout') expect(output(rec)).toContain('may still have landed');
       expect(
-        rec.runs.some((r) => r.args.includes('list') && r.args.includes('secret')),
+        rec.runs.some((r) => r.args.includes('list') && r.args.includes('secrets')),
         name,
       ).toBe(false);
       expectNoLeak(rec);
     }
   });
 
-  it('wrangler output holding the secret, the token or the account id reaches nothing printed', async () => {
+  it('cf output holding the secret, the token or the account id reaches nothing printed', async () => {
     const noisy = result(
       `${SUCCESS}echo ${SECRET}\nusing ${TOKEN}\n/accounts/${ACCOUNT}/workers\n${EMAIL}\n`,
     );
     const { code, rec } = await go(args(), { run: put(noisy) });
     expect(code).toBe(0);
     expectNoLeak(rec);
-    expect(output(rec)).toMatch(/\d+ lines? of wrangler output withheld/);
-    expect(output(rec)).toContain('Success! Uploaded secret TURNSTILE_SECRET');
+    expect(output(rec)).toMatch(/\d+ lines? of cf output withheld/);
+    expect(output(rec)).toContain('Uploaded secret TURNSTILE_SECRET');
   });
 
   it('a secret list without TURNSTILE_SECRET is a failure; so is one that cannot be read', async () => {
@@ -1008,17 +1049,17 @@ describe('putting the secret', () => {
       '{"name":"TURNSTILE_SECRET"}',
     ]) {
       const { code, rec } = await go(args(), {
-        run: (a) => (a.includes('secret') && a.includes('list') ? result(stdout) : runReply(a)),
+        run: (a) => (a.includes('secrets') && a.includes('list') ? result(stdout) : runReply(a)),
       });
       expect(code, stdout).toBe(1);
       expect(output(rec)).toContain('--sync');
     }
   });
 
-  it('secret list reads names only, and is asked for the same Worker config', async () => {
+  it('secret list reads names only, and is asked about the same Worker', async () => {
     const { rec } = await go(args());
-    const list = rec.runs.find((r) => r.args.includes('secret') && r.args.includes('list'));
-    expect(list?.args).toEqual(expect.arrayContaining(['--config', 'packages/ask/wrangler.jsonc']));
+    const list = rec.runs.find((r) => r.args.includes('secrets') && r.args.includes('list'));
+    expect(list?.args).toEqual(['workers', 'secrets', 'list', '--worker', WORKER_NAME]);
     expect(list?.input).toBeUndefined();
   });
 
@@ -1036,8 +1077,8 @@ describe('putting the secret', () => {
   });
 });
 
-describe('what wrangler is run with', () => {
-  it('every wrangler call has the env file and a clean, forced environment', async () => {
+describe('what cf is run with', () => {
+  it('every cf call is a workers subcommand with a clean, forced environment', async () => {
     const clean = {
       PATH: 'p',
       USERPROFILE: 'u',
@@ -1050,8 +1091,8 @@ describe('what wrangler is run with', () => {
     expect(await runTurnstile(args(), GOOD_LOCAL(clean), ok2.deps)).toBe(0);
     expect(ok2.rec.runs).toHaveLength(3);
     for (const run of ok2.rec.runs) {
-      expect(run.args.slice(0, 2)).toEqual(['exec', 'wrangler']);
-      expect(run.args.slice(-2)).toEqual(['--env-file', EMPTY_ENV_FILE]);
+      // The subcommand alone: the entry file runs the lockfile's cf by path (G67).
+      expect(run.args[0]).toBe('workers');
       const names = Object.keys(run.env).map((n) => n.toUpperCase());
       for (const bad of [
         'WRANGLER_TOKEN_URL',
@@ -1109,26 +1150,24 @@ describe('the entry’s decisions, kept pure', () => {
     }
   });
 
-  it('envFilePaths names the root .env and .env.local and the main checkout’s .env', () => {
+  it('envFilePaths names the root .env and .env.local, cf’s two, and the main checkout’s .env', () => {
     expect(envFilePaths('/repo', '/main')).toEqual([
       { label: 'the repo root .env', path: join('/repo', '.env') },
       { label: 'the repo root .env.local', path: join('/repo', '.env.local') },
+      { label: 'packages/ask/.env', path: join('/repo', 'packages/ask', '.env') },
+      { label: 'packages/ask/.env.local', path: join('/repo', 'packages/ask', '.env.local') },
       { label: "the main checkout's .env", path: join('/main', '.env') },
     ]);
   });
 
   it('envFilePaths leaves the main checkout out when it is the root, or unknown', () => {
-    expect(envFilePaths('/repo', undefined)).toHaveLength(2);
-    expect(envFilePaths('/repo', resolve('/repo'))).toHaveLength(2);
-    expect(envFilePaths('/repo', '/repo/../repo')).toHaveLength(2);
-  });
-
-  it('envFileIsEmpty is true only for a file that exists and holds nothing', () => {
-    expect(envFileIsEmpty('')).toBe(true);
-    expect(envFileIsEmpty(undefined)).toBe(false);
-    expect(envFileIsEmpty(' ')).toBe(false);
-    expect(envFileIsEmpty('#')).toBe(false);
-    expect(envFileIsEmpty(String.fromCharCode(10))).toBe(false);
+    expect(envFilePaths('/repo', undefined)).toHaveLength(4);
+    expect(envFilePaths('/repo', resolve('/repo'))).toHaveLength(4);
+    expect(envFilePaths('/repo', '/repo/../repo')).toHaveLength(4);
+    // The two files cf itself reads, in the folder it runs in.
+    expect(envFilePaths('/repo', undefined).map((p) => p.label)).toEqual(
+      expect.arrayContaining([`${CF_CWD}/.env`, `${CF_CWD}/.env.local`]),
+    );
   });
 });
 
@@ -1246,10 +1285,10 @@ describe('nothing secret reaches anything printed', () => {
       name: 'a spawn that throws on the put',
       modes: ['create'],
       over: {
-        run: (a: readonly string[]) => (a.includes('put') ? ('throw' as const) : runReply(a)),
+        run: (a: readonly string[]) => (a.includes('update') ? ('throw' as const) : runReply(a)),
       },
       code: 1,
-      line: 'The wrangler call could not be started',
+      line: 'The cf call could not be started',
     },
   ];
   for (const { name, modes, over, code, line, absent } of scenarios) {
