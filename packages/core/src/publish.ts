@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import sharp, { type Sharp } from 'sharp';
+import sharp, { type Sharp } from './covers/sharp.ts';
 import { HELD_COVER_EDGE, MAX_COVER_EDGE, measureCover } from './covers/cover-budget.ts';
 import { NOT_A_COVER_FORMAT, UNREADABLE_STRUCTURE, unlistedContent } from './covers/cover-bytes.ts';
 import { coverFileName, resolveCoverPath } from './covers/cover-path.ts';

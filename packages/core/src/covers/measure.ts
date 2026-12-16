@@ -7,7 +7,7 @@
  * generate real images to assert against.
  */
 
-import sharp from 'sharp';
+import sharp from './sharp.ts';
 
 export async function measureCover(
   path: string,
