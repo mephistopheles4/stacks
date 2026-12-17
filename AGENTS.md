@@ -58,7 +58,7 @@ packages/
   cli/      # stacks CLI (commander), depends on core
   site/     # Astro site, vanilla Three.js island, reads library.json
   ask/      # the Ask the library Worker: answers questions at /api/chat from public build output
-infra/      # Terraform: the WAF rule, the AI Gateway with its spend limit, the Health Check
+infra/      # Terraform: the WAF rule, the AI Gateway (its spend cap is a gateway policy), the Health Check
 fixtures/
   vault/    # ~10 seed books: 2 missing covers, 1 malformed, 1 audiobook
 docs/
