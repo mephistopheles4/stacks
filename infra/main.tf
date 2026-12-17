@@ -111,10 +111,10 @@ resource "cloudflare_ruleset" "ask_rate_limit" {
 # only Unified Billing and BYOK requests, so this is one gateway on one day: a run
 # on the deployed Worker still decides.
 #
-# Deprecated by Cloudflare: policies replace spend limits. The same cap is one
+# Deprecated by Cloudflare: policies replace spend limits. The same cap is now one
 # gateway policy created with cf (README.md, "The spend limit moves to a gateway
-# policy"); both are enforced while both exist, so this block stays until that
-# policy reads back, and is then deleted here (STACKS-13).
+# policy"). It read back on 2026-12-16, so the block described above is deleted here
+# (STACKS-13). The paragraph above stays as the record of how its units were measured.
 resource "cloudflare_ai_gateway" "ask" {
   account_id = var.account_id
   id         = "stacks-ask"
@@ -131,20 +131,9 @@ resource "cloudflare_ai_gateway" "ask" {
 
   # Unified Billing (the owner, 2026-11-06): Workers AI calls through this gateway are paid from
   # AI Gateway credits. The balance can go negative and is then charged to the card, so the
-  # spend limit below stays the cap. "unified" is the value the dashboard sets (read back from
+  # gateway policy stays the cap. "unified" is the value the dashboard sets (read back from
   # stacks-ask-test); the other value is "postpaid", billed through Workers Paid.
   workers_ai_billing_mode = "unified"
-
-  spend_limits = {
-    enabled = true
-    rules = [{
-      enabled    = true
-      limit      = 0.09
-      limit_type = "cost"
-      window     = 86400
-      technique  = "sliding"
-    }]
-  }
 }
 
 # 3. Health Check.

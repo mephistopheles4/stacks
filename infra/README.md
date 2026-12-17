@@ -16,7 +16,7 @@ Pinned: Terraform `1.17.1`, `cloudflare/cloudflare` provider `5.28.1`
 | Resource | What it does |
 | --- | --- |
 | `cloudflare_ruleset.ask_rate_limit` (zone, `http_ratelimit`) | `var.host`, path starting `/api/chat` ignoring case, any method, per IP and data centre (`cf.colo.id` and `ip.src`, which the API requires), 10 per 60 s, block 600 s |
-| `cloudflare_ai_gateway.ask` (`stacks-ask`) | authentication on, logs off, cache off, spend limit 0.09 per day, sliding |
+| `cloudflare_ai_gateway.ask` (`stacks-ask`) | authentication on, logs off, cache off; its $0.09-a-day cap is a gateway policy, below |
 | `cloudflare_healthcheck.ask` | HTTPS GET `/api/chat/health` on `var.host`, expects 200 and the body `stacks-ask: up` (the site Worker answers unknown paths with 200 HTML), every 60 s, one region |
 | `cloudflare_notification_policy.ask_health` | alerts on that check, to the sensitive `alert_recipient` variable |
 
@@ -100,15 +100,23 @@ provider pinned here (5.28.1) has no resource for. The same cap, $0.09 over a sl
 login (STACKS-13):
 
 ```sh
-pnpm exec cf ai-gateway policies create stacks-ask --name "everyone: 0.09 USD a day" \
-  --actor everyone --condition true --action-type limit --action-amount 0.09 \
-  --action-technique sliding --action-window 86400
+pnpm exec cf ai-gateway policies create stacks-ask --body '{"name":"everyone: 0.09 USD a day",
+  "enabled":true,"actor":"everyone","resource":{},"condition":"true",
+  "action":{"type":"limit","amount":0.09,"technique":"sliding","window":86400}}'
 ```
 
-Add `--dry-run` first to see the request. Both are enforced while both exist, so the
-order is: create the policy, read it back (`pnpm exec cf ai-gateway policies list
-stacks-ask`), let up to 15 minutes pass for it to apply everywhere, and only then
-delete the `spend_limits` block from `main.tf` and apply. ⚠️ **The first policy
+⚠️ **The body is raw JSON on purpose.** Built from flags, `cf` 1.0.0 leaves
+`resource` out when no model or provider is named. The API then refuses with
+`[7001] Required`, because `{}` is how it spells "every model". Add `--dry-run` first
+to see the request.
+
+**Done on 2026-12-16** (STACKS-13): the policy was created and read back
+(`pnpm exec cf ai-gateway policies list --gateway-id stacks-ask`), and the
+`spend_limits` block is gone from `main.tf`. Both caps are enforced while both exist.
+⚠️ **The live gateway still carries its old spend limit**, which was set outside
+Terraform. Remove it in the dashboard (the gateway's **Settings > Limits > Spend**)
+at least 15 minutes after the policy was created, so the policy has applied
+everywhere first. ⚠️ **The first policy
 turns on enforcement**: from then on a request no policy matches is refused with a
 403, so this catch-all must exist before any narrower one. ⚠️ **A policy fails open**:
 if the gateway cannot read current spend it allows the request, as its docs say.
@@ -122,13 +130,10 @@ in the shell works too.
 
 ## Open items (not verified live, nothing here has been applied)
 
-- **Spend limit units.** The provider has `spend_limits` with `limit`, `limit_type =
-  "cost"`, `window` and `technique`, but no document I could reach gives the unit of
-  `limit` or `window`. Cloudflare's changelog says dollars; a third-party SDK says
-  cents and seconds. The file uses `limit = 0.09`, `window = 86400` so a wrong unit
-  fails closed. After apply, read the gateway back and, if the dashboard
-  does not show $0.09 per day sliding, set it by hand and correct this file.
-- **Spend limits and the Workers AI binding.** Cloudflare's changelog names only
+- **The cap and the Workers AI binding.** The `spend_limits` block is gone (the
+  gateway policy above replaced it), and the policy docs give its amount in US dollars
+  and its window in seconds. What the old limit was measured to do still has to be
+  shown for the policy. Cloudflare's changelog names only
   Unified Billing and BYOK requests, but an early check on 2026-11-05 (a temporary
   Worker, a test gateway with a $0.01 limit) saw a Worker's binding calls trip error
   2045 about 4% over the limit, and read the unit back as dollars and seconds. That
