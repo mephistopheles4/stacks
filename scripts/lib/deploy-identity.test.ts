@@ -202,6 +202,8 @@ describe('the committed configs read the deploy identity', () => {
       ],
       env: { SITE_ORIGIN: { value: 'https://books.example.com' } },
     });
+    const renamed = await committedWorker('ask', { ...ZONED, STACKS_SITE_WORKER: 'my-books' });
+    expect(renamed.env).toMatchObject({ SITE: { worker: 'my-books' } });
     await expect(committedWorker('ask', { SITE_URL: 'https://books.example.com' })).rejects.toThrow(
       ASK_NEEDS_A_ZONE,
     );

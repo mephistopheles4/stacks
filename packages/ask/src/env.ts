@@ -20,8 +20,19 @@ export interface DurableObjectNamespaceLike {
   get(id: unknown): DurableObjectStubLike;
 }
 
+/** A service binding to another Worker: only `fetch` is called. */
+export interface WorkerBindingLike {
+  fetch(input: string, init?: RequestInit): Promise<Response>;
+}
+
 export interface Env {
   readonly AI: AiBinding;
+  /**
+   * The site Worker, reached by a service binding. The library is read through it
+   * because a global `fetch()` to a host on the Worker's own zone skips Worker routes
+   * and goes to the DNS origin, which is a `100::` placeholder with nothing behind it.
+   */
+  readonly SITE: WorkerBindingLike;
   readonly RATE: RateLimiter;
   /** The per-visitor daily counter, one object per HMAC key. */
   readonly VISITORS: DurableObjectNamespaceLike;

@@ -144,6 +144,7 @@ function rig(
       idFromName: (n: string) => n,
       get: () => ({ fetch: async () => new Response(null) }),
     },
+    SITE: { fetch: (input: string) => state.fetchImpl(input) },
     SITE_ORIGIN: ORIGIN,
     ASK_GATEWAY_ID: 'gw',
     // `aiEnabled: undefined` given on purpose leaves the variable unset; absent means on.

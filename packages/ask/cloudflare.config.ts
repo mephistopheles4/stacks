@@ -46,6 +46,9 @@ export default defineConfig({
 
       env: {
         AI: bindings.ai(),
+        // The library is read through the site Worker by name: a global fetch to its
+        // own host would skip the route and reach the empty DNS origin (STACKS-13).
+        SITE: bindings.worker({ worker: identity.siteWorker }),
         // Approximate by design; the Durable Object is the exact count.
         RATE: bindings.rateLimit({ namespace: '5320', simple: { limit: 5, period: 60 } }),
         VISITORS: bindings.durableObject({ worker: name, exportName: 'VisitorCounter' }),
