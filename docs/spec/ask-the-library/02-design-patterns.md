@@ -108,16 +108,21 @@ the exact count.
 
 ## The spend limit is the only hard cap
 
-The `stacks-ask` gateway stops at $0.09 a day, sliding, and the account's plan has
+The `stacks-ask` gateway stops at $0.09 a day, sliding, through a gateway policy,
+and the account's plan has
 no daily stop behind it. The gateway counts only calls made through it, so one
 function, `runModel` in [`ai.ts`](../../../packages/ask/src/ai.ts), makes every
 call and always names the gateway. G69 (`one-ai-call`) holds that. The call also
 passes `skipCache`, so the gateway keeps no answer.
 
-The gateway's limit is an estimate and a burst can pass it by a little. When it was
-reached on a test gateway, on one day, Cloudflare answered error 2045, and the Worker
-then returns plain search results. A run on the deployed Worker still has to
-[confirm it](#what-only-the-deployed-worker-can-show). Only 2045 is known as a spent budget. If the account's prepaid credits
+The gateway's cap is an estimate and a burst can pass it by a little: on 2026-12-16 a
+$0.001 policy on a test gateway let two calls through and refused the third at
+$0.0018. A policy's refusal reaches the binding with no code: an
+`InferenceUpstreamError` whose message is the gateway's JSON body, `Spending limit
+exceeded`. The deprecated spend limit answered error 2045 instead (2026-11-05). The
+Worker treats either as a spent budget and returns plain search results. A run on the
+deployed Worker still has to
+[confirm it](#what-only-the-deployed-worker-can-show). Only those two are known as a spent budget. If the account's prepaid credits
 run out, Cloudflare may send another code. Treating that as a spent budget is not
 built: it would be logged as an ordinary `error` and would fail the daily test.
 

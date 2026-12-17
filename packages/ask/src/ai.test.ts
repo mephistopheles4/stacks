@@ -111,6 +111,19 @@ describe('runModel (C8)', () => {
     await expect(runModel(e, msgs)).rejects.toMatchObject({ spent: true });
   });
 
+  it("flags a gateway policy's spend cap as a spent budget, which carries no 2045", async () => {
+    // Measured 2026-12-16 on stacks-ask-test: a policy cap reaches the binding as an
+    // InferenceUpstreamError whose message is the gateway's JSON body, with no code.
+    const e = env(async () => {
+      const refused = new Error(
+        '{"success":false,"error":{"message":"Spending limit exceeded","bucket":"b0","spent":0.0018,"limit":0.001}}',
+      );
+      refused.name = 'InferenceUpstreamError';
+      throw refused;
+    });
+    await expect(runModel(e, msgs)).rejects.toMatchObject({ spent: true, code: undefined });
+  });
+
   it('turns any other error into a failure that is not a spent budget', async () => {
     await expect(
       runModel(
