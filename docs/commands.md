@@ -590,7 +590,7 @@ entry in `.claude/launch.json` sets `CF_SEND_TELEMETRY=false` and `DO_NOT_TRACK=
 `CF_DELEGATION=1`; a `cf` command typed by hand gets none of them. This machine has it off for good through
 `cf cli telemetry disable` (`cf cli telemetry status` says which), and
 `DO_NOT_TRACK=1` in the shell works too. The log says why a question fell back:
-`reason` is `budget` (with `code` 2045), `timeout`, `blank` or `error`; `toolCalls` counts the model's tool calls; and `code` is the
+`reason` is `budget` (with `code` 2045 from the deprecated spend limit, and no `code` from a gateway policy), `timeout`, `blank` or `error`; `toolCalls` counts the model's tool calls; and `code` is the
 platform's four-digit code when its message starts with one (such as 3043); it is digits only.
 
 **`pnpm ask:status`** prints, for each completed UTC day still whole in Workers Logs,
