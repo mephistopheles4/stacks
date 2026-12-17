@@ -133,7 +133,9 @@ in the shell works too.
 - **The cap and the Workers AI binding.** The `spend_limits` block is gone (the
   gateway policy above replaced it), and the policy docs give its amount in US dollars
   and its window in seconds. What the old limit was measured to do still has to be
-  shown for the policy. Cloudflare's changelog names only
+  shown for the policy. It was shown on 2026-12-16: a $0.001 policy on `stacks-ask-test`
+  refused a Worker's binding call at $0.0018, with no code (see the Ask spec's "The
+  spend limit is the only hard cap"). Cloudflare's changelog names only
   Unified Billing and BYOK requests, but an early check on 2026-11-05 (a temporary
   Worker, a test gateway with a $0.01 limit) saw a Worker's binding calls trip error
   2045 about 4% over the limit, and read the unit back as dollars and seconds. That

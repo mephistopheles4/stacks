@@ -5,7 +5,11 @@ import { AI_DEADLINE_MS, MAX_OUTPUT_TOKENS, MODEL } from './limits.ts';
 export class AiFailure extends Error {
   constructor(
     message: string,
-    /** The gateway refused: the day's spend limit is used up (error 2045). */
+    /**
+     * The gateway refused: the day's spend cap is used up. The deprecated spend limit
+     * says so with error 2045; a gateway policy's cap says "Spending limit exceeded" in
+     * the gateway's JSON body, with no code (measured 2026-12-16, STACKS-13).
+     */
     readonly spent = false,
     /** The four-digit code the AI platform gave, when its message starts with one. */
     readonly code?: number,
@@ -143,7 +147,9 @@ export async function runModel(
     if (error instanceof AiFailure) throw error;
     const message = error instanceof Error ? error.message : '';
     const code = errorCode(message);
-    throw new AiFailure('error', code === 2045 || /\b2045\b/.test(message), code);
+    const spent =
+      code === 2045 || /\b2045\b/.test(message) || /Spending limit exceeded/.test(message);
+    throw new AiFailure('error', spent, code);
   } finally {
     clearTimeout(timer);
   }
