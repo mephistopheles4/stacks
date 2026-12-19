@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { until } from '../../../../gates/test-kit.ts';
 import { createTokenSource, type TurnstileApi } from './turnstile.ts';
 
 const container = {} as HTMLElement;
@@ -51,11 +52,11 @@ describe('createTokenSource (C11)', () => {
     const { api, options, execute, reset } = fakeApi();
     const source = createTokenSource({ siteKey: 'k', container, load: async () => api });
     const first = source.token();
-    await vi.waitFor(() => expect(execute).toHaveBeenCalledTimes(1));
+    await until(() => expect(execute).toHaveBeenCalledTimes(1));
     options().callback!('a');
     expect(await first).toBe('a');
     const second = source.token();
-    await vi.waitFor(() => expect(execute).toHaveBeenCalledTimes(2));
+    await until(() => expect(execute).toHaveBeenCalledTimes(2));
     options().callback!('b');
     expect(await second).toBe('b');
     expect(reset).toHaveBeenCalledTimes(2);
@@ -83,7 +84,7 @@ describe('createTokenSource (C11)', () => {
     const { api, options, execute } = fakeApi();
     const source = createTokenSource({ siteKey: 'k', container, load: async () => api });
     const pending = source.token();
-    await vi.waitFor(() => expect(execute).toHaveBeenCalled());
+    await until(() => expect(execute).toHaveBeenCalled());
     options()['error-callback']!();
     expect(await pending).toBeUndefined();
   });
@@ -102,7 +103,7 @@ describe('createTokenSource (C11)', () => {
       clearTimer: () => undefined,
     });
     const pending = source.token();
-    await vi.waitFor(() => expect(fire).toBeDefined());
+    await until(() => expect(fire).toBeDefined());
     fire!();
     expect(await pending).toBeUndefined();
   });

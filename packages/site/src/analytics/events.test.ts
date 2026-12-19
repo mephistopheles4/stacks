@@ -19,7 +19,6 @@ async function load(): Promise<Events> {
   vi.resetModules();
   return import('./events.ts');
 }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   init.mockReset();
@@ -57,10 +56,15 @@ describe('startAnalytics', () => {
   it('never imports the tracker with the build literal empty', async () => {
     const { startAnalytics, startWith } = await load();
     startAnalytics(prod);
-    await settle();
-    expect(init).not.toHaveBeenCalled();
-    startWith(prod, '');
-    await settle();
+    // Nothing started, so a start now is the first, and init sees its domain.
+    await startWith(prod, 'later.example');
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(init.mock.calls[0]?.[0]).toMatchObject({ domain: 'later.example' });
+  });
+
+  it('never imports the tracker with an empty domain', async () => {
+    const { startWith } = await load();
+    await startWith(prod, '');
     expect(init).not.toHaveBeenCalled();
   });
 
@@ -71,16 +75,15 @@ describe('startAnalytics', () => {
     'x.stacks.aymandiab.com',
   ])('never imports the tracker on %s', async (hostname) => {
     const { startWith } = await load();
-    startWith({ hostname } as Location, 'stacks.aymandiab.com');
-    await settle();
+    await startWith({ hostname } as Location, 'stacks.aymandiab.com');
     expect(init).not.toHaveBeenCalled();
   });
 
   it('starts once on the production host with every option named', async () => {
     const { startWith } = await load();
-    startWith(prod, 'stacks.aymandiab.com');
-    startWith(prod, 'stacks.aymandiab.com');
-    await settle();
+    const first = startWith(prod, 'stacks.aymandiab.com');
+    await startWith(prod, 'stacks.aymandiab.com');
+    await first;
     expect(init).toHaveBeenCalledTimes(1);
     expect(init.mock.calls[0]?.[0]).toMatchObject({
       domain: 'stacks.aymandiab.com',
@@ -98,8 +101,7 @@ describe('startAnalytics', () => {
 
   it('hands the tracker a transform that scrubs u and r', async () => {
     const { startWith } = await load();
-    startWith(prod, 'stacks.aymandiab.com');
-    await settle();
+    await startWith(prod, 'stacks.aymandiab.com');
     const config = init.mock.calls[0]?.[0] as {
       transformRequest: (p: object) => { u: string; r?: string | null };
     };
@@ -119,11 +121,9 @@ describe('startAnalytics', () => {
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
     const { startWith, trackBook, trackAsk } = await load();
-    startWith(prod, 'stacks.aymandiab.com');
-    await settle();
+    await startWith(prod, 'stacks.aymandiab.com');
     trackBook('Book Opened', 'dune-abc123');
     trackAsk('Ask Opened');
-    await settle();
     process.off('unhandledRejection', unhandled);
     expect(unhandled).not.toHaveBeenCalled();
     expect(track).not.toHaveBeenCalled();
@@ -138,15 +138,13 @@ describe('events', () => {
     expect(attempted()).toEqual([{ name: 'Book Picked Up', book: 'dune-abc123' }]);
     // Starting afterwards does not replay it: an event before the tracker is
     // ready is dropped, not queued.
-    startWith(prod, 'stacks.aymandiab.com');
-    await settle();
+    await startWith(prod, 'stacks.aymandiab.com');
     expect(track).not.toHaveBeenCalled();
   });
 
   it('sends a well-formed id as the only property, and drops a malformed one', async () => {
     const { startWith, trackBook, trackAsk, attempted } = await load();
-    startWith(prod, 'stacks.aymandiab.com');
-    await settle();
+    await startWith(prod, 'stacks.aymandiab.com');
     trackBook('Book Opened', 'dune-abc123');
     trackBook('Book Opened', 'Dune Title?!');
     trackAsk('Ask Opened');

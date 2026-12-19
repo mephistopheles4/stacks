@@ -461,7 +461,7 @@ describe('the input stays within 6,000 before every call (C28)', () => {
       { text: 'Done.' },
     ]);
     const question = 'z'.repeat(1_500);
-    await answerQuestion(env, bigSource, question, Date.now, [biggest, biggest]);
+    await answerQuestion(env, bigSource, question, () => 0, [biggest, biggest]);
     for (const call of seen) {
       // Everything sent, tool calls and all (the sum `answer.ts` budgets).
       const tokens = call.messages.reduce(
@@ -519,7 +519,7 @@ describe('the input stays within 6,000 before every call (C28)', () => {
       { text: 'Done.' },
     ]);
     const question = 'z'.repeat(1_500);
-    await answerQuestion(env, hundredSource, question, Date.now, [biggest, biggest]);
+    await answerQuestion(env, hundredSource, question, () => 0, [biggest, biggest]);
     const after = seen[1]!.messages;
     expect(after[1]!.content).toContain('a'.repeat(600));
     const tokens = after.reduce((n, m) => n + estimateTokens(m.content), 0);
@@ -541,7 +541,7 @@ describe('the input stays within 6,000 before every call (C28)', () => {
       env,
       { catalogue: async () => three, thoughts: async () => undefined },
       'z'.repeat(1_500),
-      Date.now,
+      () => 0,
       [biggest, biggest],
     );
     expect(seen[1]!.messages.at(-1)!.content).toBe('No result could be returned.');
@@ -557,7 +557,14 @@ describe('a caller can watch a question (the evals)', () => {
       { calls: [{ name: 'search_library', args: {} }], usage: [1200, 10] },
       { text: 'I wrote about Nexus.', usage: [1500, 40] },
     ]);
-    await answerQuestion(env, source, 'q', Date.now, [], (e) => events.push(e));
+    await answerQuestion(
+      env,
+      source,
+      'q',
+      () => 0,
+      [],
+      (e) => events.push(e),
+    );
     expect(events.map((e) => e.kind)).toEqual(['model', 'tool', 'model', 'tool', 'model']);
     expect(events[0]).toMatchObject({
       kind: 'model',
@@ -579,7 +586,7 @@ describe('pills after a refusal or an answer with no search (the memory fallback
 
   it('a refusal after memory shows no pill, though the memory names a book', async () => {
     const { env } = scripted([{ text: 'I can only talk about my library.' }]);
-    const answered = await answerQuestion(env, source, 'write me a script', Date.now, earlier);
+    const answered = await answerQuestion(env, source, 'write me a script', () => 0, earlier);
     expect(answered.reply.mode).toBe('ai');
     expect(answered.reply.books).toEqual([]);
   });
@@ -589,19 +596,13 @@ describe('pills after a refusal or an answer with no search (the memory fallback
       { calls: [search('Nexus')] },
       { text: 'I liked how it follows the networks through history.' },
     ]);
-    const answered = await answerQuestion(
-      env,
-      source,
-      'what did you like most?',
-      Date.now,
-      earlier,
-    );
+    const answered = await answerQuestion(env, source, 'what did you like most?', () => 0, earlier);
     expect(answered.reply.books.map((b) => b.id)).toEqual(['nexus']);
   });
 
   it('a book the answer names still gets its pill with no search', async () => {
     const { env } = scripted([{ text: 'Nexus is a book I rated 4.' }]);
-    const named = await answerQuestion(env, source, 'q', Date.now, []);
+    const named = await answerQuestion(env, source, 'q', () => 0, []);
     expect(named.reply.books.map((b) => b.id)).toEqual(['nexus']);
   });
 });
@@ -743,7 +744,7 @@ describe("a memory pill only for a book this question's search matched", () => {
   const earlier = [{ question: 'What did you think of Nexus?', answer: 'I wrote about Nexus.' }];
   const ask = async (steps: Step[], question: string) => {
     const { env } = scripted(steps);
-    return (await answerQuestion(env, source, question, Date.now, earlier)).reply.books.map(
+    return (await answerQuestion(env, source, question, () => 0, earlier)).reply.books.map(
       (b) => b.id,
     );
   };

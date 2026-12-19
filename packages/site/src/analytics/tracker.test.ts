@@ -43,19 +43,13 @@ describe('the real tracker, behind the module', () => {
     });
 
     const events = await import('./events.ts');
-    events.startWith(window.location, 'stacks.aymandiab.com');
-    // The one wait: the tracker's dynamic import. Its first page view is sent
-    // inside `init`, so seeing it means `track` is bound. Past this point the
-    // tracker sends synchronously, from `track`, its pushState wrapper and its
-    // visibility handler, so the steps below need no wait, and the events that
-    // must arrive with none are what prove it (a tracker that sent later would
-    // fail there before the "sends nothing" checks could pass vacuously).
-    await vi.waitFor(
-      () => {
-        expect(fetchStub).toHaveBeenCalled();
-      },
-      { timeout: 10_000 },
-    );
+    // The one wait: the tracker's dynamic import, which `startWith` settles
+    // after. Past this point the tracker sends synchronously, from `track`, its
+    // pushState wrapper and its visibility handler, so the steps below need no
+    // wait, and the events that must arrive with none are what prove it (a
+    // tracker that sent later would fail there before the "sends nothing"
+    // checks could pass vacuously).
+    await events.startWith(window.location, 'stacks.aymandiab.com');
 
     events.trackBook('Book Opened', 'dune-abc123');
     events.trackAsk('Ask Opened');
