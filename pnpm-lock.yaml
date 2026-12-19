@@ -80,8 +80,8 @@ importers:
         specifier: ^26.1.0
         version: 26.1.0
       sharp:
-        specifier: ^0.35.5
-        version: 0.35.5(@types/node@26.6.12)
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@26.6.12)
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -129,8 +129,8 @@ importers:
         specifier: 2.1.1
         version: 2.1.1
       sharp:
-        specifier: ^0.35.5
-        version: 0.35.5(@types/node@26.6.12)
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@26.6.12)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -7296,7 +7296,7 @@ snapshots:
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
-      semver: 7.8.5
+      semver: 7.8.6
     optionalDependencies:
       '@img/sharp-darwin-arm64': 0.35.5
       '@img/sharp-darwin-x64': 0.35.5
@@ -7357,7 +7357,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 26.6.12
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:
