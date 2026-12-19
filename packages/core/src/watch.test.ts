@@ -78,12 +78,15 @@ describe('watchVault', () => {
     vi.useFakeTimers();
     const watcher = fakeWatcher();
 
+    // Each rebuild is held until the test lets it finish, so "still going" is
+    // a fact of the test and not a length of time.
+    const finish: (() => void)[] = [];
     let running = 0;
     let overlapped = false;
     const onChange = vi.fn(async () => {
       running += 1;
       if (running > 1) overlapped = true;
-      await new Promise((r) => setTimeout(r, 300));
+      await new Promise<void>((resolve) => finish.push(resolve));
       running -= 1;
     });
 
@@ -91,9 +94,16 @@ describe('watchVault', () => {
 
     watcher.change();
     await vi.advanceTimersByTimeAsync(100);
+    expect(onChange).toHaveBeenCalledTimes(1);
     // A save lands while the first rebuild is still going.
     watcher.change();
-    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    finish.shift()?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    finish.shift()?.();
     await vi.advanceTimersByTimeAsync(1000);
 
     expect(overlapped).toBe(false);

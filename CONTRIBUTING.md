@@ -11,6 +11,7 @@ contract; if you are a person, it is the same contract.
 - [Git hooks arrive with `pnpm install`](#git-hooks-arrive-with-pnpm-install)
 - [Read these first](#read-these-first)
 - [What a change has to do](#what-a-change-has-to-do)
+- [Wait for the event, not for a time](#wait-for-the-event-not-for-a-time)
 - [Never, under any circumstances](#never-under-any-circumstances)
 - [Pull requests](#pull-requests)
 - [Optional: the engineering skills](#optional-the-engineering-skills)
@@ -153,6 +154,29 @@ firing on some branches while reading as covering all of them is worse than none
 **If a gate defeats three distinct approaches, stop.** Write up what you tried in
 `docs/blockers.md` and end the session. Thrashing against a red gate is how a
 gate ends up weakened to make it pass.
+
+## Wait for the event, not for a time
+
+A test that waits a fixed time, or bounds how long something took, passes or
+fails on how busy the machine is. G77 (`test-hygiene`) refuses a timer, a
+stopwatch, an elapsed-time bound, a wait with its own deadline, a limit under
+60 s and a sync child process with no `timeout` in any test. No comment lifts
+it. When a test needs to wait, in this order:
+
+1. **Wait for what you check**, with `until` from `gates/test-kit.ts`. It has
+   one long deadline that only ends a hang, and takes no time from you.
+2. **For "nothing more comes"**, make something later happen on the same path,
+   and see it arrive with nothing before it. A quiet pause shows nothing.
+3. **For "it does not wait"**, hold the slow part back with a promise you
+   resolve, and check the answer comes first.
+4. **For the product's own times**, fake timers (`vi.useFakeTimers`, which
+   fakes `Date` too), or a clock the code takes as an argument. A function
+   that takes a clock gets a fixed one, `() => 0`, and not `Date.now`.
+5. **For "it is fast"**, count the work (calls, reads, parses). Where only
+   time will do, compare growth with `growthRatio` from the kit, never an
+   absolute bound.
+6. **If none of these fits**, name the test to the owner with what you tried.
+   Do not add an exception.
 
 ## Never, under any circumstances
 

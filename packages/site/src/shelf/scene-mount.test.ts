@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { until } from '../../../../gates/test-kit.ts';
 import { DEFAULT_ROOM_ID, ROOMS } from './room-mode.ts';
 import { DEFAULT_SETTINGS } from './shelf-settings.ts';
 
@@ -326,7 +327,7 @@ describe('a room taken down (#637)', () => {
     const plain = { near: fog.near, far: fog.far };
     expect(camera.far).toBe(100);
 
-    await vi.waitFor(() => {
+    await until(() => {
       expect(disposed).toHaveBeenCalled();
     });
 
