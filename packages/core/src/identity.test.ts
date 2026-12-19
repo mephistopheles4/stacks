@@ -291,11 +291,33 @@ describe('toObsidianTag', () => {
     expect(toObsidianTag('2024')).toBeUndefined();
   });
 
+  /**
+   * Growth, not a stopwatch: an input 8× longer must cost well under 64×, which
+   * is what the quadratic `/^[-/]+|[-/]+$/g` trim costs. Measured on the owner's
+   * machine (Dec 2026): the loop's ratio ran 3.5–14.9 over 200 runs (12 at most
+   * with 16 processes spinning), the regex's 77. Each size is timed by its
+   * fastest of five samples, each sample repeating calls until 2 ms pass, so a
+   * busy runner can only slow a sample, never the minimum. Three tries, because
+   * the loop's ratio has a tail and the regex's never falls under 60.
+   */
   it('trims a long mid-string run of "-/" in linear time', () => {
-    const raw = `x${'-/'.repeat(40_000)}y`;
-    const start = performance.now();
-    const tag = toObsidianTag(raw);
-    expect(performance.now() - start).toBeLessThan(100);
-    expect(tag).toBe(`x${'-/'.repeat(40_000)}y`);
-  });
+    const sample = (raw: string): number => {
+      const start = performance.now();
+      for (let calls = 1; ; calls += 1) {
+        toObsidianTag(raw);
+        const elapsed = performance.now() - start;
+        if (elapsed >= 2) return elapsed / calls;
+      }
+    };
+    const perCall = (pairs: number): number => {
+      const raw = `x${'-/'.repeat(pairs)}y`;
+      return Math.min(...Array.from({ length: 5 }, () => sample(raw)));
+    };
+    let ratio = Infinity;
+    for (let attempt = 0; attempt < 3 && ratio >= 24; attempt += 1) {
+      ratio = Math.min(ratio, perCall(16_000) / perCall(2_000));
+    }
+    expect(ratio).toBeLessThan(24);
+    expect(toObsidianTag(`x${'-/'.repeat(40_000)}y`)).toBe(`x${'-/'.repeat(40_000)}y`);
+  }, 60_000);
 });

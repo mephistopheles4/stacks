@@ -58,8 +58,9 @@ function write(status: string, ref: string, report: string, directory: string) {
       '--run-url',
       'https://example.invalid/run',
     ],
-    { encoding: 'utf8' },
+    { encoding: 'utf8', timeout: 120_000 },
   );
+  if (result.error) throw result.error;
   return { status: result.status, out: `${result.stdout}\n${result.stderr}` };
 }
 

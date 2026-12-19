@@ -14,7 +14,6 @@ const ALLOWED = [
   'utm_content',
   'utm_term',
 ];
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 interface Captured {
   n: string;
@@ -45,14 +44,24 @@ describe('the real tracker, behind the module', () => {
 
     const events = await import('./events.ts');
     events.startWith(window.location, 'stacks.aymandiab.com');
-    await settle();
+    // The one wait: the tracker's dynamic import. Its first page view is sent
+    // inside `init`, so seeing it means `track` is bound. Past this point the
+    // tracker sends synchronously, from `track`, its pushState wrapper and its
+    // visibility handler, so the steps below need no wait, and the events that
+    // must arrive with none are what prove it (a tracker that sent later would
+    // fail there before the "sends nothing" checks could pass vacuously).
+    await vi.waitFor(
+      () => {
+        expect(fetchStub).toHaveBeenCalled();
+      },
+      { timeout: 10_000 },
+    );
 
     events.trackBook('Book Opened', 'dune-abc123');
     events.trackAsk('Ask Opened');
     // An engagement flush: the tab is hidden.
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
-    await settle();
 
     const bodies = fetchStub.mock.calls.map(
       (call) => JSON.parse((call[1] as { body: string }).body) as Captured,
@@ -89,7 +98,6 @@ describe('the real tracker, behind the module', () => {
     // A pickup's pushState to the same path sends no page view.
     const before = fetchStub.mock.calls.length;
     history.pushState({}, '', '/');
-    await settle();
     expect(fetchStub.mock.calls.length).toBe(before);
 
     // An outbound link sends nothing: the option is off.
@@ -98,7 +106,6 @@ describe('the real tracker, behind the module', () => {
     document.body.append(link);
     link.addEventListener('click', (event) => event.preventDefault());
     link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    await settle();
     expect(fetchStub.mock.calls.length).toBe(before);
     expect(beaconStub).not.toHaveBeenCalled();
 

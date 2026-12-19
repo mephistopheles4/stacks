@@ -25,7 +25,7 @@ import { BINARY, expectFound, REPO_ROOT, ROOM_SUPPORT_FOLDERS, trackedFiles } fr
 
 function isIgnored(path: string): boolean {
   try {
-    execFileSync('git', ['check-ignore', '-q', '--', path], { cwd: REPO_ROOT });
+    execFileSync('git', ['check-ignore', '-q', '--', path], { cwd: REPO_ROOT, timeout: 60_000 });
     return true;
   } catch {
     return false;
@@ -43,7 +43,10 @@ function isIgnored(path: string): boolean {
  */
 function matchesIgnoreRule(path: string): boolean {
   try {
-    execFileSync('git', ['check-ignore', '-q', '--no-index', '--', path], { cwd: REPO_ROOT });
+    execFileSync('git', ['check-ignore', '-q', '--no-index', '--', path], {
+      cwd: REPO_ROOT,
+      timeout: 60_000,
+    });
     return true;
   } catch {
     return false;

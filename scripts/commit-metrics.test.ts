@@ -46,7 +46,8 @@ let remote: string;
 let clone: string;
 
 function git(cwd: string, ...args: string[]): string {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', timeout: 60_000 });
+  if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error(`git ${args.join(' ')} failed in ${cwd}: ${result.stderr}`);
   }
@@ -58,8 +59,10 @@ function run(args: string[] = []): { status: number | null; out: string } {
   const result = spawnSync(process.execPath, ['--import', TSX, SCRIPT, ...args], {
     cwd: clone,
     encoding: 'utf8',
+    timeout: 120_000,
     env: { ...process.env, GITHUB_SHA: 'c0ffee', GITHUB_EVENT_NAME: 'schedule' },
   });
+  if (result.error) throw result.error;
   return { status: result.status, out: `${result.stdout}\n${result.stderr}` };
 }
 

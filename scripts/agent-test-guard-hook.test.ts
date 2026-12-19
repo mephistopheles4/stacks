@@ -144,6 +144,7 @@ const hook = (input: unknown, path: string, cwd = scratch) =>
     env: envWith(path),
     cwd,
     encoding: 'utf8',
+    timeout: 60_000,
   });
 const call = (command: string, tool = 'Bash') => ({
   hook_event_name: 'PreToolUse',
