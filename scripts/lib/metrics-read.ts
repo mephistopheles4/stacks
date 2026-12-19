@@ -383,7 +383,7 @@ export function halfOf(record: ParsedRecord): RecordHalf | undefined {
  *
  * ⚠️ **Newest-first is the caller's job, and this does not re-sort.** It is
  * `scoredRecords`' contract next door, established by `trendRecords` in
- * `scripts/deploy.ts`; a second ordering rule here is how two readers of one
+ * `scripts/lib/trend-gate.ts`; a second ordering rule here is how two readers of one
  * store start disagreeing about which run is the latest.
  *
  * **Carrying one complexity family means carrying all four**, because
