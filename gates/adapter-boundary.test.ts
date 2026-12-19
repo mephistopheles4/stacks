@@ -238,6 +238,9 @@ const ALLOWED = [
   // that entry's *"it writes nothing"* is still true, and this is the file the
   // write moved into rather than a second one growing beside it.
   'scripts/stamp-floors.ts',
+  // Reads exactly one file, the Vitest JSON report whose path CI passes it, and
+  // prints which tests ran near their limit. A test artifact, not a note.
+  'scripts/test-timing.ts',
   // Imports the `.prom` records CI wrote into the local trend store, and writes
   // surface D's own row and the ratchet's asks beside them. The only
   // vault-derived thing it opens is

@@ -108,8 +108,26 @@ jobs:
       - name: typecheck
         run: pnpm run typecheck
 
+      # The JSON report beside the usual output is the suite's timing record:
+      # the step after it reads each test's slowest pass from it (STACKS-34).
       - name: test
-        run: pnpm test
+        run: pnpm test --reporter=default --reporter=json --outputFile.json=artifacts/test-timing.json
+
+      # A print, never a gate: which tests passed at over half their limit, and
+      # the slowest tests and files. Runs on a red suite too, because a test that
+      # failed on time is the one whose neighbours are worth reading.
+      - name: test timing
+        if: ${{ !cancelled() }}
+        run: pnpm exec tsx scripts/test-timing.ts artifacts/test-timing.json
+
+      - name: keep the timing report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-timing-node-${{ matrix.node }}
+          path: artifacts/test-timing.json
+          retention-days: 30
+          if-no-files-found: ignore
 
       - name: build
         run: pnpm build
