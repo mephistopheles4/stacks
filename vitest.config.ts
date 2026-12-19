@@ -40,6 +40,12 @@ export default defineConfig({
     // not live in `gates/`, where G19 requires every file to be scored.
     include: ['packages/**/src/**/*.test.ts', 'gates/**/*.test.ts', 'scripts/**/*.test.ts'],
     environment: 'node',
+    // One suite-wide limit, sized to the slowest machine, in place of Vitest's
+    // 5 s default and limits raised one test at a time. It only ends a hang:
+    // a slow, correct run passes. Over `HANG_MS` in gates/test-kit.ts, so a
+    // shared wait fails first and names what it waited for. G77 (test-hygiene).
+    testTimeout: 120_000,
+    hookTimeout: 120_000,
     // G21 — replaces `fetch` with one that records and refuses, so a test that
     // reaches the network fails saying so instead of merely running slowly.
     // See gates/no-live-network.ts.

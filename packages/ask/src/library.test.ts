@@ -199,7 +199,7 @@ describe("a read that never answers ends inside the question's deadline", () => 
   });
 
   it('a catalogue that never answers is a data failure when its time is up', async () => {
-    const source = createLibrarySource('https://x.invalid', hangs, Date.now, 20);
+    const source = createLibrarySource('https://x.invalid', hangs, () => 0, 20);
     await expect(source.catalogue()).rejects.toBeInstanceOf(DataError);
   });
 
@@ -215,7 +215,7 @@ describe("a read that never answers ends inside the question's deadline", () => 
       }
       return hangs(input, init);
     }) as unknown as typeof fetch;
-    const source = createLibrarySource('https://x.invalid', mixed, Date.now, 20);
+    const source = createLibrarySource('https://x.invalid', mixed, () => 0, 20);
     const [book] = await source.catalogue();
     expect(await source.thoughts(book!)).toBeUndefined();
   });

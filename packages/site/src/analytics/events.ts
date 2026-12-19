@@ -65,13 +65,17 @@ export function scrubUrl(href: string): string {
 /** Start the tracker once, if the switch is on and the host is production. */
 export function startAnalytics(where: Location): void {
   if (__PLAUSIBLE_DOMAIN__ === '') return;
-  startWith(where, __PLAUSIBLE_DOMAIN__);
+  void startWith(where, __PLAUSIBLE_DOMAIN__);
 }
 
-export function startWith(where: Location, domain: string): void {
-  if (domain === '' || started || where.hostname !== PRODUCTION_HOST) return;
+/**
+ * Settles once the tracker is started or has failed to load, so a test can
+ * wait for that and nothing else. The page never waits on it.
+ */
+export function startWith(where: Location, domain: string): Promise<void> {
+  if (domain === '' || started || where.hostname !== PRODUCTION_HOST) return Promise.resolve();
   started = true;
-  import('@plausible-analytics/tracker').then(
+  return import('@plausible-analytics/tracker').then(
     (tracker) => {
       tracker.init({
         domain,

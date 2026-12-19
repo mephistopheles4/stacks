@@ -12,6 +12,7 @@ interface Book {
 
 /** Runs the script as a hub would: the given arguments, then the callback it answers through. */
 async function find(books: readonly Book[], args: readonly number[]): Promise<unknown> {
+  let waits = 0;
   const canvas = {};
   const page = {
     __shelf: {
@@ -36,11 +37,19 @@ async function find(books: readonly Book[], args: readonly number[]): Promise<un
     document,
     fetch: fetchLibrary,
     location: { href: 'http://page.test/' },
-    setTimeout,
+    // The shelf is ready and a book stands in view, so the probe never waits:
+    // its wait is counted here rather than run, and a test that made it wait
+    // would see the count.
+    setTimeout: (run: () => void) => {
+      waits += 1;
+      run();
+    },
   }) as (...call: unknown[]) => void;
-  return new Promise((resolve) => {
+  const answer = await new Promise((resolve) => {
     script(...args, resolve);
   });
+  expect(waits).toBe(0);
+  return answer;
 }
 
 describe('READY_AND_FIND', () => {

@@ -6818,3 +6818,17 @@ stayed green under both, which is the reason the gate exists.
 - **Routing around** — **exposed.** Deleting the step, or the script, passes every other gate: nothing reads the job for this step. Dropping `--check` from the `gate:toc` script turns the step into a writer that rewrites the tables in the runner and exits 0. Disposition `accepted`.
 - **Vacuous green** — **exposed.** The script has no floor on how many docs it covers, so an `exclude` that swallows the tree reads as green. Disposition `accepted`.
 - **Decay** — **exposed.** The copy is not compared with the pact's, so a fix made there does not arrive here on its own. Disposition `accepted`.
+
+### G77 — `test-hygiene`
+
+**Gate:** [`gates/test-hygiene.test.ts`](../../gates/test-hygiene.test.ts)
+**Date:** 2026-12-19
+**Triaged at landing**, per this rollout's standing rule and enforced by G41.
+
+**Observed-red**, on the real files and restored: with `identity.test.ts`, `watch.test.ts` and `tracker.test.ts` put back to their `main` (70d793f) versions, the tree case failed naming `identity.test.ts:296` and `:298` (`performance.now`), `watch.test.ts:86` and `tracker.test.ts:17` (`setTimeout`). With the three restored, all 21 cases passed. Each rule also has a planted case that must be refused, and six allowed shapes that must not be.
+
+- **Weakening** — **exposed.** Adding a path to the skip in `scanned()`, or a name to an allowed set, quietly lifts a rule, and the diff is a reviewed line. Disposition `accepted`.
+- **Satisfying the letter** — **exposed.** A test can still race a product timer it imports, or hand the product a short setting, and pass: the scan sees test code and not product code. The spec's header lists these cases for a hand audit. Disposition `accepted`.
+- **Routing around** — **exposed.** A timer reached by a name built at run time, a wait in a program written as a string, an alias (`const st = setTimeout` is caught, but `Reflect.get(globalThis, 'setTimeout')` is not), and a loop counting event-loop turns all pass. Disposition `accepted`.
+- **Vacuous green** — **gated.** The tree case requires more than 200 scanned files, and every rule has a planted case that must be refused. Disposition `gated`.
+- **Decay** — **exposed.** A new kind of wait, such as a Vitest API added later, is not on the list until someone adds it. Disposition `accepted`.
