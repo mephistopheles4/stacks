@@ -7,7 +7,7 @@
     "@stacks/core": "workspace:*"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "2.0.0",
+    "@cloudflare/vite-plugin": "2.0.3",
     "vite": "8.4.2"
   }
 }
