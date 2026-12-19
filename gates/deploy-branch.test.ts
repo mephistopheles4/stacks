@@ -116,7 +116,7 @@ function freshNightly(): { name: string; document: string } {
 function repoOn(branch: string): string {
   const dir = mkdtempSync(join(tmpdir(), 'stacks-branch-'));
   const git = (...args: string[]): void => {
-    execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', args, { cwd: dir, stdio: 'ignore', timeout: 60_000 });
   };
   const commit = (message: string): string => {
     git('add', '-A');
@@ -131,7 +131,11 @@ function repoOn(branch: string): string {
       message,
       '--quiet',
     );
-    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim();
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: dir,
+      encoding: 'utf8',
+      timeout: 60_000,
+    }).trim();
   };
   git('init', '--quiet');
   // An unborn branch has no HEAD to abbreviate — `rev-parse` fails, and the
@@ -185,6 +189,7 @@ function deploy(options: { repo?: string; args?: readonly string[] } = {}): {
     {
       cwd: REPO_ROOT,
       encoding: 'utf8',
+      timeout: SPAWN_BUDGET_MS,
       env: {
         ...process.env,
         SITE_URL: 'https://example.invalid',
@@ -199,6 +204,7 @@ function deploy(options: { repo?: string; args?: readonly string[] } = {}): {
       },
     },
   );
+  if (result.error) throw result.error;
   return { status: result.status ?? -1, output: `${result.stdout}${result.stderr}` };
 }
 
@@ -206,6 +212,7 @@ function currentBranch(): string {
   return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
+    timeout: 60_000,
   }).trim();
 }
 
@@ -277,7 +284,11 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
 
   it('refuses a detached HEAD, which has no name to record', () => {
     const detached = repoOn('doomed');
-    execFileSync('git', ['checkout', '--detach', '--quiet'], { cwd: detached, stdio: 'ignore' });
+    execFileSync('git', ['checkout', '--detach', '--quiet'], {
+      cwd: detached,
+      stdio: 'ignore',
+      timeout: 60_000,
+    });
 
     expect(deploy({ repo: detached }).output).toContain('detached HEAD');
     rmSync(detached, { recursive: true, force: true });

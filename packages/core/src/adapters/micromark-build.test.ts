@@ -73,7 +73,7 @@ describe('N65: the build that loads', { timeout: SPAWN_BUDGET_MS }, () => {
     const out = execFileSync(
       process.execPath,
       [...conditions, '--import', 'tsx', '--input-type=module', '--eval', code],
-      { cwd: CORE, env, encoding: 'utf8' },
+      { cwd: CORE, env, encoding: 'utf8', timeout: SPAWN_BUDGET_MS },
     );
     return JSON.parse(out) as unknown;
   }
@@ -110,8 +110,9 @@ describe('N65: the build that loads', { timeout: SPAWN_BUDGET_MS }, () => {
     const run = spawnSync(
       process.execPath,
       [...conditions, '--import', 'tsx', '--input-type=module', '--eval', code],
-      { cwd: CORE, env, encoding: 'utf8' },
+      { cwd: CORE, env, encoding: 'utf8', timeout: SPAWN_BUDGET_MS },
     );
+    if (run.error) throw run.error;
     expect(run.status, run.stderr).toBe(0);
     return { stdout: run.stdout, stderr: run.stderr };
   }

@@ -55,7 +55,7 @@ beforeAll(() => {
   scratch = realpathSync.native(mkdtempSync(join(tmpdir(), 'stacks-env-')));
   repo = join(scratch, 'repo');
   const git = (...args: string[]): string =>
-    execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: 'pipe' });
+    execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: 'pipe', timeout: 60_000 });
 
   // Two levels down, so "from a subdirectory" has somewhere to stand.
   mkdirSync(join(repo, 'packages', 'site'), { recursive: true });
@@ -81,11 +81,12 @@ afterAll(() => {
     execFileSync('git', ['worktree', 'remove', '--force', worktree], {
       cwd: repo,
       stdio: 'ignore',
+      timeout: 60_000,
     });
   } catch {
     // Windows will refuse while anything still holds the directory. Prune is the
     // fallback, and the scratch folder is deleted next either way.
-    execFileSync('git', ['worktree', 'prune'], { cwd: repo, stdio: 'ignore' });
+    execFileSync('git', ['worktree', 'prune'], { cwd: repo, stdio: 'ignore', timeout: 60_000 });
   }
   try {
     rmSync(scratch, { recursive: true, force: true });

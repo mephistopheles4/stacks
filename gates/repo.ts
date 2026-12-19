@@ -53,7 +53,11 @@ export function filesUnder(dir: string, extensions: readonly string[]): string[]
  * same move `codeOf` made below, and for the reason that produced G23.
  */
 export function trackedFiles(): string[] {
-  const out = execFileSync('git', ['ls-files'], { cwd: REPO_ROOT, encoding: 'utf8' });
+  const out = execFileSync('git', ['ls-files'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
   return out.split('\n').filter((line) => line.length > 0);
 }
 

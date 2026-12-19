@@ -164,7 +164,7 @@ function repoWith(stored: readonly Planted[] | undefined, branch?: readonly Plan
   scratch.push(dir);
 
   const git = (...args: string[]): void => {
-    execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', args, { cwd: dir, stdio: 'ignore', timeout: 60_000 });
   };
   const commit = (records: readonly Planted[]): string => {
     mkdirSync(join(dir, RECORD_DIR), { recursive: true });
@@ -182,7 +182,11 @@ function repoWith(stored: readonly Planted[] | undefined, branch?: readonly Plan
       'records',
       '--quiet',
     );
-    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim();
+    return execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: dir,
+      encoding: 'utf8',
+      timeout: 60_000,
+    }).trim();
   };
 
   git('init', '--quiet');
@@ -241,6 +245,7 @@ function deploy(repo: string, args: readonly string[] = []): { status: number; o
     {
       cwd: REPO_ROOT,
       encoding: 'utf8',
+      timeout: SPAWN_BUDGET_MS,
       env: {
         ...process.env,
         SITE_URL: 'https://example.invalid',
@@ -252,6 +257,7 @@ function deploy(repo: string, args: readonly string[] = []): { status: number; o
       },
     },
   );
+  if (result.error) throw result.error;
   return { status: result.status ?? -1, output: `${result.stdout}${result.stderr}` };
 }
 
@@ -283,7 +289,9 @@ function refAt(repo: string, ref: string): string {
   const result = spawnSync('git', ['rev-parse', '--verify', '--quiet', ref], {
     cwd: repo,
     encoding: 'utf8',
+    timeout: 60_000,
   });
+  if (result.error) throw result.error;
   return result.status === 0 ? result.stdout.trim() : '';
 }
 

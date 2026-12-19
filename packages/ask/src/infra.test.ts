@@ -12,7 +12,7 @@ const DIR = 'infra';
 // The committed files, from git: a new tracked file holding an address is read too, and local
 // state, plan and variable files after an apply are not, because they are not tracked (a failure
 // message quotes what it read).
-const tracked = execFileSync('git', ['ls-files', '--', DIR], { encoding: 'utf8' })
+const tracked = execFileSync('git', ['ls-files', '--', DIR], { encoding: 'utf8', timeout: 60_000 })
   .split(/\r?\n/)
   .filter((path) => path !== '')
   .map((path) => path.slice(DIR.length + 1));

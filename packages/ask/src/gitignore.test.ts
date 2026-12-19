@@ -21,12 +21,16 @@ const PATHS = [
 describe('C17: the Worker and Terraform leave no tracked secret', () => {
   it.each(PATHS)('%s is ignored', (path) => {
     // check-ignore exits 0 when ignored and 1 when not; execFileSync throws on 1.
-    expect(() => execFileSync('git', ['check-ignore', '-q', '--', path])).not.toThrow();
+    expect(() =>
+      execFileSync('git', ['check-ignore', '-q', '--', path], { timeout: 60_000 }),
+    ).not.toThrow();
   });
 
   it('a committed brand file is not swept in', () => {
     expect(() =>
-      execFileSync('git', ['check-ignore', '-q', '--no-index', '--', 'infra/main.tf']),
+      execFileSync('git', ['check-ignore', '-q', '--no-index', '--', 'infra/main.tf'], {
+        timeout: 60_000,
+      }),
     ).toThrow();
   });
 });
