@@ -86,7 +86,7 @@ export function lastMutationRun(): MutationRun {
 /**
  * The records one window read takes, for the deploy print and for trend-sync.
  *
- * ⚠️ **A separate read from `trendRecords` in `scripts/deploy.ts`, and not a duplicate of it.** That
+ * ⚠️ **A separate read from `trendRecords` in `scripts/lib/trend-gate.ts`, and not a duplicate of it.** That
  * one answers *is the record fresh* and stops as soon as it has seen every
  * series plus one more scoring run — one or two records on a healthy machine.
  * This one answers *how far has each window filled*, which needs every

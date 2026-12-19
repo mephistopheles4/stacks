@@ -28,6 +28,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { GATED_SERIES } from '../scripts/lib/metrics-read.ts';
 import { RECORD_DIR } from '../scripts/lib/metrics-record.ts';
 import { renderMetrics, type RunFacts } from '../scripts/lib/metrics.ts';
+import { branchDecision } from '../scripts/lib/deploy-branch.ts';
+import { gitOutput } from '../scripts/lib/git.ts';
 import { readRepoFile, REPO_ROOT } from './repo.ts';
 
 /**
@@ -282,6 +284,14 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     expect(output).not.toContain(PAST_THE_GUARD);
   });
 
+  // The cases below ask `branchDecision` directly: the two above, and the two
+  // on the real checkout below, are the ones that start the script and see the
+  // decision wired in. A cold tsx start costs seconds, and this file made
+  // thirteen of them (STACKS-34, after grimoire's GRIM-493).
+  const SITE = 'https://example.invalid';
+  const offMain = () => 'some-feature';
+  const NONE = { dryRun: false, checkOnly: false, anyBranch: false, stopAfterRecord: false };
+
   it('refuses a detached HEAD, which has no name to record', () => {
     const detached = repoOn('doomed');
     execFileSync('git', ['checkout', '--detach', '--quiet'], {
@@ -289,29 +299,52 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
       stdio: 'ignore',
       timeout: 60_000,
     });
+    const read = () => gitOutput(['rev-parse', '--abbrev-ref', 'HEAD'], detached);
 
-    expect(deploy({ repo: detached }).output).toContain('detached HEAD');
+    const decision = branchDecision(NONE, read, SITE);
     rmSync(detached, { recursive: true, force: true });
+    expect(decision.kind).toBe('refuse');
+    expect(decision.kind === 'refuse' && decision.message).toContain('detached HEAD');
   });
 
-  it('exempts --dry-run and --check-only, which upload nothing', () => {
+  it('exempts --dry-run and --check-only, which upload nothing, without reading git', () => {
     // A dry run from a feature branch is exactly how someone checks this path
     // before merging it, so blocking it would punish the careful case.
-    expect(deploy({ repo: OFF_MAIN, args: ['--dry-run'] }).output).toContain(PAST_THE_GUARD);
-    expect(deploy({ repo: OFF_MAIN, args: ['--check-only'] }).output).not.toContain('not main');
+    const unread = () => {
+      throw new Error('the branch was read');
+    };
+    expect(branchDecision({ ...NONE, dryRun: true }, unread, SITE)).toEqual({ kind: 'skip' });
+    expect(branchDecision({ ...NONE, checkOnly: true }, unread, SITE)).toEqual({ kind: 'skip' });
   });
 
   it('takes --any-branch as the override, and nothing that merely resembles it', () => {
-    expect(deploy({ repo: OFF_MAIN, args: ['--any-branch'] }).output).toContain(PAST_THE_GUARD);
+    expect(branchDecision({ ...NONE, anyBranch: true }, offMain, SITE)).toEqual({
+      kind: 'override',
+      line: '--any-branch: publishing a branch other than main, deliberately',
+    });
 
     // An override you can stumble into is not one. These are what a
-    // half-remembered flag becomes.
-    for (const flag of ['--any', '--branch', '--anybranch', '--any_branch']) {
-      expect(
-        deploy({ repo: OFF_MAIN, args: [flag] }).output,
-        `${flag} must not act as the override`,
-      ).toContain('not main');
-    }
+    // half-remembered flag becomes, all on one run: the script reads each flag
+    // as a whole argv entry (G45), so none of them may clear the guard.
+    const { status, output } = deploy({
+      repo: OFF_MAIN,
+      args: ['--any', '--branch', '--anybranch', '--any_branch'],
+    });
+    expect(status).toBe(1);
+    expect(output).toContain('not main');
+  });
+
+  it('names the branch, the site and the override in its refusal', () => {
+    const decision = branchDecision(NONE, offMain, SITE);
+    const message = decision.kind === 'refuse' ? decision.message : '';
+    expect(message).toContain('"some-feature", not main');
+    expect(message).toContain(SITE);
+    expect(message).toContain('pnpm deploy:site --any-branch');
+  });
+
+  it('lets main through, and a folder that is no checkout', () => {
+    expect(branchDecision(NONE, () => 'main', SITE)).toEqual({ kind: 'pass' });
+    expect(branchDecision(NONE, () => undefined, SITE)).toEqual({ kind: 'pass' });
   });
 
   it('ships a command that supplies no argv of its own', () => {
@@ -338,15 +371,18 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     ).toBe('tsx scripts/deploy.ts');
   });
 
-  it('does not take --stop-after-record as an override', () => {
+  it('does not take --stop-after-record as an override, and says the override publishes nothing beside it', () => {
     // The stop's line is evidence only because the guard runs before it. A
     // stop that also cleared the guard would print its line from any branch,
     // and every assertion reading that line would pass for the wrong reason.
-    const { status, output } = deploy({ repo: OFF_MAIN, args: ['--stop-after-record'] });
-
-    expect(status).toBe(1);
-    expect(output).toContain('not main');
-    expect(output).not.toContain(STOPPED_ON_PURPOSE);
+    expect(branchDecision({ ...NONE, stopAfterRecord: true }, offMain, SITE).kind).toBe('refuse');
+    // A control must not lie (docs/shelf-inspectors.md).
+    expect(
+      branchDecision({ ...NONE, anyBranch: true, stopAfterRecord: true }, offMain, SITE),
+    ).toEqual({
+      kind: 'override',
+      line: '--any-branch: past the branch guard; --stop-after-record ends this run before it publishes',
+    });
   });
 
   it('runs the real checkout to step 0b on any branch, and stops there by design', () => {
