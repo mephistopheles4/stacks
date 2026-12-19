@@ -44,6 +44,7 @@ import {
   renderMetrics,
   type RunFacts,
 } from '../scripts/lib/metrics.ts';
+import { trendGate } from '../scripts/lib/trend-gate.ts';
 import { expectFound, REPO_ROOT } from './repo.ts';
 
 const NOW = Math.floor(Date.now() / 1000);
@@ -317,6 +318,25 @@ function expectRefused(status: number, output: string): void {
   ).not.toContain(PAST_THE_CHECK);
 }
 
+/**
+ * Step 0b asked directly, over a scratch repository: what the run prints and
+ * what it does next. Three tests below start the whole script to see it wired
+ * in (a fresh record passes, `--dry-run` refuses, `--check-only` warns and
+ * carries on); the rest ask this, because a cold tsx start costs seconds
+ * (STACKS-34, after grimoire's GRIM-493).
+ */
+function gate(repo: string, checkOnly = false): { kind: string; output: string } {
+  const { lines, outcome } = trendGate({
+    cwd: repo,
+    now: NOW,
+    run: { kind: 'none' },
+    checkOnly,
+    stopAfterRecord: false,
+  });
+  const message = 'message' in outcome ? outcome.message : '';
+  return { kind: outcome.kind, output: [...lines, message].join('\n') };
+}
+
 describe('G39 — the harness reaches the check at all', { timeout: SPAWN_BUDGET_MS }, () => {
   it('gets past a fresh record, and prints it', () => {
     // Without this every assertion below would still be comparing strings: a
@@ -346,9 +366,9 @@ describe(
       // The merge row on top is the failure an aggregate check cannot see: the
       // newest row in the store is minutes old and three quarters of the
       // instrument has been dead since Saturday.
-      const { status, output } = deploy(repoWith([nightly(4 * DAY), merge(600)]));
+      const { kind, output } = gate(repoWith([nightly(4 * DAY), merge(600)]));
 
-      expectRefused(status, output);
+      expect(kind).toBe('refuse');
       expect(output).toContain('the trend record is stale');
       expect(output).toContain('mutation-score');
       expect(output).toContain('mutation-run-runtime');
@@ -360,30 +380,27 @@ describe(
     });
 
     it('refuses a series with no sample at all exactly as a stale one', () => {
-      const { status, output } = deploy(
-        repoWith([merge(600, 'bbbbbbbb', { complexity: undefined })]),
-      );
+      const { kind, output } = gate(repoWith([merge(600, 'bbbbbbbb', { complexity: undefined })]));
 
-      expectRefused(status, output);
+      expect(kind).toBe('refuse');
       expect(output).toContain('no sample at all');
       expect(output).toContain('mutation-score');
     });
 
-    it('refuses when only the counts have gone quiet, under --dry-run', () => {
+    it('refuses when only the counts have gone quiet', () => {
       // The complexity half is the one a working pipeline hides best: both events
       // write it, so a merge every hour keeps the newest row minutes old while
       // the counter itself has been failing since Saturday. Everything else here
       // is ten minutes old and green.
-      const { status, output } = deploy(
+      const { kind, output } = gate(
         repoWith([
           nightly(600, 'cccccccc', { complexity: undefined }),
           merge(600, 'dddddddd', { complexity: undefined }),
           nightly(4 * DAY, 'eeeeeeee'),
         ]),
-        ['--dry-run'],
       );
 
-      expectRefused(status, output);
+      expect(kind).toBe('refuse');
       expect(output).toContain('the trend record is stale');
       expect(output).toContain('complexity-max');
       expect(output).toContain('complexity-functions');
@@ -400,8 +417,9 @@ describe(
       // ⚠️ `--dry-run` publishes nothing, and still cannot clear this. Asserted
       // beside the refusal above so the two readings of the same flag stay in one
       // place: it changes what happens *after* the checks, never whether they run.
-      const fresh = deploy(repoWith([nightly(600), merge(300)]), ['--dry-run']);
+      const fresh = gate(repoWith([nightly(600), merge(300)]));
 
+      expect(fresh.kind).toBe('go');
       expect(fresh.output).not.toContain('the trend record is stale');
     });
   },
@@ -411,9 +429,9 @@ describe('G39 — one fetch, two messages', { timeout: SPAWN_BUDGET_MS }, () => 
   it('sends you to the sync when the branch has rows the store lacks', () => {
     const repo = repoWith([nightly(4 * DAY)], [nightly(4 * DAY), nightly(600, 'cccccccc')]);
     const before = refAt(repo, 'refs/remotes/origin/metrics');
-    const { status, output } = deploy(repo);
+    const { kind, output } = gate(repo);
 
-    expectRefused(status, output);
+    expect(kind).toBe('refuse');
     expect(output).toContain('pnpm trend:sync');
     expect(output).not.toContain('actions/workflows/metrics.yml');
 
@@ -438,15 +456,15 @@ describe('G39 — one fetch, two messages', { timeout: SPAWN_BUDGET_MS }, () => 
     // Same symptom, opposite fix. Getting this backwards sends somebody to look
     // at CI while their own store is the thing that is behind.
     const stale = [nightly(4 * DAY)];
-    const { status, output } = deploy(repoWith(stale, stale));
+    const { kind, output } = gate(repoWith(stale, stale));
 
-    expectRefused(status, output);
+    expect(kind).toBe('refuse');
     expect(output).toContain('actions/workflows/metrics.yml');
     expect(output).toContain('nightly');
   });
 
   it('leaves the question open when there is no branch to ask', () => {
-    const { output } = deploy(repoWith([nightly(4 * DAY)]));
+    const { output } = gate(repoWith([nightly(4 * DAY)]));
 
     expect(output).toContain('could not be reached');
   });
@@ -458,12 +476,11 @@ describe('G39 — the dated bootstrap', { timeout: SPAWN_BUDGET_MS }, () => {
     // that the script and `judgeRecord` say the same thing on the day this
     // runs. An assertion of *does not refuse* would be a green that expires
     // three days after the spine landed — the exact decay this rollout is about.
-    const { status, output } = deploy(repoWith(undefined));
+    const { kind, output } = gate(repoWith(undefined));
     const verdict = judgeRecord({ now: NOW, records: [] });
 
     expect(output).toContain(`no record yet (spine landed ${SPINE_LANDED})`);
-    if (verdict.kind === 'bootstrap') expect(output).toContain(PAST_THE_CHECK);
-    else expectRefused(status, output);
+    expect(kind).toBe(verdict.kind === 'bootstrap' ? 'go' : 'refuse');
   });
 });
 
@@ -480,5 +497,6 @@ describe('G39 — which flags clear it', { timeout: SPAWN_BUDGET_MS }, () => {
 
     expect(output).toContain('the trend record is stale');
     expect(output, '--check-only must reach the check it reports on').toContain(PAST_THE_CHECK);
+    expect(gate(repoWith([merge(600)]), true).kind).toBe('warn');
   });
 });

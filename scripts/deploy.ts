@@ -66,45 +66,21 @@ import {
   mutantsPerScope,
   windowRecords,
   windowStamps,
-  type MutationRun,
 } from './lib/ratchet-inputs.ts';
 import { readRenovations } from './lib/renovations.ts';
 import { gitOutput } from './lib/git.ts';
-import {
-  GATED_SERIES,
-  SPINE_LANDED,
-  STALE_AFTER_DAYS,
-  judgeRecord,
-  parseRecord,
-  runInfoOf,
-  scoresOf,
-  type ParsedRecord,
-} from './lib/metrics-read.ts';
-import {
-  parseRecordName,
-  probeRecords,
-  readRecord,
-  storedRecords,
-  type FetchedRecord,
-} from './lib/metrics-record.ts';
-import { readDeclarations, scoreRun, type Tally } from './lib/mutation-score.ts';
+import { branchDecision } from './lib/deploy-branch.ts';
+import { trendGate } from './lib/trend-gate.ts';
+import { storedRecords } from './lib/metrics-record.ts';
+import { readDeclarations } from './lib/mutation-score.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import { inspectPublicBuild, type PublicBuildRule } from './lib/public-build.ts';
 import { keyProblem, siteKeyProblem, withOverrides } from './lib/ask-deploy.ts';
 import { identityEnv, identityFromProcess, siteRoutes } from './lib/deploy-identity.ts';
-import { numbersFrom } from './lib/pr-window.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runShell } from './lib/run.ts';
 import { emptyScopes, sourceFiles } from './lib/scope-check.ts';
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
-import {
-  asDate,
-  renderPanel,
-  renderRefusal,
-  scoredRecords,
-  type Disambiguation,
-  type PrWindow,
-} from './lib/trend-report.ts';
 
 // The same loader the CLI uses, rather than a third hand-rolled `.env` parser:
 // a real environment variable still wins, so `SITE_URL=... pnpm deploy` does
@@ -162,6 +138,9 @@ const checkOnly = process.argv.includes('--check-only');
  * refused. A workflow that ever fetched that ref would have let the run go on.
  */
 const stopAfterRecord = process.argv.includes('--stop-after-record');
+
+/** `--any-branch`: publish a branch other than `main`, on purpose. See `assertPublishableBranch`. */
+const anyBranch = process.argv.includes('--any-branch');
 
 /**
  * Every refusal in this file, and which flags clear it.
@@ -238,10 +217,10 @@ function run(
 // that was about *when* you deploy, with one checkout to deploy from. This is
 // about publishing a branch nobody has reviewed to the address people have.
 // Refusing wrongly costs one flag. Publishing wrongly is live.
-if (!checkOnly && !dryRun) assertPublishableBranch();
+assertPublishableBranch();
 
 /**
- * Refuses to publish anything but `main`.
+ * Refuses to publish anything but `main`; the decision is `branchDecision`.
  *
  * `--any-branch` is the deliberate override, named so it cannot be typed by
  * accident and reads in shell history as what it is. `--dry-run` and
@@ -251,34 +230,18 @@ if (!checkOnly && !dryRun) assertPublishableBranch();
  * A detached HEAD is refused too. It has no branch name, which means nobody can
  * say afterwards what was published.
  *
- * **Cleared by `--any-branch`, and never reached under `--dry-run` or
- * `--check-only`** — the call above is guarded on both. Nothing else clears it,
- * and nothing else clears the gates it runs before either.
+ * **Cleared by `--any-branch`, and skipped under `--dry-run` or
+ * `--check-only`.** Nothing else clears it, and nothing else clears the gates
+ * it runs before either.
  */
 function assertPublishableBranch(): void {
-  if (process.argv.includes('--any-branch')) {
-    // A control must not lie: beside the stop, this run publishes nothing.
-    console.log(
-      stopAfterRecord
-        ? '--any-branch: past the branch guard; --stop-after-record ends this run before it publishes'
-        : '--any-branch: publishing a branch other than main, deliberately',
-    );
-    return;
-  }
-
-  // Not a checkout at all — a tarball, say. Nothing to assert against, and
-  // refusing here would block a legitimate deploy for no reason.
-  const branch = gitOutput(['rev-parse', '--abbrev-ref', 'HEAD'], REPO_ROOT);
-  if (branch === undefined) return;
-  if (branch === 'main') return;
-
-  fail(
-    `on branch "${branch === 'HEAD' ? 'a detached HEAD' : branch}", not main.\n` +
-      `  This publishes to ${process.env['SITE_URL'] ?? 'the live site'}, and every worktree\n` +
-      '  shares one .env — so this command looks the same from every checkout you have open.\n\n' +
-      '  Merge first, or say so on purpose:\n' +
-      '      pnpm deploy:site --any-branch',
+  const decision = branchDecision(
+    { dryRun, checkOnly, anyBranch, stopAfterRecord },
+    () => gitOutput(['rev-parse', '--abbrev-ref', 'HEAD'], REPO_ROOT),
+    process.env['SITE_URL'],
   );
+  if (decision.kind === 'override') console.log(decision.line);
+  if (decision.kind === 'refuse') fail(decision.message);
 }
 
 // SITE_URL is required rather than optional. Without it the build emits a
@@ -331,135 +294,7 @@ const siteOrigin = identity.origin ?? fail('SITE_URL is not set.');
 // without deploying, you go that long without learning.** The surface is only
 // as frequent as the deploys, nothing here fixes that, and it is the second of
 // three places that shape appears in the trend layer (ADR-0061 has the third).
-/**
- * How far back into the store one deploy reads.
- *
- * The healthy case stops on the first record: a nightly emits every series, so
- * the loop below breaks as soon as it has them and a second one carrying
- * scores for the delta. The cap only binds when a series is **missing**, where
- * every further record read buys nothing but a better sentence — once the scan
- * is past the bound, a series not yet seen is stale whatever its true age.
- */
-const RECORD_LOOKBACK = 30;
-
 reportTrendRecord();
-
-/**
- * The store's newest records, parsed, newest first.
- *
- * ⚠️ **Parsed, not named.** The filename orders the candidates and answers
- * nothing: staleness here is per-series, and `1755600000-a1b2c3d.prom` cannot
- * say which series that run emitted. #121 designed this check to read a
- * filename, which was cheap and exactly right for the aggregate bound it was
- * written against; #140 made the bound per-series and that design could not
- * follow. See `scripts/lib/metrics-read.ts`.
- */
-function trendRecords(store: FetchedRecord): ParsedRecord[] {
-  const ordered = store.names
-    .map((name) => parseRecordName(name))
-    .filter((record) => record !== undefined)
-    .sort((one, other) => other.timestamp - one.timestamp || other.name.localeCompare(one.name));
-
-  const parsed: ParsedRecord[] = [];
-  const seen = new Set<string>();
-  let scored = 0;
-
-  for (const record of ordered.slice(0, RECORD_LOOKBACK)) {
-    const bytes = readRecord(store.tip, record.name);
-    if (bytes === undefined) continue;
-
-    const document = parseRecord(bytes);
-    parsed.push(document);
-    for (const [series, stamp] of document.trends) if (stamp !== undefined) seen.add(series);
-    if (scoresOf(document).size > 0) scored += 1;
-
-    // Two records carrying scores, because panel 1 is a delta and a delta needs
-    // the run before this one. A merge record carries no score — the runtime
-    // and the four counts, never `mutation-score` — so "the previous record"
-    // and "the previous run that scored" are not the same thing.
-    if (seen.size >= GATED_SERIES.length && scored >= 2) break;
-  }
-  return parsed;
-}
-
-/**
- * The pull requests merged between the two runs the panel compares.
- *
- * ⚠️ **`undefined` and `[]` are different answers, and the distinction is the
- * whole of panel 1.** An empty window beside a non-zero delta is a direct
- * measurement of the tool disagreeing with itself at a fixed commit — the
- * nightly runs whether or not `main` moved — while *the commits this record
- * names are not in this checkout* is nobody having measured anything.
- */
-function prWindow(records: readonly ParsedRecord[]): PrWindow {
-  // The same two runs the panel compares, for the reason `scoredRecords` gives:
-  // a window measured between a different pair attributes a movement to pull
-  // requests that had nothing to do with it.
-  const [latest, previous] = scoredRecords(records);
-  const to = latest === undefined ? undefined : runInfoOf(latest)?.['commit'];
-  const from = previous === undefined ? undefined : runInfoOf(previous)?.['commit'];
-  if (to === undefined || from === undefined || to === 'unknown' || from === 'unknown')
-    return undefined;
-
-  const subjects = gitOutput(['log', '--format=%s', `${from}..${to}`], REPO_ROOT);
-  if (subjects === undefined) return undefined;
-
-  // ⚠️ **Through `numbersFrom`, and no longer through a regex of its own.** The
-  // record now carries a `pr_window` label — the page cannot run git, so a label
-  // is its only route to this fact — and two spellings of *what is a merged pull
-  // request* would let the print and the page disagree about one commit range.
-  // The shared one is also stricter: it anchors the suffix, so `(#99)` mentioned
-  // mid-subject is a reference rather than a merge.
-  return numbersFrom(subjects.split('\n'));
-}
-
-/** Each scope's per-mutant resolution, from the last run **on this machine**. */
-function scopeResolution(run: MutationRun): { resolution?: Map<string, Tally>; note?: string } {
-  if (run.kind === 'none') {
-    return {
-      note: 'no per-mutant resolution — `pnpm mutation:run` writes one, and the record carries only the score',
-    };
-  }
-  if (run.kind === 'unreadable') {
-    return {
-      note: `per-mutant resolution unreadable — ${run.why}\n    The report is there and cannot be parsed; \`pnpm mutation:run\` writes a fresh one.`,
-    };
-  }
-
-  return {
-    resolution: scoreRun(run.report, run.scopes).perScope,
-    // Named rather than assumed: the record's score comes from a runner and the
-    // resolution beside it comes from whenever this machine last ran Stryker.
-    note: "resolution is this machine's last mutation run, which is not the run above",
-  };
-}
-
-/**
- * One anonymous fetch of the branch tip, spent only when the refusal fires.
- *
- * A stale local store has two unrelated causes wearing one face — **you have
- * not synced**, and **CI stopped writing** — with opposite fixes. One request
- * tells them apart. Counting files is the right unit here and a filename is a
- * perfectly good answer to *"is there anything I have not imported"*; it is
- * *which series is stale* that a name cannot answer.
- */
-function disambiguate(store: FetchedRecord | undefined): Disambiguation {
-  const branch = probeRecords();
-  if (branch === undefined) return { kind: 'unreachable' };
-
-  const held = new Set(store?.names ?? []);
-  const newer = branch.names.filter((name) => !held.has(name));
-  if (newer.length > 0) return { kind: 'newer', newer: newer.length };
-
-  const newest = branch.names
-    .map((name) => parseRecordName(name))
-    .filter((record) => record !== undefined)
-    .sort((one, other) => other.timestamp - one.timestamp)[0];
-  return {
-    kind: 'same',
-    branchNewest: newest === undefined ? undefined : asDate(newest.timestamp),
-  };
-}
 
 /**
  * Print the panel; refuse on the instrument.
@@ -477,60 +312,17 @@ function disambiguate(store: FetchedRecord | undefined): Disambiguation {
  * all: it ends the run after the print, having published nothing.
  */
 function reportTrendRecord(): void {
-  const now = Math.floor(Date.now() / 1000);
-  const store = storedRecords();
-  const records = store === undefined ? [] : trendRecords(store);
-  const verdict = judgeRecord({ now, records });
-
-  if (records.length === 0) {
-    // The dated bootstrap's whole visible half. Printed rather than silent: a
-    // deploy that said nothing during the exemption would make the first sign
-    // of this machinery a refusal three days later.
-    console.log(`\ntrend record — no record yet (spine landed ${SPINE_LANDED})`);
-  } else {
-    const { resolution, note } = scopeResolution(lastMutationRun());
-    for (const line of renderPanel({
-      now,
-      records,
-      held: store?.names.length ?? 0,
-      window: prWindow(records),
-      resolution,
-      resolutionNote: note,
-    })) {
-      console.log(line);
-    }
-  }
-
-  // ⚠️ **Here, between the print and the verdict, and not a line later.** Past
-  // this point a record this machine happens to hold decides whether the run
-  // goes on, which is exactly what the stop exists to take out of the question.
-  //
-  // Reached by `--stop-after-record` on every mode: past the branch guard
-  // normally, and with the guard skipped under `--dry-run` or `--check-only`.
-  if (stopAfterRecord) {
-    console.log(
-      '\n--stop-after-record: stopping after the trend record, before it is judged.\n' +
-        '  Nothing was built and nothing was published.',
-    );
-    process.exit(0);
-  }
-
-  if (verdict.kind === 'fresh') return;
-
-  if (verdict.kind === 'bootstrap') {
-    console.log(
-      `  day ${String(verdict.days)} of the dated bootstrap; this refuses from day ${String(STALE_AFTER_DAYS)}.\n` +
-        '  `pnpm trend:sync` imports whatever the nightly has written since.',
-    );
-    return;
-  }
-
-  const message = renderRefusal(verdict, now, disambiguate(store), records.length);
-  if (checkOnly) {
-    console.warn(`\n! ${message}`);
-    return;
-  }
-  fail(message);
+  const gate = trendGate({
+    cwd: REPO_ROOT,
+    now: Math.floor(Date.now() / 1000),
+    run: lastMutationRun(),
+    checkOnly,
+    stopAfterRecord,
+  });
+  for (const line of gate.lines) console.log(line);
+  if (gate.outcome.kind === 'stop') process.exit(0);
+  if (gate.outcome.kind === 'warn') console.warn(`\n! ${gate.outcome.message}`);
+  if (gate.outcome.kind === 'refuse') fail(gate.outcome.message);
 }
 
 // No flag clears either of these two. ⚠️ **Including `--check-only`, which
