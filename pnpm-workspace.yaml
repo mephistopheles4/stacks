@@ -100,8 +100,6 @@ minimumReleaseAgeIgnoreMissingTime: false
 # of a package `allowBuilds` admits by name, whose install script would run with
 # no new answer.
 #
-# - semver@6.3.1 (published 2023-07-10), an old line published after later lines
-#   carried provenance. Remove when the lockfile stops holding this version.
 # - chromium-bidi@157.0.8090-0 (published 2026-10-07): 19 of its 177 versions
 #   were trusted-published from GitHub Actions, the last being 17.0.2 on
 #   2026-07-06, and every 157.x and 158.x release since was token-published. It
@@ -119,7 +117,6 @@ minimumReleaseAgeIgnoreMissingTime: false
 # the check and it clears chromium-bidi in no case.
 trustPolicy: no-downgrade
 trustPolicyExclude:
-  - semver@6.3.1
   - chromium-bidi@157.0.8090-0
 
 # GHSA-2v37-7h3g-55p8, high: nanoid <3.3.18 loops indefinitely on a custom
@@ -461,6 +458,16 @@ trustPolicyExclude:
 # at `^7.1.2` (skipping `7.1.0`/`7.1.1` Windows PATHEXT/%~dp0 regressions while
 # admitting future 7.x patches under the 7-day window). Remove when `eslint` and
 # `execa` raise their floors to `^7.1.2`.
+# GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, moderate: `css-what`
+# below 8.1.0. Arrives only through `astro` > `svgo` (and `svgo` > `css-select`), at
+# build time; nothing a visitor sends reaches it. The fix crosses 7 to 8, a
+# combination `svgo` 4.1.0 does not declare: `pnpm build` is the check. Scoped to
+# the 7 line, for the brace-expansion block's reason; caret, for the nanoid
+# block's. Remove it when `svgo` and `css-select` allow 8.1.0.
+# GHSA-rfgr-cjwv-66j6, moderate: `semver` 7.x below 7.8.6 and 6.x below 6.3.2.
+# Dev tooling only, through `@stryker-mutator/core` and `@babel/core`. Patch
+# releases within each line. Remove each when its consumers' lockfile entries
+# carry the fixed version unaided.
 overrides:
   'cross-spawn@7': '^7.1.2'
   minimatch: '^11.0.10'
@@ -477,6 +484,9 @@ overrides:
   'undici@7': '^7.30.1'
   'undici@8': '^8.12.2'
   'ws@8': '^8.23.0'
+  'css-what@7': '^8.1.0'
+  'semver@7': '^7.8.6'
+  'semver@6': '^6.3.2'
 
 # CI fails on a `high` or `critical` advisory (`pnpm audit --audit-level=high`).
 #
