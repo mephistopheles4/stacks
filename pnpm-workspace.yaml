@@ -170,8 +170,10 @@ trustPolicyExclude:
 #
 # So this is deliberately not an `auditConfig.ignoreGhsas` entry. That hatch is
 # for an advisory with no fix published; here the fix existed and only needed
-# naming. Remove this the moment the tree carries 3.3.18 without help, which
-# happens as soon as a postcss release requiring `^3.3.18` reaches the lockfile.
+# naming.
+#
+# ⚠️ **Override removed in STACKS-36**: postcss now declares `^3.3.20`. The block
+# stays because the blocks below cite its reasons.
 
 # GHSA-q8mj-m7cp-5q26, moderate: qs 6.11.1–6.15.1 throws a TypeError on
 # null/undefined entries in comma-format arrays under `encodeValuesOnly`, which
@@ -305,8 +307,8 @@ trustPolicyExclude:
 # `^5.0.8`, so its own floor admits the vulnerable line, and `pnpm update
 # brace-expansion --recursive` lands 5.0.12 unaided (published 2026-09-14,
 # outside the quarantine window). This is the statement that holds it there.
-# Remove it when `minimatch` raises its floor to `^5.0.12`. Caret for the nanoid
-# block's reason.
+# ⚠️ **Override removed in STACKS-36**: `minimatch` now declares `^5.0.12`. The
+# block stays because the blocks below cite its scoping reason.
 #
 # ⚠️ **Scoped to the 5.x line, unlike its neighbours, and on purpose.** The
 # advisories also cover 1.x through 4.x, and 1.x and 2.x — what minimatch 3 and
@@ -335,28 +337,6 @@ trustPolicyExclude:
 # every consumer's own floor is `^1.2.2` and the lockfile carries a fixed line
 # unaided. Caret for the nanoid block's reason; bare, for the qs block's.
 
-# GHSA-ch52-4w7c-c8xp, high: `http-cache-semantics` up to 4.2.0 can disclose a
-# cached response to a different user through its `max-stale` handling. It
-# arrives one way, `astro`, which declares `^4.2.0`. It is a build-time
-# dependency of the site's toolchain and ships to no visitor, and no first-party
-# code calls it — that bounds the blast radius; it does not answer the gate.
-#
-# ⚠️ **There is no 4.2.1.** `pnpm audit` reports the patched range as `>=4.2.1`,
-# and the only fix published is 4.3.0, a minor released 2026-10-04. That is
-# **inside the seven-day window this repository applies by hand** — nothing here
-# sets `minimumReleaseAge` — so waiting it out would leave `main` red. It is
-# taken anyway, on the nanoid block's precedent: a security fix is named
-# explicitly rather than waited out. 4.3.0 sits within astro's own declared `^4.2.0`, so
-# this does not force a combination the package does not declare. Remove it when
-# `astro` raises its floor to `^4.3.0`.
-#
-# ⚠️ **Corrected 2026-10-16 (#399): "applies by hand" was the whole of it.**
-# pnpm's own window was under two days, so it never held 4.3.0 back. The
-# repository now sets seven days, and under it **this precedent no longer
-# works**: an override naming a version inside the window fails resolution. The
-# next fix like this one needs a `minimumReleaseAgeExclude` entry beside its
-# override. 4.3.0 is twelve days old today, so this entry needs none.
-
 # GHSA-r4xh-jqrq-34v2, moderate: `smol-toml` 1.8.0 and below parses quadratically,
 # rescanning to the end of the document on each key line. It arrives one way,
 # `markdownlint-cli2`, which pins **exactly** `1.8.0` — so, as with `qs`, no
@@ -377,39 +357,10 @@ trustPolicyExclude:
 # 1.9.0 loads under `markdownlint-cli2` and the linter is unaffected. **Parse
 # behaviour was not exercised**: `markdownlint-cli2` calls `smol-toml` only for a
 # `.toml` config file or an inline configure-file comment, and this repository
-# has neither. If one is ever added, check it parses. Remove this when
-# `markdownlint-cli2` pins `smol-toml` at 1.9.0 or later.
-
-# GHSA-r7fv-28h4-cvq7 and GHSA-gfr2-rv44-r23c, high, and GHSA-vfgh-jcmw-g37q,
-# low: `markdown-it` 15.0.0 to below 15.0.3 goes quadratic on smartquotes,
-# multi-line link reference definitions and inline HTML. It arrives one way,
-# `markdownlint-cli2`, which pins it **exactly** at 15.0.1, and runs only in
-# `pnpm lint:md` over docs this repository writes. Nothing that ships imports
-# it; that bounds the blast radius and does not answer the gate.
+# has neither. If one is ever added, check it parses.
 #
-# ⚠️ **Dependabot opened no pull request, and this is why.** Its log reads
-# `update_not_possible`: the exact pin leaves no transitive move, and the one
-# parent carrying the fix, `markdownlint-cli2` 0.24.0, was published
-# 2026-10-21T06:59Z, after its last run. That bump is not taken here: it brings
-# `markdownlint` 0.42.0, which moves the one `micromark` this tree shares with
-# `@stacks/core`, the Thoughts extractor's parser (ADR-0107), so it is its own
-# change on the security route.
-#
-# ⚠️ **The fix was inside the seven-day window** when this landed, so it came
-# with an exact `minimumReleaseAgeExclude` entry for `markdown-it@15.0.3` (and
-# `argparse@3.0.3`, which it asks for), on the owner's word on 2026-10-21. Both
-# were removed in #521, once each was past seven days old. No 15.x release
-# carries provenance and all three came from one account, so the trust policy
-# checks nothing here and the window was the only control this lifted. What
-# stood in for the wait: the published 15.0.1 to 15.0.3 diff, read before this
-# was written, is the three parser fixes upstream's commits between those tags
-# describe, plus brace reformatting, with no new import, I/O or install script.
-#
-# Crossing the exact pin is a combination the package does not declare, checked
-# as the smol-toml block was: `pnpm lint:md` reports the same findings before
-# and after, and a planted violation is still reported. Scoped to the 15 major,
-# for the brace-expansion block's reason; caret, for the nanoid block's. Remove
-# it when `markdownlint-cli2` pins `markdown-it` at 15.0.3 or later.
+# ⚠️ **Override removed in STACKS-36**: `markdownlint-cli2` now pins 1.9.1. The
+# block stays because the blocks below cite it.
 
 # GHSA-mrhx-c7xc-m3w5, high: `zod` below 4.6.6 can exhaust memory validating an
 # oversized constrained collection. It arrives three ways: `astro`, and
@@ -434,6 +385,10 @@ trustPolicyExclude:
 # line arriving later is caught by `audit`, rather than forced across a major
 # here. Caret, for the nanoid block's. Remove each when its consumers' own
 # floors reach the fixed version and the lockfile carries it unaided.
+#
+# `ws` 8 is held at `^8.23.0` the same way. It arrives through `miniflare`, which
+# pins it exactly above the floor, and `happy-dom`, which declares `^8.21.0`.
+# Remove it when `happy-dom`'s own floor reaches 8.23.0.
 
 # GHSA-238p-pmpm-9mq7, low: `katex` below 0.18.2 lets an existing prototype
 # pollution bypass its trust restrictions. It arrives only through
@@ -464,14 +419,9 @@ trustPolicyExclude:
 overrides:
   'cross-spawn@7': '^7.1.2'
   minimatch: '^11.0.10'
-  nanoid: '^3.3.18'
   qs: '6.16.1'
   fast-uri: '^3.1.9'
-  'brace-expansion@5': '^5.0.12'
   source-map-js: '^1.2.2'
-  http-cache-semantics: '^4.3.0'
-  smol-toml: '^1.9.0'
-  'markdown-it@15': '^15.0.3'
   'katex@0.16': '^0.19.0'
   'zod@4': '^4.6.6'
   'undici@7': '^7.30.1'
