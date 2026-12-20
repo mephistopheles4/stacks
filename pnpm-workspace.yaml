@@ -458,7 +458,7 @@ trustPolicyExclude:
 # at `^7.1.2` (skipping `7.1.0`/`7.1.1` Windows PATHEXT/%~dp0 regressions while
 # admitting future 7.x patches under the 7-day window). Remove when `eslint` and
 # `execa` raise their floors to `^7.1.2`.
-# css-what 7 and semver 7 and 6: lifted to patched releases (STACKS-35).
+# css-what 7 and semver 7: lifted to patched releases (STACKS-35).
 # css-what arrives through astro > svgo at build time and crosses 7 to 8, which
 # svgo does not declare: pnpm build is the check. semver is dev tooling only.
 # Scoped per major line, caret, for the reasons above. Remove each when its
@@ -481,7 +481,6 @@ overrides:
   'ws@8': '^8.23.0'
   'css-what@7': '^8.1.0'
   'semver@7': '^7.8.6'
-  'semver@6': '^6.3.2'
 
 # CI fails on a `high` or `critical` advisory (`pnpm audit --audit-level=high`).
 #
