@@ -458,16 +458,11 @@ trustPolicyExclude:
 # at `^7.1.2` (skipping `7.1.0`/`7.1.1` Windows PATHEXT/%~dp0 regressions while
 # admitting future 7.x patches under the 7-day window). Remove when `eslint` and
 # `execa` raise their floors to `^7.1.2`.
-# GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, moderate: `css-what`
-# below 8.1.0. Arrives only through `astro` > `svgo` (and `svgo` > `css-select`), at
-# build time; nothing a visitor sends reaches it. The fix crosses 7 to 8, a
-# combination `svgo` 4.1.0 does not declare: `pnpm build` is the check. Scoped to
-# the 7 line, for the brace-expansion block's reason; caret, for the nanoid
-# block's. Remove it when `svgo` and `css-select` allow 8.1.0.
-# GHSA-rfgr-cjwv-66j6, moderate: `semver` 7.x below 7.8.6 and 6.x below 6.3.2.
-# Dev tooling only, through `@stryker-mutator/core` and `@babel/core`. Patch
-# releases within each line. Remove each when its consumers' lockfile entries
-# carry the fixed version unaided.
+# css-what 7 and semver 7 and 6: lifted to patched releases (STACKS-35).
+# css-what arrives through astro > svgo at build time and crosses 7 to 8, which
+# svgo does not declare: pnpm build is the check. semver is dev tooling only.
+# Scoped per major line, caret, for the reasons above. Remove each when its
+# consumers' own floors carry the fixed version.
 overrides:
   'cross-spawn@7': '^7.1.2'
   minimatch: '^11.0.10'
