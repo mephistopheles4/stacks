@@ -2,8 +2,7 @@
 
   python packages/site/rooms/scriptorium/bake_room.py --samples 16 [--groups props,rug] [--out <folder>] [--blender <path>]
 
-16 samples is a quick look, about 25 minutes for the whole room; `bake_group.py` says what the
-committed bake uses. The inputs come first: `python packages/site/rooms/shared/fetch_inputs.py scriptorium`.
+16 samples is a quick look, and `bake_group.py` says what the committed bake uses. The inputs come first: `python packages/site/rooms/shared/fetch_inputs.py scriptorium`.
 
 First `save_room.py` builds the room once, then `bake_group.py` bakes each texture group in a process
 of its own, so what one bake reserves is handed back before the next starts: all of them in one
