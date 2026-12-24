@@ -1,7 +1,7 @@
 import { trackAsk } from '../analytics/events.ts';
 import { NOTICE_LINK_SELECTOR } from '../notice/links.ts';
 import { noticeIsOpen } from '../notice/open.ts';
-import { onHeld, requestPickUp } from './bridge.ts';
+import { canPickUp, onHeld, requestPickUp } from './bridge.ts';
 import { answerWith, askLibrary, type AskResult } from './client.ts';
 import { createOutsideClick, escapeTakenBy, type CloseReason } from './close.ts';
 import { createMemory } from './memory.ts';
@@ -234,6 +234,15 @@ export function mountAsk(ui: AskElements): { open(): void; close(reason: CloseRe
     const list = document.createElement('span');
     list.className = 'ask-books';
     for (const [index, book] of result.books.entries()) {
+      // Asked now, of what the shelf has drawn: a room leaves out the abandoned books that do not
+      // fit its bookcase (STACKS-4). A button for one would do nothing.
+      if (!canPickUp(window, book.id)) {
+        const title = document.createElement('span');
+        title.className = 'ask-book-plain';
+        title.textContent = book.title;
+        list.append(title);
+        continue;
+      }
       const link = document.createElement('button');
       link.type = 'button';
       link.className = 'ask-book ask-new';

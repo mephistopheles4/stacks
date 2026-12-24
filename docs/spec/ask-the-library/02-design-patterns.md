@@ -230,6 +230,12 @@ question is tried, then the remembered exchanges, and a remembered book counts
 only if this question's search matched it. A book with a one-word title can still
 get a pill from an ordinary word that opens a sentence.
 
+The Worker names the books, and the page decides which of them are pills. As it shows
+an answer, the drawer asks the shelf about each book. One the shelf has not drawn, such
+as an abandoned book that does not fit the room's bookcase, shows as its title in plain
+text. With no shelf on the page, every book does. The answer is not redrawn later, so a
+book that is drawn after it was shown stays plain in it. The model is told none of this.
+
 [How the marker is read](../../adr/0136-ask-the-library-runs-on-deepseek-v4-1-flash.md)
 
 ## Memory is held by the page
@@ -259,8 +265,9 @@ has loaded. ⚠️ While the script itself is still loading there is no limit, a
 stays off. The question has no timer in the page either: the Worker's limits on model
 calls end it.
 
-The drawer and the shelf know each other by two DOM events in
-[`bridge.ts`](../../../packages/site/src/ask/bridge.ts), one each way. The site
+The drawer and the shelf know each other by three DOM events in
+[`bridge.ts`](../../../packages/site/src/ask/bridge.ts): a book is in hand, pick this
+book up, and can you pick this book up. The site
 takes no code from `packages/ask`, so a limit that both sides need, such as 300
 and 600, is written in both.
 

@@ -283,6 +283,10 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   .ask-thread :global(.ask-book.ask-new) {
     animation: ask-rise 180ms ease-out calc(var(--i, 0) * 40ms) both;
   }
+  /* A book the shelf did not draw: the answer's own text, with nothing that looks pressable. */
+  .ask-thread :global(.ask-book-plain) {
+    font-size: 0.875rem;
+  }
   .ask-thread :global(.ask-book-icon) {
     flex: none;
   }
