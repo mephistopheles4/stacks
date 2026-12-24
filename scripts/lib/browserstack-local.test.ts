@@ -16,9 +16,10 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   binaryArgs,
-  binaryUrl,
   configFileText,
+  browserstackSigningKey,
   downloadBinary,
+  LOCAL_BINARY,
   onlyList,
   parseLauncherArgs,
   readKey,
@@ -27,8 +28,10 @@ import {
   sweepStaleConfigs,
   writeConfigFile,
   type ConfigFile,
+  type SigningKey,
   type Tunnel,
 } from './browserstack-local.ts';
+import { REPO_ROOT } from './repo-root.ts';
 
 const KEY = 'fakeKey0123456789abcdef';
 const USER = 'fake_user_1';
@@ -284,21 +287,111 @@ describe('runTunnel — a fake key and a refused connection', () => {
   });
 });
 
-describe('the pinned binary', () => {
-  it('is fetched from the pinned host only, and a build whose hash differs is refused and not written', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'pin-test-'));
+describe('the signed binary', () => {
+  const fixture = (name: string): string =>
+    readFileSync(join(REPO_ROOT, 'fixtures', 'local-binary', name), 'utf8');
+  const vendor: SigningKey = {
+    armored: fixture('vendor-key.asc'),
+    fingerprint: 'EB16984C406FEABF2D4A465205786670302D32FB',
+  };
+  const lapsed: SigningKey = {
+    armored: fixture('lapsed-key.asc'),
+    fingerprint: 'B2C09EFE84582BBB40D64F10BE8E9E6F9620A106',
+  };
+  const signed = {
+    binary: 'pretend binary\n',
+    sums: fixture('sums'),
+    signature: fixture('good.asc'),
+  };
+
+  /** Serves the three files (`undefined` is a 404) and reports what came back and what was written. */
+  async function download(
+    served: Partial<Record<keyof typeof signed, string | undefined>>,
+    key: SigningKey = vendor,
+  ): Promise<{ readonly outcome: string; readonly written: boolean; readonly asked: string[] }> {
+    const dir = mkdtempSync(join(tmpdir(), 'signed-test-'));
+    const files = { ...signed, ...served };
+    const asked: string[] = [];
+    const get = (url: string, init: RequestInit): Promise<Response> => {
+      expect(init.redirect).toBe('error');
+      asked.push(url);
+      const name = url.split('/').at(-1);
+      const body =
+        name === LOCAL_BINARY.name
+          ? files.binary
+          : name === LOCAL_BINARY.sums
+            ? files.sums
+            : files.signature;
+      return Promise.resolve(
+        new Response(body ?? null, { status: body === undefined ? 404 : 200 }),
+      );
+    };
     try {
-      const asked: string[] = [];
-      const wrong = (url: string): Promise<Response> => {
-        asked.push(url);
-        return Promise.resolve(new Response(new Uint8Array([1, 2, 3])));
-      };
-      expect(new URL(binaryUrl()).hostname).toBe('www.browserstack.com');
-      await expect(downloadBinary(dir, wrong)).rejects.toThrow('not the pinned build');
-      expect(asked).toEqual([binaryUrl()]);
-      expect(existsSync(join(dir, 'BrowserStackLocal'))).toBe(false);
+      const outcome = await downloadBinary(dir, get, key).then(
+        ({ line }) => line,
+        (error: unknown) => `refused: ${(error as Error).message}`,
+      );
+      return { outcome, written: existsSync(join(dir, 'BrowserStackLocal')), asked };
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  }
+
+  it('is kept when its hash is in a list the pinned key signed, from one https host', async () => {
+    const { outcome, written, asked } = await download({});
+    expect(outcome).toMatch(/signed for on 2026-12-01, SHA-256 530f2072/);
+    expect(written).toBe(true);
+    expect(new Set(asked.map((url) => new URL(url).origin))).toEqual(
+      new Set(['https://local-downloads.browserstack.com']),
+    );
+  });
+
+  it.each([
+    ['a changed binary', { binary: 'other bytes' }, vendor, 'not the one BrowserStack signed for'],
+    [
+      'a changed list',
+      { sums: fixture('sums').replace('530f', '530e') },
+      vendor,
+      'no valid signature',
+    ],
+    [
+      'a list signed by another key',
+      { signature: fixture('other-signer.asc') },
+      vendor,
+      'not the pinned one',
+    ],
+    ['a missing signature', { signature: undefined }, vendor, 'SHA256SUMS.asc answered HTTP 404'],
+    ['an empty signature', { signature: '' }, vendor, 'no valid signature'],
+    ['a missing list', { sums: undefined }, vendor, 'SHA256SUMS answered HTTP 404'],
+    [
+      'an expired signature',
+      { signature: fixture('expired.asc') },
+      vendor,
+      'signature that has expired',
+    ],
+    ['an expired key', { signature: fixture('lapsed-signer.asc') }, lapsed, 'key that has expired'],
+    [
+      'a signed list without the binary',
+      { sums: fixture('sums-no-x64'), signature: fixture('no-x64.asc') },
+      vendor,
+      'does not name the Local binary',
+    ],
+    [
+      'a key file that is not the stated key',
+      {},
+      { ...vendor, fingerprint: lapsed.fingerprint },
+      'no valid signature',
+    ],
+  ])('refuses %s, and writes nothing', async (_what, served, key, why) => {
+    const { outcome, written } = await download(served, key);
+    expect(outcome).toMatch(/^refused: /);
+    expect(outcome).toContain(why);
+    expect(written).toBe(false);
+  });
+
+  it('pins BrowserStack’s own key: a list signed by a test key is refused under it', async () => {
+    const { outcome, written } = await download({}, browserstackSigningKey());
+    expect(outcome).toContain('not the pinned one');
+    expect(written).toBe(false);
   });
 });

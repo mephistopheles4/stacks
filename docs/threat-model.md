@@ -301,8 +301,9 @@ replies.
 
 - *Repo.* The key goes only to constant HTTPS addresses and is masked.
   In CI it is an environment secret of `browserstack` (branch policy `main`
-  alone), read by one step that installs no package and checks the Local binary
-  against a pinned SHA-256; the build is made in a job with no secret.
+  alone), read by one step that installs no package and runs the Local
+  binary only when a checksum list signed by BrowserStack's pinned key names its
+  hash (ADR-0243); the build is made in a job with no secret.
 - *Repo.* Only fixture titles are served.
 - *Owner's hand.* The tunnel runs with `--only` one port and `--force-local` off.
 

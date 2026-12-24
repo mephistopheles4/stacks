@@ -87,8 +87,9 @@ jobs:
 
       # The one step that holds the key, through `env:` and nowhere else: never a command line, a
       # URL or a log. `NODE_OPTIONS` is set empty so no earlier action can have set a `--require`
-      # that runs beside it. The script downloads the pinned BrowserStack Local binary, refuses it
-      # on a hash mismatch, and writes the binary's own output to a log outside every upload path.
+      # that runs beside it. The script downloads the BrowserStack Local binary, refuses it unless
+      # BrowserStack's pinned key signed for it (ADR-0243), and writes the binary's own output to a
+      # log outside every upload path.
       - name: check:devices
         env:
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}

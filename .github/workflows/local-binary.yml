@@ -1,0 +1,32 @@
+# Shows, on a pull request that touches the check, that BrowserStack's real Local binary still
+# passes it: `devices.yml` runs after merge only, so a mistake there is first seen on `main`.
+#
+# It holds no secret, installs no package and never runs the binary. It is no required check: it
+# needs BrowserStack's download host, and `gates` must not.
+
+name: local-binary
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/local-binary.yml
+      - scripts/check-local-binary.ts
+      - scripts/lib/browserstack-local.ts
+      - scripts/lib/browserstack-signing-key.asc
+
+permissions:
+  contents: read
+
+jobs:
+  signature:
+    name: BrowserStack signed for the binary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: node scripts/check-local-binary.ts

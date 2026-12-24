@@ -7,8 +7,8 @@
  *
  *     --dist <dir>      the fixture build to serve, already judged by `scripts/build-device-fixture.ts`
  *     --out <dir>       where the three screenshots go (pixel.png, iphone.png, desktop.png)
- *     --binary <path>   a BrowserStack Local binary you already hold; without it the pinned one is
- *                       downloaded, checked against its SHA-256 and refused on a mismatch
+ *     --binary <path>   a BrowserStack Local binary you already hold; without it the
+ *                       latest one is downloaded and refused unless BrowserStack signed for it
  *     --key-file        read the user and key from ~/.config/browserstack.env, for your own runs;
  *                       without it they come from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY
  *     --port <number>   the one port the tunnel carries (8766)
@@ -253,7 +253,12 @@ async function main(): Promise<number> {
   const servers: { close: () => void }[] = [];
   let stopTunnel: (() => void) | undefined;
   try {
-    const binary = args.binary ?? (await downloadBinary(scratch, (url, init) => fetch(url, init)));
+    let binary = args.binary;
+    if (binary === undefined) {
+      const signed = await downloadBinary(scratch, (url, init) => fetch(url, init));
+      console.log(signed.line);
+      binary = signed.path;
+    }
 
     // The fixture build, on loopback and nothing else. The build was judged before it was
     // uploaded; a tunnel serves whatever is on its port, so what answers here is read once more.
