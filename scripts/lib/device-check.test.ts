@@ -141,7 +141,8 @@ describe('the room a device draws', () => {
   });
 
   it.each([
-    ['none', 'no room was drawn'],
+    // what the page reports once a room failed: it rebuilds the plain shelf at once
+    ['none', 'no room was drawn: it failed to load, or none was asked for'],
     ['loading', 'the room never finished loading'],
     ['failed', 'the room failed to load'],
     ['unreadable', 'the room’s state could not be read'],

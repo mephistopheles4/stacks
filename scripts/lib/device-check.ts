@@ -325,7 +325,7 @@ export interface Measured {
 }
 
 const ROOM_FAULTS = {
-  none: 'no room was drawn',
+  none: 'no room was drawn: it failed to load, or none was asked for',
   loading: 'the room never finished loading',
   failed: 'the room failed to load',
   unreadable: 'the room’s state could not be read',
