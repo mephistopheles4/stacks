@@ -6,7 +6,8 @@ file.
 
 Read this before changing the renderer, the debug panel, or `shelf-settings.ts`.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [The page mode — `?shelf` and `?room=<id>`](#the-page-mode--shelf-and-roomid)
 - [One book, alone — `?solo`](#one-book-alone--solo)
@@ -14,7 +15,7 @@ Read this before changing the renderer, the debug panel, or `shelf-settings.ts`.
 - [The `?debug` page](#the-debug-page)
   - [The lost-context record, on the black box](#the-lost-context-record-on-the-black-box)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## The page mode — `?shelf` and `?room=<id>`
 

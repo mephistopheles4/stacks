@@ -55,7 +55,7 @@ import { expectFound, markdownSection, readRepoFile, tableCells } from './repo.t
 const SCOREBOARD = 'docs/gates.md';
 
 /** The three tables that carry numbered rows — G19's list, for the same reason. */
-const GATE_TABLES = ['Invariants → gates', 'Contract seams → gates', 'Defect gates'] as const;
+const GATE_TABLES = ['Invariants to gates', 'Contract seams to gates', 'Defect gates'] as const;
 
 /**
  * A complete run: every declared series computed, with plausible values.

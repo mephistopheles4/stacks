@@ -8,7 +8,8 @@ for either file as a whole** — for a reason that is about genre, not size.
 Every number below was measured on this tree at `d67c576`. Every claim about
 what a gate does was checked by running its parsing logic, not by reading it.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [The measurement that decides it](#the-measurement-that-decides-it)
 - [This repo has already made this exact decision once](#this-repo-has-already-made-this-exact-decision-once)
@@ -19,13 +20,13 @@ what a gate does was checked by running its parsing logic, not by reading it.
 - [The thing a split breaks with nothing going red](#the-thing-a-split-breaks-with-nothing-going-red)
 - [What the field says](#what-the-field-says)
 - [The recommendation](#the-recommendation)
-  - [`progress.md` → a spine plus `docs/log/`](#progressmd--a-spine-plus-docslog)
-  - [`gates.md` → the scoreboard stays, the commentary moves](#gatesmd--the-scoreboard-stays-the-commentary-moves)
+  - [`progress.md` to a spine plus `docs/log/`](#progressmd-to-a-spine-plus-docslog)
+  - [`gates.md`: the scoreboard stays, the commentary moves](#gatesmd-the-scoreboard-stays-the-commentary-moves)
   - [Not recommended](#not-recommended)
 - [What is not known](#what-is-not-known)
 - [What happened](#what-happened)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## The measurement that decides it
 
@@ -280,7 +281,7 @@ the *shape*; do not adopt the filename or claim conformance to a standard.
 
 **Split the tails, keep the spines, in two independent commits.**
 
-### `progress.md` → a spine plus `docs/log/`
+### `progress.md` to a spine plus `docs/log/`
 
 Keep, in place and under their current names: `Current state`, `Gate log`,
 `Environment findings`, `Notes to the next session`, and the file's own rules.
@@ -305,7 +306,7 @@ The spine keeps a one-line pointer per episode, newest last, which is what line
 every cold session is told to read first, and it is the one whose stated
 contract is currently false. It is also entirely reversible.
 
-### `gates.md` → the scoreboard stays, the commentary moves
+### `gates.md`: the scoreboard stays, the commentary moves
 
 Keep, in place and unmoved: the three tables, `Status key`, `Retiring a row`,
 `Why this file exists`. That is the ~110-line scoreboard, and G19 keeps passing

@@ -41,7 +41,7 @@ const CONSTITUTION = AGENTS_DOC;
 const SCOREBOARD = 'docs/gates.md';
 
 /** The three tables that carry rows. Each has its own columns. */
-const TABLES = ['Invariants → gates', 'Contract seams → gates', 'Defect gates'] as const;
+const TABLES = ['Invariants to gates', 'Contract seams to gates', 'Defect gates'] as const;
 
 /**
  * The index of a named column in a table, by reading its header row.
@@ -144,7 +144,7 @@ function scoreboardRows(): { id: string; cells: string[] }[] {
 }
 
 /**
- * The **Source** cell of each row in the `Invariants → gates` table — the only
+ * The **Source** cell of each row in the `Invariants to gates` table — the only
  * place in this repo where "this row protects invariant N" is actually claimed.
  *
  * Scoped this tightly because the looser versions are demonstrably wrong. Over
@@ -155,10 +155,10 @@ function scoreboardRows(): { id: string; cells: string[] }[] {
  * gate that matches prose matches anything.
  */
 function invariantSourceCells(): string[] {
-  const sourceAt = columnIndex('Invariants → gates', 'Source');
-  const sources = rowsOf('Invariants → gates').map((row) => row.cells[sourceAt] ?? '');
+  const sourceAt = columnIndex('Invariants to gates', 'Source');
+  const sources = rowsOf('Invariants to gates').map((row) => row.cells[sourceAt] ?? '');
 
-  expectFound(sources, 'Source cells in the Invariants → gates table', 5);
+  expectFound(sources, 'Source cells in the Invariants to gates table', 5);
   return sources;
 }
 
@@ -208,7 +208,7 @@ describe('G19 — every article of the constitution is scored', () => {
 
     expect(
       uncited,
-      'invariants in AGENTS.md that no row of the Invariants → gates table claims to ' +
+      'invariants in AGENTS.md that no row of the Invariants to gates table claims to ' +
         `protect. Add a row — ⬜ "no gate yet" is an acceptable answer and the honest ` +
         `one: ${uncited.join(', ')}`,
     ).toEqual([]);
@@ -223,7 +223,7 @@ describe('G19 — every article of the constitution is scored', () => {
         .join('\n')
         .matchAll(/invariant (\d+)/gi),
     ].map((m) => Number(m[1]));
-    expectFound(cited, 'invariant citations in the Invariants → gates table', 3);
+    expectFound(cited, 'invariant citations in the Invariants to gates table', 3);
 
     const dangling = [...new Set(cited)].filter((n) => !articles.has(n)).sort((a, b) => a - b);
 

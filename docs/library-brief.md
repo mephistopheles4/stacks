@@ -6,7 +6,8 @@
 
 ---
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [Problem Statement](#problem-statement)
 - [Product Concept](#product-concept)
@@ -26,7 +27,7 @@
   - [Long-running agent guidance](#long-running-agent-guidance)
 - [Success Metrics (for a fun project)](#success-metrics-for-a-fun-project)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## Problem Statement
 

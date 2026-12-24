@@ -9,7 +9,8 @@ infers the repo from `git remote -v` inside a clone.
 installed. They are not a requirement for contributing** — see
 [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Nothing here gates a pull request.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [Conventions](#conventions)
 - [Workflow states](#workflow-states)
@@ -26,7 +27,7 @@ installed. They are not a requirement for contributing** — see
 - [When a skill says "fetch the relevant ticket"](#when-a-skill-says-fetch-the-relevant-ticket)
 - [What this repo expects of a change, whatever opened it](#what-this-repo-expects-of-a-change-whatever-opened-it)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## Conventions
 

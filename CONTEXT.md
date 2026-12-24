@@ -10,7 +10,8 @@ frontmatter keys belong to G8, the invariants to G19, the commands to G14,
 entry here ever needs a "must", it belongs in [`AGENTS.md`](AGENTS.md) with a
 gate.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [Language](#language)
   - [Books and the shelf](#books-and-the-shelf)
@@ -20,7 +21,7 @@ gate.
   - [Checking](#checking)
   - [The tracker](#the-tracker)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## Language
 

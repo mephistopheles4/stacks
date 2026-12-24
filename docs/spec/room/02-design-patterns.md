@@ -2,7 +2,8 @@
 
 How the default page draws a bookcase in a room, and the reasons a person changing it needs. What must stay true is in [the claims](04-claims.md). The page's query strings are in [the shelf's inspectors](../../shelf-inspectors.md).
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [Page mode and the room list](#page-mode-and-the-room-list)
 - [A theme is a room](#a-theme-is-a-room)
@@ -20,7 +21,7 @@ How the default page draws a bookcase in a room, and the reasons a person changi
 - [No two boards alike](#no-two-boards-alike)
 - [The species menu answers in words](#the-species-menu-answers-in-words)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## Page mode and the room list
 

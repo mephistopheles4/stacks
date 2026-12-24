@@ -14,7 +14,8 @@ abandon it.
 
 ---
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [1. Is `three/examples/jsm/...` a new dependency?](#1-is-threeexamplesjsm-a-new-dependency)
 - [2. Bundle weight](#2-bundle-weight)
@@ -34,7 +35,7 @@ abandon it.
   - [Ticket A — bloom, behind a flag](#ticket-a--bloom-behind-a-flag)
   - [Ticket B — AO, and it starts as a probe](#ticket-b--ao-and-it-starts-as-a-probe)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## 1. Is `three/examples/jsm/...` a new dependency?
 

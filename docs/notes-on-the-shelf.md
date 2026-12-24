@@ -21,7 +21,8 @@ a rendering problem and rides on the lazy texture loader the shelf needs anyway.
 
 ---
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [1. Public and private notes](#1-public-and-private-notes)
   - [The invariant this changes](#the-invariant-this-changes)
@@ -35,7 +36,7 @@ a rendering problem and rides on the lazy texture loader the shelf needs anyway.
 - [2. Picking a book up](#2-picking-a-book-up)
 - [Deliberately not decided](#deliberately-not-decided)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## 1. Public and private notes
 

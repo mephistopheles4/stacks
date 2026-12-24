@@ -10,7 +10,8 @@ scene. Where it is neither, it says so. Given that this repo has a documented ca
 allocation predicting exactly the wrong answer ([the mobile crash](../log/2026-08-01-the-mobile-crash-g15.md), "The ranking was wrong"),
 every row carries its provenance.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [How the settings were counted](#how-the-settings-were-counted)
 - [The classes](#the-classes)
@@ -31,7 +32,7 @@ every row carries its provenance.
 - [What could not be measured](#what-could-not-be-measured)
 - [Method](#method)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## How the settings were counted
 
