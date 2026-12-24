@@ -18,9 +18,8 @@
  *    whose every resolution is integrity-only. ⚠️ The key does **not** stop a
  *    git or tarball dependency (measured); the lockfile rule is what does.
  * 2. `trustPolicy: no-downgrade`, required, with `trustPolicyExclude` held to
- *    exact versions, each naming a package the lockfile holds, and
- *    chromium-bidi's following `puppeteer-core`'s snapshot. No
- *    `trustPolicyIgnoreAfter`, `configDependencies` or `pnpmfile`.
+ *    exact versions, each naming a package the lockfile holds, and empty
+ *    today. No `trustPolicyIgnoreAfter`, `configDependencies` or `pnpmfile`.
  * 3. `cf` an exact root devDependency, and every script that runs it running it
  *    by its entry point in the root `node_modules` (`node_modules/cf/bin/cf`)
  *    under this Node, with no shell, and no other way.
@@ -230,47 +229,6 @@ const lockProblems = (lock: string): string[] => {
     );
   }
   return problems;
-};
-
-/**
- * chromium-bidi is token-published where its earlier releases carried
- * provenance, so its trust exclude may follow only a provenance-published
- * `puppeteer-core`, whose snapshot pins exactly one version of it. The
- * parenthesised peer suffix is stripped before comparing.
- */
-const chromiumBidiProblems = (text: string, lock: string): string[] => {
-  const entry = readList(text, TRUST_EXCLUDE).items.find((item) =>
-    item.startsWith('chromium-bidi@'),
-  );
-  if (entry === undefined) return [];
-  const dependents: { snapshot: string; version: string }[] = [];
-  let section = '';
-  let snapshot = '';
-  for (const line of lock.split(/\r?\n/)) {
-    if (/^\S/.test(line)) {
-      section = line;
-      continue;
-    }
-    // A workspace package depending on it directly sits under `importers:`.
-    if (section.startsWith('importers:') && /^ {6}'?chromium-bidi'?:/.test(line)) {
-      dependents.push({ snapshot: 'an importer', version: '' });
-    }
-    if (!section.startsWith('snapshots:')) continue;
-    if (/^ {2}[^\s#]/.test(line)) snapshot = bareKey(line.trim());
-    const dep = /^ {6}'?chromium-bidi'?:\s*(\S+)/.exec(line);
-    if (dep?.[1] !== undefined) {
-      dependents.push({ snapshot, version: dep[1].replace(/\(.*$/, '') });
-    }
-  }
-  const [other] = dependents.filter((dep) => !dep.snapshot.startsWith('puppeteer-core@'));
-  if (other !== undefined) {
-    return [`${other.snapshot} depends on chromium-bidi, and only puppeteer-core may`];
-  }
-  const versions = new Set(dependents.map((dep) => `chromium-bidi@${dep.version}`));
-  if (versions.size === 0) return [`no puppeteer-core snapshot depends on ${entry}`];
-  return versions.size === 1 && versions.has(entry)
-    ? []
-    : [`${entry} is not the version puppeteer-core depends on: ${[...versions].join(', ')}`];
 };
 
 /** The root manifest must pin the Cloudflare CLI, `cf`, as one exact version. */
@@ -488,9 +446,7 @@ const problemOf = (text: string, beside: Beside = {}): string | undefined => {
     ...requiredProblems(text),
     ...readList(text, TRUST_EXCLUDE).problems,
     ...forbiddenProblems(text, rootFiles),
-    ...(lock === undefined
-      ? []
-      : [...lockProblems(lock), ...staleProblems(text, lock), ...chromiumBidiProblems(text, lock)]),
+    ...(lock === undefined ? [] : [...lockProblems(lock), ...staleProblems(text, lock)]),
   ][0];
 };
 
@@ -519,35 +475,28 @@ const lockfile = (...extra: string[]): string =>
     '',
     '  .:',
     '    devDependencies:',
-    '      puppeteer-core:',
-    '        specifier: ^25.13.0',
-    '        version: 25.13.0',
+    '      foo:',
+    '        specifier: ^1.0.0',
+    '        version: 1.0.0',
     '',
     'packages:',
     '',
-    '  chromium-bidi@157.0.8090-0:',
+    '  foo@1.0.0:',
     '    resolution: {integrity: sha512-AAAA+/bb==}',
     '',
     "  '@scope/bar@2.0.0':",
     '    resolution: {integrity: sha512-BBBB}',
     '',
-    '  puppeteer-core@25.13.0:',
-    '    resolution: {integrity: sha512-CCCC}',
-    '',
     'snapshots:',
     '',
     "  '@scope/bar@2.0.0': {}",
     '',
-    '  chromium-bidi@157.0.8090-0(devtools-protocol@0.0.1696802): {}',
-    '',
-    '  puppeteer-core@25.13.0:',
-    '    dependencies:',
-    '      chromium-bidi: 157.0.8090-0(devtools-protocol@0.0.1696802)',
+    '  foo@1.0.0: {}',
     ...extra,
     '',
   ].join('\n');
 
-const TRUSTED = ['trustPolicyExclude:', '  - chromium-bidi@157.0.8090-0'];
+const TRUSTED = ['trustPolicyExclude:', '  - foo@1.0.0'];
 
 const read = (name: string): string => readFileSync(join(REPO_ROOT, name), 'utf8');
 
@@ -671,10 +620,8 @@ describe('G67 — the release-age window is stated, at seven days or more', () =
     // The site deploy calls both Turnstile key checks, which are tested on their own (integrity N1).
     expect(read('scripts/deploy.ts')).toContain('siteKeyProblem(html)');
     expect(read('scripts/deploy.ts')).toContain('keyProblem(process.env');
-    // C3's first half: the list is this one and nothing else (semver@6.3.1 left with STACKS-35).
-    expect(readList(read('pnpm-workspace.yaml'), TRUST_EXCLUDE).items).toEqual([
-      'chromium-bidi@157.0.8090-0',
-    ]);
+    // C3's first half: no package is excepted from the trust policy.
+    expect(readList(read('pnpm-workspace.yaml'), TRUST_EXCLUDE).items).toEqual([]);
   });
 
   it('passes seven days exactly, and longer', () => {
@@ -857,7 +804,7 @@ describe('G67 — door 1: a publish time is required, and the lockfile holds no 
       '\nsnapshots:',
       "\n  extra@1.0.0:\n    engines: {node: '>=1'}\n\nsnapshots:",
     );
-    expect(lockProblems(extraKey)).toEqual([expect.stringMatching(/4 package keys but 3/)]);
+    expect(lockProblems(extraKey)).toEqual([expect.stringMatching(/3 package keys but 2/)]);
     expect(lockProblems(sound.replace(/ {4}resolution:.*\n/g, ''))).toEqual([
       expect.stringMatching(/no integrity-only/),
     ]);
@@ -896,8 +843,8 @@ describe('G67 — door 2: the trust policy is on, and its excludes are held', ()
     expect(problemOf(workspace(age, ...TRUSTED))).toBeUndefined();
     for (const [name, lines] of [
       ['a wildcard', ['trustPolicyExclude:', "  - '*'"]],
-      ['a bare name', ['trustPolicyExclude:', '  - chromium-bidi']],
-      ['a range', ['trustPolicyExclude:', '  - chromium-bidi@^157.0.0']],
+      ['a bare name', ['trustPolicyExclude:', '  - foo']],
+      ['a range', ['trustPolicyExclude:', '  - foo@^1.0.0']],
       ['a flow list', ["trustPolicyExclude: ['semver@6.3.1']"]],
       ['an ignore-after window', ['trustPolicyIgnoreAfter: 43200']],
     ] as const) {
@@ -907,7 +854,7 @@ describe('G67 — door 2: the trust policy is on, and its excludes are held', ()
 
   it('refuses an exclude whose version the lockfile does not hold (C11)', () => {
     const lock = lockfile();
-    const held = ['minimumReleaseAgeExclude:', '  - puppeteer-core@25.13.0', ...TRUSTED];
+    const held = ['minimumReleaseAgeExclude:', "  - '@scope/bar@2.0.0'", ...TRUSTED];
     expect(problemOf(workspace(age, ...held), { lock })).toBeUndefined();
     expect(
       problemOf(workspace(age, 'minimumReleaseAgeExclude:', '  - postcss@8.5.30'), { lock }),
@@ -923,30 +870,7 @@ describe('G67 — door 2: the trust policy is on, and its excludes are held', ()
     ).toMatch(/@scope\/bar@2.0.1/);
   });
 
-  it('ties the chromium-bidi exclude to the version puppeteer-core depends on (C12)', () => {
-    const lock = lockfile();
-    expect(problemOf(workspace(age, ...TRUSTED), { lock })).toBeUndefined();
-
-    const moved = lock.replace('chromium-bidi: 157.0.8090-0(', 'chromium-bidi: 158.0.1(');
-    expect(problemOf(workspace(age, ...TRUSTED), { lock: moved })).toMatch(
-      /not the version puppeteer-core depends on/,
-    );
-
-    const second = lock.concat(
-      '  other@1.0.0:\n    dependencies:\n      chromium-bidi: 157.0.8090-0\n',
-    );
-    expect(problemOf(workspace(age, ...TRUSTED), { lock: second })).toMatch(
-      /other@1.0.0 depends on chromium-bidi/,
-    );
-
-    const direct = lock.replace(
-      '        version: 25.13.0\n',
-      '        version: 25.13.0\n      chromium-bidi:\n        specifier: 157.0.8090-0\n        version: 157.0.8090-0\n',
-    );
-    expect(problemOf(workspace(age, ...TRUSTED), { lock: direct })).toMatch(
-      /an importer depends on chromium-bidi/,
-    );
-
+  it('refuses the keys and files that change what pnpm checks (C12)', () => {
     for (const line of ['configDependencies:', 'pnpmfile: ./pnpmfile.cjs', "'pnpmfile': x"]) {
       expect(problemOf(workspace(age, line)), line).toMatch(/changes or narrows/);
     }
