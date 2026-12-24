@@ -29,7 +29,7 @@ Browser behaviour that only the retired headless check read is marked "Held by n
 
 **C12.** Notice text is 1.125rem, about 9:1 against its background, and the dialog is never taller than the window and scrolls inside itself. Held by no test.
 
-**C13.** `scripts/phone-check.ts --notice attribution` or `--notice privacy` opens that notice before the watched window, which is how a phone is asked whether the shelf survives under it. Test: [`scripts/lib/phone-verdict.test.ts`](../../../scripts/lib/phone-verdict.test.ts), "takes --notice as the notice to open over the shelf, and refuses any other". The run itself is by hand.
+**C13.** Retired with the hand-run phone check ([ADR-0244](../../adr/0244-the-hand-run-phone-check-is-retired.md)). No check asks whether the shelf survives on a phone with a notice open.
 
 ## What the notices say
 

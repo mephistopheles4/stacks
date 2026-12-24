@@ -84,8 +84,6 @@ const PASSES = [
   'athanor run -- pnpm test',
   "athanor run -- sh -c 'pnpm test'",
   'athanor run -- pnpm exec stryker run --incremental --mutate scripts/lib/serve-dist.ts',
-  'node scripts/phone-check.ts',
-  'pnpm exec tsx scripts/phone-check.ts',
   'pnpm gate:public',
   'pnpm deploy:site --dry-run',
   'pnpm lint:md',
@@ -284,7 +282,6 @@ describe('C6: the refusal is fixed text', () => {
       '125',
       '137',
       'own words',
-      'phone check',
     ]) {
       expect(REFUSAL).toContain(part);
     }

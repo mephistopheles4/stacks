@@ -145,7 +145,7 @@ export interface HeldControls {
   readonly hint: HTMLElement;
 }
 
-/** What the gate and the phone read off `window.__shelf` while a book is held. */
+/** What the device check reads off `window.__shelf` while a book is held. */
 export interface HeldReading {
   readonly title: string;
   readonly phase: string;
@@ -205,20 +205,6 @@ export interface SpreadReading {
   readonly rightTilt: number;
 }
 
-/** One held cover's upload, timed where it happens (the swap frame). */
-export interface SwapReading {
-  readonly title: string;
-  readonly width: number;
-  readonly height: number;
-  /** `renderer.initTexture`'s wall time, in milliseconds. */
-  readonly uploadMs: number;
-  /** Textures the renderer holds with the held copy uploaded. */
-  readonly textures: number;
-}
-
-/** The most recent swaps kept, so a long phone loop cannot grow the list. */
-const SWAPS_KEPT = 20;
-
 export interface Pickup {
   /**
    * Picks `book` up, or puts back on `undefined`; never opens. The entry for the
@@ -247,8 +233,6 @@ export interface Pickup {
   measureSpread(): SpreadReading | undefined;
   /** The id of the book under a point of the viewport, in CSS pixels, or nothing: a click's target. */
   bookAt(x: number, y: number): string | undefined;
-  /** Every held cover's upload so far, newest last. */
-  swaps(): readonly SwapReading[];
   readonly tunable: TunablePickup;
 }
 
@@ -258,11 +242,6 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
   const motion: { -readonly [K in keyof PickupMotion]: PickupMotion[K] } = { ...PICKUP_MOTION };
   const rigs = new WeakMap<THREE.Group, Rigged>();
   const lifted = new Map<string, Lifted>();
-  const swaps: SwapReading[] = [];
-  const record = (swap: SwapReading): void => {
-    swaps.push(swap);
-    if (swaps.length > SWAPS_KEPT) swaps.shift();
-  };
 
   // GSAP runs from the shelf's frame, never its own ticker, which would step a
   // frame apart from the render and slide the page off its sheet.
@@ -650,17 +629,8 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       texture.anisotropy = current.renderer.capabilities.getMaxAnisotropy();
       texture.needsUpdate = true;
       // Uploaded before the swap, so the frame that shows it does not also pay
-      // for it. Nobody had timed this on a phone, so it is timed here and read
-      // back by scripts/phone-check.ts --pickups.
-      const started = performance.now();
+      // for it.
       current.renderer.initTexture(texture);
-      record({
-        title: entry.book.title,
-        width: bitmap.width,
-        height: bitmap.height,
-        uploadMs: performance.now() - started,
-        textures: current.renderer.info.memory.textures,
-      });
       entry.heldCover = { texture, shelfMap: material.map };
       material.map = texture;
     } catch {
@@ -1229,7 +1199,6 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       )[0];
       return hit === undefined ? undefined : current.lookup.get(hit.object)?.id;
     },
-    swaps: () => [...swaps],
     tunable,
   };
 }
@@ -1379,66 +1348,4 @@ function measure(entry: Lifted, stage: ShelfStage): SpreadReading {
     leftTilt: tilt(rig.leftSheet),
     rightTilt: tilt(rig.rightSheet),
   };
-}
-
-/**
- * The phone loop: picks up `rounds` books in turn, holds each closed,
- * opens it and holds it open, puts it back, and resolves with how many rounds
- * reached the closed rest and how many reached open, each on its own. A pass has
- * then tested a closed book, and its memory figure still measures an open one
- * (#531).
- *
- * Replaces #371's `?autoplay=5`, which any link could carry to a visitor's
- * device. This is reachable only from `window.__shelf`, which is to say from a
- * script driving the page — `scripts/phone-check.ts`.
- */
-export async function loopPickups(
-  pickup: Pickup,
-  books: number,
-  rounds: number,
-): Promise<LoopResult> {
-  let closedRounds = 0;
-  let openRounds = 0;
-  for (let round = 0; round < rounds; round += 1) {
-    // A stride through the shelf, so the loop visits books far apart.
-    pickup.pickUp((3 + round * 7) % Math.max(1, books));
-    const closed = await until(
-      () => pickup.held()?.phase === 'held' && pickup.held()?.opened === false,
-      LOOP_WAIT_MS,
-    );
-    await pause(LOOP_HOLD_MS);
-    pickup.open();
-    const open = await until(() => pickup.held()?.opened === true, LOOP_WAIT_MS);
-    if (closed) closedRounds += 1;
-    if (open) openRounds += 1;
-    await pause(LOOP_HOLD_MS);
-    pickup.putBack();
-    await until(() => pickup.held() === undefined, LOOP_WAIT_MS);
-    await pause(LOOP_SETTLE_MS);
-  }
-  return { closed: closedRounds, open: openRounds };
-}
-
-/** How many rounds reached the closed rest and the open rest, each counted on its own. */
-export interface LoopResult {
-  readonly closed: number;
-  readonly open: number;
-}
-
-const LOOP_WAIT_MS = 5000;
-const LOOP_HOLD_MS = 1500;
-/** Long enough for the return at 1.6× speed to land before the next pickup. */
-const LOOP_SETTLE_MS = 1200;
-
-function pause(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function until(condition: () => boolean, ms: number): Promise<boolean> {
-  const deadline = performance.now() + ms;
-  while (performance.now() < deadline) {
-    if (condition()) return true;
-    await pause(50);
-  }
-  return condition();
 }

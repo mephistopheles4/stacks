@@ -43,7 +43,7 @@ screen reader, because the page behind a modal is inert; it is in the thread whe
 The modal changes nothing about how the shelf is drawn: no blur, no backdrop animation, no pause of
 the frame loop. The shelf's drawing is close to what one phone survives
 ([shadow reader](../../adr/0088-one-program-samples-the-shadow-map-in-two-draws.md)), so a visual
-effect here needs a run on the phone.
+effect here is a risk no check before merge sees ([ADR-0244](../../adr/0244-the-hand-run-phone-check-is-retired.md)).
 
 ## Google's graphic is always on the shelf
 

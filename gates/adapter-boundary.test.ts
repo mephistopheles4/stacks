@@ -155,11 +155,6 @@ const ALLOWED = [
   'scripts/lib/markdown-lint.ts',
   'scripts/make-50-book-fixture.ts',
   'scripts/make-fixture-covers.ts',
-  // Writes one run's result, screenshot and logcat into `artifacts/phone/`, and
-  // checks a build exists before serving it. The page it loads reads whatever
-  // library the last build staged, through `lib/serve-dist.ts`; it never opens
-  // a note and could not name a vault.
-  'scripts/phone-check.ts',
   // Reads one file outside the repository, `~/.config/browserstack.env`, for the
   // owner's device-cloud credential, and writes nothing. The page it drives is
   // a fixture build or the live site, read through a browser; it never opens a

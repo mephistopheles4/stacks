@@ -47,7 +47,6 @@ restated here, because a rule with two homes is a rule that drifts
   - [What it does, on every commit](#what-it-does-on-every-commit)
   - [Reading it](#reading-it)
 - [`pnpm check:devices` — the three-device check](#pnpm-checkdevices--the-three-device-check)
-- [`scripts/phone-check.ts` — the check only a phone can run](#scriptsphone-checkts--the-check-only-a-phone-can-run)
 - [`athanor run` — the suite in a sealed Linux container](#athanor-run--the-suite-in-a-sealed-linux-container)
   - [The agent guard — `scripts/agent-test-guard.ts`](#the-agent-guard--scriptsagent-test-guardts)
 - [Analytics](#analytics)
@@ -1511,100 +1510,6 @@ CSP-violation check, and the keyboard, touch, focus, accessibility-tree and redu
 left with the smoke. A new inline style the CSP blocks shows only on the device screenshots, and the
 README image (`scripts/make-readme-image.ts <screenshot>`) is cropped from the desktop one.
 
-## `scripts/phone-check.ts` — the check only a phone can run
-
-G61 pins what survived on one phone; it cannot say a phone survives. This does:
-it serves a build to a USB-attached Android phone's own Chrome, loads a page,
-watches it for two minutes, and says whether the WebGL context held — with
-G61's own counts of what read the shadow map, taken on the phone, from the same
-hook and judge the gate uses.
-
-```sh
-pnpm exec tsx scripts/phone-check.ts                  # the default page, 120 s
-pnpm exec tsx scripts/phone-check.ts --matrix         # default ×3, ?shadows=0, ?receivers=all
-pnpm exec tsx scripts/phone-check.ts --gpuinfo        # chrome://gpu, in a tab of its own
-pnpm exec tsx scripts/phone-check.ts --pickups 5      # the default page, picking up five books, each held closed and then open
-pnpm exec tsx scripts/phone-check.ts --turn 60         # hold a book closed, turn it, open it, close it, turn it for 60 s, back key puts it back
-pnpm exec tsx scripts/phone-check.ts --notice attribution   # the default page with the attribution notice open over the shelf
-pnpm exec tsx scripts/phone-check.ts --notice privacy       # the same with the privacy notice, reached through the attribution one
-```
-
-**`--pickups <n>` drives the shelf's loop hook**, `window.__shelf.pickupLoop(n)`:
-once the page is ready it picks up a book, holds it **closed**, opens it, holds
-it open, puts it back and moves on, `n` times, while the run watches the context.
-A book arrives closed,
-so a pass has tested a closed book and its memory figure still measures an open
-one. The result reports how many rounds reached the closed rest and how many
-reached open, each on its own, and, for each held cover, `renderer.initTexture`'s time
-on the device and the texture count after it — the swap-frame figures, for the
-owner to judge. ⚠️ **A function, never an address switch**: a URL parameter
-could be carried by any link to a visitor's phone, and nothing in a URL can
-start this.
-
-**`--notice <attribution|privacy>` opens a notice over the shelf** once the page is
-ready and before the watched window, by clicking the page's own links as a visitor
-does ([site-notices C13](spec/site-notices/04-claims.md#the-pages-and-the-modal)), so the
-same run says whether the WebGL context held with the modal showing. Run it beside a plain run on the same phone, once for each notice:
-the figure is the script's own, the `phoneVerdict` kind and the sampling row it
-prints. The modal changes nothing about rendering (no blur, no backdrop animation,
-no new light), so the expectation is the plain run's result, and a phone that
-loses its context with a notice open is the owner's stop. It refuses the run, with
-the page's reason, or after ninety seconds with no answer from the page.
-
-**Not a `pnpm` script, and that is deliberate.** It needs adb and a phone with
-USB debugging on, which no CI runner has and [`CONTRIBUTING.md`](../CONTRIBUTING.md)
-cannot ask a contributor for — and a `pnpm` script is one G14 would pin in
-`AGENTS.md` while nothing ever ran it.
-
-**Before it runs:** adb on the `PATH`, or `--adb <path>`; the phone plugged in
-with USB debugging on and the computer authorised; Chrome on the phone; and a
-build to serve. It serves `packages/site/dist/` as it stands, so the library is
-whichever one the last build staged. `pnpm fixtures:50` makes the vault and stages
-nothing: for the 50-book fixture, build it with `scripts/build-device-fixture.ts --out
-<folder>` and pass `--serve <folder>`. `--serve <dir>` points it elsewhere, and `--url https://…` loads a page
-it does not serve at all. With two devices attached it refuses to choose:
-`--serial <id>`, from `adb devices`.
-
-**What it does to the phone**, every run: wakes the screen and dismisses a
-keyguard that has no PIN; **force-stops Chrome**, which is the only thing that
-clears the block Chrome puts on a page after a real context loss; clears the
-logcat and reads it back; opens a tab of its own and closes it after; **removes
-the shelf's lost-context record** for the served origin, since a record left by
-an earlier run would start the page painted; and injects a Shift key once a
-second so the screen stays on. It changes no setting and touches no flag —
-a browser flag is never part of a fix here ([ADR-0090](adr/0090-real-time-shadows-are-the-default.md)).
-
-**When to run it:** before merging anything that touches shadows, materials,
-lights, the bookcase's geometry, picking a book up, or three itself — the
-changes G61 can see the shape of and not the outcome.
-
-**What a result means.** One of six verdicts, most specific first:
-
-| verdict | meaning |
-| --- | --- |
-| `lost` | the context was lost, and when |
-| `link-fail` | a program would not link, which halts the shelf |
-| `no-context` | the page never drew — refused a context, or failed first |
-| `invalid-hidden` | the page was behind another for at least one poll, and a hidden page draws nothing |
-| `invalid-fallback` | the shelf's fallback did not read `none`, so it may have run painted |
-| `survived` | held for the whole wait, in front throughout |
-
-Only `survived` says the shelf held, and **the default page surviving three runs
-of 120 s is what "the default holds on this device" means.** `--matrix` does
-that, then `?shadows=0`, then `?receivers=all` last: on the Pixel 10 Pro XL it
-measured, the reproduction loses its context, and the script expects it to. **If
-it survives, the driver has changed** — write the run down in the log. The
-script exits non-zero when any other run did not survive.
-
-**What it writes**, to `artifacts/phone/`, which is ignored: one JSON per run —
-the device, Chrome's version, the GPU string as the page sees it, the verdict,
-G61's counts and any clause they failed, the console — beside the run's whole
-logcat and, with `--shot`, a screenshot. The page's GPU string carries no driver
-build on Chrome 153, so a result is tied to a driver by `--gpuinfo`, which reads
-it off `chrome://gpu`. ⚠️ **A logcat can carry personal data**:
-notifications, account names, other apps. The JSON quotes a filtered slice; the
-whole file stays in `artifacts/` and is never attached anywhere raw.
-
 ## `athanor run` — the suite in a sealed Linux container
 
 [athanor](https://github.com/mephistopheles4/athanor) runs a named command on
@@ -1697,7 +1602,7 @@ comes from the nightly: `gh run list --workflow metrics.yml` finds the latest
 run, and `gh run download <run id>` fetches its `mutation-report-<run id>`
 artifact. Or the owner runs one.
 
-**Never refused**: `pnpm check:devices`, the phone check, `gate:public`,
+**Never refused**: `pnpm check:devices`, `gate:public`,
 `deploy:site`, `lint:md`, `format`, `install`, `dev`, `worktree`,
 `pnpm stacks <cmd>`; the forms that write to the tree or keep running, which a
 container run cannot keep (`lint --fix`, `test -u`, `vitest -u`, watch mode);
@@ -1786,7 +1691,7 @@ Facts about the machines and services this repository runs on, moved here unedit
 | **A check that only executes on `main` is a check no pull request can prove** | ⚠️ G17 (`deploy-branch`)'s real-checkout arm has a pull-request twin through a designed stop, and what stays `main`-only is the one decision `--any-branch` skips. The mechanism and what to do on a red `main` are on G17's row in [`gates.md`](gates.md) |
 | **`git checkout -- <path>` discards uncommitted work on a tracked file, and is a no-op on one only the working tree has** | ⚠️ reverting a planted defect takes the real edits with it when the plant and the work are both uncommitted. Commit before planting |
 | **A Cloudflare `HEAD` for a path this build does not have answers 200 with no `content-length`** | ⚠️ not a 404 and no size header. The cover comparison reports such covers `uncomparable`, counted and named, never as zero bytes and never silently dropped. See [the log](./log/2026-08-19-the-reading-half-lands-and-a-count-that-said-three.md) |
-| **After a real context loss, Android Chrome blocks WebGL for the page, and a force-stop clears it** | ⚠️ on the Pixel 10 Pro XL, after `GPU process exited unexpectedly` a new canvas in the same page is refused (`Web page caused context loss and was blocked`) for at least 24 s, and a reload at about 9 s is refused too ([the log](./log/2026-09-25-a-lost-context-falls-back-to-painted.md)). **A run after a loss measures the block, not the shelf**, so `scripts/phone-check.ts` force-stops Chrome before every run and removes the lost-context record the loss left; `--keep` skips the force-stop, for looking rather than measuring |
+| **After a real context loss, Android Chrome blocks WebGL for the page, and a force-stop clears it** | ⚠️ on the Pixel 10 Pro XL, after `GPU process exited unexpectedly` a new canvas in the same page is refused (`Web page caused context loss and was blocked`) for at least 24 s, and a reload at about 9 s is refused too ([the log](./log/2026-09-25-a-lost-context-falls-back-to-painted.md)). **A run after a loss measures the block, not the shelf**, so force-stop Chrome and clear the site's lost-context record before looking again |
 | Resolved versions | TypeScript 6.0.3 pinned exactly · Vitest 4 · Astro 7.2.3 · three 0.185.1 · sharp 0.35 · Stryker 9.6.1 pinned exactly · Prometheus 2.55.1 (the trend store's image) |
 
 ### The deploy check and the zone

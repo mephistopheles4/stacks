@@ -41,9 +41,8 @@ import * as THREE from 'three';
  * programs, 53 sampling draws a frame — held 120 s with its fetch run and
  * without, while `?receivers=all` died on the same build. So this pins the one
  * configuration measured to survive, not a margin under a known edge. Anything
- * new that reads the map adds a program, a draw, or both, and is answered on a
- * phone
- * (`scripts/phone-check.ts`), not by arithmetic. See
+ * new that reads the map adds a program, a draw, or both, and no arithmetic says
+ * it holds. See
  * [ADR-0088](../../../../docs/adr/0088-one-program-samples-the-shadow-map-in-two-draws.md).
  *
  * This is what every visitor runs: real-time shadows are the default since
