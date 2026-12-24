@@ -322,6 +322,7 @@ describe('a room taken down (#637)', () => {
       settings,
       room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'] },
     });
+    expect(shelf.room.id).toBe(DEFAULT_ROOM_ID);
     const camera = three.cameras[0]!;
     const fog = three.fogs[0]!;
     const plain = { near: fog.near, far: fog.far };

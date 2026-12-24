@@ -11,6 +11,7 @@ import {
   PROBE_READ,
   READY_AND_FIND,
   READ_ROOM,
+  brokenOff,
   judgeDevice,
   probeLost,
   readRoom,
@@ -139,13 +140,25 @@ describe('the room a device draws', () => {
     expect(judgeDevice(device, passing).ok).toBe(true);
   });
 
-  it('fails when the room failed and the plain shelf took its place', () => {
-    const verdict = judgeDevice(device, {
-      ...passing,
-      room: { id: EXPECTED_ROOM, state: 'failed' },
-    });
+  it.each([
+    ['none', 'no room was drawn'],
+    ['loading', 'the room never finished loading'],
+    ['failed', 'the room failed to load'],
+    ['unreadable', 'the room’s state could not be read'],
+  ] as const)('fails when the room is %s, and says so', (state, said) => {
+    const verdict = judgeDevice(device, { ...passing, room: { id: EXPECTED_ROOM, state } });
     expect(verdict.ok).toBe(false);
-    expect(verdict.line).toContain('the room is failed');
+    expect(verdict.line).toContain(said);
+  });
+
+  it('is still named when a later step throws', () => {
+    const failed = { room: { id: EXPECTED_ROOM, state: 'failed' } } as const;
+    expect(brokenOff(device, failed, 'no book stands in view').line).toBe(
+      `FAIL ${device.label}: the room failed to load; no book stands in view`,
+    );
+    expect(brokenOff(device, {}, 'the session ended').line).toBe(
+      `FAIL ${device.label}: the session ended`,
+    );
   });
 
   it('fails when another room is drawn', () => {

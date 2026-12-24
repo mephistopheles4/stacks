@@ -327,19 +327,7 @@ export async function boot(
           // Before the recovery, which gives the room up. A probe's loss says nothing about the room
           // a visitor gets, as above.
           if (roomWanted !== undefined && !loss.probe) {
-            forgetLostRoom({
-              id: chosen,
-              store,
-              search: () => window.location.search,
-              replace: (search) => {
-                // The entry's state is kept: a held book's put-back reads it.
-                const state: unknown = window.history.state;
-                window.history.replaceState(state, '', search + window.location.hash);
-              },
-              onReturn: (run) => {
-                window.addEventListener('popstate', run, { once: true });
-              },
-            });
+            forgetLostRoom({ id: chosen, store, page: window });
           }
           if (recovery !== undefined) recovery.lost(loss);
           else if (!shaderFailed) showNotice(surface, LOST_MESSAGE);

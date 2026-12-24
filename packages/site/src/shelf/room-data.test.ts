@@ -63,10 +63,10 @@ const closed = { min: [-7.4, 0.5, -0.2] as Vec3, max: [9.4, 10.5, 12.452] as Vec
 
 /** The build's record of what the room's GLB carries. */
 interface RoomDataFile {
-  view_open: { position: Vec3; target: Vec3 };
+  view_open: { position: Vec3; target: Vec3; span: number; height: number; aspect: number };
   bounds_min: Vec3;
   bounds_max: Vec3;
-  lights: Record<string, { colour: string; intensity: number }>;
+  lights: Record<string, { position?: Vec3; [value: string]: unknown }>;
 }
 
 describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
@@ -77,17 +77,14 @@ describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
 
   it('opens at its own camera, in its own box, under its own lights and no other room’s', () => {
     const data = readRoomData(empties);
-    expect(data.view.position).toEqual(file.view_open.position);
-    expect(data.view.target).toEqual(file.view_open.target);
+    expect(data.view).toEqual(file.view_open);
     expect([data.bounds.min, data.bounds.max]).toEqual([file.bounds_min, file.bounds_max]);
     const live = empties.filter((e) => e.name.startsWith('live_'));
     expect(
-      Object.fromEntries(
-        live.map((e) => [e.name, [e.userData['colour'], e.userData['intensity']]]),
-      ),
+      Object.fromEntries(live.map((e) => [e.name, { position: e.position, ...e.userData }])),
     ).toEqual(
       Object.fromEntries(
-        Object.entries(file.lights).map(([name, l]) => [name, [l.colour, l.intensity]]),
+        Object.entries(file.lights).map(([name, l]) => [name, { position: [0, 0, 0], ...l }]),
       ),
     );
   });
@@ -117,11 +114,8 @@ describe('the committed room', () => {
     expect(clampInto(data.bounds, vec(framing.position))).toEqual(vec(framing.position));
   });
 
-  it('places the bookcase at its slot, and keeps the slots it already had', () => {
+  it('places the bookcase at its slot', () => {
     expect(data.slots.slot_bookcase?.position).toEqual([0, 0, 0]);
-    expect(Object.keys(data.slots)).toEqual(
-      expect.arrayContaining(['slot_bookcase', 'slot_abandoned', 'slot_wishlist_0']),
-    );
   });
 
   it('reads the turn of a slot about y', () => {

@@ -67,7 +67,7 @@ export const WAIT_CEILING_MS = 60_000;
 /** An async script outlasts WebDriver's 30 s default by this much. */
 export const SCRIPT_TIMEOUT_MS = WAIT_CEILING_MS + 30_000;
 
-/** Both async scripts open with this: wait on a state flag, never a sleep. */
+/** Every async script opens with this: wait on a state flag, never a sleep. */
 const UNTIL = `
 var done = arguments[arguments.length - 1];
 var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -81,7 +81,7 @@ var until = async function (test, ms) {
 /**
  * Waits for the page's room to finish loading, and answers its id and state. The shelf is ready
  * before its room is dressed, and a room that fails turns into the plain shelf with a book in it to
- * pick up, so neither says which room was drawn.
+ * pick up, so neither the ready flag nor a held book says which room was drawn.
  */
 export const READ_ROOM = `${UNTIL}
 (async function () {
@@ -256,20 +256,20 @@ export function readFound(value: unknown): Found | undefined {
   return { x, y, title, href };
 }
 
-const ROOM_STATES: readonly string[] = ['none', 'loading', 'dressed', 'failed'];
+const ROOM_STATES = ['none', 'loading', 'dressed', 'failed'] as const;
 
 export interface RoomAnswer {
   /** Compared and never printed: it is the page's own text. */
   readonly id: string;
   /** One of the page's four states; `unreadable` for anything else. */
-  readonly state: string;
+  readonly state: (typeof ROOM_STATES)[number] | 'unreadable';
 }
 
 export function readRoom(value: unknown): RoomAnswer | undefined {
   if (!isRecord(value)) return undefined;
   const { id, state } = value;
   if (typeof id !== 'string' || typeof state !== 'string') return undefined;
-  return { id, state: ROOM_STATES.includes(state) ? state : 'unreadable' };
+  return { id, state: ROOM_STATES.find((known) => known === state) ?? 'unreadable' };
 }
 
 export interface HeldAnswer {
@@ -324,6 +324,28 @@ export interface Measured {
   readonly screenshot?: boolean;
 }
 
+const ROOM_FAULTS = {
+  none: 'no room was drawn',
+  loading: 'the room never finished loading',
+  failed: 'the room failed to load',
+  unreadable: 'the room’s state could not be read',
+} as const;
+
+function roomProblem(room: Measured['room']): string | undefined {
+  if (room === undefined) return 'the room was never read';
+  if (room.state !== 'dressed') return ROOM_FAULTS[room.state];
+  return room.id === EXPECTED_ROOM ? undefined : 'another room is drawn';
+}
+
+/** The verdict when a step threw: its reason, after the room's own problem if the room was read. */
+export function brokenOff(device: Device, measured: Measured, reason: string): Verdict {
+  const room = measured.room === undefined ? undefined : roomProblem(measured.room);
+  return {
+    ok: false,
+    line: `FAIL ${device.label}: ${room === undefined ? '' : `${room}; `}${reason}`,
+  };
+}
+
 /**
  * The verdict for one device. It fails when the room the page was asked for is not the one drawn,
  * the click did not hold the book, the address changed, the context was lost (the fallback is
@@ -333,10 +355,8 @@ export interface Measured {
  */
 export function judgeDevice(device: Device, measured: Measured): Verdict {
   const problems: string[] = [];
-  if (measured.room === undefined) problems.push('the room was never read');
-  else if (measured.room.state !== 'dressed') {
-    problems.push(`the room is ${measured.room.state}`);
-  } else if (measured.room.id !== EXPECTED_ROOM) problems.push('another room is drawn');
+  const room = roomProblem(measured.room);
+  if (room !== undefined) problems.push(room);
   if (measured.held === undefined || !measured.held.held) problems.push('the book was never held');
   else if (!measured.held.sameAddress) problems.push('the address changed');
   if (measured.after === undefined) problems.push('the hold was never read');

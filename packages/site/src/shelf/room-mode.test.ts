@@ -320,25 +320,40 @@ describe('a room that lost its graphics context', () => {
     store = memoryStore({ [ROOM_KEY]: id }),
     held = false,
   ) => {
-    const entries = held ? [search, search] : [search];
-    const at = (): number => entries.length - 1;
+    const entries: { search: string; state?: unknown }[] = [{ search }];
+    if (held) entries.push({ search, state: 'a held book' });
+    const top = (): (typeof entries)[number] => entries.at(-1) ?? { search: '' };
     const returns: (() => void)[] = [];
     forgetLostRoom({
       id,
       store,
-      search: () => entries[at()] ?? '',
-      replace: (next) => {
-        entries[at()] = next;
-      },
-      onReturn: (run) => {
-        returns.push(run);
+      page: {
+        location: {
+          get search() {
+            return top().search;
+          },
+          hash: '#here',
+        },
+        history: {
+          get state() {
+            return top().state;
+          },
+          replaceState: (state, _, url) => {
+            expect(url).toMatch(/#here$/);
+            entries[entries.length - 1] = { search: url.replace('#here', ''), state };
+          },
+        },
+        addEventListener: (type, run) => {
+          if (type === 'popstate') returns.push(run);
+        },
       },
     });
+    const state = top().state;
     if (held) {
       entries.pop();
       for (const run of returns) run();
     }
-    return { left: entries[at()] ?? '', store };
+    return { left: top().search, state, store };
   };
 
   it('is not opened again by a reload, nor by a bare address later', () => {
@@ -348,7 +363,9 @@ describe('a room that lost its graphics context', () => {
   });
 
   it('leaves the address too when a book was in hand, whose entry lies over the page’s', () => {
-    const { left, store } = lose(TEST, '?room=test-room', undefined, true);
+    const { left, state, store } = lose(TEST, '?room=test-room', undefined, true);
+    // the put-back reads the held entry's own state
+    expect(state).toBe('a held book');
     expect(startingRoom(left, store, TEST_ROOMS)).toBe(DEFAULT_ROOM_ID);
   });
 

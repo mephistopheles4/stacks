@@ -287,9 +287,8 @@
 
   /*
    * The room picker, created by ../shelf/room-picker.ts and only when there are two rooms to pick
-   * from. On a phone the attribution row and the Ask button fill the bottom edge between them, so
-   * it takes a row of its own above theirs, which are 44px high; with room for all three it joins
-   * them in the middle. It goes away while a book is in hand, as the book is what is looked at.
+   * from. Below 52rem the attribution row, the picker and the Ask button do not fit side by side, so
+   * the picker takes a row of its own above the other two, which are 44px high. It goes away while a book is in hand, as the book is what is looked at.
    */
   .shelf :global(.room-picker) {
     position: absolute;

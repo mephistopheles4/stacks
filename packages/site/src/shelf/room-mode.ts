@@ -43,8 +43,9 @@ export type RoomId = string & { readonly [roomIdBrand]: true };
 /**
  * **The fixed list.** A room id from `?room=`, from storage and from a `?debug` link is
  * looked up here and never concatenated into a path. A theme is a room (ADR-0180), so adding one is
- * one entry here, its folder under `public/rooms/` and its credits in `../notice/room-credits.ts`.
- * The picker is hidden while it holds one room.
+ * one entry here, its served folder under `public/rooms/`, its build folder under
+ * `packages/site/rooms/` and its credits in `../notice/room-credits.ts`. The picker is hidden while
+ * the list holds one room.
  */
 export const ROOMS = {
   'reading-corner': { label: 'Reading corner', glb: 'room-audition.glb', background: 0x0d0b09 },
@@ -214,16 +215,15 @@ export function addressForRoom(search: string, id: RoomId): string {
 export function forgetLostRoom(lost: {
   readonly id: RoomId;
   readonly store: StoreLike | undefined;
-  /** `location.search` now. */
-  readonly search: () => string;
-  /** Puts a query string in the address in place, with no new history entry. */
-  readonly replace: (search: string) => void;
-  /**
-   * Runs once, when the browser next goes back an entry. A held book is an entry over the page's own
-   * (`pickup-state.ts`), and dropping it goes back after this returns, to an address that still asks
-   * for the room.
-   */
-  readonly onReturn: (run: () => void) => void;
+  /** The window, as far as this needs it. */
+  readonly page: {
+    readonly location: { readonly search: string; readonly hash: string };
+    readonly history: {
+      readonly state: unknown;
+      replaceState: (state: unknown, unused: string, url: string) => void;
+    };
+    addEventListener: (type: 'popstate', run: () => void, options: { once: true }) => void;
+  };
 }): void {
   if (lost.id === DEFAULT_ROOM_ID) return;
   try {
@@ -231,14 +231,19 @@ export function forgetLostRoom(lost: {
   } catch {
     // A blocked store remembered nothing either.
   }
+  const { page } = lost;
   const clean = (): void => {
-    const params = new URLSearchParams(lost.search());
+    const params = new URLSearchParams(page.location.search);
     dropDebugRoom(params);
     params.delete('room');
-    lost.replace(`?${params.toString().replace(/=(?=&|$)/g, '')}`);
+    const search = `?${params.toString().replace(/=(?=&|$)/g, '')}`;
+    // The entry's state is kept: a held book's put-back reads it.
+    page.history.replaceState(page.history.state, '', search + page.location.hash);
   };
   clean();
-  lost.onReturn(clean);
+  // A held book is an entry over the page's own (`pickup-state.ts`). Dropping it goes back after
+  // this returns, to an address that still asks for the room.
+  page.addEventListener('popstate', clean, { once: true });
 }
 
 /** Takes the room, and the lighting and scene that were that room's, out of a `?debug` link. */
