@@ -61,7 +61,7 @@
   "excludedDirectories": [
     {
       "path": "packages/site/src/ask",
-      "mechanism": "DATED EXCEPTION 2026-11-05 (ADR-0134), for six of the files here and a mechanism for two. `drawer.ts` and `start.ts` are DOM glue reached only by a browser, so no in-process spec runs them (a mechanism). `client.ts`, `close.ts`, `bridge.ts`, `turnstile.ts`, `memory.ts` and `motion.ts` have specs and could be measured, and are the exception: no mutation scope was declared with the drawer. Ends when the six are declared as an unarmed scope and the next full run measures them."
+      "mechanism": "DATED EXCEPTION 2026-11-05 (ADR-0134), for six of the files here and a mechanism for two. `drawer.ts` and `start.ts` are DOM glue: no in-process spec runs `start.ts`, and `drawer.test.ts` runs only the drawer's books under an answer (C55), so the rest is reached only by a browser (a mechanism). `client.ts`, `close.ts`, `bridge.ts`, `turnstile.ts`, `memory.ts` and `motion.ts` have specs and could be measured, and are the exception: no mutation scope was declared with the drawer. Ends when the six are declared as an unarmed scope and the next full run measures them."
     },
     {
       "path": "packages/ask/src",
