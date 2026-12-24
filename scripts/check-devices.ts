@@ -6,19 +6,22 @@
  *         [--key-file] [--port 8766]
  *
  *     --dist <dir>      the fixture build to serve, already judged by `scripts/build-device-fixture.ts`
- *     --out <dir>       where the three screenshots go (pixel.png, iphone.png, desktop.png)
+ *     --out <dir>       where the five screenshots go (pixel.png, iphone.png, desktop.png, and
+ *                       pixel-scriptorium.png and iphone-scriptorium.png)
  *     --binary <path>   the BrowserStack Local binary; `scripts/check-local-binary.ts --out <path>`
  *                       fetches the Linux one and checks who signed for it
  *     --key-file        read the user and key from ~/.config/browserstack.env, for your own runs;
  *                       without it they come from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY
  *     --port <number>   the one port the tunnel carries (8766)
  *
- * Each device, in parallel: opens the build through BrowserStack Local, waits for the room to
- * finish loading and fails unless it is the default one, waits for the shelf to report ready, taps a
- * book and waits for the shelf to name it held with the address unchanged, holds it (60 seconds on
- * the Pixel, 10 on the others), fails if the shelf fell back to painted shadows (a lost context), reads the session's console-error count
- * and saves one screenshot. Every wait is on a shelf state flag with a 60-second ceiling, and a room
- * still loading gets up to three of them; the hold is the one thing measured with a clock.
+ * Each device opens the build at `/`, and a phone then opens it again at `/?room=scriptorium`, in a
+ * session of its own. The devices run in parallel, through BrowserStack Local. A visit waits for
+ * the room to finish loading and fails unless it is the one that address asks for, waits for the
+ * shelf to report ready, taps a book and waits for the shelf to name it held with the address
+ * unchanged, holds it (60 seconds on the Pixel, 10 on the others), fails if the shelf fell back to
+ * painted shadows (a lost context), reads the session's console-error count and saves one
+ * screenshot. Every wait is on a shelf state flag with a 60-second ceiling, and a room still
+ * loading gets up to three of them; the hold is the one thing measured with a clock.
  *
  * **It runs in CI after merge only**, in the key-holding job of `.github/workflows/devices.yml`,
  * under Node's own type stripping with no installed package. So everything it imports is a Node
@@ -55,7 +58,7 @@ import {
   UNEXPECTED,
   WAIT_HELD,
   brokenOff,
-  judgeDevice,
+  judgeVisit,
   probeLost,
   tapShift,
   readAfterHold,
@@ -65,9 +68,11 @@ import {
   readRoom,
   runId,
   runNames,
+  visitsOf,
   type Device,
   type Measured,
   type Verdict,
+  type Visit,
 } from './lib/device-check.ts';
 import { DEFAULT_PORT, judgeServed } from './lib/ios-swipe.ts';
 import { serveDist } from './lib/serve-dist.ts';
@@ -157,23 +162,24 @@ interface RunOptions {
   readonly identifier: string;
 }
 
-/** One device from open to verdict. A failure is a verdict, never a thrown page string. */
-async function runDevice(device: Device, key: Key, options: RunOptions): Promise<Verdict> {
+/** One visit from open to verdict. A failure is a verdict, never a thrown page string. */
+async function runVisit(visit: Visit, key: Key, options: RunOptions): Promise<Verdict> {
   const driver = createDriver({ user: key.username, key: key.accessKey }, (url, init) =>
     fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }),
   );
+  const { device } = visit;
   let measured: Measured = {};
   try {
     await driver.start({
       ...device.caps,
       local: true,
-      sessionName: device.slug,
+      sessionName: visit.slug,
       buildName: options.build,
       localIdentifier: options.identifier,
       consoleLogs: 'errors',
     });
     await driver.setScriptTimeout(SCRIPT_TIMEOUT_MS);
-    await driver.navigate(`http://bs-local.com:${String(options.port)}/`);
+    await driver.navigate(`http://bs-local.com:${String(options.port)}${visit.path}`);
 
     // First, so the verdict names a missing or wrong room even when a later step throws. The later
     // steps run either way. The room is some 30 MB through the tunnel, so it may take more than one script's ceiling.
@@ -214,9 +220,9 @@ async function runDevice(device: Device, key: Key, options: RunOptions): Promise
     measured = { ...measured, after };
 
     const png = Buffer.from(await driver.screenshot(), 'base64');
-    writeFileSync(join(options.out, `${device.slug}.png`), png);
+    writeFileSync(join(options.out, `${visit.slug}.png`), png);
   } catch (error) {
-    // A step that failed is the device's verdict; the hub's and the page's text were scrubbed.
+    // A step that failed is the visit's verdict; the hub's and the page's text were scrubbed.
     const reason = scrub(error instanceof Error ? error.message : 'unknown failure', [
       key.accessKey,
       key.username,
@@ -224,12 +230,12 @@ async function runDevice(device: Device, key: Key, options: RunOptions): Promise
     try {
       // What the page looked like when the step failed, so a red run shows more than one line.
       const failed = Buffer.from(await driver.screenshot(), 'base64');
-      writeFileSync(join(options.out, `${device.slug}-failed.png`), failed);
+      writeFileSync(join(options.out, `${visit.slug}-failed.png`), failed);
     } catch {
       // The session may be the thing that failed; the verdict below stands without it.
     }
     await driver.end();
-    const verdict = brokenOff(device, measured, reason);
+    const verdict = brokenOff(visit, measured, reason);
     const told = await driver.setStatus(verdict.ok, verdict.line);
     return {
       ...verdict,
@@ -243,9 +249,16 @@ async function runDevice(device: Device, key: Key, options: RunOptions): Promise
   } catch {
     consoleErrors = undefined;
   }
-  const verdict = judgeDevice(device, { ...measured, consoleErrors });
+  const verdict = judgeVisit(visit, { ...measured, consoleErrors });
   const told = await driver.setStatus(verdict.ok, verdict.line);
   return { ...verdict, line: `${verdict.line} [BrowserStack status: ${told ? 'set' : 'not set'}]` };
+}
+
+/** One device's visits, one after another, so no more sessions are open at once than there are devices. */
+async function runDevice(device: Device, key: Key, options: RunOptions): Promise<Verdict[]> {
+  const verdicts: Verdict[] = [];
+  for (const visit of visitsOf(device)) verdicts.push(await runVisit(visit, key, options));
+  return verdicts;
 }
 
 async function main(): Promise<number> {
@@ -314,7 +327,8 @@ async function main(): Promise<number> {
     const chosen = DEVICES.filter(
       (device) => args.device === undefined || device.slug === args.device,
     );
-    const verdicts = await Promise.all(chosen.map((device) => runDevice(device, key, options)));
+    const ran = await Promise.all(chosen.map((device) => runDevice(device, key, options)));
+    const verdicts = ran.flat();
     for (const verdict of verdicts) console.log(verdict.line);
     return verdicts.every((verdict) => verdict.ok) ? 0 : 1;
   } finally {

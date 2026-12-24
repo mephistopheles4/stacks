@@ -51,7 +51,7 @@ GB = 1 << 30
 SPARE = 8 * GB
 LIMIT = 40 * GB
 LEAST = 1 * GB  # every step holds more; less means the process measured was only a launcher
-NOT_THE_ROOM = ("bake_room.py", "bake_group.py", "check_room.py", "render.py")
+NOT_THE_ROOM = ("bake_room.py", "bake_group.py", "check_room.py", "render.py", "pack_room.py")
 ROOM_FILES = [os.path.join(HERE, n) for n in sorted(os.listdir(HERE)) if n.endswith(".py") and n not in NOT_THE_ROOM] \
     + [os.path.join(HERE, n) for n in ("drawn.glb", "inputs.json")] \
     + [os.path.join(SHARED, n) for n in ("rug.py", "lightmaps.py", "room_paths.py")]

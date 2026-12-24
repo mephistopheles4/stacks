@@ -1,4 +1,4 @@
-import type { Framing } from './framing.ts';
+import { FOV, type Framing } from './framing.ts';
 import type { SettingsPatch } from './shelf-settings.ts';
 
 /**
@@ -23,7 +23,8 @@ export type Vec3 = readonly [number, number, number];
  * one), else its own.
  *
  * **A theme room's GLB must use these names to be cut away**: `room_shell*`, `room_walls*`,
- * `room_ceiling*`, `room_wallpaper*`, or exactly `room_floor`. There is no per-mesh flag.
+ * `room_ceiling*`, `room_wallpaper*`, or exactly `room_floor`. There is no per-mesh flag. A part
+ * with no face that looks outward has nothing to cut and may keep another name.
  * Put the name on the node *above* the mesh's node, as the room GLB does: for a one-primitive node
  * `GLTFLoader` returns the mesh itself under the node's name, so a name on that node is never read.
  */
@@ -59,6 +60,8 @@ export interface RoomView {
   readonly height: number;
   /** The window shape the owner framed the view in: an upright window opens as this one does. */
   readonly aspect: number;
+  /** The camera's vertical field of view in this room, in degrees: `FOV` unless the room names one. */
+  readonly fov: number;
 }
 
 /** One live light, as its empty says it. Its y is `ofHeight` times the bookcase's height, plus `position[1]`. */
@@ -161,7 +164,9 @@ export function readRoomData(empties: readonly Empty[]): RoomData {
     span: positive(open.userData.span, '"view_open"\'s span'),
     height: positive(open.userData.height, '"view_open"\'s height'),
     aspect: positive(open.userData.aspect, '"view_open"\'s aspect'),
+    fov: open.userData.fov === undefined ? FOV : positive(open.userData.fov, '"view_open"\'s fov'),
   };
+  if (view.fov >= 180) throw new RoomDataError('"view_open"\'s fov is no lens');
   if (between(view.position, view.target) === 0) {
     throw new RoomDataError('"view_open" stands on its target, so it has no line of sight');
   }
@@ -283,15 +288,10 @@ function between(a: Vec3, b: Vec3): number {
  * outside the box is pulled in along the line of sight until it is inside (`pullIn`), a closer
  * view accepted.
  */
-export function frameRoom(
-  aspect: number,
-  view: RoomView,
-  bounds: Box,
-  fovDegrees: number,
-): Framing {
+export function frameRoom(aspect: number, view: RoomView, bounds: Box): Framing {
   const [px, py, pz] = view.position;
   const [tx, ty, tz] = view.target;
-  const half = Math.tan((fovDegrees / 2) * (Math.PI / 180));
+  const half = Math.tan((view.fov / 2) * (Math.PI / 180));
   const base = between(view.position, view.target);
   const framedAspect = Math.max(aspect, view.aspect);
   const distance = Math.max(view.height / 2 / half, view.span / 2 / (half * framedAspect));

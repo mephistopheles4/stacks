@@ -107,6 +107,15 @@ async function prepare(
       return ktx.load(`${folder}ktx-etc1s/${path.replace(/\.webp$/, '.ktx2')}`);
     });
 
+  // Two meshes may share a baked sheet (the scriptorium's wishlist piles and its scans): one texture,
+  // so the graphics card holds it once.
+  const sheets = new Map<string, Promise<THREE.Texture>>();
+  const sheetOf = (path: string): Promise<THREE.Texture> => {
+    const known = sheets.get(path) ?? textureOf(path);
+    sheets.set(path, known);
+    return known;
+  };
+
   // The screen lifts once every texture is ON the room, not once its file has arrived: a KTX2 file
   // still has to go through the transcoder's worker.
   let resolveSettled: () => void = () => undefined;
@@ -121,9 +130,10 @@ async function prepare(
     path: string,
     repeat: boolean,
     set: (t: THREE.Texture) => void = () => undefined,
+    load: (path: string) => Promise<THREE.Texture> = textureOf,
   ): void => {
     settler.ask();
-    void textureOf(path)
+    void load(path)
       .then(
         (t) => {
           t.colorSpace = THREE.SRGBColorSpace;
@@ -186,7 +196,7 @@ async function prepare(
       // smears the leather's grain into streaks along the other.
       const baked = (node.userData.baked ?? node.parent?.userData.baked) as string | undefined;
       const material = new THREE.MeshBasicMaterial({ map: baked ? null : old.map });
-      if (baked) texture(material, 'map', baked, false);
+      if (baked) texture(material, 'map', baked, false, undefined, sheetOf);
       else if (old.map) {
         old.map.colorSpace = THREE.SRGBColorSpace;
         old.map.anisotropy = 16;

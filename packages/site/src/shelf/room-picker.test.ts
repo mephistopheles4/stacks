@@ -57,6 +57,20 @@ describe('the picker', () => {
     expect(host.childElementCount).toBe(0);
   });
 
+  it('offers both rooms of the list the page ships', () => {
+    mountRoomPicker({
+      host,
+      current: DEFAULT_ROOM_ID,
+      store: memoryStore(),
+      search: () => '',
+      open: vi.fn(),
+    });
+    expect([...host.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+      'Reading corner',
+      'Scriptorium',
+    ]);
+  });
+
   it('lists every room by its label, as text, with the current one chosen', () => {
     mountRoomPicker({
       host,

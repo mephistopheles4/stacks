@@ -204,4 +204,5 @@ Two other files hold what these deliberately do not:
 | [0247](./0247-the-toc-script-installs-its-own-npm-packages.md) | The table of contents script installs its own npm packages, from `pact/deps` (STACKS-37; supersedes "runs offline" in 0198) |
 | [0251](./0251-the-scriptoriums-drawn-shapes-are-committed-as-data.md) | The scriptorium's drawn shapes are committed as data, one file G13 allows by name (STACKS-39; adds to 0161) |
 | [0254](./0254-doctoc-writes-the-tables-of-contents.md) | doctoc writes the tables of contents, as Stacks' own check, and `pact/deps` goes (STACKS-43; supersedes 0247 and parts of 0198) |
+| [0254](./0254-the-scriptorium-is-the-second-room.md) | The scriptorium is the second room: one baked texture a part, a lens of its own, and the picker at the bottom middle (STACKS-42; amends 0180 items 1 and 6) |
 | [0258](./0258-a-hand-run-command-may-replace-a-cover.md) | A hand-run command may replace a cover, one yes at a time, and keeps the old file (STACKS-16; owner decision) |
