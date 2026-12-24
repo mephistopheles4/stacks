@@ -86,7 +86,7 @@ const pageUrl = absoluteUrl('/', Astro.site);
         <span class="mark" aria-hidden="true" set:html={markSvg}></span>
         <h1>stacks</h1>
       </div>
-      <p id="shelf-hint">Drag to look around · click a book</p>
+      <p id="shelf-hint" class="plate">Drag to look around · click a book</p>
       <!--
         The held book's controls (#531), at the top right since #553. They live
         here and not on the pages: a book arrives closed with its pages hidden,
@@ -156,6 +156,17 @@ const pageUrl = absoluteUrl('/', Astro.site);
     background: #1a1613;
     color: var(--ink);
     font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+
+  /*
+    The one dark backing for text drawn over the 3D picture: the hint, the
+    bottom-left links and the Ask button. A room can be any colour behind them,
+    so the text is only ever read against this.
+  */
+  .plate {
+    border: 1px solid #4a3323;
+    border-radius: 22px;
+    background: #1f1610;
   }
 
   /*
@@ -234,7 +245,9 @@ const pageUrl = absoluteUrl('/', Astro.site);
   /* One bar height below the wordmark — the fourth side of the clear space. */
   /* `pre-line`: the closed book's hint is two short lines, clear of the book. */
   header p {
+    width: fit-content;
     margin: var(--bar) 0 0;
+    padding: 0.35rem 0.8rem;
     white-space: pre-line;
     font-size: 0.875rem;
     color: var(--ink-dim);
