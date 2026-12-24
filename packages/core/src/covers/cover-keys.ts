@@ -22,12 +22,11 @@ export type CoverKeys = Pick<BookInput, 'cover' | 'coverSource' | 'spineColor'>;
  * tracks which fields it filled for its report. Those are its own concerns, and
  * a shaper flexible enough to serve them would say less than this one does.
  *
- * `stacks covers --bigger` replaces the bytes under an existing `cover` and orders
- * its own writes (`bigger-covers.ts`). The last writer of `cover_source` is
- * `stacks covers --backfill`, which never
- * downloads anything — it infers provenance from the shape of a cover already
- * on disk. So the rule above has five writers and this owns one path of them,
- * which is why it is a helper and not a gate.
+ * `stacks covers --bigger` replaces the bytes under an existing `cover`, and
+ * orders its own writes (`bigger-covers.ts`). `stacks covers --backfill` never
+ * downloads anything: it infers provenance from the shape of a cover already on
+ * disk. So the rule above has five writers and this owns one path of them, which
+ * is why it is a helper and not a gate.
  */
 export function coverKeys(cover: CachedCover | undefined): CoverKeys {
   if (cover === undefined) return {};

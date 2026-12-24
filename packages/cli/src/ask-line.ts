@@ -2,8 +2,8 @@ import { createInterface } from 'node:readline';
 
 /** Asks one question at a time; `undefined` once the input has ended. */
 export interface LineAsker {
-  ask(question: string): Promise<string | undefined>;
-  close(): void;
+  readonly ask: (question: string) => Promise<string | undefined>;
+  readonly close: () => void;
 }
 
 /**
