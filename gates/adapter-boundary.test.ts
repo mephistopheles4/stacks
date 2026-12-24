@@ -140,7 +140,7 @@ const ALLOWED = [
   // knows nothing about vaults, notes or builds, and the callers own what they
   // point it at.
   'scripts/lib/walk.ts',
-  // Serves a *built* folder — `dist/`, and for G59 and G61 a staged library's
+  // Serves a *built* folder — `dist/`, and for G59 a staged library's
   // `library.json` and `covers/` over it — to a browser. It reads only paths
   // under the two folders its caller names, refuses any segment that could
   // climb out of them, and writes nothing. The library it may serve was

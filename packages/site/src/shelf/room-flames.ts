@@ -5,7 +5,7 @@
  * throw on the wax and the table (a still pool: baked light cannot flicker);
  * the flame itself is one quad per candle, turned to face the camera and kept
  * upright, whose fragment shader draws a teardrop and a faint halo. It reads
- * no light and no shadow map, so G61's one reader stays the bookcase.
+ * no light and no shadow map, so the one reader stays the bookcase.
  *
  * The shelf already draws every frame, so the motion costs a uniform update
  * and three small additive draws, nothing more. A visitor who asks for reduced

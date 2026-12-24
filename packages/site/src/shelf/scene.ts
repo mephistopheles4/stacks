@@ -317,10 +317,7 @@ export interface ShelfHandle {
   /** Books currently on the shelf, in draw order. Read by the device check. */
   readonly bookCount: number;
   /**
-   * Shelves in the bookcase, the empty one ahead included. G61 reads it to know
-   * its large page is large: an unjoined bookcase drew `rowCount + 4` times from
-   * the program that reads the shadow map, so a gate that never saw a tall case
-   * could not tell a join from a short library.
+   * Shelves in the bookcase, the empty one ahead included.
    */
   readonly rowCount: number;
   /** The GPU, when the browser is willing to name it. */
@@ -1600,7 +1597,7 @@ interface AbandonedCase {
  *
  * **It never samples the shadow map and casts nothing** (ADR-0088): its woodwork and every
  * book compile with no shadow fetch, so the main bookcase's woodwork stays the one program reading the
- * map, in 2 draws (G61), and the map is fitted to the main bookcase alone.
+ * map, in 2 draws (ADR-0088), and the map is fitted to the main bookcase alone.
  *
  * **Its painted shading follows the light as the main bookcase's does**, magnitudes only (see
  * `BookcaseLight`): it is the whole of the shading when the panel turns real-time shadows off, and what
@@ -2283,8 +2280,7 @@ export function buildBook(
    * map (`cover-shade.ts`). `all` is the old configuration, kept so it can be
    * re-tested, and the reference the cover shade is fitted against. Inert with
    * no shadow map, which is the painted fallback, `?shadows=0` and `?solo`. See
-   * `shadow-receivers.ts`; G61 counts, on the default page, what this leaves
-   * reading the map.
+   * `shadow-receivers.ts`.
    */
   receiveShadows(group, settings.shadows.receivers === 'all');
 

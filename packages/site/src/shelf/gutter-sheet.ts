@@ -22,7 +22,7 @@ const FOLD = { right: -1, left: 1 } as const;
  * (#599, ADR-0151). The pages are read, and a page that darkened with the room
  * or went grey in the fog would be harder to read than the same text on a
  * flat card. The cover, boards and page block stay lit. A basic material
- * samples no shadow map, so G61's count of readers cannot rise.
+ * samples no shadow map, so it adds no shadow reader.
  */
 export function paperMaterial(): THREE.MeshBasicMaterial {
   return new THREE.MeshBasicMaterial({ color: 0xece2cf, vertexColors: true, fog: false });

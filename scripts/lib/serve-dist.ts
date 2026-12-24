@@ -116,8 +116,6 @@ export interface ServeOptions {
   /** `0`, the default, asks the operating system for a free one. */
   readonly port?: number;
   readonly host?: string;
-  /** Fixed pages by exact path, served before anything on disk. */
-  readonly pages?: Readonly<Record<string, string>>;
   /** Sent with every file. `no-store` keeps a phone from caching one build into the next. */
   readonly headers?: Readonly<Record<string, string>>;
 }
@@ -134,18 +132,11 @@ export interface Served {
  * Worktrees make two gates racing normal, and a fixed port turns that into
  * `EADDRINUSE` — or, if the other server is still up and serving *its* `dist/`,
  * a screenshot of the wrong branch scored as this one's. A caller that has to
- * name its port to something else — `adb reverse`, say — can ask for one.
+ * name its port to something else can ask for one.
  */
 export function serveDist(options: ServeOptions): Promise<Served> {
   const server = createServer((request, response) => {
     const url = request.url ?? '/';
-    const page = options.pages?.[url.split('?')[0] ?? ''];
-    if (page !== undefined) {
-      response.writeHead(200, { 'Content-Type': CONTENT_TYPES['.html'], ...options.headers });
-      response.end(page);
-      return;
-    }
-
     const served = resolveServedPath(url, options.overlay === undefined ? [] : LIBRARY_PATHS);
     const base = served?.from === 'overlay' ? options.overlay : options.root;
     const file =

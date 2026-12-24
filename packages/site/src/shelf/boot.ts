@@ -92,7 +92,7 @@ declare global {
     /** Read by `pnpm check:devices` to know the shelf is up. */
     __shelf?: {
       bookCount: number;
-      /** Shelves in the bookcase. G61 reads it to know its large page is tall. */
+      /** Shelves in the bookcase. */
       rowCount: number;
       ready: boolean;
       /** Worst breach of the bookcase's sides, in world units. */

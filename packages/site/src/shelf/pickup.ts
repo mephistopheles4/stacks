@@ -41,7 +41,6 @@
  *
  * Every new lit part goes through `withoutShadowFetch`: a book that reads the
  * shadow map again is the one configuration the Pixel cannot hold (ADR-0088).
- * G61 counts it on a page with a book held.
  */
 import * as THREE from 'three';
 import { CSS3DObject, CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js';

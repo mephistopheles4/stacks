@@ -17,7 +17,7 @@ import { cliResolveConditions } from './vitest.cli-conditions.ts';
  * excluded from mutation (no spec imports it), so this spec was never an oracle
  * for a mutant, and `scripts/lib/survivor-record.test.ts` stays in. The file is
  * not part of the hashed Stryker config, so `pnpm mutation:stamp --check` does
- * not move. **`scripts/mutation-scopes.test.ts` is the sixth, for the same
+ * not move. **`scripts/mutation-scopes.test.ts` is out for the same
  * reason**: it runs `scripts/mutation-scopes.ts` as a child process and writes a
  * scratch directory, and that script is excluded from mutation too.
  * **`scripts/agent-test-guard-hook.test.ts` is excluded too**: it writes fake

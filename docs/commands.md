@@ -4,7 +4,7 @@ The command lists themselves live in [`AGENTS.md`](../AGENTS.md), where
 `gates/commands.test.ts` (G14) holds them to `package.json` and the CLI in both
 directions. This file carries the *why* behind some of them — the parts a
 session needs only when it is linting, formatting the tree, deploying, cutting
-a worktree, reading a mutation score, or changing what reads the shadow map.
+a worktree, or reading a mutation score.
 
 ⚠️ **`deploy:site`'s gate-ordering rule stayed in `AGENTS.md` on purpose** — it
 is compaction-fragile safety, not reference, and no code catches it. It is not

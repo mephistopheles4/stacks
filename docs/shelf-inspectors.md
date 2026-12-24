@@ -171,8 +171,7 @@ ten historic probes keep their flat spellings because the old progress file,
 [archived in `docs/log/`](log/2026-11-12-progress-before-the-cleanup.md), documents them with measured results.
 `?receivers=all` is an eleventh flat probe, for their reason: it is how
 `?shadows=1` reaches the books reading the shadow map
-([ADR-0088](adr/0088-one-program-samples-the-shadow-map-in-two-draws.md)), and
-it is G61's control.
+([ADR-0088](adr/0088-one-program-samples-the-shadow-map-in-two-draws.md)).
 Everything else rides in `?debug=<json>`, a diff from the defaults (a room's, for lighting and scene) in the
 value of the parameter that mounts the instruments — so a page without `?debug`
 cannot be tuned by a link. `?tune=` is ignored: a page prints one
