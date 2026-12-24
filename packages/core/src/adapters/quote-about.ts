@@ -6,8 +6,13 @@
  *
  * `plan` lists what would change and writes nothing in the vault, `write` backs
  * up and changes only what the plan lists, and `restore` puts the old bytes
- * back, a half-written note included. Any doubt about a note refuses that note and no other. No refusal and
- * no terminal line holds note text.
+ * back, a half-written note included. Any doubt about a note refuses that note
+ * and no other. No line this tool prints holds note text; the adapter's own
+ * warnings about a note it skips are printed by the adapter.
+ *
+ * ⚠️ **The run folder holds private note text outside the vault**: whole notes
+ * and `## About` sections. That is an exception to invariant 2 and ADR-0100, by
+ * the approved plan, and the owner deletes the folder after a week at most.
  */
 import { createHash } from 'node:crypto';
 import { mkdir, open, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
@@ -37,8 +42,7 @@ import {
 export type NotePlan =
   /** No `## About`. */
   | { readonly kind: 'none' }
-  | { readonly kind: 'empty' }
-  | { readonly kind: 'quoted' }
+  | { readonly kind: 'empty' | 'quoted'; readonly endsAt: EndsAt }
   /** `reason` names the shape, never the text. */
   | { readonly kind: 'refused'; readonly reason: string }
   | {
@@ -46,9 +50,11 @@ export type NotePlan =
       readonly after: Buffer;
       readonly oldText: string;
       readonly newText: string;
-      /** What the section runs up to, which is where the owner's own words could sit. */
-      readonly endsAt: 'Notes' | 'Thoughts' | 'end';
+      readonly endsAt: EndsAt;
     };
+
+/** What the section runs up to, which is where the owner's own words could sit. */
+type EndsAt = 'Notes' | 'Thoughts' | 'end';
 
 /** A refusal's reason, thrown from inside the planner and caught at its edge. */
 class Refusal extends Error {}
@@ -64,7 +70,7 @@ const BLANK = new Set([
   'whitespace',
 ]);
 
-/** The note a plan's bytes would become, or why it is left alone. */
+/** What the tool would do with a note's bytes, or why it leaves them alone. */
 export function planNote(bytes: Buffer, parserEntry = import.meta.resolve('micromark')): NotePlan {
   try {
     return planOrRefuse(bytes, parserEntry);
@@ -97,8 +103,13 @@ function planOrRefuse(bytes: Buffer, parserEntry: string): NotePlan {
   if (section === undefined) return { kind: 'none' };
 
   const { blocks, start, end, endsAt } = section;
-  if (blocks.length === 0) return { kind: 'empty' };
-  if (blocks.every((block) => block.token.type === 'blockQuote')) return { kind: 'quoted' };
+  // Before the two shapes that need no quoting: a description that opens with a
+  // heading of its own ends its section there, and looks empty.
+  if (endsAt === 'other') {
+    throw new Refusal('the section ends at a heading other than `## Notes` or `## Thoughts`');
+  }
+  if (blocks.length === 0) return { kind: 'empty', endsAt };
+  if (blocks.every((block) => block.token.type === 'blockQuote')) return { kind: 'quoted', endsAt };
 
   const raw = body.slice(start, end);
   // R6 before R4: a fence that swallows `## Notes` leaves a line the text
@@ -106,12 +117,9 @@ function planOrRefuse(bytes: Buffer, parserEntry: string): NotePlan {
   if (
     raw.split(/\r?\n/).filter((line) => atxHeading(line) !== undefined).length > headings(blocks)
   ) {
-    throw new Refusal('the parse and the text disagree on where the section ends');
+    throw new Refusal('it is unclear where the section ends, perhaps because of a code fence');
   }
   if (headings(blocks) > 0) throw new Refusal('the section holds a heading');
-  if (endsAt === 'other') {
-    throw new Refusal('the section ends at a heading other than `## Notes` or `## Thoughts`');
-  }
   if (blocks.some((block) => holds(block, new Set(['blockQuote'])))) {
     throw new Refusal('the section is part quoted, part plain');
   }
@@ -142,7 +150,9 @@ function planOrRefuse(bytes: Buffer, parserEntry: string): NotePlan {
 
   // R8: a tidy-up must never put new words on the site, or take any off it.
   if (JSON.stringify(extractThoughts(source)) !== JSON.stringify(extractThoughts(after))) {
-    throw new Refusal('quoting it would change what the note publishes, or why it is held back');
+    throw new Refusal(
+      'quoting it would change what the note publishes, or why its Thoughts are withheld',
+    );
   }
 
   const reread = findAbout(afterBody);
@@ -172,7 +182,7 @@ interface AboutSection {
   /** Offsets in the body: the end of the heading, and the start of what follows the section. */
   readonly start: number;
   readonly end: number;
-  readonly endsAt: 'Notes' | 'Thoughts' | 'end' | 'other';
+  readonly endsAt: EndsAt | 'other';
 }
 
 /** The note's one `## About`, found by the parse; the text is only asked to agree. */
@@ -198,7 +208,7 @@ function findAbout(body: string): AboutSection | undefined {
     );
   }
   if (about === undefined || inText !== 1) {
-    throw new Refusal('the parse and the text disagree on where `## About` is');
+    throw new Refusal('it is unclear where `## About` is, perhaps because of a code fence');
   }
 
   const at = blocks.indexOf(about);
@@ -210,7 +220,7 @@ function findAbout(body: string): AboutSection | undefined {
     if (block === undefined) continue;
     const { start, end } = block.token;
     if (body.slice(start.offset, end.offset) !== block.context.sliceSerialize(block.token)) {
-      throw new Refusal('the parse and the text disagree on where the section is');
+      throw new Refusal('it is unclear where the section starts or ends');
     }
   }
 
@@ -262,14 +272,14 @@ function outline(body: string): string {
   );
 }
 
-// --- The commands -----------------------------------------------------------
-
 /** What the commands reach outside themselves for, so a test can stand in. */
 export interface Io {
   readonly print: (line: string) => void;
   readonly ask: (question: string) => Promise<string>;
   /** Puts these bytes into this note: `saveInPlace`, or a test's way of being cut off. */
   readonly save: (path: string, bytes: Buffer) => Promise<void>;
+  /** Puts these bytes into a new backup copy. */
+  readonly copy: (path: string, bytes: Buffer) => Promise<void>;
 }
 
 export interface Folders {
@@ -310,8 +320,8 @@ export async function plan(folders: Folders, io: Io): Promise<void> {
   const preview: string[] = [];
   const listed: string[] = [];
   const refused: string[] = [];
-  let quoted = 0;
-  let empty = 0;
+  const quoted: string[] = [];
+  const empty: string[] = [];
   for (const { path, title } of await books(vault)) {
     let bytes: Buffer;
     try {
@@ -321,15 +331,18 @@ export async function plan(folders: Folders, io: Io): Promise<void> {
       continue;
     }
     const result = planNote(bytes);
-    if (result.kind === 'quoted') quoted++;
-    else if (result.kind === 'empty') empty++;
-    else if (result.kind === 'refused') {
+    if (result.kind === 'quoted' || result.kind === 'empty') {
+      const list = result.kind === 'quoted' ? quoted : empty;
+      list.push(
+        result.endsAt === 'Thoughts' ? `  ${title}${CHECK.Thoughts}   (${shown(path)})` : '',
+      );
+    } else if (result.kind === 'refused') {
       refused.push(`  ${title}   ${result.reason}   (${shown(path)})`);
     } else if (result.kind === 'quote') {
       entries.push({ path, before: sha256(bytes), after: sha256(result.after) });
       const lines = result.oldText.split('\n').length;
       listed.push(
-        `  ${title}   ${String(lines)} ${lines === 1 ? 'line' : 'lines'}${CHECK[result.endsAt]}`,
+        `  ${title}   ${String(lines)} ${lines === 1 ? 'line' : 'lines'}${CHECK[result.endsAt]}   (${shown(path)})`,
       );
       preview.push(
         `======== ${path}`,
@@ -347,24 +360,35 @@ export async function plan(folders: Folders, io: Io): Promise<void> {
   // Last, so a folder holding a plan holds all of it.
   await writeFile(join(run, PLAN), `${JSON.stringify({ vault, notes: entries }, null, 2)}\n`);
 
-  io.print(`would quote     ${String(entries.length)}`);
-  for (const line of listed) io.print(line);
-  io.print(`already quoted  ${String(quoted)}`);
-  io.print(`empty           ${String(empty)}`);
-  io.print(`refused         ${String(refused.length)}`);
-  for (const line of refused) io.print(line);
+  for (const [heading, notes] of [
+    ['would quote   ', listed],
+    ['already quoted', quoted],
+    ['empty         ', empty],
+    ['refused       ', refused],
+  ] as const) {
+    io.print(`${heading}  ${String(notes.length)}`);
+    for (const line of notes) if (line !== '') io.print(line);
+  }
+  if (refused.length > 0) {
+    io.print(
+      'A refused note stays as it is. Fix or quote it by hand, then run plan again with a new folder.',
+    );
+  }
   io.print(
     entries.length === 0
-      ? 'Nothing was written, and there is nothing to quote.'
-      : `Nothing was written. Read ${PREVIEW}, delete any entry you do not want from ${PLAN}, then run write.`,
+      ? 'No note was changed, and there is nothing to quote.'
+      : `No note was changed. Read ${join(run, PREVIEW)} in an editor, not in the terminal. Delete any entry you do not want from ${PLAN} beside it, from { to } with the comma after it. Then run write.`,
   );
 }
 
 const CHECK = {
   Notes: '',
-  Thoughts: '   Thoughts come right after: check they are yours',
-  end: '   ends at the end of the note: check nothing below is yours',
+  Thoughts: '   Thoughts come right after: open the note and check they are your own words',
+  end: `   runs to the end of the note: check in ${PREVIEW} that none of it is your own writing`,
 } as const;
+
+const NO_DEPLOY =
+  'Do not build or deploy the site until a new plan runs through and names no unfinished note.';
 
 /** Backs up, then quotes, the notes the plan still lists. */
 export async function write(folders: Folders, io: Io): Promise<void> {
@@ -375,7 +399,8 @@ export async function write(folders: Folders, io: Io): Promise<void> {
   const ready: { entry: Entry; title: string; old: Buffer; after: Buffer }[] = [];
   let done = 0;
   for (const { entry, title, bytes } of sorted) {
-    if (bytes === undefined) io.print(`skipped, no longer among the books: ${title}`);
+    if (bytes === undefined)
+      io.print(`skipped, it cannot be read or is no longer among the books: ${title}`);
     else if (sha256(bytes) === entry.after) done++;
     else if (sha256(bytes) !== entry.before) io.print(`skipped, changed since the plan: ${title}`);
     else {
@@ -393,6 +418,7 @@ export async function write(folders: Folders, io: Io): Promise<void> {
 
   const backup = join(run, BACKUP);
   io.print(`${String(ready.length)} to quote. Their old copies go to ${backup}`);
+  io.print(NO_DEPLOY);
   if ((await io.ask('Type write to go on: ')).trim() !== 'write') {
     io.print('Nothing was written.');
     return;
@@ -403,7 +429,7 @@ export async function write(folders: Folders, io: Io): Promise<void> {
     try {
       if ((await hashOf(copy)) !== entry.before) {
         await mkdir(dirname(copy), { recursive: true });
-        await writeFile(copy, old, { flush: true });
+        await io.copy(copy, old);
       }
       if ((await hashOf(copy)) !== entry.before) throw new Error('the copy differs');
     } catch {
@@ -412,13 +438,23 @@ export async function write(folders: Folders, io: Io): Promise<void> {
   }
 
   let written = 0;
-  for (const { entry, title, after } of ready) {
-    if (await putNote(vault, entry, title, { from: entry.before, to: after, run }, io)) written++;
+  try {
+    for (const { entry, title, after } of ready) {
+      if (await putNote(vault, entry, title, { from: entry.before, to: after, run }, io)) written++;
+    }
+  } finally {
+    io.print(`Quoted ${String(written)} of ${String(ready.length)}.`);
   }
-  io.print(`Quoted ${String(written)}. Run plan again with a new folder to check.`);
+  io.print('Run plan again with a new folder to check.');
+  io.print(
+    `${run} holds full copies of private notes. Keep it off any sync, and delete it and any later plan folder after a week at most.`,
+  );
 }
 
-/** Puts the old bytes back on every note nobody has edited since, and on one a cut-off run left half-written. */
+/**
+ * Puts the old bytes back on every note nobody has edited since, and on one a
+ * cut-off run left half-written.
+ */
 export async function restore(folders: Folders, io: Io): Promise<void> {
   const { vault, run } = await checkFolders(folders);
   const cutOff = new Set(
@@ -430,7 +466,7 @@ export async function restore(folders: Folders, io: Io): Promise<void> {
     const half = cutOff.has(entry.path);
     const now = bytes === undefined ? undefined : sha256(bytes);
     if (bytes === undefined || now === undefined) {
-      io.print(`left, no longer among the books: ${title}`);
+      io.print(`left, it cannot be read or is no longer among the books: ${title}`);
     } else if (now === entry.before) {
       untouched++;
       if (half) await rm(marker(vault, entry.path));
@@ -447,7 +483,9 @@ export async function restore(folders: Folders, io: Io): Promise<void> {
         await mkdir(dirname(kept), { recursive: true });
         await writeFile(kept, bytes, { flush: true });
         io.print(`repairing, it was cut off while saving: ${title}`);
-        io.print(`  what it held is kept in ${join(run, CUT_OFF)}`);
+        io.print(
+          `  what it held is kept in ${join(run, CUT_OFF)}. An edit made since the cut, \`private: true\` included, is only in that copy: put it back by hand.`,
+        );
       }
       if (await putNote(vault, entry, title, { from: now, to: copy, run }, io)) restored++;
     }
@@ -477,20 +515,35 @@ async function putNote(
     io.print(`skipped, changed just now: ${title}`);
     return false;
   }
-  await writeFile(marker(vault, entry.path), run, { flush: true });
+  const mark = marker(vault, entry.path);
+  try {
+    // One already there is left alone: emptied by a cut, it would lose the way to the backup.
+    if ((await readOr(mark))?.toString('utf8') !== run) await writeFile(mark, run, { flush: true });
+  } catch {
+    await rm(mark, { force: true }).catch(() => undefined);
+    throw new Stop(
+      `Stopped: ${title} is as it was. No marker file could be put beside it, perhaps because its file name is too long. Take it off ${PLAN}, then run the same command again.`,
+    );
+  }
   const failed = await io.save(path, to).then(
     () => false,
     () => true,
   );
   const now = await hashOf(path);
   if (now === sha256(to)) {
-    await rm(marker(vault, entry.path));
+    await rm(mark);
     return true;
   }
   if (failed && now === from) {
-    await rm(marker(vault, entry.path));
+    const free = 'Close whatever has it open, or clear its read-only setting';
+    if (from !== entry.before && from !== entry.after) {
+      throw new Stop(
+        `Stopped: ${title} could not be saved, and is still half-written. ${free}, then run restore again. ${NO_DEPLOY}`,
+      );
+    }
+    await rm(mark);
     throw new Stop(
-      `Stopped: ${title} could not be saved, and is as it was. Close whatever has it open, then run the same command again.`,
+      `Stopped: ${title} could not be saved, and is as it was. ${free}, or take it off ${PLAN}. Then run the same command again.`,
     );
   }
   throw new Stop(`Stopped: ${title} does not read back as it was written. ${repair(run)}`);
@@ -506,6 +559,11 @@ export async function saveInPlace(path: string, bytes: Buffer): Promise<void> {
   } finally {
     await file.close();
   }
+}
+
+/** Writes a copy through to the disk, so a power cut cannot lose it once a note is touched. */
+export async function writeCopy(path: string, bytes: Buffer): Promise<void> {
+  await writeFile(path, bytes, { flush: true });
 }
 
 function marker(vault: string, path: string): string {
@@ -528,12 +586,20 @@ async function cutOffNotes(vault: string): Promise<{ path: string; run: string }
 async function stopIfCutOff(vault: string): Promise<void> {
   const [note] = await cutOffNotes(vault);
   if (note === undefined) return;
+  if (note.run === '') {
+    // Filled and flushed before the note is opened, so the note was not reached.
+    throw new Stop(
+      `A run was cut off just before saving ${shown(note.path)}, and did not touch it. Delete the empty file beside it that ends in ${MARKER}, then run the same command again.`,
+    );
+  }
   throw new Stop(`A run was cut off while saving ${shown(note.path)}. ${repair(note.run)}`);
 }
 
 function repair(run: string): string {
   return [
-    `Run restore with --run "${shown(run)}" to put its old text back.`,
+    `Run restore with --run "${shown(run)}" first: it puts back the old text of every note that run quoted, this one included.`,
+    'Then run write again to finish.',
+    NO_DEPLOY,
     `If that does not help, copy the note back from the ${BACKUP} folder there by hand,`,
     `then delete the file beside it that ends in ${MARKER}.`,
   ].join(' ');
@@ -570,13 +636,18 @@ async function readPlan(run: string): Promise<{ vault: string; notes: Entry[] }>
   if (source === undefined) throw new Stop(`There is no ${PLAN} in ${run}. Run plan first.`);
   let data: unknown;
   try {
-    // YAML reads all JSON, and the comma left behind when the last entry is deleted.
-    data = parseYaml(source.toString('utf8'));
+    // Deleting an entry can leave its comma behind, alone on a line or after a
+    // bracket or another comma. No line of text ends that way: its quote comes
+    // between. YAML reads all JSON, and allows one comma after the last entry.
+    const text = source.toString('utf8').replace(/(^|[[,])[ \t]*,[ \t\r]*$/gm, '$1');
+    data = parseYaml(text);
   } catch {
     data = undefined;
   }
   if (!isPlan(data)) {
-    throw new Stop(`${PLAN} cannot be read. Delete whole entries only, from { to }.`);
+    throw new Stop(
+      `${PLAN} cannot be read. Delete whole entries only, from { to } with the comma after it.`,
+    );
   }
   return data;
 }
@@ -592,8 +663,6 @@ function isEntry(data: unknown): data is Entry {
   const { path, before, after } = data as Record<string, unknown>;
   return [path, before, after].every((value) => typeof value === 'string');
 }
-
-// --- Folders and files ------------------------------------------------------
 
 /** Both folders with every link resolved, or a stop. */
 async function checkFolders({ vault, run }: Folders): Promise<Folders> {
@@ -687,9 +756,13 @@ function codeOf(error: unknown): string {
   return error instanceof Error && 'code' in error ? String(error.code) : 'no code';
 }
 
-// --- The command line -------------------------------------------------------
-
-const USAGE = 'usage: quote-about.ts <plan|write|restore> --vault <folder> --run <folder>';
+const USAGE = [
+  'Run it from the repository root, naming both folders:',
+  '  pnpm exec tsx packages/core/src/adapters/quote-about.ts <command> --vault <folder> --run <folder>',
+  '  plan     list what would change, into a new run folder',
+  '  write    back up and quote the notes that plan lists',
+  '  restore  put the old text back',
+].join('\n');
 const COMMANDS = { plan, write, restore } as const;
 
 /** Runs one command and answers its exit code. Both folders must be named: neither has a default. */
@@ -744,5 +817,6 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
     print: console.log,
     ask: askTerminal,
     save: saveInPlace,
+    copy: writeCopy,
   });
 }

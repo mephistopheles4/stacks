@@ -1,3 +1,7 @@
+/**
+ * The one-off quoting tool, against the plan's claims Q1 to Q12 (STACKS-14).
+ * All text is invented for this file (ADR-0004).
+ */
 import {
   mkdir,
   mkdtemp,
@@ -13,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObsidianAdapter } from './obsidian-adapter.ts';
-import { main, planNote, saveInPlace, type Io } from './quote-about.ts';
+import { main, planNote, saveInPlace, writeCopy, type Io } from './quote-about.ts';
 import { extractThoughts } from './thoughts-section.ts';
 
 /** The body text that makes the mocked parser throw, quoting it. */
@@ -32,11 +36,6 @@ vi.mock('micromark', async (importOriginal) => {
     },
   };
 });
-
-/**
- * The one-off quoting tool, against the plan's claims Q1 to Q12 (STACKS-14).
- * All text is invented for this file (ADR-0004).
- */
 
 /** Sits in every description, so a leak into the terminal or a build shows. */
 const CANARY = 'lighthouse_canary';
@@ -70,6 +69,7 @@ beforeEach(async () => {
     print: (...parts: string[]) => printed.push(parts.join(' ')),
     ask: () => Promise.resolve('write'),
     save: saveInPlace,
+    copy: writeCopy,
   };
 });
 
@@ -110,6 +110,10 @@ describe('the quoted form', () => {
     expect(quotedForm(source)).toBe(source.replace('A story.', '> A story.'));
   });
 
+  it('Q1: keeps every blank line round the text, and drops the indent of its first line', () => {
+    expect(quotedForm(plain('A', `\n\n  ${STORY}\n\n`))).toBe(plain('A', `\n\n${QUOTED}\n\n`));
+  });
+
   it('Q2: is what `insertBodySection` writes for the same text', async () => {
     const text = 'Costs $5 & up, <b>bold</b>.\n\n[1] A line\n\n![x](y) and ~~~ too.';
     await note('Writer', book('A', '## Thoughts\n\nMine.\n\n## Notes\n\nPrivate.\n'));
@@ -126,17 +130,17 @@ describe('the quoted form', () => {
     const lose = (source: string): string => source.replace('## About', heading);
     const ships = (source: string): string => JSON.stringify(extractThoughts(source));
 
-    // A demoted heading was held back before the quoting too; the others shipped.
+    // A demoted heading was withheld before the quoting too; the others shipped.
     if (heading !== '### About') expect(ships(lose(plain('A')))).toContain(CANARY);
     expect(ships(lose(quotedForm(plain('A'))))).not.toContain(CANARY);
   });
 
-  it.each(['$$', '%%'])('Q4: refuses a note whose Thoughts a `%s` holds back today', (mark) => {
+  it.each(['$$', '%%'])('Q4: refuses a note whose Thoughts a `%s` withholds today', (mark) => {
     const source = book('A', `## About\n\nA ${mark} story.\n\n## Thoughts\n\nMine.\n`);
     expect(extractThoughts(source).kind).toBe('withheld');
     expect(planned(source)).toEqual({
       kind: 'refused',
-      reason: 'quoting it would change what the note publishes, or why it is held back',
+      reason: 'quoting it would change what the note publishes, or why its Thoughts are withheld',
     });
   });
 
@@ -163,26 +167,33 @@ describe('Q5: a refused note keeps its bytes and is named with no note text', ()
     ['R3 in a list', plain('A').replace('## About', '- ## About'), twoAbouts],
     ['R4 a heading inside', plain('A', `${STORY}\n\n### Mine`), 'the section holds a heading'],
     ['R4 another end', plain('A').replace('## Notes', '## Quotes'), 'ends at a heading other than'],
-    ['R5 part quoted', plain('A', `> Quoted.\n\n${STORY}`), 'part quoted, part plain'],
+    ['R4 a heading first', plain('A', `# Great book\n\n${STORY}`), 'ends at a heading other than'],
     [
-      'R6 an open fence inside',
-      plain('A', `${STORY}\n\n\`\`\``),
-      'disagree on where the section ends',
+      'R4 an underlined line first',
+      plain('A', `Praise\n---\n\n${STORY}`),
+      'ends at a heading other',
     ],
+    [
+      'R4 a quote, then a heading',
+      plain('A', `> Wow.\n\n# It\n\n${STORY}`),
+      'ends at a heading other',
+    ],
+    ['R5 part quoted', plain('A', `> Quoted.\n\n${STORY}`), 'part quoted, part plain'],
+    ['R6 an open fence inside', plain('A', `${STORY}\n\n\`\`\``), 'unclear where the section ends'],
     [
       'R6 a fence round the heading',
       plain('A').replace('Mine.', '```'),
-      'disagree on where `## About` is',
+      'unclear where `## About` is',
     ],
     [
       'R6 a second one in code',
       `${plain('A')}\n\`\`\`\n## About\n\`\`\`\n`,
-      'disagree on where `## About` is',
+      'unclear where `## About` is',
     ],
     [
       'R6 a body that opens with a byte-order mark',
       plain('A').replace('\n\n## Thoughts', '\n\uFEFF\n## Thoughts'),
-      'disagree on where the section is',
+      'unclear where the section starts or ends',
     ],
     [
       'a first line that is blank to the eye alone',
@@ -201,7 +212,7 @@ describe('Q5: a refused note keeps its bytes and is named with no note text', ()
       'its body would be over 20000',
     ],
     [
-      'R8 held-back Thoughts',
+      'R8 withheld Thoughts',
       book('A', `## About\n\n${STORY} $$\n\n## Thoughts\n\nMine.\n`),
       'would change what the note publishes',
     ],
@@ -212,18 +223,22 @@ describe('Q5: a refused note keeps its bytes and is named with no note text', ()
     await note('Refused', contents);
     await note('Fine', plain('Fine'));
     const before = await tree(vault);
+    const consoles = (['log', 'warn', 'error'] as const).map((name) =>
+      vi.spyOn(console, name).mockImplementation((...parts) => void printed.push(parts.join(' '))),
+    );
 
     expect(await tool('plan')).toBe(0);
     expect(output()).toContain('refused         1');
     expect(output()).toContain(reason);
     expect(output()).toContain('Library/Refused.md');
-    expect(output()).not.toContain(CANARY);
 
     // A refusal never stops the others.
     expect(await tool('write')).toBe(0);
     const after = await tree(vault);
     expect(after[join('Library', 'Refused.md')]).toBe(before[join('Library', 'Refused.md')]);
     expect(after[join('Library', 'Fine.md')]).not.toBe(before[join('Library', 'Fine.md')]);
+    expect(output()).not.toContain(CANARY);
+    for (const spy of consoles) spy.mockRestore();
   });
 
   it('R9 the development build, before any parse', () => {
@@ -247,18 +262,26 @@ describe('the commands', () => {
     expect(await tool('plan')).toBe(0);
 
     expect(await tree(vault)).toEqual(before);
-    expect(printed).toEqual([
-      'would quote     2',
-      '  First [2K Book   3 lines',
-      '  Last Book   3 lines   ends at the end of the note: check nothing below is yours',
-      'already quoted  1',
-      'empty           1',
-      'refused         0',
-      'Nothing was written. Read preview.txt, delete any entry you do not want from plan.json, then run write.',
-    ]);
+    expect(output()).toMatch(/^would quote +2$/m);
+    expect(output()).toMatch(/^ {2}First \[2K Book .*\(Library\/A\.md\)$/m);
+    expect(output()).toMatch(/^ {2}Last Book .*end of the note: check .*\(Library\/B\.md\)$/m);
+    expect(output()).toMatch(/^already quoted +1$/m);
+    expect(output()).toMatch(/^empty +1$/m);
+    expect(output()).toMatch(/^refused +0$/m);
     expect(await readFile(join(run, 'preview.txt'), 'utf8')).toContain(
       `${STORY}\n-------- quoted\n${QUOTED}`,
     );
+  });
+
+  it.each([
+    ['empty', '', '## Thoughts\n\nBlurb.\n'],
+    ['already quoted', `${QUOTED}\n\n`, '## Thoughts\n\nBlurb.\n'],
+  ])('Q6: names a note whose section is %s and runs up to the Thoughts', async (_, about, next) => {
+    await note('A', book('Its Book', `## About\n\n${about}${next}`));
+
+    expect(await tool('plan')).toBe(0);
+
+    expect(output()).toMatch(/Its Book .*check they are your own words .*\(Library\/A\.md\)/);
   });
 
   it('Q7: `write` skips a note edited since, and one the owner took off the list', async () => {
@@ -303,6 +326,26 @@ describe('the commands', () => {
     expect(copies[join('Library', 'A.md')]).toBe(Buffer.from(plain('Book A')).toString('base64'));
   });
 
+  it.each([
+    ['A', '{ to }', /\{[^{}]*Library\/A\.md[^{}]*\}/],
+    ['B', '{ to }', /\{[^{}]*Library\/B\.md[^{}]*\}/],
+    ['A', 'up to the bracket', /\s*\{[^{}]*Library\/A\.md[^{}]*\}/],
+    ['B', 'up to the comma', /\s*\{[^{}]*Library\/B\.md[^{}]*\}/],
+    ['B', 'the comma too', /\{[^{}]*Library\/B\.md[^{}]*\},/],
+  ])('Q7: `write` takes a plan with %s deleted, %s', async (gone, _, entry) => {
+    for (const name of ['A', 'B', 'C']) await note(name, plain(`Book ${name}`));
+    await tool('plan');
+    const file = join(run, 'plan.json');
+    await writeFile(file, (await readFile(file, 'utf8')).replace(entry, ''));
+
+    expect(await tool('write')).toBe(0);
+
+    for (const name of ['A', 'B', 'C']) {
+      const about = name === gone ? STORY : QUOTED;
+      expect(await read(name)).toBe(plain(`Book ${name}`, about));
+    }
+  });
+
   it('Q7: `write` changes nothing without the word', async () => {
     await note('A', plain('Book A'));
     await tool('plan');
@@ -329,11 +372,27 @@ describe('the commands', () => {
     expect(output()).toContain('The backup copy of Book B failed');
   });
 
+  it('Q8: a backup copy that is not the note means no note is written', async () => {
+    await note('A', plain('Book A'));
+    await tool('plan');
+    const before = await tree(vault);
+    io = { ...io, copy: (path, bytes) => writeCopy(path, bytes.subarray(1)) };
+
+    expect(await tool('write')).toBe(1);
+
+    expect(await tree(vault)).toEqual(before);
+    expect(output()).toContain('The backup copy of Book A failed');
+  });
+
+  const marker = (name: string): string => `${at(name)}.quote-about-unfinished`;
+  /** What the marker held when a save was cut: a dead process adds none afterwards. */
+  let marked: string | undefined;
   /** A save that a dying process leaves half done, at the note named. */
   const cutAt =
     (name: string) =>
     async (path: string, bytes: Buffer): Promise<void> => {
       if (path !== at(name)) return saveInPlace(path, bytes);
+      marked = await readFile(marker(name), 'utf8').catch(() => undefined);
       await writeFile(path, bytes.subarray(0, 20));
       throw new Error('cut');
     };
@@ -346,6 +405,8 @@ describe('the commands', () => {
     const working = io;
     io = { ...io, save: cutAt('B') };
     expect(await tool('write')).toBe(1);
+    expect(marked).toBe(run);
+    expect(output()).toContain('Quoted 1 of 2.');
     const half = await read('B');
     expect(half).toHaveLength(20);
 
@@ -391,6 +452,29 @@ describe('the commands', () => {
     expect(await tree(vault)).toEqual(before);
   });
 
+  it('Q9: a cut before the marker was filled says the note was not touched', async () => {
+    await note('A', plain('Book A'));
+    await tool('plan');
+    await writeFile(marker('A'), '');
+
+    expect(await tool('write')).toBe(1);
+
+    expect(output()).toContain('just before saving Library/A.md, and did not touch it');
+    expect(await read('A')).toBe(plain('Book A'));
+  });
+
+  it('Q9: a note with no room for a marker is left as it was and named', async () => {
+    const name = 'n'.repeat(240);
+    await note(name, plain('Long Book'));
+    await tool('plan');
+    const before = await tree(vault);
+
+    expect(await tool('write')).toBe(1);
+
+    expect(output()).toContain('Long Book is as it was');
+    expect(await tree(vault)).toEqual(before);
+  });
+
   it('Q9: a note that does not read back as written stops the run and is named', async () => {
     await note('A', plain('Book A'));
     await note('B', plain('Book B'));
@@ -410,27 +494,45 @@ describe('the commands', () => {
     await tool('write');
     const working = io;
     io = { ...io, save: cutAt('A') };
+    marked = undefined;
     expect(await tool('restore')).toBe(1);
+    expect(marked).toBe(run);
+    const cut = await tree(vault);
+
+    // The repair itself cannot save: the note is still half-written, and still marked.
+    io = { ...working, save: () => Promise.reject(new Error('locked')) };
+    expect(await tool('restore')).toBe(1);
+    expect(output()).toContain('is still half-written');
+    expect(await tree(vault)).toEqual(cut);
 
     io = working;
     expect(await tool('restore')).toBe(0);
     expect(await tree(vault)).toEqual(original);
   });
 
-  it('Q12: `write` and `restore` keep the file itself, and so its creation date', async () => {
+  it('Q10: `restore` clears the marker of a note the cut never reached', async () => {
     await note('A', plain('Book A'));
-    // A rename over the note would give it another file's number, on any system.
-    const file = async (): Promise<bigint> => (await stat(at('A'), { bigint: true })).ino;
-    const before = await file();
+    const original = await tree(vault);
     await tool('plan');
+    await writeFile(marker('A'), run);
 
+    expect(await tool('restore')).toBe(0);
+
+    expect(await tree(vault)).toEqual(original);
+  });
+
+  it('Q10: `restore` leaves a note that another run was cut off in', async () => {
+    await note('A', plain('Book A'));
+    await tool('plan');
     await tool('write');
-    expect(await read('A')).toBe(plain('Book A', QUOTED));
-    expect(await file()).toBe(before);
+    await note('A', 'half');
+    await writeFile(marker('A'), join(root, 'run2'));
+    const before = await tree(vault);
 
-    await tool('restore');
-    expect(await read('A')).toBe(plain('Book A'));
-    expect(await file()).toBe(before);
+    expect(await tool('restore')).toBe(1);
+
+    expect(await tree(vault)).toEqual(before);
+    expect(output()).toContain(`--run "${join(root, 'run2')}"`);
   });
 
   it('Q10: `restore` gives back the original bytes, and skips a note edited since', async () => {
@@ -450,6 +552,22 @@ describe('the commands', () => {
     expect(printed).toContain('left, edited since: Book B');
     expect(await read('C')).toBe(plain('Book C', QUOTED));
     expect(printed).toContain('left, its backup copy is missing or damaged: Book C');
+  });
+
+  it('Q12: `write` and `restore` keep the file itself, and so its creation date', async () => {
+    await note('A', plain('Book A'));
+    // A rename over the note would give it another file's number, on any system.
+    const file = async (): Promise<bigint> => (await stat(at('A'), { bigint: true })).ino;
+    const before = await file();
+    await tool('plan');
+
+    await tool('write');
+    expect(await read('A')).toBe(plain('Book A', QUOTED));
+    expect(await file()).toBe(before);
+
+    await tool('restore');
+    expect(await read('A')).toBe(plain('Book A'));
+    expect(await file()).toBe(before);
   });
 });
 
@@ -483,6 +601,12 @@ describe('Q11: the folders', () => {
     expect(await tree(root)).toEqual(before);
   });
 
+  it('refuses a run folder inside a vault that is named through a link', async () => {
+    vault = join(root, 'to-vault');
+    expect(await tool('plan', join(root, 'vault', 'run'))).toBe(1);
+    expect(output()).toContain('inside the vault');
+  });
+
   it('refuses a missing `--vault`, whatever the environment names', async () => {
     vi.stubEnv('STACKS_VAULT', vault);
     try {
@@ -490,7 +614,7 @@ describe('Q11: the folders', () => {
     } finally {
       vi.unstubAllEnvs();
     }
-    expect(output()).toContain('usage:');
+    expect(output()).toContain('naming both folders');
     expect(await readdir(root)).not.toContain('run');
   });
 
