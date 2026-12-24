@@ -17,7 +17,6 @@
  * names no YAML keys (2026-11). `key` mirrors the `--key` flag; the first real run settles it.
  */
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import {
   chmodSync,
   closeSync,
@@ -276,50 +275,6 @@ export async function runTunnel(
     process.removeListener('exit', config.remove);
     config.remove();
   }
-}
-
-/**
- * The binary the device check's CI job runs, pinned (ADR-0171). BrowserStack serves the binary
- * at one address that always answers with the latest build, with no version in the URL, so the pin
- * is the **host, the path and the SHA-256 of the bytes**; `published` is the address's own
- * `Last-Modified`, for the human who has to bump it. A build that differs is refused and never run:
- * the binary reads the key, so unpinned bytes would run beside it. Bump all three together.
- */
-export const LOCAL_BINARY = {
-  host: 'www.browserstack.com',
-  path: '/local-testing/downloads/binaries/BrowserStackLocal-linux-x64',
-  sha256: '00530aa185b84545756dfa055ad32d64df1b4c4662e0e16aa0dc048501200912',
-  published: '2026-11-12',
-} as const;
-
-/** The one address the pinned binary is fetched from. */
-export function binaryUrl(): string {
-  return `https://${LOCAL_BINARY.host}${LOCAL_BINARY.path}`;
-}
-
-/** Whether `bytes` are the pinned build, byte for byte. */
-export function matchesPin(bytes: Uint8Array): boolean {
-  return createHash('sha256').update(bytes).digest('hex') === LOCAL_BINARY.sha256;
-}
-
-/**
- * Downloads the pinned binary into `dir` and returns its path. **Refuses a build whose hash is not
- * the pin**: nothing is written, and the message carries neither the bytes nor the hash read.
- * A redirect is an error, so the host stays the pinned one whatever the answer says.
- */
-export async function downloadBinary(
-  dir: string,
-  get: (url: string, init: RequestInit) => Promise<Response>,
-): Promise<string> {
-  const reply = await get(binaryUrl(), { redirect: 'error' });
-  if (!reply.ok) throw new Error(`the Local binary download answered HTTP ${String(reply.status)}`);
-  const bytes = new Uint8Array(await reply.arrayBuffer());
-  if (!matchesPin(bytes)) {
-    throw new Error('the Local binary is not the pinned build; it is refused and not run');
-  }
-  const path = join(dir, 'BrowserStackLocal');
-  writeFileSync(path, bytes, { mode: 0o700 });
-  return path;
 }
 
 /** Whether the binary's log says the tunnel is up. */

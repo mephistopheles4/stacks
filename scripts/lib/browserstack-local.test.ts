@@ -16,9 +16,7 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   binaryArgs,
-  binaryUrl,
   configFileText,
-  downloadBinary,
   onlyList,
   parseLauncherArgs,
   readKey,
@@ -281,24 +279,5 @@ describe('runTunnel — a fake key and a refused connection', () => {
       print: () => undefined,
     });
     expect(code).toBe(1);
-  });
-});
-
-describe('the pinned binary', () => {
-  it('is fetched from the pinned host only, and a build whose hash differs is refused and not written', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'pin-test-'));
-    try {
-      const asked: string[] = [];
-      const wrong = (url: string): Promise<Response> => {
-        asked.push(url);
-        return Promise.resolve(new Response(new Uint8Array([1, 2, 3])));
-      };
-      expect(new URL(binaryUrl()).hostname).toBe('www.browserstack.com');
-      await expect(downloadBinary(dir, wrong)).rejects.toThrow('not the pinned build');
-      expect(asked).toEqual([binaryUrl()]);
-      expect(existsSync(join(dir, 'BrowserStackLocal'))).toBe(false);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
   });
 });

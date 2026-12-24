@@ -175,8 +175,13 @@ const ALLOWED = [
   // and the build script copies and judges the fixture site. Neither opens a note or names a vault.
   'scripts/build-device-fixture.ts',
   'scripts/check-devices.ts',
+  // STACKS-3. Downloads BrowserStack's Local binary into a scratch folder and checks who signed for
+  // it. The one path it takes, `--out`, is where the checked program is copied to.
+  'scripts/check-local-binary.ts',
   'scripts/lib/browserstack-key.ts',
   'scripts/lib/browserstack-local.ts',
+  // STACKS-3. Writes a downloaded program, its checksum list and signature into a folder it is given.
+  'scripts/lib/local-binary.ts',
   'scripts/lib/confinement-probe.ts',
   'scripts/lib/fixture-dist.ts',
   'scripts/preview-fixture.ts',

@@ -225,7 +225,7 @@
     "rather than an omission. See docs/adr/0061-the-mutation-floor-refuses-deploy.md and",
     "docs/adr/0068-the-complexity-cap-only-falls.md."
   ],
-  "configHash": "sha256:7c8c957c9c374b5d7dac42886aff6bf6c59411dce3fee1413c9e1447289da8d9",
+  "configHash": "sha256:bf719360dc501edf35eee9112047b5c9f4b736a10565f6b6f292d95164b25273",
   "fixtureHash": "sha256:2af72f80e58a4aed4c9725b7bd4f8c035e2659ed5843e819befc253218691c6a",
   "scopes": {
     "packages/core/src": {

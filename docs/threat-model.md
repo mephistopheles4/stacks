@@ -295,14 +295,15 @@ so invariants 1, 2 and 4 hold by structure.
 **Crosses:** out, by the owner's hand and after merge from `devices.yml`: the
 BrowserStack key, in an `Authorization` header to the Automate hub, and the fixture
 build, over Local's one-port tunnel, to a cloud phone. In: the hub's and the page's
-replies.
+replies, and BrowserStack's Local binary with its signed checksum list.
 
 **Controls:**
 
 - *Repo.* The key goes only to constant HTTPS addresses and is masked.
   In CI it is an environment secret of `browserstack` (branch policy `main`
-  alone), read by one step that installs no package and checks the Local binary
-  against a pinned SHA-256; the build is made in a job with no secret.
+  alone), read by one step that installs no package. A step before it, with no key,
+  keeps the Local binary only when a checksum list signed by BrowserStack's
+  pinned key names its hash (ADR-0243); the build is made in a job with no secret.
 - *Repo.* Only fixture titles are served.
 - *Owner's hand.* The tunnel runs with `--only` one port and `--force-local` off.
 

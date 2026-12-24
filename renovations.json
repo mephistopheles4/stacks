@@ -200,6 +200,14 @@
       "reason": "jscpd moved to 5.4.3. Measured over the identical tree, main at 00af59d under 5.4.2 against the bump at 7e7a157 under 5.4.3, which differ only in package.json and the lockfile: pnpm duplication:report printed byte-identical output under both. The whole tree reads 107 clones, 1075 duplicated lines, 123372 total lines and 0 ignored, and all ten declared scopes are unchanged. Totals were compared, not the clone spans one by one. So the window is declared preserved; no code reads a duplication calibration window yet (#269). One gap: the tree holds no jscpd:ignore block, and 5.4.3 changes how the markers are found in JS and TS, so that was not exercised.",
       "pr": 649,
       "preserves": true
+    },
+    {
+      "date": "2026-12-24",
+      "stamp": "configHash",
+      "value": "sha256:bf719360dc501edf35eee9112047b5c9f4b736a10565f6b6f292d95164b25273",
+      "reason": "The scripts scope's exclusions changed for the signed Local binary (STACKS-3, ADR-0243): scripts/check-local-binary.ts joined the list, run by two workflows and never a Vitest spec. The download check moved out of lib/browserstack-local.ts into lib/local-binary.ts, which is in the mutated set, so the scope's inventory moved. Reasoned from the configuration diff, not from a mutation run.",
+      "pr": 697,
+      "preserves": false
     }
   ]
 }
