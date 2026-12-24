@@ -1,5 +1,5 @@
 """The front wall and the floor before it: the door, the lectern, the pot of scrolls, the bench, the
-runner and the unrolled map (STACKS-41)."""
+wall candle, the runner and the sea chart (STACKS-41)."""
 import math
 import os
 import random
@@ -143,12 +143,12 @@ def lectern(at, yaw):
     out.append(_plank((-0.325, 0.212, -0.020), (0.325, 0.240, 0.020), dark, slope, 0.007))
     for x in (-0.20, 0.20):  # cheeks under the slope
         me, bm = bpy.data.meshes.new("cheek"), bmesh.new()
-        line = [(-0.165, 0.935), (0.165, 0.975), (0.180, 1.155), (-0.175, 0.920)]
+        line = [(-0.165, 0.935), (0.165, 0.955), (0.180, 1.155)]
         a, b = ([bm.verts.new((x + s, y, z)) for y, z in line] for s in (-0.012, 0.012))
         bm.faces.new(a)
         bm.faces.new(b[::-1])
-        for i in range(4):
-            bm.faces.new((a[i], b[i], b[(i + 1) % 4], a[(i + 1) % 4]))
+        for i in range(3):
+            bm.faces.new((a[i], b[i], b[(i + 1) % 3], a[(i + 1) % 3]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(me)
         bm.free()
@@ -294,7 +294,7 @@ def _woollen(b):
 
 
 def runner(at, yaw):
-    """A second carpet. One corner has been kicked over, and a low fold runs across it."""
+    """The runner by the door. One corner has been kicked over, and a low fold runs across it."""
     w, h, thick, bend = 1.00, 1.86, 0.007, 0.024
     line, into = Vector((0.235, 0.62)), Vector((0.80, 0.60)).normalized()  # the crease, and the way to the corner that turned
 

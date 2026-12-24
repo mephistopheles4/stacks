@@ -26,7 +26,8 @@ GROUPS = {
 # The page cuts away the outward faces of what is named `room_walls` or `room_floor`, so a viewer
 # outside sees in. Only flat pieces may carry those names: the rule would also take the near side of the
 # window's recess, the vault's steep feet, and the sides of the gaps in the paving, which would open to the
-# sky. The paving has no underside, so it needs no cut. Every other group is `room_<group>`.
+# sky. The paving has no underside, so it needs no cut. `room_stone_<n>` is
+# for one-sided stonework, which the page leaves alone. Every other group is `room_<group>`.
 NODES = {"walls": "room_walls", "floor": "room_ground", "vault": "room_stone_0", "stone": "room_stone_1"}
 
 # the share of its triangles a finely drawn piece keeps
@@ -38,13 +39,14 @@ TILE = {"floor": 1.1, "fill_floor": 1.1, "back_wall": 1.1, "left_wall": 1.1, "ri
 
 # pieces that come with a layout of their own, made for their shape: it is kept
 OWN_LAYOUT = {"chair", "chest", "cabinet", "hourglass", "globe", "jug", "capital", "chained_book", "stool", "goblet_a", "goblet_b", "door",
-              "small_rug_fringe"}
+              "large_rug_fringe", "small_rug_fringe"}
 
 # a piece's share of its sheet follows how near it is to the start view. The room's shell runs close
-# past that view, behind it, and does not earn a big share by that: these say how far to call it
+# past that view, behind it, and does not earn a big share by that, nor do the pieces by the front wall:
+# these say how far to call them
 REACH = {"back_wall": 2.4, "right_wall": 3.0, "left_wall": 3.2, "front_wall": 3.2, "vault_ceiling": 3.6, "floor": 2.4,
          "fill_floor": 2.8, "stacks_ab": 2.6, "door": 2.6, "door_surround": 3.2, "lectern": 2.2, "runner": 2.4, "chart": 2.0, "corner_corbels": 5.0}
 
-# the angle a surface may turn before the unwrap starts a new patch; cloth turns softly everywhere. Folded
-# cloth can land on itself at one angle and not at the next: `shared/overlap.mjs` tells
+# the angle a surface may turn before the unwrap starts a new patch; cloth turns softly everywhere, and at
+# these angles little of it lands on itself. `bake_group.py` moves what does
 ANGLE, ANGLE_OF = 66, {"cloth": 55, "front_floor": 30, "rug": 45}

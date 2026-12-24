@@ -84,6 +84,49 @@ def in_edit_mode(objs, faces, step):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
+def triangles(o):
+    """Each triangle's corners on the sheet, and the face it is part of."""
+    o.data.calc_loop_triangles()
+    n = len(o.data.loop_triangles)
+    at, face = np.empty(n * 3, np.int32), np.empty(n, np.int32)
+    o.data.loop_triangles.foreach_get("loops", at)
+    o.data.loop_triangles.foreach_get("polygon_index", face)
+    return corners(o.data.uv_layers["bake"])[at.reshape(-1, 3)], face
+
+
+def on_another(objs, sees):
+    """Per face: does it cover a spot of the sheet, 3 pixels wide or more, that another face has. One of the
+    two would show the other's light. A folded cloth can land on itself, and so can a scan's own layout.
+    A pixel belongs to the faces its middle falls in, so faces that only touch share none."""
+    taken, twice, hits = np.full(SIZE * SIZE, -1, np.int64), np.zeros((SIZE, SIZE), bool), []
+    for k, o in enumerate(objs):
+        p, face = triangles(o)
+        for i in np.flatnonzero(sees[o.name][face]):
+            (x0, y0), (x1, y1), (x2, y2) = p[i].astype(float) * SIZE - 0.5
+            area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+            if abs(area) < 1e-9:
+                continue
+            x = np.arange(max(0, math.ceil(min(x0, x1, x2))), min(SIZE - 1, math.floor(max(x0, x1, x2))) + 1)
+            y = np.arange(max(0, math.ceil(min(y0, y1, y2))), min(SIZE - 1, math.floor(max(y0, y1, y2))) + 1)[:, None]
+            a = ((x - x0) * (y2 - y0) - (x2 - x0) * (y - y0)) / area
+            b = ((x1 - x0) * (y - y0) - (x - x0) * (y1 - y0)) / area
+            pixel = (y * SIZE + x)[(a > 1e-6) & (b > 1e-6) & (a + b < 1 - 1e-6)]
+            mine = k << 32 | int(face[i])
+            again = pixel[(taken[pixel] >= 0) & (taken[pixel] != mine)]
+            if len(again):
+                twice.flat[again] = True
+                hits.append((o.name, face[i], again))
+            taken[pixel] = mine
+
+    def shifted(v):
+        return [np.roll(v, (j, k), (0, 1)) for j in (-1, 0, 1) for k in (-1, 0, 1)]
+    spot = np.any(shifted(np.all(shifted(twice), axis=0)), axis=0).ravel()
+    second = {o.name: np.zeros(len(o.data.polygons), bool) for o in objs}
+    for name, f, again in hits:
+        second[name][f] |= spot[again].any()
+    return second
+
+
 def unwrap(objs, sees, angle):
     """Give every seen face its own place on the sheet, a nearer piece a bigger one."""
     tools = bpy.context.scene.tool_settings
@@ -107,8 +150,15 @@ def unwrap(objs, sees, angle):
     in_edit_mode(objs, sees, bpy.ops.uv.average_islands_scale)
     for o in objs:
         lay(o.data.uv_layers["bake"], corners(o.data.uv_layers["bake"]) / reach(o))
-    shape = "AABB" if any(o.name == "fill_floor" for o in objs) else "CONCAVE"  # paving is all rectangles
-    in_edit_mode(objs, sees, lambda: bpy.ops.uv.pack_islands(rotate=True, shape_method=shape, margin_method="FRACTION", margin=MARGIN / SIZE))
+    for turn in range(5):
+        in_edit_mode(objs, sees, lambda: bpy.ops.uv.pack_islands(rotate=True, shape_method="CONCAVE", margin_method="FRACTION", margin=MARGIN / SIZE))
+        second = on_another(objs, sees)
+        if not any(f.any() for f in second.values()):
+            break
+        for o in objs:  # away from the rest, so the packer gives them a place of their own
+            lay(o.data.uv_layers["bake"], corners(o.data.uv_layers["bake"]) + 3.0 * to_corners(o, second[o.name])[:, None])
+    else:
+        sys.exit(f"[bake] faces still share a place on the sheet: { {n: int(f.sum()) for n, f in second.items() if f.any()} }")
     for o in objs:  # an unseen face must not bake over the ones that have a place
         lay(o.data.uv_layers["bake"], corners(o.data.uv_layers["bake"]) * to_corners(o, sees[o.name])[:, None])
 
@@ -117,12 +167,7 @@ def used(objs, sees):
     """The part of the sheet the seen faces cover."""
     total = 0.0
     for o in objs:
-        o.data.calc_loop_triangles()
-        n = len(o.data.loop_triangles)
-        at, face = np.empty(n * 3, np.int32), np.empty(n, np.int32)
-        o.data.loop_triangles.foreach_get("loops", at)
-        o.data.loop_triangles.foreach_get("polygon_index", face)
-        p = corners(o.data.uv_layers["bake"])[at.reshape(-1, 3)]
+        p, face = triangles(o)
         u, v = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]
         total += float((np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) / 2)[sees[o.name][face]].sum())
     return total

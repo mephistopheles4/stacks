@@ -3,7 +3,7 @@
   blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/scriptorium/save_room.py -- --out <folder>
 
 Writes <folder>/room.blend, which bake_group.py opens, and <folder>/slots.json, the places of the
-live things. Run by bake_room.py. Building takes about two minutes, most of it cloth, and every group
+live things. Run by bake_room.py. Building takes a few minutes, most of it cloth, and every group
 bakes from the one file, so they all see the same folds.
 """
 import argparse
@@ -22,6 +22,7 @@ import room  # noqa: E402
 from groups import GROUPS, THIN, TILE  # noqa: E402
 from kit import OBJ, U, modify  # noqa: E402
 from layout import SLOTS, spot  # noqa: E402
+from shapes import FLAMES  # noqa: E402
 
 # the faces of the shell that look out of the room, by centre and normal: no one stands there
 OUTWARD = {
@@ -96,6 +97,8 @@ grouped = [n for names in GROUPS.values() for n in names]
 if sorted(grouped) != sorted(OBJ):
     sys.exit(f"[room] groups.py and the room disagree: {sorted(set(grouped) ^ set(OBJ))}")
 burning = [f for f in map(put_out, (OBJ[n] for n in sorted(OBJ))) if f]
+if len(burning) != len(FLAMES):
+    sys.exit(f"[room] {len(FLAMES)} candles give light and {len(burning)} had a flame to take off")
 for i, (foot, tall) in enumerate(burning):
     spot(f"flame_{i}", foot, 0, flame_h=round(tall / U, 4), seed=i)
 for name, ratio in THIN.items():

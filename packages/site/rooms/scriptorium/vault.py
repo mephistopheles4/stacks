@@ -20,7 +20,7 @@ from mathutils.noise import noise
 from kit import MUSEUM, OBJ, drop, lathe, link, mat, merge, once, photo
 
 SPRING, RISE = 1.8, 2.05  # where the ribs leave the column's capital, and how far above it the ridge runs
-# the bays' edges; the outer ones lie 30 mm inside the walls, so no gap opens between wall and vault
+# the bays' edges; the outer ones run 30 mm into the walls, so no gap opens between wall and vault
 XS, YS = (-3.33, -1.40, 2.53), (0.16, -2.05, -6.63)
 STEEP = 1.45  # the profile's height over its half width: over 1, it comes to a point
 _ROUND = (STEEP * STEEP + 1) / 2  # the radius of its two arcs, in half widths
@@ -152,9 +152,9 @@ def _ribs():
                 _rib(bm, tint, shift, r, (x, y), (x, (y0 + y1) / 2), 1.12 if x == XS[1] else 0.8, top=1.0)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     middle = Vector((-0.4, -3.2, 0.5))
-    for f in bm.faces:  # an open sheet has no inside to go by
+    for f in bm.faces:
         f.normal_update()
-    _face_in(bm, middle)
+    _face_in(bm, middle)  # an open sheet has no inside to go by
     bm.to_mesh(me)
     bm.free()
     me.shade_smooth()

@@ -25,8 +25,8 @@ To add a piece to the room:
    A piece drawn elsewhere is in `drawn.glb`, which `shapes.py` reads.
 3. Enter it in `kit.OBJ` and name it in one group of `groups.py`. `save_room.py` refuses when the two
    differ, but a piece in neither is only a shadow, and nothing warns.
-4. Look at it with `render.py`, and run `check_room.py` on the saved room. Then bake its group, and run
-   `node packages/site/rooms/shared/overlap.mjs` on the `.glb` files the bake wrote.
+4. Look at it with `render.py`. Save the room with `save_room.py`, and run `check_room.py` on the file it
+   wrote. Then bake its group.
 """
 import argparse
 import ctypes

@@ -4,13 +4,15 @@
       --room <folder>/room.blend --out <folder>
 
 It draws only what the page will: the pieces in `groups.GROUPS`, each face from its front alone, after
-the page's cut of the walls and the floor. It fails when
+the page's cut of the walls. It fails when
 
 - one of the six views shows the magenta behind the room, which is a hole;
 - a line to the desk, from eight places outside and above the room, meets the front of a wall, the
-  floor, the vault or a rib;
-- a piece stands inside a live bookcase: the main one at every height from four rows to seven, and the
-  abandoned one at its two, or a tapestry or the vault touches the main one.
+  vault or a rib;
+- a piece stands inside a live bookcase by more than 4 mm, or runs through it: the main one at every
+  height from four rows to seven, and the abandoned one at its two. The tapestries and the vault are
+  pieces like any other;
+- a bookcase's own shadow box is among the pieces.
 """
 import argparse
 import json
@@ -30,14 +32,17 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 from groups import GROUPS, NODES  # noqa: E402
 
 U = 0.3215  # metres in one unit of the site, as in kit.py, which would empty the scene
-# where each of the six pictures stands and what it looks at, and its height of view in degrees
+# Where each picture stands, what it looks at, and its height of view in degrees. P1 is the start view,
+# which the saved camera holds; P2 shows the main bookcase, P3 the abandoned one and the cabinet, P4 the
+# window and the column, P5 the front wall, P6 the vault.
 VIEWS = {
-    "P1": ((2.332, -4.641, 1.789), (0.60, -1.75, 1.0), 47), "P2": ((0.0, -3.9, 1.35), (0.0, 0.0, 1.05), 47),
+    "P1": None, "P2": ((0.0, -3.9, 1.35), (0.0, 0.0, 1.05), 47),
     "P3": ((-0.75, -3.3, 1.35), (-3.3, -2.5, 0.85), 60), "P4": ((-0.35, -3.0, 1.45), (-2.2, 0.1, 1.45), 60),
     "P5": ((0.35, -2.4, 1.6), (0.1, -6.6, 1.1), 60), "P6": ((-0.4, -3.4, 0.5), (-0.4, -3.2, 4.0), 75),
 }
-CUT = re.compile("room_(walls|floor)$")  # the two names of this room that the page cuts
+CUT = re.compile("room_(shell|walls|ceiling|wallpaper|floor$)")  # the page's `CUTAWAY_NAMES`; of this room, only the walls
 SHELL = ("left_wall", "right_wall", "front_wall", "back_wall", "floor", "fill_floor", "vault_ceiling", "vault_ribs")
+ROOF = [n for n in SHELL if "floor" not in n]
 
 p = argparse.ArgumentParser()
 p.add_argument("--room", required=True)
@@ -50,9 +55,9 @@ with open(os.path.join(os.path.dirname(os.path.abspath(args.room)), "slots.json"
 pieces = [n for names in GROUPS.values() for n in names]
 
 
-def tree(o):
-    me = o.data
-    return BVHTree.FromPolygons([o.matrix_world @ v.co for v in me.vertices], [tuple(q.vertices) for q in me.polygons])
+def tree(o, to=Matrix.Identity(4)):
+    me, to = o.data, to @ o.matrix_world
+    return BVHTree.FromPolygons([to @ v.co for v in me.vertices], [tuple(q.vertices) for q in me.polygons])
 
 
 def as_the_page_cuts():
@@ -81,7 +86,7 @@ def outside():
     x0, x1, y0, y1 = min(q.x for q in v), max(q.x for q in v), min(q.y for q in v), max(q.y for q in v)
     desk = bpy.data.objects["desk"]
     top = max((desk.matrix_world @ Vector(c)).z for c in desk.bound_box)
-    trees, far = {n: tree(bpy.data.objects[n]) for n in SHELL}, 15 * U
+    trees, far = {n: tree(bpy.data.objects[n]) for n in ROOF}, 15 * U
     for i, x in enumerate((x0 - far, (x0 + x1) / 2, x1 + far)):
         for j, y in enumerate((y0 - far, (y0 + y1) / 2, y1 + far)):
             if i == j == 1:
@@ -103,14 +108,19 @@ def bookcases():
         x, z, y = slots[name]["position"]
         q = slots[name]["rotation"]
         place = Matrix.Translation(Vector((x, -y, z)) * U) @ Matrix.Rotation(2 * math.atan2(q[1], q[3]), 4, "Z")
-        half, deep, tall = 3.58 * U / 2, 0.72 * U / 2, rows * 1.12 * U
+        half, deep, tall = 3.58 * U / 2 - 0.004, 0.72 * U / 2 - 0.004, rows * 1.12 * U - 0.004
+        box = BVHTree.FromPolygons([(i * half, j * deep, k) for i in (-1, 1) for j in (-1, 1) for k in (0.004, tall)],
+                                   [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
         for n in pieces:
             o = bpy.data.objects[n]
             v = np.empty(len(o.data.vertices) * 3, np.float32)
             o.data.vertices.foreach_get("co", v)
             m = np.array(place.inverted() @ o.matrix_world)
             v = v.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
-            inside = (abs(v[:, 0]) < half - 0.004) & (abs(v[:, 1]) < deep - 0.004) & (v[:, 2] > 0.004) & (v[:, 2] < tall - 0.004)
+            inside = (abs(v[:, 0]) < half) & (abs(v[:, 1]) < deep) & (v[:, 2] > 0.004) & (v[:, 2] < tall)
+            through = tree(o, place.inverted()).overlap(box)
+            if through and not inside.any():
+                faults.append(f"{n} runs through {name}, with {len({a for a, _ in through})} faces")
             if inside.any():
                 faults.append(f"{n} stands inside {name}, {int(inside.sum())} points, the lowest {v[inside, 2].min():.2f} m up")
 
@@ -139,10 +149,11 @@ def holes():
     scene.view_settings.view_transform, scene.view_settings.look = "Raw", "None"
     scene.render.resolution_x, scene.render.resolution_y = 1920, 1080
     scene.render.image_settings.file_format = "PNG"
-    for name, (at, target, angle) in VIEWS.items():
-        cam = scene.camera
-        cam.data.sensor_fit, cam.data.angle = "VERTICAL", math.radians(angle)
-        cam.location, cam.rotation_euler = at, (Vector(at) - Vector(target)).to_track_quat("Z", "Y").to_euler()
+    for name, view in VIEWS.items():
+        if view:
+            cam, (at, target, angle) = scene.camera, view
+            cam.data.sensor_fit, cam.data.angle = "VERTICAL", math.radians(angle)
+            cam.location, cam.rotation_euler = at, (Vector(at) - Vector(target)).to_track_quat("Z", "Y").to_euler()
         scene.render.filepath = os.path.join(os.path.abspath(args.out), f"holes-{name}.png")
         bpy.ops.render.render(write_still=True)
         img = bpy.data.images.load(scene.render.filepath)
@@ -159,6 +170,7 @@ os.makedirs(args.out, exist_ok=True)
 for name in NODES:
     if name not in GROUPS:
         faults.append(f"NODES names a group that is not there: {name}")
+faults += [f"{n} would bake" for n in pieces if n.startswith("shadow_")]
 bookcases()
 as_the_page_cuts()
 outside()

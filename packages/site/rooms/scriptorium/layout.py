@@ -47,7 +47,7 @@ def shell():
     for name, lo, hi in (("left_wall", (-3.4, -6.6, -0.06), (-3.3, 0.13, 3.99)), ("right_wall", (2.5, -6.6, -0.06), (2.6, 0.13, 3.99)),
                          ("front_wall", (-3.6, -6.7, -0.06), (2.8, -6.6, 3.95))):
         OBJ[name] = block(name, lo, hi, stone)
-    front_floor()
+    front_paving()
     for i, name in enumerate(("floor", "fill_floor")):
         uneven(OBJ[name], 50 + i)
     block("over", (-3.6, -6.7, 4.0), (2.8, 0.6, 4.1), stone)  # the vault is one sheet, and light must not come through it
@@ -66,7 +66,7 @@ def _tiles(lo, hi, joint):
     return out
 
 
-def front_floor():
+def front_paving():
     """The drawn floor's own tiles, carried on to the front wall."""
     r = random.Random(41)
     xs, ys = _tiles(-3.3, 2.5, 2.275), _tiles(-6.6, -4.173, -4.178)
@@ -288,9 +288,10 @@ def _plain(name, colour, rough):
     return b.m
 
 
-def carpet(name, photo, middle, size, yaw, fold, feet, push, squares):
-    """The reading corner's carpet builder: a bound edge, a tied fringe, and a fold shoved up by its cloth.
-    `feet` is what shoved it, in the carpet's own axes and the site's units."""
+def carpet(name, file, middle, size, yaw, *, fold, feet, push, squares):
+    """The reading corner's carpet builder: a bound edge, a tied fringe, and a fold simulated as cloth.
+    `middle` and `size` are metres; `fold`, `feet` and `push` are `rug.FOLD`, `rug.RUCK` and `rug.PUSH`,
+    in the carpet's own axes and the site's units; `squares` is how finely it is cut each way."""
     rug.SX, rug.SY = size[0] / U, size[1] / U
     rug.FOLD, rug.RUCK, rug.PUSH = fold, feet, push
     rug.FIELD = rug._simulate()
@@ -299,7 +300,7 @@ def carpet(name, photo, middle, size, yaw, fold, feet, push, squares):
     for l in me.loops:
         x, y = shown[l.vertex_index]
         uv[l.index].uv = (0.5 - y / rug.SY, 0.5 + x / rug.SX)
-    img = bpy.data.images.load(os.path.join(INPUTS, "derived", photo), check_existing=False)
+    img = bpy.data.images.load(os.path.join(INPUTS, "derived", file), check_existing=False)
     rug._bind(img)
     img.pack()  # the binding is painted in memory only, and the room is saved to a file
     o = link(name, me, once("carpet_" + name, lambda b: _carpet(b, img)))
@@ -309,7 +310,7 @@ def carpet(name, photo, middle, size, yaw, fold, feet, push, squares):
             for n in m.node_tree.nodes:
                 if n.type == "TEX_IMAGE":
                     n.image.pack()
-    # a sheet layout of its own, each cord a straight strip: unwrapped, a curled one would cross itself
+    # a sheet layout of its own, each cord a straight strip, as a curled one unwrapped is ragged
     strips = fringe.data.uv_layers["bake"]
     strips.name, strips.active_render = "strips", True
     for l, k in zip(strips.data, fringe.data.uv_layers["UVMap"].data):
@@ -324,11 +325,13 @@ def carpet(name, photo, middle, size, yaw, fold, feet, push, squares):
 
 
 def carpets():
-    carpet("large_rug", "rug-met-446642.png", (0.95, -2.45), (2.92, 2.00), math.radians(1.6), (0.24, 2.6, 0.09), (-2.55, 0.0), 0.22, (240, 130))
+    carpet("large_rug", "rug-met-446642.png", (0.95, -2.45), (2.92, 2.00), math.radians(1.6),
+           fold=(0.24, 2.6, 0.09), feet=(-2.55, 0.0), push=0.22, squares=(240, 130))
     # by the window, at its real size: caught by a foot, and never pulled straight
     drop(OBJ.pop("small_rug"))
     OBJ["stack_c"].matrix_world.translation.x += 0.10  # off the carpet's fringe
-    carpet("small_rug", "rug-cma-2015-61.png", (-2.40, -1.02), (1.72, 1.04), math.radians(-3.4), (0.17, 2.1, 0.06), (0.25, 0.0), 0.18, (200, 104))
+    carpet("small_rug", "rug-cma-2015-61.png", (-2.40, -1.02), (1.72, 1.04), math.radians(-3.4),
+           fold=(0.17, 2.1, 0.06), feet=(0.25, 0.0), push=0.18, squares=(200, 104))
 
 
 # ── small things ───────────────────────────────────────────────────────────

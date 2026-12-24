@@ -388,7 +388,7 @@ def grid(name, nx, ny, at, uv=None, smooth=True):
 
 
 def lathe(name, profile, n, m, swell=None):
-    """Turn a line of (radius, height) round the z axis, listed from the outside in. `swell(angle, i)`
+    """Turn a line of (radius, height) round the z axis, listed in order along the line. `swell(angle, i)`
     scales the radius at the i-th point, for petals and hand-made wobble."""
     me, bm = bpy.data.meshes.new(name), bmesh.new()
     rings = []
