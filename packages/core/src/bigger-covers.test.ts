@@ -332,11 +332,12 @@ describe('bigger covers', () => {
       serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
       const mine = await art(400, 500, '#101080');
 
-      await review(replies({ apple: apple(), google: NOTHING }), async () => {
+      const output = await review(replies({ apple: apple(), google: NOTHING }), async () => {
         await writeFile(join(dir, COVER), mine);
         return 'y';
       });
 
+      expect(output).toContain('not swapped');
       expect((await readFile(join(dir, COVER))).equals(mine)).toBe(true);
     });
 
@@ -452,22 +453,40 @@ describe('bigger covers', () => {
       expect(await vaultFiles()).toMatchObject(before);
     });
 
-    it('does not offer a book whose swap was cut off, until it is undone', async () => {
-      await book();
-      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
-      const get = replies({ apple: apple(), google: NOTHING });
-      const [offer] = (await findBiggerCovers(vault, get, { stage })).offers;
-      if (offer === undefined) throw new Error('no offer to swap');
-      const steps = swapSteps(vault, offer, new Date('2026-01-02T03:04:05Z'));
-      for (let n = 0; n < 3; n += 1) await steps.next();
+    it.each([3, 4])(
+      'names a book cut off after step %i, and offers it once undone',
+      async (stop) => {
+        await book();
+        serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+        const get = replies({ apple: apple(), google: NOTHING });
+        const [offer] = (await findBiggerCovers(vault, get, { stage })).offers;
+        if (offer === undefined) throw new Error('no offer to swap');
+        const steps = swapSteps(vault, offer, new Date('2026-01-02T03:04:05Z'));
+        for (let n = 0; n < stop; n += 1) await steps.next();
 
-      const found = await findBiggerCovers(vault, get, { stage });
-      expect(found.offers).toEqual([]);
-      expect(found.skipped[0]?.reason).toContain('cut off');
+        const found = await findBiggerCovers(vault, get, { stage });
+        expect(found.offers).toEqual([]);
+        expect(found.skipped[0]?.reason).toContain('cut off');
+
+        await undoSwap(vault, 'tidal');
+        expect((await vault.listBooks())[0]?.coverSource).toBe('open-library');
+        // A source recorded as unknown later is not a swap cut off.
+        await vault.updateBook(NOTE, { cover_source: 'unknown' });
+        expect((await findBiggerCovers(vault, get, { stage })).offers).toHaveLength(1);
+      },
+    );
+
+    it('leaves a spine colour set by hand after the swap alone', async () => {
+      await book();
+      const read = await spineColour(join(dir, COVER));
+      await book(`spine_color: "${read ?? ''}"\n`);
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      await review(replies({ apple: apple(), google: NOTHING }));
+      await vault.updateBook(NOTE, { spine_color: '#123456' });
 
       await undoSwap(vault, 'tidal');
-      expect((await findBiggerCovers(vault, get, { stage })).offers).toHaveLength(1);
-      expect((await vault.listBooks())[0]?.coverSource).toBe('open-library');
+
+      expect((await vault.listBooks())[0]?.spineColor).toBe('#123456');
     });
 
     it('says a swap did not finish when it fails after the note has changed', async () => {
@@ -506,6 +525,8 @@ describe('bigger covers', () => {
       expect(output).not.toContain('$(x)');
       expect(asked).toHaveLength(1);
       expect(asked[0]).not.toContain('\u001b');
+      expect(await undoSwap(vault, 'tidal')).not.toContain('\u001b');
+      expect(await review(replies({ apple: NOTHING, google: NOTHING }))).not.toContain('\u001b');
     });
 
     it('refuses an empty title', async () => {

@@ -233,6 +233,15 @@ describe('API miss', () => {
     expect(await lookup('zzzqqqxx no such book anywhere', openLibraryMiss)).toEqual([]);
   });
 
+  it('keeps the ISBN that was asked for when only Google answers and names none', async () => {
+    const get: HttpGet = async (url) =>
+      isHost(url, GOOGLE_BOOKS)
+        ? { items: [{ id: 'tidal', volumeInfo: { title: 'The Tidal Engine' } }] }
+        : await openLibraryMiss(url);
+
+    expect((await lookupByIsbn('978-1-60358-055-7', get))?.isbn).toBe(CAPTURED_ISBN);
+  });
+
   it('appends the Google Books key only when there is one', async () => {
     const seen: string[] = [];
     const spy = async (url: string): Promise<undefined> => {

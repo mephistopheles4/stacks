@@ -796,7 +796,7 @@ The title and author, or the ISBN, of every book it looks up go to Apple and Goo
 A swap changes the cover file and `cover_source`. If the note's spine colour was read from the old cover, it is read again from the new one; a colour you set by hand stays.
 
 - **"not fully checked, run again"** means a provider or an image did not arrive. Replies are cached, so a second run asks only for the missing ones. Images are downloaded again.
-- **Old covers** go to `Library/covers/replaced/`, each with a `.json` record that `--undo` reads. Delete the folder whenever you like: only the undo is lost.
+- **Old covers** go to `Library/covers/replaced/`, each with a `.json` record that `--undo` reads, and removes when it is done. Delete the folder whenever you like: only the undo is lost.
 - **Cut off mid-swap?** The cover is whole, and `cover_source` may read `unknown`. The next `--bigger` run names the book and does not offer it. `--undo` puts the old cover back, and the book is offered again.
 - **`--undo` refuses** when the cover is neither the old one nor the swapped one, because you have changed it since.
 - **`--undo` restores the values** of `cover_source` and the spine colour. A comment or unusual quoting on those two lines is lost in the swap and does not come back.

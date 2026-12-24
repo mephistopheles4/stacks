@@ -300,7 +300,7 @@ export async function* swapSteps(
 /** The newest record of each note still in the vault, with that note. */
 async function latestSwaps(
   vault: VaultAdapter,
-): Promise<{ readonly book: BookRecord; readonly record: SwapRecord }[]> {
+): Promise<{ readonly book: BookRecord; readonly record: SwapRecord; readonly file: string }[]> {
   const replaced = join(vault.coverDir(), REPLACED_DIR);
   let names: string[];
   try {
@@ -309,16 +309,17 @@ async function latestSwaps(
     return [];
   }
 
-  const latest = new Map<string, SwapRecord>();
+  const latest = new Map<string, { record: SwapRecord; file: string }>();
   for (const name of names) {
-    const record = await readRecord(join(replaced, name));
+    const file = join(replaced, name);
+    const record = await readRecord(file);
     if (record === undefined) console.warn(`stacks: could not read the swap record ${name}`);
-    else latest.set(record.note, record);
+    else latest.set(record.note, { record, file });
   }
 
   return (await vault.listBooks()).flatMap((book) => {
-    const record = latest.get(book.sourcePath);
-    return record === undefined ? [] : [{ book, record }];
+    const swap = latest.get(book.sourcePath);
+    return swap === undefined ? [] : [{ book, ...swap }];
   });
 }
 
@@ -395,14 +396,14 @@ export async function undoSwap(vault: VaultAdapter, title: string): Promise<stri
     throw new Error(`"${title}" fits more than one swapped book; give one of: ${paths}`);
   }
 
-  const { book, record } = match;
+  const { book, record, file } = match;
   const hash = await currentHash(vault, record.cover);
   if (
     (hash !== record.oldHash && hash !== record.newHash) ||
     coverFileName(book.cover ?? '') !== record.cover
   ) {
     throw new Error(
-      `the cover of "${book.title}" changed after the swap, so it is left alone; the old file is covers/${REPLACED_DIR}/${record.kept}`,
+      `the cover of "${printable(book.title)}" changed after the swap, so it is left alone; the old file is covers/${REPLACED_DIR}/${record.kept}`,
     );
   }
 
@@ -427,7 +428,9 @@ export async function undoSwap(vault: VaultAdapter, title: string): Promise<stri
       ? { spine_color: record.oldSpine }
       : {}),
   });
-  return book.title;
+  // Last, so an undo cut off can run again. The old cover's file stays.
+  await rm(file);
+  return printable(book.title);
 }
 
 export interface ReviewOptions extends FindOptions {
