@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT } from './repo-root.ts';
 
 /**
  * The binary the device check's CI job runs, and who must have signed for it (ADR-0243).
@@ -37,7 +38,10 @@ export interface SigningKey {
 /** BrowserStack's key, from the file beside this module. */
 export function browserstackSigningKey(): SigningKey {
   return {
-    armored: readFileSync(new URL('./browserstack-signing-key.asc', import.meta.url), 'utf8'),
+    armored: readFileSync(
+      join(REPO_ROOT, 'scripts', 'lib', 'browserstack-signing-key.asc'),
+      'utf8',
+    ),
     fingerprint: '2F33AD14CAECB66DC20CF5F40B2DE38DBDE36F90',
   };
 }
