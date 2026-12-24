@@ -1324,9 +1324,14 @@ carry a table of their H2 and H3 headings, unless `scripts/toc.config.json`
 excludes them
 ([ADR-0198](adr/0198-long-reference-docs-carry-a-generated-table-of-contents.md)).
 
+**Install its packages first**, once per checkout and after each update:
+`npm ci --prefix pact/deps --ignore-scripts`. `pnpm install` does not
+cover them, and without them the script exits 2 with `REFUSED toc/deps`.
+
 ⚠️ **The script is vendored.** To update it, copy `docs/toc.mjs` from
 [the pact](https://github.com/mephistopheles4/the-pact), then add
-`// Source: the-pact <commit>` as a new line 2.
+`// Source: the-pact <commit>` as a new line 2. Copy `pact/deps/package.json`
+and `pact/deps/package-lock.json` from the same commit, unchanged.
 
 ## The hooks — what arrives with `pnpm install`, and reading the CRAP table
 
