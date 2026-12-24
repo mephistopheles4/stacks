@@ -66,8 +66,8 @@ const ALLOWED = [
   // adapter still owns *where*; only the bytes land outside it.
   'packages/core/src/covers/cache-cover.ts',
   // STACKS-16. Reads and replaces cover files inside `vault.coverDir()`, keeps the old ones in a
-  // folder below it, and fills a stage folder outside the vault. Every note is read and written
-  // through the adapter.
+  // folder below it with a JSON record of each swap for `--undo`, and fills a stage folder outside
+  // the vault. Every note is read and written through the adapter.
   'packages/core/src/bigger-covers.ts',
   // The `.cache/` of API responses, so tests and rebuilds never re-hit a
   // provider. Nothing here is vault data.

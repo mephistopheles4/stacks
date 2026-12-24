@@ -11,6 +11,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 - [`add` and `enrich`](#add-and-enrich)
 - [Choosing a cover](#choosing-a-cover)
 - [Staging a cover](#staging-a-cover)
+- [Swapping a small cover by hand](#swapping-a-small-cover-by-hand)
 
 <!-- END doctoc -->
 
@@ -111,3 +112,17 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 **C43.** A JPEG the stage encodes again is stored at full colour resolution, and a PNG stays a PNG. Test: [`publish.test.ts`](../../../packages/core/src/publish.test.ts), "does not subsample chroma on a jpeg it has to shrink" · "leaves a png a png".
 
 **C44.** A `cover:` value cannot read or write outside the covers folder, whichever slash it uses. Test: [`cover-path.test.ts`](../../../packages/core/src/covers/cover-path.test.ts), "never escapes the covers directory, whatever the separator" · [`publish.test.ts`](../../../packages/core/src/publish.test.ts), "refuses to let a cover path climb out of the covers directory".
+
+## Swapping a small cover by hand
+
+**C45.** `covers --bigger` looks up only covers of 512px or less and offers only pictures over 512px, the larger when both providers have one. Test: [`bigger-covers.test.ts`](../../../packages/core/src/bigger-covers.test.ts), the block that starts "claim 1".
+
+**C46.** A blank picture, a jacket spread, and an ISBN answer with another title that does not name that ISBN are never offered. Test: [`bigger-covers.test.ts`](../../../packages/core/src/bigger-covers.test.ts), the block that starts "claim 2".
+
+**C47.** Nothing in the vault changes without a yes, and a yes writes the bytes the page showed. Test: [`bigger-covers.test.ts`](../../../packages/core/src/bigger-covers.test.ts), the block that starts "claim 3".
+
+**C48.** A yes changes the cover, `cover_source` and a spine colour read from the old cover, and keeps the old file where no build ships it. Test: [`bigger-covers.test.ts`](../../../packages/core/src/bigger-covers.test.ts), the block that starts "claim 4".
+
+**C49.** Stopped after any step, the cover is whole and `cover_source` names no wrong provider. `--undo` puts back the old file and the old values. Test: [`bigger-covers.test.ts`](../../../packages/core/src/bigger-covers.test.ts), the block that starts "claim 5".
+
+**C50.** A book whose provider or picture did not arrive is reported as not fully checked. Test: [`bigger-covers.test.ts`](../../../packages/core/src/bigger-covers.test.ts), the block that starts "claim 6".

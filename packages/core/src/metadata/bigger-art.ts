@@ -67,8 +67,8 @@ async function googleRecord(
     isProbablySameBook(wanted, `${found.title} ${found.author ?? ''}`);
 
   if (book.isbn !== undefined && isValidIsbn(book.isbn)) {
-    const found = await googleBooks.lookupByIsbn(book.isbn, get, options.googleBooksKey);
-    // A volume that names another ISBN has to pass on its title instead.
+    const found = await googleBooks.volumeByIsbn(book.isbn, get, options.googleBooksKey);
+    // A volume that names another ISBN, or none, has to pass on its title instead.
     return found !== undefined && (found.isbn === normaliseIsbn(book.isbn) || isSame(found))
       ? found
       : undefined;

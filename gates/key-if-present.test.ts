@@ -17,7 +17,7 @@
  * `{}` for an absent value and escape: an early return
  * (`if (v === undefined) return {};`) and an expression-bodied arrow. Both were
  * checked rather than assumed. Widening to catch the first would flag
- * `covers/cover-keys.ts:31`, which is that exact line and is *not* a copy of
+ * `coverKeys` in `covers/cover-keys.ts`, which has that exact line and is *not* a copy of
  * anything — so the choice is a narrow anchor with a stated gap, or a broad one
  * with a standing exemption for a file that has done nothing wrong. This picks
  * the gap, on the same reasoning `codeOf` states about not being a parser: it

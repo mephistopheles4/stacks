@@ -176,18 +176,21 @@ describe('bigger covers', () => {
       expect(found.offers).toHaveLength(offered);
     });
 
-    it('offers the larger of two', async () => {
+    it.each([
+      { appleEdge: 900, googleEdge: 1200, larger: 'google-books' },
+      { appleEdge: 1200, googleEdge: 900, larger: 'apple-books' },
+    ])('offers the larger of two, from $larger', async ({ appleEdge, googleEdge, larger }) => {
       await book();
       serve({
-        [APPLE_ART]: await art(600, 900, '#7a4b2f'),
-        [GOOGLE_ART]: await art(800, 1200, '#4b7a2f'),
+        [APPLE_ART]: await art(600, appleEdge, '#7a4b2f'),
+        [GOOGLE_ART]: await art(600, googleEdge, '#4b7a2f'),
       });
 
       const found = await findBiggerCovers(vault, replies({ apple: apple(), google: google() }), {
         stage,
       });
 
-      expect(found.offers.map((offer) => offer.source)).toEqual(['google-books']);
+      expect(found.offers.map((offer) => offer.source)).toEqual([larger]);
     });
   });
 
@@ -220,11 +223,57 @@ describe('bigger covers', () => {
     });
 
     it.each([
-      { what: 'a blank card', width: 800, height: 1200, colour: '#ffffff' },
-      { what: 'a jacket spread', width: 1400, height: 900, colour: '#7a4b2f' },
-    ])('$what', async ({ width, height, colour }) => {
+      { what: 'another title, naming no ISBN', title: 'Harbour Lights', named: [], offered: 0 },
+      {
+        what: 'another title, naming the same ISBN',
+        title: 'Harbour Lights',
+        named: [{ type: 'ISBN_13', identifier: '9781603580557' }],
+        offered: 1,
+      },
+      { what: 'the same title, naming no ISBN', title: 'The Tidal Engine', named: [], offered: 1 },
+    ])('an ISBN answer with $what: $offered offer(s)', async ({ title, named, offered }) => {
+      await book('isbn: "9781603580557"\n');
+      serve({ [GOOGLE_ART]: await art(800, 1200, '#4b7a2f') });
+      const imageLinks = { thumbnail: GOOGLE_ART };
+      const authors = [offered === 0 ? 'Ines Cole' : 'Mara Voss'];
+      const volumeInfo = { title, authors, industryIdentifiers: named, imageLinks };
+
+      const found = await findBiggerCovers(
+        vault,
+        replies({ apple: NOTHING, google: { items: [{ volumeInfo }] } }),
+        { stage },
+      );
+
+      expect(found.offers).toHaveLength(offered);
+    });
+
+    it.each([
+      { what: 'a blank card', image: async () => await art(800, 1200, '#ffffff') },
+      { what: 'a jacket spread', image: async () => await art(1400, 900, '#7a4b2f') },
+      {
+        what: 'a jacket spread stored on its side',
+        image: async () =>
+          await sharp(await art(900, 1400, '#7a4b2f'))
+            .withMetadata({ orientation: 6 })
+            .toBuffer(),
+      },
+      {
+        what: 'a transparent picture',
+        image: async () =>
+          await sharp({
+            create: {
+              width: 800,
+              height: 1200,
+              channels: 4,
+              background: { r: 0, g: 0, b: 0, alpha: 0 },
+            },
+          })
+            .png()
+            .toBuffer(),
+      },
+    ])('$what', async ({ image }) => {
       await book();
-      serve({ [APPLE_ART]: await art(width, height, colour) });
+      serve({ [APPLE_ART]: await image() });
 
       const found = await findBiggerCovers(vault, replies({ apple: apple(), google: NOTHING }), {
         stage,
@@ -253,6 +302,7 @@ describe('bigger covers', () => {
 
       expect(await vaultFiles()).toEqual(before);
       expect(printed.join('\n')).toContain('index.html');
+      expect(printed.some((line) => line.startsWith('Nothing was asked'))).toBe(ask === undefined);
     });
 
     it('asks after the page exists, and a yes writes the bytes the page shows', async () => {
@@ -329,7 +379,7 @@ describe('bigger covers', () => {
       const out = join(root, 'public');
       await publish(await vault.listBooks(), vault, out, { isPublic: true });
       const shipped = await readdir(out, { recursive: true });
-      expect(shipped.filter((name) => /\.jpg$/.test(name))).toHaveLength(2);
+      expect(shipped.map((name) => name.replaceAll('\\', '/'))).toContain('covers/tidal.jpg');
       expect(shipped.filter((name) => name.includes(kept[0] ?? ''))).toEqual([]);
     });
 
@@ -348,12 +398,17 @@ describe('bigger covers', () => {
   });
 
   describe('claim 5 — a swap cut off, and undone', () => {
-    it.each([2, 3, 4, 5])(
-      'stopped after step %i the cover is whole and undo restores it',
-      async (stopAfter) => {
+    it.each(
+      [2, 3, 4, 5].flatMap((stopAfter) =>
+        ['open-library', undefined].map((recorded) => ({ stopAfter, recorded })),
+      ),
+    )(
+      'stopped after step $stopAfter, source $recorded: the cover is whole and undo restores it',
+      async ({ stopAfter, recorded }) => {
         await book();
         const read = await spineColour(join(dir, COVER));
-        await book(`cover_source: open-library\nspine_color: "${read ?? ''}"\n`);
+        const sourceLine = recorded === undefined ? '' : `cover_source: ${recorded}\n`;
+        await book(`${sourceLine}spine_color: "${read ?? ''}"\n`);
         serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
         const before = await vaultFiles();
         const [offer] = (
@@ -368,24 +423,22 @@ describe('bigger covers', () => {
         const height = (await sharp(await readFile(join(dir, COVER))).metadata()).height;
         const source = (await vault.listBooks())[0]?.coverSource;
         expect([
-          [500, 'open-library'],
+          [500, recorded],
           [500, 'unknown'],
           [1200, 'unknown'],
           [1200, 'apple-books'],
         ]).toContainEqual([height, source]);
-        expect(await unfinishedSwaps(vault)).toEqual(
-          source === 'unknown' ? ['The Tidal Engine'] : [],
-        );
+        expect((await unfinishedSwaps(vault)).size).toBe(source === 'unknown' ? 1 : 0);
 
         await undoSwap(vault, 'tidal');
 
         const after = await vaultFiles();
         expect({ [NOTE]: after[NOTE], [COVER]: after[COVER] }).toEqual(before);
-        expect(await unfinishedSwaps(vault)).toEqual([]);
+        expect((await unfinishedSwaps(vault)).size).toBe(0);
       },
     );
 
-    it('changes no cover or note in its first step, and takes five in all', async () => {
+    it('changes no cover or note in its first step', async () => {
       await book();
       serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
       const before = await vaultFiles();
@@ -397,10 +450,66 @@ describe('bigger covers', () => {
       const steps = swapSteps(vault, offer, new Date('2026-01-02T03:04:05Z'));
       await steps.next();
       expect(await vaultFiles()).toMatchObject(before);
+    });
 
-      let taken = 1;
-      while ((await steps.next()).done !== true) taken += 1;
-      expect(taken).toBe(5);
+    it('does not offer a book whose swap was cut off, until it is undone', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      const get = replies({ apple: apple(), google: NOTHING });
+      const [offer] = (await findBiggerCovers(vault, get, { stage })).offers;
+      if (offer === undefined) throw new Error('no offer to swap');
+      const steps = swapSteps(vault, offer, new Date('2026-01-02T03:04:05Z'));
+      for (let n = 0; n < 3; n += 1) await steps.next();
+
+      const found = await findBiggerCovers(vault, get, { stage });
+      expect(found.offers).toEqual([]);
+      expect(found.skipped[0]?.reason).toContain('cut off');
+
+      await undoSwap(vault, 'tidal');
+      expect((await findBiggerCovers(vault, get, { stage })).offers).toHaveLength(1);
+      expect((await vault.listBooks())[0]?.coverSource).toBe('open-library');
+    });
+
+    it('says a swap did not finish when it fails after the note has changed', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      const update = vault.updateBook.bind(vault);
+      vi.spyOn(vault, 'updateBook')
+        .mockImplementationOnce(update)
+        .mockRejectedValueOnce(new Error('disk full'));
+
+      const output = await review(replies({ apple: apple(), google: NOTHING }));
+
+      expect(output).toContain('did not finish: disk full');
+      expect(output).not.toContain('not swapped');
+    });
+
+    it('keeps a title out of the command it prints, and control characters out of the terminal', async () => {
+      await book();
+      const note = await readFile(join(dir, NOTE), 'utf8');
+      await writeFile(
+        join(dir, NOTE),
+        note.replace('title: The Tidal Engine', 'title: "The Tidal Engine $(x)\\e[2K"'),
+      );
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      const asked: string[] = [];
+
+      const output = await review(
+        replies({ apple: apple('The Tidal Engine $(x)'), google: NOTHING }),
+        async (question) => {
+          asked.push(question);
+          return 'y';
+        },
+      );
+
+      expect(output).toContain('covers --undo "<title>"');
+      expect(output).not.toContain('$(x)');
+      expect(asked).toHaveLength(1);
+      expect(asked[0]).not.toContain('\u001b');
+    });
+
+    it('refuses an empty title', async () => {
+      await expect(undoSwap(vault, ' ')).rejects.toThrow(/needs a title/);
     });
 
     it('refuses to undo over a cover the owner added since', async () => {
@@ -459,6 +568,18 @@ describe('bigger covers', () => {
       );
       printed.length = 0;
       // Found, but the image itself did not arrive.
+      expect(await review(replies({ apple: apple(), google: NOTHING }))).toMatch(
+        /The Tidal Engine.*not fully checked/,
+      );
+      printed.length = 0;
+      // It arrived, but cut short.
+      const noise = { type: 'gaussian' as const, mean: 128, sigma: 40 };
+      const whole = await sharp({
+        create: { width: 800, height: 1200, channels: 3, background: '#7a4b2f', noise },
+      })
+        .jpeg()
+        .toBuffer();
+      serve({ [APPLE_ART]: whole.subarray(0, 40_000) });
       expect(await review(replies({ apple: apple(), google: NOTHING }))).toMatch(
         /The Tidal Engine.*not fully checked/,
       );

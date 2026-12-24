@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { Command } from 'commander';
-import { lineAsker } from './ask-line.ts';
+import { terminalAsker } from './ask-line.ts';
 import { loadEnv } from './env.ts';
 import { enrichReport, enrichSummary, reportEntry, type EnrichEntry } from './enrich-report.ts';
 import { metadataOptionsFromEnv } from './metadata-options.ts';
@@ -267,7 +268,10 @@ program
   .action(async (options: CoversOptions) => {
     const modes = [options.backfill, options.bigger, options.undo].filter((m) => m !== undefined);
     if (modes.length > 1) fail('use one of --backfill, --bigger and --undo at a time');
-    const { vault, get, cache } = context();
+    if (options.undo !== undefined && options.dryRun === true) {
+      fail('--undo has no dry run; leave --dry-run out to put the old cover back');
+    }
+    const { vault, get } = context();
 
     if (options.undo !== undefined) {
       const undone = await undoSwap(vault, options.undo).catch((error: unknown) =>
@@ -279,15 +283,12 @@ program
 
     if (options.bigger === true) {
       const lookupOptions = metadataOptions();
-      // With no terminal there is nobody to say yes, so nothing is asked.
-      const asker =
-        options.dryRun === true || !process.stdin.isTTY
-          ? undefined
-          : lineAsker(process.stdin, process.stdout);
+      const asker = terminalAsker(process.stdin, process.stdout, options.dryRun === true);
       try {
         await reviewBiggerCovers(vault, get, {
           ...lookupOptions,
-          stage: join(cache, 'bigger-covers'),
+          // Outside the checkout and the vault: the page names private books.
+          stage: join(tmpdir(), 'stacks-bigger-covers'),
           print: (line) => {
             console.log(line);
           },
@@ -472,7 +473,6 @@ program
 function context(): {
   vault: ObsidianAdapter;
   vaultPath: string;
-  cache: string;
   get: ReturnType<typeof createCachedHttpGet>;
 } {
   const options = program.opts<GlobalOptions>();
@@ -482,12 +482,10 @@ function context(): {
     fail('no vault: pass --vault <path> or set STACKS_VAULT');
   }
 
-  const cache = resolve(options.cache ?? DEFAULT_CACHE);
   return {
     vault: new ObsidianAdapter(vaultPath),
     vaultPath: resolve(vaultPath),
-    cache,
-    get: createCachedHttpGet(cache),
+    get: createCachedHttpGet(resolve(options.cache ?? DEFAULT_CACHE)),
   };
 }
 

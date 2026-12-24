@@ -14,6 +14,7 @@ import sharp from './covers/sharp.ts';
 import { findLargeArt } from './metadata/bigger-art.ts';
 import type { HttpGet, MetadataOptions } from './metadata/index.ts';
 import type { BookRecord } from './types.ts';
+import { printable } from './wishlist-report.ts';
 
 /**
  * Swapping small covers for bigger ones, one yes at a time.
@@ -25,6 +26,12 @@ import type { BookRecord } from './types.ts';
 
 /** Below `covers/`, where no `cover:` value can reach: only its file name is ever used. */
 const REPLACED_DIR = 'replaced';
+
+/**
+ * Printed as it stands, never with a book's own title in it: a title is outside
+ * text, and this line is made to be pasted into a shell.
+ */
+const UNDO = 'pnpm stacks covers --undo "<title>"';
 
 /** What each cover file name says its bytes are. A swap keeps the name, so it keeps the format. */
 const FORMATS: Readonly<Record<string, 'jpeg' | 'png' | 'webp'>> = {
@@ -71,7 +78,8 @@ export async function findBiggerCovers(
   options: FindOptions,
 ): Promise<FoundCovers> {
   await rm(options.stage, { recursive: true, force: true });
-  await mkdir(options.stage, { recursive: true });
+  // The page names private books, so only this account may read the folder.
+  await mkdir(options.stage, { recursive: true, mode: 0o700 });
 
   const books = await vault.listBooks();
   const users = new Map<string, number>();
@@ -81,6 +89,7 @@ export async function findBiggerCovers(
     users.set(name, (users.get(name) ?? 0) + 1);
   }
 
+  const unfinished = await unfinishedSwaps(vault);
   const offers: CoverOffer[] = [];
   const skipped: { title: string; reason: string }[] = [];
   const none: string[] = [];
@@ -91,6 +100,12 @@ export async function findBiggerCovers(
     const skip = (reason: string): void => {
       skipped.push({ title: book.title, reason });
     };
+
+    // A second swap would record `unknown` as the old source, and undo would restore that.
+    if (unfinished.has(book.sourcePath)) {
+      skip(`an earlier swap was cut off. Put its old cover back with: ${UNDO}`);
+      continue;
+    }
 
     const cover = coverFileName(book.cover);
     const path = resolveCoverPath(vault.coverDir(), book.cover);
@@ -126,7 +141,13 @@ export async function findBiggerCovers(
         complete = false;
         continue;
       }
-      const usable = await usableCover(bytes, format);
+      let usable: Awaited<ReturnType<typeof usableCover>>;
+      try {
+        usable = await usableCover(bytes, format);
+      } catch {
+        complete = false;
+        continue;
+      }
       if (usable === undefined) continue;
       if (longEdge(usable.size) <= longEdge(best?.newSize ?? MINIMUM)) continue;
       best = { source, foundTitle: art.title, newSize: usable.size, newBytes: usable.bytes };
@@ -160,7 +181,10 @@ export async function findBiggerCovers(
   return { offers, skipped, none, unchecked };
 }
 
-/** The size a new cover has to beat. */
+/**
+ * The size a new cover has to beat. A build stages a second, larger copy only of
+ * a cover over this edge, so at or below it a picked-up book shows the shelf's copy.
+ */
 const MINIMUM: CoverSize = { width: MAX_COVER_EDGE, height: MAX_COVER_EDGE };
 
 function longEdge({ width, height }: CoverSize): number {
@@ -171,30 +195,30 @@ function hashOf(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-/** The bytes as they would be written, or `undefined` for anything that is not one whole cover. */
+/**
+ * The bytes as they would be written, or `undefined` for a blank or a jacket
+ * spread. Throws on an image cut short. Everything is judged after the picture is
+ * turned upright and made opaque, because that is what the owner would see.
+ */
 async function usableCover(
   bytes: Buffer,
   format: 'jpeg' | 'png' | 'webp',
 ): Promise<{ bytes: Buffer; size: CoverSize } | undefined> {
-  try {
-    const metadata = await sharp(bytes).metadata();
-    const { width, height } = metadata;
-    if (width / height > MAX_COVER_ASPECT) return undefined;
-    // Reads every pixel, so an image cut short throws here rather than in the vault.
-    await sharp(bytes).stats();
-    if (await isBlank(bytes)) return undefined;
+  const served = await sharp(bytes).metadata();
+  const asServed = served.format === format && !served.hasAlpha && (served.orientation ?? 1) === 1;
+  const written = asServed
+    ? bytes
+    : await sharp(bytes)
+        .rotate()
+        .flatten({ background: '#ffffff' })
+        .toFormat(format, { quality: 90 })
+        .toBuffer();
 
-    const written =
-      metadata.format === format
-        ? bytes
-        : await sharp(bytes)
-            .flatten({ background: '#ffffff' })
-            .toFormat(format, { quality: 90 })
-            .toBuffer();
-    return { bytes: written, size: { width, height } };
-  } catch {
-    return undefined;
-  }
+  // Reads every pixel, so an image cut short throws here rather than in the vault.
+  await sharp(written).stats();
+  const { width, height } = await sharp(written).metadata();
+  if (width / height > MAX_COVER_ASPECT || (await isBlank(written))) return undefined;
+  return { bytes: written, size: { width, height } };
 }
 
 /** What is needed to put one old cover back, written before anything is replaced. */
@@ -205,7 +229,6 @@ interface SwapRecord {
   readonly kept: string;
   readonly oldHash: string;
   readonly newHash: string;
-  readonly newSource: CoverSource;
   readonly oldSource?: CoverSource;
   /** Both present only when the swap changes the colour. */
   readonly oldSpine?: string;
@@ -221,7 +244,7 @@ export async function* swapSteps(
   vault: VaultAdapter,
   offer: CoverOffer,
   now: Date,
-): AsyncGenerator<string, void, void> {
+): AsyncGenerator<void, void, void> {
   const path = join(vault.coverDir(), offer.cover);
   const book = (await vault.listBooks()).find((b) => b.sourcePath === offer.sourcePath);
   if (
@@ -244,7 +267,7 @@ export async function* swapSteps(
 
   await writeFile(incoming, offer.newBytes);
   const newSpine = spineFollows ? await spineColour(incoming) : undefined;
-  yield 'new cover copied in beside the old one';
+  yield; // 1: the new cover is copied in beside the old one
 
   await copyFile(path, join(replaced, kept), constants.COPYFILE_EXCL);
   const record: SwapRecord = {
@@ -253,26 +276,25 @@ export async function* swapSteps(
     kept,
     oldHash: offer.oldHash,
     newHash: hashOf(offer.newBytes),
-    newSource: offer.source,
     ...(book.coverSource === undefined ? {} : { oldSource: book.coverSource }),
     ...(newSpine === undefined || book.spineColor === undefined
       ? {}
       : { oldSpine: book.spineColor, newSpine }),
   };
   await writeFile(join(replaced, `${kept}.json`), `${JSON.stringify(record, null, 2)}\n`);
-  yield 'old cover kept';
+  yield; // 2: the old cover and its record are kept, so undo works from here on
 
   await vault.updateBook(offer.sourcePath, { cover_source: 'unknown' });
-  yield 'source marked unknown';
+  yield; // 3: the source reads unknown
 
   await rename(incoming, path);
-  yield 'cover replaced';
+  yield; // 4: the cover is replaced
 
   await vault.updateBook(offer.sourcePath, {
     cover_source: offer.source,
     ...(newSpine === undefined ? {} : { spine_color: newSpine }),
   });
-  yield 'source recorded';
+  yield; // 5: the source is recorded
 }
 
 /** The newest record of each note still in the vault, with that note. */
@@ -307,14 +329,13 @@ async function readRecord(path: string): Promise<SwapRecord | undefined> {
   } catch {
     return undefined;
   }
-  const { note, cover, kept, oldHash, newHash, newSource, oldSource, oldSpine, newSpine } = value;
+  const { note, cover, kept, oldHash, newHash, oldSource, oldSpine, newSpine } = value;
   if (
     typeof note !== 'string' ||
     typeof cover !== 'string' ||
     typeof kept !== 'string' ||
     typeof oldHash !== 'string' ||
-    typeof newHash !== 'string' ||
-    !isCoverSource(newSource)
+    typeof newHash !== 'string'
   ) {
     return undefined;
   }
@@ -324,7 +345,6 @@ async function readRecord(path: string): Promise<SwapRecord | undefined> {
     kept: coverFileName(kept),
     oldHash,
     newHash,
-    newSource,
     ...(isCoverSource(oldSource) ? { oldSource } : {}),
     ...(typeof oldSpine === 'string' && typeof newSpine === 'string' ? { oldSpine, newSpine } : {}),
   };
@@ -338,22 +358,23 @@ async function currentHash(vault: VaultAdapter, cover: string): Promise<string |
   }
 }
 
-/** Titles whose swap, or undo, was cut off: the source still reads `unknown`. */
-export async function unfinishedSwaps(vault: VaultAdapter): Promise<string[]> {
-  const titles: string[] = [];
+/** Notes, by path, whose swap or undo was cut off: the source still reads `unknown`. */
+export async function unfinishedSwaps(vault: VaultAdapter): Promise<ReadonlySet<string>> {
+  const notes = new Set<string>();
   for (const { book, record } of await latestSwaps(vault)) {
     if (book.coverSource !== 'unknown') continue;
     const hash = await currentHash(vault, record.cover);
     const stopped =
       hash === record.newHash || (hash === record.oldHash && record.oldSource !== 'unknown');
-    if (stopped) titles.push(book.title);
+    if (stopped) notes.add(book.sourcePath);
   }
-  return titles;
+  return notes;
 }
 
 /** Puts one book's old cover back, from its newest record. Throws, naming why, when it will not. */
 export async function undoSwap(vault: VaultAdapter, title: string): Promise<string> {
   const wanted = title.trim().toLowerCase();
+  if (wanted.length === 0) throw new Error('--undo needs a title');
   const swaps = await latestSwaps(vault);
   const exact = swaps.filter(
     ({ book }) => book.title.toLowerCase() === wanted || book.sourcePath.toLowerCase() === wanted,
@@ -364,7 +385,11 @@ export async function undoSwap(vault: VaultAdapter, title: string): Promise<stri
       : swaps.filter(({ book }) => book.title.toLowerCase().includes(wanted));
 
   const [match] = matches;
-  if (match === undefined) throw new Error(`no swapped cover for "${title}"`);
+  if (match === undefined) {
+    throw new Error(
+      `no swapped cover for "${title}". If its note was renamed, the old file is still in covers/${REPLACED_DIR}/`,
+    );
+  }
   if (matches.length > 1) {
     const paths = matches.map(({ book }) => book.sourcePath).join(', ');
     throw new Error(`"${title}" fits more than one swapped book; give one of: ${paths}`);
@@ -395,6 +420,7 @@ export async function undoSwap(vault: VaultAdapter, title: string): Promise<stri
     await rename(incoming, join(vault.coverDir(), record.cover));
   }
   await vault.updateBook(book.sourcePath, {
+    // `undefined` removes the key, on purpose: the note had none before the swap.
     cover_source: record.oldSource,
     // Only over the colour the swap wrote; one set by hand since then stays.
     ...(record.newSpine !== undefined && book.spineColor === record.newSpine
@@ -417,15 +443,10 @@ export async function reviewBiggerCovers(
   options: ReviewOptions,
 ): Promise<void> {
   const { ask, print } = options;
-
-  for (const title of await unfinishedSwaps(vault)) {
-    print(`! ${title}: an earlier swap was cut off; repair it with: covers --undo "${title}"`);
-  }
-
   const found = await findBiggerCovers(vault, get, options);
-  for (const { title, reason } of found.skipped) print(`  ${title}: skipped, ${reason}`);
-  for (const title of found.none) print(`  ${title}: no bigger cover found`);
-  for (const title of found.unchecked) print(`  ${title}: not fully checked, run again`);
+  for (const { title, reason } of found.skipped) print(`  ${printable(title)}: skipped, ${reason}`);
+  for (const title of found.none) print(`  ${printable(title)}: no bigger cover found`);
+  for (const title of found.unchecked) print(`  ${printable(title)}: not fully checked, run again`);
 
   if (found.offers.length === 0) {
     print('no bigger covers to show');
@@ -437,18 +458,33 @@ export async function reviewBiggerCovers(
   print(`\n${String(found.offers.length)} bigger cover(s) to compare. Open this page:`);
   print(`  ${pathToFileURL(page).href}\n`);
 
+  if (ask === undefined) {
+    print('Nothing was asked and nothing changed. To swap covers, run it in a terminal');
+    print('without --dry-run.');
+    return;
+  }
+
   let swapped = 0;
-  for (const [index, offer] of (ask === undefined ? [] : found.offers).entries()) {
-    const answer = await ask?.(`${String(index + 1)}. ${offer.title}: use the new cover? [y/N] `);
+  for (const [index, offer] of found.offers.entries()) {
+    const answer = await ask(
+      `${String(index + 1)}. ${printable(offer.title)}: use the new cover? [y/N] `,
+    );
     if (answer === undefined) break;
     if (!/^y(?:es)?$/i.test(answer.trim())) continue;
 
+    let steps = 0;
     try {
-      for await (const _step of swapSteps(vault, offer, new Date()));
+      for await (const _step of swapSteps(vault, offer, new Date())) steps += 1;
       swapped += 1;
-      print(`   swapped; put it back with: covers --undo "${offer.title}"`);
+      print(`   swapped. To put the old cover back: ${UNDO}`);
     } catch (error) {
-      print(`   ! not swapped: ${error instanceof Error ? error.message : String(error)}`);
+      const reason = error instanceof Error ? error.message : String(error);
+      // From the second step on the note or the cover may have changed already.
+      print(
+        steps < 2
+          ? `   ! not swapped: ${reason}`
+          : `   ! the swap did not finish: ${reason}. Put the old cover back with: ${UNDO}`,
+      );
     }
   }
   print(`\n${String(swapped)} cover(s) swapped`);

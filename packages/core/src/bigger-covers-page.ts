@@ -35,7 +35,7 @@ img { max-height: 32rem; max-width: 100%; }
 </head>
 <body>
 <h1>Bigger covers</h1>
-<p>Check that each new cover is your edition. Answer in the terminal; nothing changes until you say yes.</p>
+<p>Check that each new cover is the right book and your edition of it. Nothing changes until you say yes in the terminal.</p>
 ${rows.join('\n')}
 </body>
 </html>

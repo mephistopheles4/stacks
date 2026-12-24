@@ -649,8 +649,8 @@ undefined ? {}`: absent in, nothing out, which is what makes this helper itself.
 **Its limit is the shape rather than the behaviour, and that is a choice with a
 name on it.** Two rewrites return `{}` for an absent value and escape — an early
 return, and an expression-bodied arrow. Widening to catch the early return would
-flag `covers/cover-keys.ts:31`, which is that line exactly and is not a copy of
-anything. So the options were a narrow anchor with a stated gap or a broad one
+flag `coverKeys` in `covers/cover-keys.ts`, which has that line exactly and is
+not a copy of anything. So the options were a narrow anchor with a stated gap or a broad one
 carrying a standing exemption for a file that has done nothing wrong, and
 ADR-0022's maintenance cost falls on the second. The anchor catches the shape
 copy-paste produces; the gap is stated here.
@@ -698,11 +698,13 @@ writing things a second time.
 helper embodies: near `updateBook`, `undefined` *removes* a key from a note in
 the owner's vault, so the ordinary absent-is-harmless reflex writes to somebody's
 files. That is stated in `CONTEXT.md` under **Removal** and has no gate here,
-because it has no live instance: every `updateBook` caller builds its changes
-from literals or guarded assignment, and `enrich.ts` cannot express a removal at
-all, since its accumulator is typed `Record<string, string | number>` and needs a
-cast to widen. Gating a hazard nothing can currently reach would be a rule
-nothing can fail on, which is what this file is against.
+because its one live instance is deliberate: `undoSwap` in `bigger-covers.ts`
+removes a `cover_source` that the note did not have before the swap, and
+`bigger-covers.test.ts` holds it. Every other `updateBook` caller builds its
+changes from literals or guarded assignment, and `enrich.ts` cannot express a
+removal at all, since its accumulator is typed `Record<string, string | number>`
+and needs a cast to widen. A gate on the rest would be a rule nothing can fail
+on, which is what this file is against.
 
 **G24 is the fourth "one rule, one implementation" row**, after G10, G22 and G23.
 Scripts each worked out where the repo starts, and the `.cmd`-shim / DEP0190
