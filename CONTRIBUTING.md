@@ -38,6 +38,7 @@ BrowserStack check runs after merge, on `main` only, and no contributor needs it
 still take a red. Run these before pushing:
 
 ```bash
+npm ci --prefix pact/deps --ignore-scripts   # for gate:toc; once, and after each update
 pnpm lint && pnpm format:check && pnpm gate:toc
 ```
 
