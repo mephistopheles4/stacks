@@ -6,11 +6,11 @@
  *
  * `plan` lists what would change and writes nothing in the vault, `write` backs
  * up and changes only what the plan lists, and `restore` puts the old bytes
- * back. Any doubt about a note refuses that note and no other. No refusal and
+ * back, a half-written note included. Any doubt about a note refuses that note and no other. No refusal and
  * no terminal line holds note text.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, open, readdir, readFile, realpath, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { createInterface } from 'node:readline';
 import { pathToFileURL } from 'node:url';
@@ -268,7 +268,8 @@ function outline(body: string): string {
 export interface Io {
   readonly print: (line: string) => void;
   readonly ask: (question: string) => Promise<string>;
-  readonly rename: typeof rename;
+  /** Puts these bytes into this note: `saveInPlace`, or a test's way of being cut off. */
+  readonly save: (path: string, bytes: Buffer) => Promise<void>;
 }
 
 export interface Folders {
@@ -290,11 +291,20 @@ interface Entry {
 const PLAN = 'plan.json';
 const PREVIEW = 'preview.txt';
 const BACKUP = 'backup';
+/** In the run folder: what a cut-off note held just before `restore` repaired it. */
+const CUT_OFF = 'cut-off';
+/**
+ * Ends the name of the marker that stands beside a note for as long as its
+ * bytes are being replaced. It holds the run folder, so a later run can say
+ * where the backup is.
+ */
+const MARKER = '.quote-about-unfinished';
 
 /** Lists what would change. Writes the run folder and nothing in the vault. */
 export async function plan(folders: Folders, io: Io): Promise<void> {
   const { vault, run } = await checkFolders(folders);
   if (await isInUse(run)) throw new Stop(`${run} is already in use. Name a new folder.`);
+  await stopIfCutOff(vault);
 
   const entries: Entry[] = [];
   const preview: string[] = [];
@@ -333,10 +343,9 @@ export async function plan(folders: Folders, io: Io): Promise<void> {
   }
 
   await mkdir(run, { recursive: true });
-  await writeWhole(join(run, PREVIEW), Buffer.from(preview.join('\n'), 'utf8'), rename);
+  await writeFile(join(run, PREVIEW), preview.join('\n'));
   // Last, so a folder holding a plan holds all of it.
-  const file = `${JSON.stringify({ vault, notes: entries }, null, 2)}\n`;
-  await writeWhole(join(run, PLAN), Buffer.from(file, 'utf8'), rename);
+  await writeFile(join(run, PLAN), `${JSON.stringify({ vault, notes: entries }, null, 2)}\n`);
 
   io.print(`would quote     ${String(entries.length)}`);
   for (const line of listed) io.print(line);
@@ -360,6 +369,7 @@ const CHECK = {
 /** Backs up, then quotes, the notes the plan still lists. */
 export async function write(folders: Folders, io: Io): Promise<void> {
   const { vault, run } = await checkFolders(folders);
+  await stopIfCutOff(vault);
   const sorted = await sortEntries(vault, run);
 
   const ready: { entry: Entry; title: string; old: Buffer; after: Buffer }[] = [];
@@ -393,7 +403,7 @@ export async function write(folders: Folders, io: Io): Promise<void> {
     try {
       if ((await hashOf(copy)) !== entry.before) {
         await mkdir(dirname(copy), { recursive: true });
-        await writeWhole(copy, old, rename);
+        await writeFile(copy, old, { flush: true });
       }
       if ((await hashOf(copy)) !== entry.before) throw new Error('the copy differs');
     } catch {
@@ -403,41 +413,63 @@ export async function write(folders: Folders, io: Io): Promise<void> {
 
   let written = 0;
   for (const { entry, title, after } of ready) {
-    if (await putNote(vault, entry, title, { from: entry.before, to: after }, io)) written++;
+    if (await putNote(vault, entry, title, { from: entry.before, to: after, run }, io)) written++;
   }
   io.print(`Quoted ${String(written)}. Run plan again with a new folder to check.`);
 }
 
-/** Puts the old bytes back on every note nobody has edited since. */
+/** Puts the old bytes back on every note nobody has edited since, and on one a cut-off run left half-written. */
 export async function restore(folders: Folders, io: Io): Promise<void> {
   const { vault, run } = await checkFolders(folders);
+  const cutOff = new Set(
+    (await cutOffNotes(vault)).filter((note) => note.run === run).map(({ path }) => path),
+  );
   let restored = 0;
   let untouched = 0;
-  for (const { entry, title, bytes } of await sortEntries(vault, run)) {
-    if (bytes === undefined) io.print(`left, no longer among the books: ${title}`);
-    else if (sha256(bytes) === entry.before) untouched++;
-    else if (sha256(bytes) !== entry.after) io.print(`left, edited since: ${title}`);
+  for (const { entry, title, bytes } of await sortEntries(vault, run, cutOff)) {
+    const half = cutOff.has(entry.path);
+    const now = bytes === undefined ? undefined : sha256(bytes);
+    if (bytes === undefined || now === undefined) {
+      io.print(`left, no longer among the books: ${title}`);
+    } else if (now === entry.before) {
+      untouched++;
+      if (half) await rm(marker(vault, entry.path));
+    } else if (now !== entry.after && !half) io.print(`left, edited since: ${title}`);
     else {
       const copy = await readOr(inFolder(join(run, BACKUP), entry.path));
       if (copy === undefined || sha256(copy) !== entry.before) {
         io.print(`left, its backup copy is missing or damaged: ${title}`);
-      } else if (await putNote(vault, entry, title, { from: entry.after, to: copy }, io)) {
-        restored++;
+        continue;
       }
+      if (now !== entry.after) {
+        // Half-written, or edited after it was: nothing can tell, so it is kept.
+        const kept = `${inFolder(join(run, CUT_OFF), entry.path)}.${now}`;
+        await mkdir(dirname(kept), { recursive: true });
+        await writeFile(kept, bytes, { flush: true });
+        io.print(`repairing, it was cut off while saving: ${title}`);
+        io.print(`  what it held is kept in ${join(run, CUT_OFF)}`);
+      }
+      if (await putNote(vault, entry, title, { from: now, to: copy, run }, io)) restored++;
     }
   }
   io.print(`Restored ${String(restored)}. Already as they were: ${String(untouched)}.`);
+  await stopIfCutOff(vault);
 }
 
 /**
- * Swaps one note's bytes and reads them back. Asks for its hash again first:
- * the note may have been edited while `write` waited for the word.
+ * Replaces one note's bytes in place and reads them back. In place, because a
+ * rename would give the note a new creation date, which nothing can put back.
+ * A cut can therefore leave half a note: the marker says so until the bytes
+ * have been read back, and every caller holds a checked backup first.
+ *
+ * Asks for the note's hash again before it starts: the note may have been
+ * edited while `write` waited for the word.
  */
 async function putNote(
   vault: string,
   entry: Entry,
   title: string,
-  { from, to }: { readonly from: string; readonly to: Buffer },
+  { from, to, run }: { readonly from: string; readonly to: Buffer; readonly run: string },
   io: Io,
 ): Promise<boolean> {
   const path = inFolder(vault, entry.path);
@@ -445,25 +477,77 @@ async function putNote(
     io.print(`skipped, changed just now: ${title}`);
     return false;
   }
-  try {
-    await writeWhole(path, to, io.rename);
-  } catch {
+  await writeFile(marker(vault, entry.path), run, { flush: true });
+  const failed = await io.save(path, to).then(
+    () => false,
+    () => true,
+  );
+  const now = await hashOf(path);
+  if (now === sha256(to)) {
+    await rm(marker(vault, entry.path));
+    return true;
+  }
+  if (failed && now === from) {
+    await rm(marker(vault, entry.path));
     throw new Stop(
       `Stopped: ${title} could not be saved, and is as it was. Close whatever has it open, then run the same command again.`,
     );
   }
-  if ((await hashOf(path)) !== sha256(to)) {
-    throw new Stop(
-      `Stopped: ${title} does not read back as it was written. Copy ${shown(entry.path)} back from the ${BACKUP} folder.`,
-    );
-  }
-  return true;
+  throw new Stop(`Stopped: ${title} does not read back as it was written. ${repair(run)}`);
 }
 
-/** The plan's entries, each with its title and its bytes now, or none when it is not a book any more. */
+/** Writes over a file's own bytes, so the file keeps its creation date. */
+export async function saveInPlace(path: string, bytes: Buffer): Promise<void> {
+  const file = await open(path, 'r+');
+  try {
+    await file.writeFile(bytes);
+    await file.truncate(bytes.length);
+    await file.sync();
+  } finally {
+    await file.close();
+  }
+}
+
+function marker(vault: string, path: string): string {
+  return `${inFolder(vault, path)}${MARKER}`;
+}
+
+/** Every note a run was cut off in, and the run folder that holds its backup. */
+async function cutOffNotes(vault: string): Promise<{ path: string; run: string }[]> {
+  const names = await readdir(vault, { recursive: true });
+  return Promise.all(
+    names
+      .filter((name) => name.endsWith(MARKER))
+      .map(async (name) => ({
+        path: name.slice(0, -MARKER.length).split(sep).join('/'),
+        run: await readFile(join(vault, name), 'utf8'),
+      })),
+  );
+}
+
+async function stopIfCutOff(vault: string): Promise<void> {
+  const [note] = await cutOffNotes(vault);
+  if (note === undefined) return;
+  throw new Stop(`A run was cut off while saving ${shown(note.path)}. ${repair(note.run)}`);
+}
+
+function repair(run: string): string {
+  return [
+    `Run restore with --run "${shown(run)}" to put its old text back.`,
+    `If that does not help, copy the note back from the ${BACKUP} folder there by hand,`,
+    `then delete the file beside it that ends in ${MARKER}.`,
+  ].join(' ');
+}
+
+/**
+ * The plan's entries, each with its title and its bytes now, or none when it is
+ * not a book any more. A cut-off note may have lost what made it one, so those
+ * are read whatever they are.
+ */
 async function sortEntries(
   vault: string,
   run: string,
+  cutOff: ReadonlySet<string> = new Set(),
 ): Promise<{ entry: Entry; title: string; bytes: Buffer | undefined }[]> {
   const saved = await readPlan(run);
   if (saved.vault !== vault) throw new Stop(`The plan in ${run} was made for another vault.`);
@@ -471,11 +555,12 @@ async function sortEntries(
   return Promise.all(
     saved.notes.map(async (entry) => {
       const title = titles.get(entry.path);
-      if (title === undefined) return { entry, title: shown(entry.path), bytes: undefined };
-      const path = inFolder(vault, entry.path);
-      // Left by a run that was cut off before its rename.
-      await rm(temporary(path), { force: true });
-      return { entry, title, bytes: await readOr(path) };
+      const read = title !== undefined || cutOff.has(entry.path);
+      return {
+        entry,
+        title: title ?? shown(entry.path),
+        bytes: read ? await readOr(inFolder(vault, entry.path)) : undefined,
+      };
     }),
   );
 }
@@ -577,27 +662,6 @@ function inFolder(folder: string, path: string): string {
   return join(folder, ...path.split('/'));
 }
 
-function temporary(path: string): string {
-  return `${path}.quote-about-tmp`;
-}
-
-/** Writes beside the file and renames over it, so a cut leaves the old bytes or the new. */
-async function writeWhole(path: string, bytes: Buffer, move: typeof rename): Promise<void> {
-  const beside = temporary(path);
-  try {
-    const file = await open(beside, 'w');
-    try {
-      await file.writeFile(bytes);
-      await file.sync();
-    } finally {
-      await file.close();
-    }
-    await move(beside, path);
-  } finally {
-    await rm(beside, { force: true });
-  }
-}
-
 function sha256(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
@@ -679,6 +743,6 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
   process.exitCode = await main(process.argv.slice(2), {
     print: console.log,
     ask: askTerminal,
-    rename,
+    save: saveInPlace,
   });
 }

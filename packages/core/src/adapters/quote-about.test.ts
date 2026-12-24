@@ -4,8 +4,8 @@ import {
   readdir,
   readFile,
   realpath,
-  rename,
   rm,
+  stat,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObsidianAdapter } from './obsidian-adapter.ts';
-import { main, planNote, type Io } from './quote-about.ts';
+import { main, planNote, saveInPlace, type Io } from './quote-about.ts';
 import { extractThoughts } from './thoughts-section.ts';
 
 /** The body text that makes the mocked parser throw, quoting it. */
@@ -34,7 +34,7 @@ vi.mock('micromark', async (importOriginal) => {
 });
 
 /**
- * The one-off quoting tool, against the plan's claims Q1 to Q11 (STACKS-14).
+ * The one-off quoting tool, against the plan's claims Q1 to Q12 (STACKS-14).
  * All text is invented for this file (ADR-0004).
  */
 
@@ -69,7 +69,7 @@ beforeEach(async () => {
   io = {
     print: (...parts: string[]) => printed.push(parts.join(' ')),
     ask: () => Promise.resolve('write'),
-    rename,
+    save: saveInPlace,
   };
 });
 
@@ -274,8 +274,6 @@ describe('the commands', () => {
         // An entry whose new text is not the one the owner read.
         .replace(/(Library\/E\.md[^{}]*"after": ")\w+/, '$1other'),
     );
-    // Left beside C by an earlier run that was cut off.
-    await writeFile(`${at('C')}.quote-about-tmp`, 'half');
     await note('C', `${plain('Book C')}Edited.\n`);
     // Edited while the tool waits for the word.
     io = {
@@ -331,38 +329,49 @@ describe('the commands', () => {
     expect(output()).toContain('The backup copy of Book B failed');
   });
 
-  it('Q9: a cut-off `write` leaves every note whole, and the next one finishes', async () => {
+  /** A save that a dying process leaves half done, at the note named. */
+  const cutAt =
+    (name: string) =>
+    async (path: string, bytes: Buffer): Promise<void> => {
+      if (path !== at(name)) return saveInPlace(path, bytes);
+      await writeFile(path, bytes.subarray(0, 20));
+      throw new Error('cut');
+    };
+
+  it('Q9: a cut-off `write` is named by the next run, and `restore` then `write` finish it', async () => {
     await note('A', plain('Book A'));
     await note('B', plain('Book B'));
     const original = await tree(vault);
     await tool('plan');
-    // The second note's temporary file is written, and the run dies before its rename.
     const working = io;
-    let atCut: Record<string, string> = {};
-    io = {
-      ...io,
-      rename: async (from, to) => {
-        if (String(to) === at('B')) {
-          atCut = await tree(vault);
-          throw new Error('cut');
-        }
-        await rename(from, to);
-      },
-    };
+    io = { ...io, save: cutAt('B') };
     expect(await tool('write')).toBe(1);
+    const half = await read('B');
+    expect(half).toHaveLength(20);
 
-    expect(atCut[join('Library', 'B.md')]).toBe(original[join('Library', 'B.md')]);
-    expect(Object.keys(atCut)).toContain(join('Library', 'B.md.quote-about-tmp'));
-    expect(await read('A')).toBe(plain('Book A', QUOTED));
-    expect(await read('B')).toBe(plain('Book B'));
-
-    // What a dead process leaves, which no cleanup of its own removed.
-    await writeFile(`${at('B')}.quote-about-tmp`, 'half');
     io = working;
+    const cut = await tree(vault);
+    for (const [command, folder] of [
+      ['plan', join(root, 'run2')],
+      ['write', run],
+    ] as const) {
+      printed.length = 0;
+      expect(await tool(command, folder)).toBe(1);
+      expect(output()).toContain('A run was cut off while saving Library/B.md');
+      expect(output()).toContain(`Run restore with --run "${run}"`);
+    }
+    expect(await tree(vault)).toEqual(cut);
+
+    // B is no book any more, with half its properties gone, and is repaired all the same.
+    expect(await tool('restore')).toBe(0);
+    expect(await tree(vault)).toEqual(original);
+    expect(Object.values(await tree(join(run, 'cut-off')))).toEqual([
+      Buffer.from(half).toString('base64'),
+    ]);
+
     expect(await tool('write')).toBe(0);
     expect(await read('B')).toBe(plain('Book B', QUOTED));
     expect(await tree(join(run, 'backup'))).toEqual(original);
-
     const finished = await tree(vault);
     expect(Object.keys(finished)).toHaveLength(2);
     expect(await tool('write')).toBe(0);
@@ -370,22 +379,58 @@ describe('the commands', () => {
     expect(printed.at(-1)).toBe('Nothing to write.');
   });
 
+  it('Q9: a note that cannot be saved is left as it was, with nothing to repair', async () => {
+    await note('A', plain('Book A'));
+    await tool('plan');
+    const before = await tree(vault);
+    io = { ...io, save: () => Promise.reject(new Error('locked')) };
+
+    expect(await tool('write')).toBe(1);
+
+    expect(output()).toContain('Book A could not be saved, and is as it was');
+    expect(await tree(vault)).toEqual(before);
+  });
+
   it('Q9: a note that does not read back as written stops the run and is named', async () => {
     await note('A', plain('Book A'));
     await note('B', plain('Book B'));
     await tool('plan');
-    io = {
-      ...io,
-      rename: async (from, to) => {
-        await rename(from, to);
-        await writeFile(to, 'damaged');
-      },
-    };
+    io = { ...io, save: (path) => writeFile(path, 'damaged') };
 
     expect(await tool('write')).toBe(1);
 
     expect(output()).toContain('Book A does not read back as it was written');
     expect(await read('B')).toBe(plain('Book B'));
+  });
+
+  it('Q10: a cut-off `restore` is repaired by the next one', async () => {
+    await note('A', plain('Book A'));
+    const original = await tree(vault);
+    await tool('plan');
+    await tool('write');
+    const working = io;
+    io = { ...io, save: cutAt('A') };
+    expect(await tool('restore')).toBe(1);
+
+    io = working;
+    expect(await tool('restore')).toBe(0);
+    expect(await tree(vault)).toEqual(original);
+  });
+
+  it('Q12: `write` and `restore` keep the file itself, and so its creation date', async () => {
+    await note('A', plain('Book A'));
+    // A rename over the note would give it another file's number, on any system.
+    const file = async (): Promise<bigint> => (await stat(at('A'), { bigint: true })).ino;
+    const before = await file();
+    await tool('plan');
+
+    await tool('write');
+    expect(await read('A')).toBe(plain('Book A', QUOTED));
+    expect(await file()).toBe(before);
+
+    await tool('restore');
+    expect(await read('A')).toBe(plain('Book A'));
+    expect(await file()).toBe(before);
   });
 
   it('Q10: `restore` gives back the original bytes, and skips a note edited since', async () => {
