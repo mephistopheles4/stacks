@@ -6807,17 +6807,17 @@ stayed green under both, which is the reason the gate exists.
 
 ### G76 — `doc-toc`
 
-**Gate:** the `style` job's `toc` step, running `pnpm toc --dryrun` (doctoc, since [ADR-0254](../adr/0254-doctoc-writes-the-tables-of-contents.md); a script copied from the pact before)
-**Date:** 2026-11-28, **redone** 2026-12-24
+**Gate:** the `style` job's `toc` step, running `pnpm toc --dryrun` (doctoc, since [ADR-0254](../adr/0254-doctoc-writes-the-tables-of-contents.md); before it, from 2026-11-28, a script copied from the pact)
+**Date:** 2026-12-24
 **Triaged at landing**, per this rollout's standing rule and enforced by G41.
 
-**Observed-red**: OBSERVED
+**Observed-red**, in CI: with the "Language" heading of `CONTEXT.md` renamed and its table left alone, the `style` job [failed at its `toc` step](https://github.com/mephistopheles4/stacks/actions/runs/51672853281/job/159729236202), printing `"CONTEXT.md" should be updated but wasn't due to dry run.` The rename is undone in the next commit.
 
 - **Weakening** — **exposed.** A path dropped from the `toc` script in `package.json` takes its docs out of the check. The diff is a reviewed line. Disposition `accepted`.
 - **Satisfying the letter** — **exposed.** The row holds a table to the headings, so a doc with vague headings, or none at H2, passes and helps nobody. Disposition `accepted`.
 - **Routing around** — **exposed.** Deleting a doc's two markers takes it out of the check, and a new long doc with no table never enters it. Deleting the step passes every other gate, and dropping `--dryrun` from it turns the step into a writer that exits 0. Disposition `accepted`.
 - **Vacuous green** — **exposed.** There is no floor on how many docs have a table, so none at all reads as green. Disposition `accepted`.
-- **Decay** — **gated.** doctoc is an exact version that Dependabot moves, and a version that writes different tables turns this step red on its own pull request. Disposition `gated`.
+- **Decay** — clean. doctoc is an exact version that Dependabot moves, and a version that writes different tables turns this step red on its own pull request.
 
 ### G77 — `test-hygiene`
 

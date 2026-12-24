@@ -23,7 +23,7 @@ gate.
 
 <!-- END doctoc -->
 
-## Renamed Language
+## Language
 
 ### Books and the shelf
 
