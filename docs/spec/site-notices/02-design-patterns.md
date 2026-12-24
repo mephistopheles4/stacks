@@ -4,6 +4,17 @@ What the site owes its data providers, what it tells visitors about their data, 
 optional visit counter. What each rule promises, and the test behind it, is in the
 [claims](04-claims.md).
 
+<!-- toc -->
+
+- [A notice has one text](#a-notice-has-one-text)
+- [The links stay plain links](#the-links-stay-plain-links)
+- [The modal owns keys and clicks while it is open](#the-modal-owns-keys-and-clicks-while-it-is-open)
+- [Google's graphic is always on the shelf](#googles-graphic-is-always-on-the-shelf)
+- [Analytics is one switch, read once](#analytics-is-one-switch-read-once)
+- [One module sends, and it sends little](#one-module-sends-and-it-sends-little)
+
+<!-- /toc -->
+
 ## A notice has one text
 
 `AttributionNotice.astro`, `PrivacyNotice.astro` and `CreditsNotice.astro` each hold the only copy
