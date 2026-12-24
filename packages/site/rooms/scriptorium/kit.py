@@ -198,7 +198,7 @@ def _wood(b, c, lying):
     k = b.times(d, toward(photo(os.path.join(src, "Diffuse.jpg")), (c[0] * 0.85, c[1] * 0.64, c[2] * 0.53), 0.45))
     k = b.mul(k, b.ramp(b.noise(1.7, 6, 0.7), (0.3, 0.6), (0.7, 1.3)), b.grime(0.035))
     worn = tuple(min(1, x * 2.4 + 0.03) for x in (c[0], c[1] * 0.78, c[2] * 0.6))
-    b.link(b.mix(b.scale(b.wear(0.005), 0.6), k, worn), "Base Color")
+    b.link(b.mix(b.scale(b.wear(0.005), 0.8), k, worn), "Base Color")
     b.link(b.ramp(b.grey(rough), (0.1, 0.28), (0.6, 0.6)), "Roughness")
     b.set(Coat_Weight=0.15, Coat_Roughness=0.3)
     b.bump(b.add(b.grey(height), b.scale(b.grey(d), 2.0)), 0.0025, 0.9)
@@ -385,6 +385,30 @@ def grid(name, nx, ny, at, uv=None, smooth=True):
     if smooth:
         me.shade_smooth()
     return link(name, me), ids
+
+
+def lathe(name, profile, n, m, swell=None):
+    """Turn a line of (radius, height) round the z axis, listed from the outside in. `swell(angle, i)`
+    scales the radius at the i-th point, for petals and hand-made wobble."""
+    me, bm = bpy.data.meshes.new(name), bmesh.new()
+    rings = []
+    for i, (r, z) in enumerate(profile):
+        if r == 0:
+            rings.append([bm.verts.new((0, 0, z))] * n)
+            continue
+        turn = [2 * math.pi * k / n for k in range(n)]
+        rings.append([bm.verts.new((r * w * math.cos(a), r * w * math.sin(a), z)) for a in turn for w in (swell(a, i) if swell else 1.0,)])
+    for p, q in zip(rings, rings[1:]):
+        for k in range(n):
+            bm.faces.new(dict.fromkeys((p[k], p[(k + 1) % n], q[(k + 1) % n], q[k])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.faces.ensure_lookup_table()
+    bm.to_mesh(me)
+    bm.free()
+    me.attributes.new("tint", "FLOAT", "FACE").data.foreach_set("value", [1.0] * len(me.polygons))
+    me.shade_smooth()
+    me.set_sharp_from_angle(angle=math.radians(35))
+    return link(name, me, m)
 
 
 def cut_from(part):

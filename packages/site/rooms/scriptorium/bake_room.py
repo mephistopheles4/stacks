@@ -21,10 +21,12 @@ To add a piece to the room:
 
 1. List its files in `inputs.json`, and fetch them.
 2. Build it: a scan, a book or a leaf in `dress.py`; the shell, cloth and small things in `layout.py`;
-   a new material in `kit.KINDS`. A piece drawn elsewhere is in `drawn.glb`, which `shapes.py` reads.
+   the vault in `vault.py`; what stands by the front wall in `front.py`; a new material in `kit.KINDS`.
+   A piece drawn elsewhere is in `drawn.glb`, which `shapes.py` reads.
 3. Enter it in `kit.OBJ` and name it in one group of `groups.py`. `save_room.py` refuses when the two
    differ, but a piece in neither is only a shadow, and nothing warns.
-4. Look at it with `render.py`, then bake its group.
+4. Look at it with `render.py`, and run `check_room.py` on the saved room. Then bake its group, and run
+   `node packages/site/rooms/shared/overlap.mjs` on the `.glb` files the bake wrote.
 """
 import argparse
 import ctypes
@@ -50,7 +52,7 @@ GB = 1 << 30
 SPARE = 8 * GB
 LIMIT = 40 * GB
 LEAST = 1 * GB  # every step holds more; less means the process measured was only a launcher
-NOT_THE_ROOM = ("bake_room.py", "bake_group.py", "render.py")
+NOT_THE_ROOM = ("bake_room.py", "bake_group.py", "check_room.py", "render.py")
 ROOM_FILES = [os.path.join(HERE, n) for n in sorted(os.listdir(HERE)) if n.endswith(".py") and n not in NOT_THE_ROOM] \
     + [os.path.join(HERE, n) for n in ("drawn.glb", "inputs.json")] \
     + [os.path.join(SHARED, n) for n in ("rug.py", "lightmaps.py", "room_paths.py")]

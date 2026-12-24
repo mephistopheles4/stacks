@@ -20,14 +20,13 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import room  # noqa: E402
 from groups import GROUPS, THIN, TILE  # noqa: E402
-from kit import OBJ, modify  # noqa: E402
-from layout import SLOTS  # noqa: E402
+from kit import OBJ, U, modify  # noqa: E402
+from layout import SLOTS, spot  # noqa: E402
 
 # the faces of the shell that look out of the room, by centre and normal: no one stands there
 OUTWARD = {
-    "floor": lambda c, n: n.z < -0.5, "fill_floor": lambda c, n: n.z < -0.5, "fill_front": lambda c, n: n.y < 0.5, "fill_top": lambda c, n: n.z > -0.5,
+    "floor": lambda c, n: n.z < -0.5, "fill_floor": lambda c, n: n.z < -0.5, "front_wall": lambda c, n: n.y < 0.5,
     "back_wall": lambda c, n: c.y > 0.45 or n.z > 0.9 and c.z > 3.8, "right_wall": lambda c, n: n.x > -0.5, "left_wall": lambda c, n: n.x < 0.5,
-    "vault_ceiling": lambda c, n: n.z > 0.5,
 }
 
 
@@ -70,6 +69,24 @@ def cut(o, step):
     edit(o, slices)
 
 
+def put_out(o):
+    """Take a candle's flame off it and return where it burned: its foot, and its height. The page draws
+    a moving one there. The light it gave is a lamp of its own, and stays."""
+    flames = {i for i, m in enumerate(o.data.materials) if m.name.startswith("flame")}
+    found = []
+
+    def cut_off(bm):
+        faces = [f for f in bm.faces if f.material_index in flames]
+        found.extend(o.matrix_world @ v.co for v in {v for f in faces for v in f.verts})
+        bmesh.ops.delete(bm, geom=faces, context="FACES")
+    if flames:
+        edit(o, cut_off)
+    if not found:
+        return None
+    low, high = min(v.z for v in found), max(v.z for v in found)
+    return (sum(v.x for v in found) / len(found), sum(v.y for v in found) / len(found), low), high - low
+
+
 p = argparse.ArgumentParser()
 p.add_argument("--out", required=True)
 args = p.parse_args(sys.argv[sys.argv.index("--") + 1:])
@@ -78,6 +95,9 @@ room.build()
 grouped = [n for names in GROUPS.values() for n in names]
 if sorted(grouped) != sorted(OBJ):
     sys.exit(f"[room] groups.py and the room disagree: {sorted(set(grouped) ^ set(OBJ))}")
+burning = [f for f in map(put_out, (OBJ[n] for n in sorted(OBJ))) if f]
+for i, (foot, tall) in enumerate(burning):
+    spot(f"flame_{i}", foot, 0, flame_h=round(tall / U, 4), seed=i)
 for name, ratio in THIN.items():
     modify(OBJ[name], "thin", "DECIMATE", ratio=ratio)
 for o in OBJ.values():

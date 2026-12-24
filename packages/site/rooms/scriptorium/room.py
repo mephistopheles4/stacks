@@ -10,7 +10,7 @@ import layout
 import shapes
 
 FIRE = (1.0, 0.56, 0.24)
-CANDLE = {"desk_candle": 26, "tall_candle": 17}  # watts; every other flame is 9
+CANDLE = {"desk_candle": 26, "tall_candle": 17, "wall_candle": 22}  # watts; every other flame is 9
 TARGET = Vector((0.95, -1.75, 1.0))
 BACK = Vector((0.418, -0.876, 0.239)).normalized()
 
@@ -30,14 +30,28 @@ def _window(name, at, power, colour, size, aim):
     o.data.shape = "RECTANGLE"
     o.data.size, o.data.size_y = size
     o.rotation_euler = (Vector(aim) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
+    return o
+
+
+def _only(lamp, pieces, but=False):
+    """Let a lamp light these pieces and no other, or every piece but these."""
+    c = bpy.data.collections.new(lamp.name + "_lights")
+    for name in pieces:
+        c.objects.link(kit.OBJ[name])
+    lamp.light_linking.receiver_collection = c
+    if but:
+        for q in c.collection_objects:
+            q.light_linking.link_state = "EXCLUDE"
 
 
 def light():
     for name, at in shapes.FLAMES.items():
         _lamp("POINT", "fire_" + name, at + Vector((0, 0, 0.012)), CANDLE.get(name, 9), FIRE).data.shadow_soft_size = 0.016
     # late daylight from the window, and a second, unseen window to the front left that lights the desk
-    _window("window", (-2.35, -0.05, 1.95), 130, (0.80, 0.90, 1.0), (1.0, 1.7), (-0.6, -3.0, 0.4))
-    _window("daylight", (-1.9, -5.4, 3.3), 200, (1.0, 0.90, 0.78), (1.3, 1.3), (1.1, -1.9, 0.9))
+    # the lamp hangs in the window, an arm's length from the cabinet's corner, and would burn it white
+    for name, power, near in (("window", 130, False), ("window_near", 22, True)):
+        _only(_window(name, (-2.35, -0.05, 1.95), power, (0.80, 0.90, 1.0), (1.0, 1.7), (-0.6, -3.0, 0.4)), ["cabinet"], but=not near)
+    _window("daylight", (-2.0, -5.3, 2.9), 200, (1.0, 0.90, 0.78), (1.3, 1.3), (1.1, -1.9, 0.9))
     world = bpy.data.worlds.new("dusk")
     kit.scene.world = world
     world.use_nodes = True
@@ -57,7 +71,7 @@ def start_view():
     d.sensor_fit, d.angle = "VERTICAL", math.radians(47)
     kit.scene.camera = bpy.data.objects.new("start", d)
     kit.scene.collection.objects.link(kit.scene.camera)
-    aim(TARGET + BACK * 3.3, TARGET)
+    aim(TARGET + BACK * 3.3, (0.60, -1.75, 1.0))  # turned a little left of TARGET, away from the bare right wall
 
 
 def build():
