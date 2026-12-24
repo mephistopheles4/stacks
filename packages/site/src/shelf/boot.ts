@@ -1,6 +1,6 @@
 import type { Library, LibraryBook } from '@stacks/core';
 import { attempted, type Attempt } from '../analytics/events.ts';
-import { onPickUpRequest } from '../ask/bridge.ts';
+import { onCanPickUp, onPickUpRequest } from '../ask/bridge.ts';
 import { createRecovery, type Notice, type Recovery, type Surface } from './context-recovery.ts';
 import { mountDiagnostics, type DiagnosticsPort } from './diagnostics.ts';
 import { pageMode, roomEntry, roomsListed, ROOMS, startingRoom } from './room-mode.ts';
@@ -551,6 +551,7 @@ export async function boot(
   onPickUpRequest(window, (id) => {
     live.pickUpById(id);
   });
+  onCanPickUp(window, (id) => live.canPickUp(id));
   publish(handle, () => fallback().kind, live);
 
   /**

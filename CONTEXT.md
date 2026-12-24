@@ -346,7 +346,8 @@ keeps for the backboard (`#ask-panel` and `createPanelMotion` are older names fo
 *Avoid*: panel, chat window.
 
 **Pill**:
-One of the book links under an answer, a one-line button that picks that book up.
+One of the book links under an answer, a one-line button that picks that book up. A book
+the shelf did not draw is a plain title there, not a pill.
 *Avoid*: book link, chip.
 
 **Plain results**:

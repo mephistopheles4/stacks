@@ -222,6 +222,8 @@ export interface Pickup {
   pickUp(index: number): void;
   /** Picks up the book with this id, as a click on it would; false when no book has it. */
   pickUpById(id: string): boolean;
+  /** Whether a book with this id is drawn, so `pickUpById` would find it. Picks nothing up. */
+  canPickUp(id: string): boolean;
   putBack(): void;
   /** A new shelf, after a rebuild or a fallback. Anything held is dropped first. */
   attach(stage: ShelfStage): void;
@@ -1146,6 +1148,7 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       state.select(book);
       return true;
     },
+    canPickUp: (id) => current.books.some((placed) => placed.entry.book.id === id),
     putBack: () => {
       state.putBack();
     },
