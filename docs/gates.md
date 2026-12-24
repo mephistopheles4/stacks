@@ -7,14 +7,15 @@ Update it in the **same commit** as the gate it describes.
 
 ---
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [Why this file exists](#why-this-file-exists)
 - [Status key](#status-key)
   - [Every row has a number and a name](#every-row-has-a-number-and-a-name)
   - [Retiring a row](#retiring-a-row)
-- [Invariants → gates](#invariants--gates)
-- [Contract seams → gates](#contract-seams--gates)
+- [Invariants to gates](#invariants-to-gates)
+- [Contract seams to gates](#contract-seams-to-gates)
 - [Defect gates](#defect-gates)
 - [G25 — one usable width](#g25--one-usable-width)
   - [The estimate is gone; the model stayed and changed sides](#the-estimate-is-gone-the-model-stayed-and-changed-sides)
@@ -32,7 +33,7 @@ Update it in the **same commit** as the gate it describes.
 - [Not gated, deliberately](#not-gated-deliberately)
 - [What building these gates taught](#what-building-these-gates-taught)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## Why this file exists
 
@@ -97,7 +98,7 @@ The same goes for a rule that was never gated: ⬜ is an honest answer and an
 absent row is not. This file is only useful if it is as easy to find what is
 *not* protected as what is.
 
-## Invariants → gates
+## Invariants to gates
 
 | Row | Name | Rule | Source | Gate | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -109,7 +110,7 @@ absent row is not. This file is only useful if it is as easy to find what is
 | **G13** | `no-third-party-material` | No third-party material is committed, ever — except the rooms' baked files, under their own `SOURCES.md` ([ADR-0162](adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)) | `fixtures/README.md`, `plan.md` §1 | `gates/repo-hygiene.test.ts` — no tracked binary outside two generated directories, the named brand and CC0 files, the one Apache-2.0 `basis_transcoder.wasm` copied from three, by filename ([ADR-0163](adr/0163-wasm-is-allowed-on-the-page-and-eval-is-confined-to-the-ktx2-worker.md)), and `packages/site/public/rooms/`, where every room folder with a binary tracks a `SOURCES.md` | ✅ |
 | **G14** | `commands` | The documented commands are the commands that exist | AGENTS.md "Commands" | `gates/commands.test.ts` — CLI subcommands and pnpm scripts, both directions. The subcommand pattern reads either quote form, planted both ways | ✅ |
 
-## Contract seams → gates
+## Contract seams to gates
 
 A seam is a correspondence between two artifacts that nothing verifies. Red
 means the two have drifted.
@@ -329,7 +330,7 @@ renumbered, and a row's number is not knowable until it lands.
 | **G73** | `room-build-record` | a room serving files its `build.json` does not describe: a texture swapped in by hand, or left behind by a rebake that renamed it. The record holds the bake command, the tool versions and the SHA-256 of every input and served file, and the row holds it and the disk to each other **both ways**: an unlisted file in the room's folder is red, and so is a listed file that is not served, and so is a served file the GLB does not name (a cover copied in and refreshed into the record). It also refuses an absolute path, drive letter, `~` or `..` in the record, a bake command without `--factory-startup` or with an auto-run flag, and an input hash that is not `inputs.json`'s. ⚠️ **It proves the files are the recorded ones, not that the bake would make them again** ([ADR-0161](adr/0161-the-room-is-committed-baked-with-a-record-and-fetchable-inputs.md)). The remedy for a red is `node packages/site/rooms/shared/record_build.mjs <room>` | `gates/room-build-record.test.ts` — the real record against the real folder, floors of ten files and ten inputs, and each judgement planted red on a copy | ✅ |
 | **G74** | `room-budget` | a room growing past what a phone should download. Three caps read from the committed files: the packed GLB at most **5 MB**, the GLB with **either texture set** at most **40 MB each** so the cap holds whichever is the default, and no served file over **25 MiB**. ⚠️ **MB is decimal and MiB binary**, as `gates/room-budget.test.ts` reads them. ⚠️ **A file the GLB names that is not served is red**, never counted as zero. ⚠️ **It reads committed bytes, not the transfer size**, which `pnpm preview:fixture` reads | `gates/room-budget.test.ts` — the three caps over the real room, the GLB's image list floored at ten, each cap planted red on numbers | ✅ |
 | **G75** | `room-inputs` | a bake input nobody can trace. Every `inputs.json` entry carries an https page URL with no query string and nothing that reads as a signed link, a licence of CC0, public domain or CC BY, a SHA-256, a destination `fetch_inputs.py` would not refuse, and either `manual: true` or a fetch URL on a host that script allows (read from it, so the list is in one place); a CC BY entry is credited in `SOURCES.md` by author and page. **And every input has a credit row in the 3D credits modal** ([#621](https://github.com/mephistopheles4/stacks/issues/621)): `credits.json` beside `inputs.json` holds one entry per page the inputs name and none for a page they do not, read through the page's own `buildCredits`, and a CC BY row says what the bake changed. The creator, link and licence are read from `inputs.json`, never typed twice. ⚠️ **It holds that a note exists and is not empty, not that it is true**: what the bake changed is the author's word. ⚠️ **It reads what the file claims, not what a host says**: the audit against each host's API ran once, by hand, on 2026-11-16 | `gates/room-inputs.test.ts` — every entry of the real room, floors of ten entries, one CC BY and three hosts, each rule planted red on a copy; and the credit clauses over the real room, shown red on an input with no `credits.json` entry and on a new input added with none | ✅ |
-| **G76** | `doc-toc` | a long reference doc whose table of contents is missing or names headings it no longer has, so a model that reads only part of it is misled about what it holds ([ADR-0198](adr/0198-long-reference-docs-carry-a-generated-table-of-contents.md)). Covered docs are tracked Markdown over 100 lines, outside the exclusions in `scripts/toc.config.json`; a table in an excluded doc, or anything else between the markers, is red too. The remedy is `node scripts/toc.mjs`, after `npm ci --prefix pact/deps --ignore-scripts`. ⚠️ **The script is a vendored copy** of the pact's, and its tests live there, not here. ⚠️ **Nothing here holds the config or the step**: an added exclusion, or a deleted step, passes every other gate | the `style` job in `.github/workflows/gates.yml`, running `pnpm gate:toc` | ✅ |
+| **G76** | `doc-toc` | a doc whose table of contents names headings it no longer has, so a model that reads only part of it is misled about what it holds ([ADR-0254](adr/0254-doctoc-writes-the-tables-of-contents.md)). It checks each doc that has a table, under the paths in `package.json`'s `toc` script. The remedy is `pnpm toc`. ⚠️ **A long doc with no table passes**, and so does one whose markers were deleted. ⚠️ **Nothing here holds the step**: deleting it passes every other gate | the `style` job in `.github/workflows/gates.yml`, running `pnpm toc --dryrun` | ✅ |
 | **G77** | `test-hygiene` | a test that passes or fails on how busy the machine is, or hangs its worker. Read as a syntax tree, every tracked test, setup file and `gates/` helper is refused a timer, a stopwatch, a difference with `Date.now()`, a `vi.waitFor` or `vi.waitUntil` of its own, a numeric limit under 60 s, a `spawnSync`, `execFileSync` or `execSync` without a written `timeout`, and a copy of the kit's names. `gates/test-kit.ts` is the one file allowed them: `until` (one 90 s deadline that only ends a hang) and `growthRatio` (a ratio, not a stopwatch). Ported from grimoire (GRIM-491, GRIM-468; STACKS-34). ⚠️ **No comment lifts a rule and there is no exception list**: a case nothing fits goes to the owner by name. ⚠️ **A syntax scan cannot see** a timer in an imported product module, a short time handed to the product as a setting, a name built at run time, a wait in a program written as a string, or a count of event-loop turns; the header of the spec lists them | `gates/test-hygiene.test.ts` | ✅ |
 
 **G21 gates a rule that two files already claimed was true.** `AGENTS.md`'s

@@ -400,6 +400,10 @@ trustPolicy: no-downgrade
 # declare 4. svgo loads only when the site configures astro's SVG optimizer,
 # and it does not. Remove it when svgo reaches css-select 7, which declares 4,
 # and that floor reaches 4.1.0.
+# domutils 2: the same lift, for doctoc > htmlparser2 7, which does not declare
+# 4 either. doctoc uses only that package's parser, on this repo's own docs, and
+# `pnpm toc --dryrun` in CI is the check. Remove it when doctoc's htmlparser2
+# reaches a fixed domutils.
 overrides:
   'cross-spawn@7': '^7.1.2'
   minimatch: '^11.0.10'
@@ -414,6 +418,7 @@ overrides:
   'css-what@7': '^8.1.0'
   'semver@7': '^7.8.6'
   'semver@6': '^6.3.2'
+  'domutils@2': '^4.1.0'
   'domutils@3': '^4.1.0'
 
 # CI fails on a `high` or `critical` advisory (`pnpm audit --audit-level=high`).

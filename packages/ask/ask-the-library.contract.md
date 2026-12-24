@@ -12,7 +12,8 @@ Marks: *Proposed* is drafted and not yet agreed, **Confirmed** is a draft the ow
 **Decided** is the owner's own words. Freedom: Fixed always applies, and Guided may adapt to the
 case. Status: potential has not been seen, and observed has, with where.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [`purpose`](#purpose)
 - [`why`](#why)
@@ -23,7 +24,7 @@ case. Status: potential has not been seen, and observed has, with where.
 - [`writing`](#writing)
 - [`open`](#open)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## `purpose`
 

@@ -202,3 +202,4 @@ Two other files hold what these deliberately do not:
 | [0243](./0243-the-local-binary-is-trusted-by-browserstacks-signature.md) | The Local binary is trusted by BrowserStack's signature, not by one build's hash (STACKS-3; amends 0171 item 3) |
 | [0244](./0244-the-hand-run-phone-check-is-retired.md) | The hand-run phone check is retired, and nothing watches a phone past ten seconds (STACKS-3; owner decision) |
 | [0247](./0247-the-toc-script-installs-its-own-npm-packages.md) | The table of contents script installs its own npm packages, from `pact/deps` (STACKS-37; supersedes "runs offline" in 0198) |
+| [0254](./0254-doctoc-writes-the-tables-of-contents.md) | doctoc writes the tables of contents, as Stacks' own check, and `pact/deps` goes (STACKS-43; supersedes 0247 and parts of 0198) |

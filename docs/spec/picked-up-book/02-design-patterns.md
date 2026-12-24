@@ -6,7 +6,8 @@ that holds each rule. [`CONTEXT.md`](../../../CONTEXT.md#picking-a-book-up) hold
 the words, and [the design](../../notes-on-the-shelf.md) holds the reasoning behind
 publishing a section of a note.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [Deciding and drawing are two modules](#deciding-and-drawing-are-two-modules)
 - [One track, with a stop at the closed rest](#one-track-with-a-stop-at-the-closed-rest)
@@ -27,7 +28,7 @@ publishing a section of a note.
 - [One predicate and two switches](#one-predicate-and-two-switches)
 - [What no check covers](#what-no-check-covers)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## Deciding and drawing are two modules
 

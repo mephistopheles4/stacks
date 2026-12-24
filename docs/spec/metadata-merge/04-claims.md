@@ -3,7 +3,8 @@
 Each test link is followed by the title of its case. A title is written as it
 stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [The lookup](#the-lookup)
 - [What the note gets](#what-the-note-gets)
@@ -11,7 +12,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 - [Choosing a cover](#choosing-a-cover)
 - [Staging a cover](#staging-a-cover)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## The lookup
 

@@ -6,7 +6,8 @@ behind it, what limits its cost, and what it leaves in the logs. The
 in [`docs/commands.md`](../../commands.md#pnpm-deployask-pnpm-evalsask-and-pnpm-askstatus--the-ask-the-library-worker),
 and who may attack what is in the [threat model](../../threat-model.md#the-ask-the-library-worker).
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [The path of a question](#the-path-of-a-question)
 - [What the Worker reads, and what leaves it](#what-the-worker-reads-and-what-leaves-it)
@@ -25,7 +26,7 @@ and who may attack what is in the [threat model](../../threat-model.md#the-ask-t
 - [The evals run live, outside CI](#the-evals-run-live-outside-ci)
 - [What only the deployed Worker can show](#what-only-the-deployed-worker-can-show)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## The path of a question
 

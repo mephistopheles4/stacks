@@ -4,7 +4,8 @@ How a lookup becomes one book record, what reaches the note, and what reaches
 the site's cover folders. The [claims](04-claims.md) name the test behind each
 rule that has one.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [One record leads, and the others complete it](#one-record-leads-and-the-others-complete-it)
 - [Precedence is a table](#precedence-is-a-table)
@@ -20,7 +21,7 @@ rule that has one.
 - [A staged cover holds only listed content](#a-staged-cover-holds-only-listed-content)
 - [Where a wrong book can still get in](#where-a-wrong-book-can-still-get-in)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## One record leads, and the others complete it
 

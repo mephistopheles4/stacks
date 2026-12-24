@@ -10,7 +10,8 @@ scope, change it here and the executing session will pick it up on next read.
 
 ---
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [1. Rules of engagement for this run](#1-rules-of-engagement-for-this-run)
   - [Hard constraint: no third-party copyrighted material in the repo](#hard-constraint-no-third-party-copyrighted-material-in-the-repo)
@@ -30,7 +31,7 @@ scope, change it here and the executing session will pick it up on next read.
 - [9. Agent tooling — decided, do not re-litigate](#9-agent-tooling--decided-do-not-re-litigate)
 - [10. Open items](#10-open-items)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## 1. Rules of engagement for this run
 
