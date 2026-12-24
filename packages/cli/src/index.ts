@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { Command } from 'commander';
+import { lineAsker } from './ask-line.ts';
 import { loadEnv } from './env.ts';
 import { enrichReport, enrichSummary, reportEntry, type EnrichEntry } from './enrich-report.ts';
 import { metadataOptionsFromEnv } from './metadata-options.ts';
@@ -21,6 +22,8 @@ import {
   isBookStatus,
   parseAudibleExport,
   publish,
+  reviewBiggerCovers,
+  undoSwap,
   watchVault,
   BOOK_STATUSES,
   SHELVED_STATUSES,
@@ -45,6 +48,13 @@ interface BuildOptions {
   readonly assets?: string;
   readonly watch?: boolean;
   readonly listNewWishlist?: boolean;
+}
+
+interface CoversOptions {
+  readonly backfill?: boolean;
+  readonly bigger?: boolean;
+  readonly undo?: string;
+  readonly dryRun?: boolean;
 }
 
 const program = new Command();
@@ -249,11 +259,45 @@ program
 
 program
   .command('covers')
-  .description('Report where each cover came from, or record it where nothing does')
+  .description('Report where each cover came from, or swap small covers for bigger ones')
   .option('--backfill', 'write cover_source where it is absent, inferred from the image')
-  .option('--dry-run', 'show what --backfill would write, without writing')
-  .action(async (options: { backfill?: boolean; dryRun?: boolean }) => {
-    const { vault } = context();
+  .option('--bigger', 'find bigger art for small covers, show both, and swap the ones you accept')
+  .option('--undo <title>', "put back a book's old cover after a --bigger swap")
+  .option('--dry-run', 'with --backfill or --bigger: show what would change, without writing')
+  .action(async (options: CoversOptions) => {
+    const modes = [options.backfill, options.bigger, options.undo].filter((m) => m !== undefined);
+    if (modes.length > 1) fail('use one of --backfill, --bigger and --undo at a time');
+    const { vault, get, cache } = context();
+
+    if (options.undo !== undefined) {
+      const undone = await undoSwap(vault, options.undo).catch((error: unknown) =>
+        fail(error instanceof Error ? error.message : String(error)),
+      );
+      console.log(`put back the old cover of "${undone}"`);
+      return;
+    }
+
+    if (options.bigger === true) {
+      const lookupOptions = metadataOptions();
+      // With no terminal there is nobody to say yes, so nothing is asked.
+      const asker =
+        options.dryRun === true || !process.stdin.isTTY
+          ? undefined
+          : lineAsker(process.stdin, process.stdout);
+      try {
+        await reviewBiggerCovers(vault, get, {
+          ...lookupOptions,
+          stage: join(cache, 'bigger-covers'),
+          print: (line) => {
+            console.log(line);
+          },
+          ...(asker === undefined ? {} : { ask: asker.ask }),
+        });
+      } finally {
+        asker?.close();
+      }
+      return;
+    }
 
     // Reported either way: with --backfill this is what was written, without it
     // this is what *would* be, which is the same walk over the same notes.
@@ -428,6 +472,7 @@ program
 function context(): {
   vault: ObsidianAdapter;
   vaultPath: string;
+  cache: string;
   get: ReturnType<typeof createCachedHttpGet>;
 } {
   const options = program.opts<GlobalOptions>();
@@ -437,10 +482,12 @@ function context(): {
     fail('no vault: pass --vault <path> or set STACKS_VAULT');
   }
 
+  const cache = resolve(options.cache ?? DEFAULT_CACHE);
   return {
     vault: new ObsidianAdapter(vaultPath),
     vaultPath: resolve(vaultPath),
-    get: createCachedHttpGet(resolve(options.cache ?? DEFAULT_CACHE)),
+    cache,
+    get: createCachedHttpGet(cache),
   };
 }
 

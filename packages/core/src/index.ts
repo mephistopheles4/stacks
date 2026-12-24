@@ -82,3 +82,4 @@ export {
 } from './backfill-covers.ts';
 export { measureCover } from './covers/measure.ts';
 export { COVER_SOURCES, isCoverSource, type CoverSource } from './covers/cover-source.ts';
+export { reviewBiggerCovers, undoSwap, type ReviewOptions } from './bigger-covers.ts';

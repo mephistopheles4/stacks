@@ -33,7 +33,7 @@ export interface CachedCover {
  * Print covers run about 0.65 and audiobook art is square, so 1.05 admits both.
  * A front-and-back spread lands near 1.4 and above.
  */
-const MAX_COVER_ASPECT = 1.05;
+export const MAX_COVER_ASPECT = 1.05;
 
 /**
  * Downloads the best available cover and reads its spine colour.

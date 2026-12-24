@@ -489,7 +489,8 @@ Three properties keep the checks honest about their own claims:
 
 **What this row does not gate**: that `cover`, `cover_source` and `spine_color`
 are written together. That rule — *a note's `cover_source` describes the bytes of
-that note's `cover`* — has four writers, and one of them, `stacks covers
+that note's `cover`* — has five writers. `stacks covers --bigger` holds it in
+`packages/core/src/bigger-covers.test.ts`, and another, `stacks covers
 --backfill`, never downloads anything at all: it infers provenance from the shape
 of a cover already on disk and upholds the rule by a different route. So no
 structural check can demand the three appear together, and `covers/cover-keys.ts`

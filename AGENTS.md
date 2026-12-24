@@ -326,6 +326,7 @@ add       fetch metadata and a cover, then write a note into the vault
 build     parse the vault into library.json   (--public, --watch)
 status    quick stats: books this year, in progress, covers still missing
 covers    report where each cover came from, or record it   (--backfill)
+          swap small covers for bigger ones, asking about each   (--bigger, --undo <title>)
 enrich    fill missing metadata on notes that already exist, never overwriting
           (a whole-vault network pass — run it twice:
           docs/spec/metadata-merge/02-design-patterns.md says why)
