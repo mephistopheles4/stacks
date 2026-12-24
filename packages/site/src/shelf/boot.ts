@@ -7,13 +7,10 @@ import { pageMode, roomEntry, roomsListed, ROOMS, startingRoom } from './room-mo
 import { mountRoomPicker } from './room-picker.ts';
 import {
   createPickup,
-  loopPickups,
   type HeldControls,
   type HeldReading,
-  type LoopResult,
   type Pickup,
   type SpreadReading,
-  type SwapReading,
 } from './pickup.ts';
 import { mountShelf, type RoomRequest, type ShelfHandle, type ShelfStats } from './scene.ts';
 import {
@@ -92,10 +89,10 @@ declare global {
   }
 
   interface Window {
-    /** Read by `pnpm check:devices` to know the shelf is up, and by `scripts/phone-check.ts`. */
+    /** Read by `pnpm check:devices` to know the shelf is up. */
     __shelf?: {
       bookCount: number;
-      /** Shelves in the bookcase. G61 reads it to know its large page is tall. */
+      /** Shelves in the bookcase. */
       rowCount: number;
       ready: boolean;
       /** Worst breach of the bookcase's sides, in world units. */
@@ -130,8 +127,8 @@ declare global {
        */
       stats(): ShelfStats;
       /**
-       * The book in your hand, read back — what the pickup gate and the phone
-       * read. Nothing while the hand is empty.
+       * The book in your hand, read back — what the device check
+       * reads. Nothing while the hand is empty.
        */
       held(): HeldReading | undefined;
       /**
@@ -149,15 +146,6 @@ declare global {
       spread(): SpreadReading | undefined;
       /** The id of the book under a viewport point, as a click there would pick: for the gate. */
       bookAt(x: number, y: number): string | undefined;
-      /**
-       * The phone loop: picks up, opens and puts back `rounds` books in turn, and
-       * resolves with how many rounds reached the closed rest and how many reached
-       * open. A function, not an address switch, so no
-       * link a visitor is sent can start it on their device.
-       */
-      pickupLoop(rounds: number): Promise<LoopResult>;
-      /** Each held cover's upload time and the texture count after it. */
-      swaps(): readonly SwapReading[];
     };
   }
 }
@@ -675,11 +663,6 @@ function publish(handle: ShelfHandle, fallback: () => FallbackKind, pickup?: Pic
     },
     spread: () => pickup?.measureSpread(),
     bookAt: (x, y) => pickup?.bookAt(x, y),
-    swaps: () => pickup?.swaps() ?? [],
-    pickupLoop: (rounds) =>
-      pickup === undefined
-        ? Promise.resolve({ closed: 0, open: 0 })
-        : loopPickups(pickup, handle.bookCount, rounds),
   };
 }
 

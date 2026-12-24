@@ -152,7 +152,7 @@ it with no provenance at all. ⚠️ **No provider writes it any more**: O'Reill
 
 - **Vanilla Three.js, not react-three-fiber.** Plain Astro island, no React on the page.
 - **One `THREE.Group` per book, not `InstancedMesh`.** `buildBook` in `packages/site/src/shelf/scene.ts` builds each book as a case of single-material parts round a page block, and nothing on the shelf is instanced. Instancing was rejected because per-book covers would force a texture atlas, and the parts keep that rejection for the same reason ([ADR-0008](docs/adr/0008-book-geometry.md)). ⚠️ **The measurement it deferred has not been taken**: the brief's 200-book target is ~1200 objects, not ~200, so measure first and don't optimize blind. The one recorded live lead for instancing is the head cap, per-instance colour collapsing its ~20 draws to 1, and it is written up beside that mesh in `scene.ts`.
-- **Real-time shadows are the default, and one program reads the map: the bookcase's, in 2 draws at every library size.** Every book part compiles with no shadow fetch (`withoutShadowFetch` in `packages/site/src/shelf/shadow-receivers.ts`) and the woodwork is one mesh. On the Pixel 10 Pro XL every book reading the map loses the WebGL context and this shape survives, and **what kills it is not known** — a count of sampling draws does not predict it — so a book that reads the map again, or a bookcase member with a mesh of its own, leaves the one configuration measured to survive and is answered on a phone, not by arithmetic ([ADR-0088](docs/adr/0088-one-program-samples-the-shadow-map-in-two-draws.md), [ADR-0090](docs/adr/0090-real-time-shadows-are-the-default.md)). G61 (`one-shadow-reader`) counts it on the default page, and with a book held. Painted shading is the fallback a device takes after a lost context ([ADR-0091](docs/adr/0091-a-lost-context-falls-back-to-painted-shadows.md)).
+- **Real-time shadows are the default, and one program reads the map: the bookcase's, in 2 draws at every library size.** Every book part compiles with no shadow fetch (`withoutShadowFetch` in `packages/site/src/shelf/shadow-receivers.ts`) and the woodwork is one mesh. On the Pixel 10 Pro XL every book reading the map loses the WebGL context and this shape survives, and **what kills it is not known** — a count of sampling draws does not predict it — so a book that reads the map again, or a bookcase member with a mesh of its own, leaves the one configuration measured to survive, and no arithmetic says it holds: the device check's ten-second hold after merge is the only check left ([ADR-0244](docs/adr/0244-the-hand-run-phone-check-is-retired.md), [ADR-0088](docs/adr/0088-one-program-samples-the-shadow-map-in-two-draws.md), [ADR-0090](docs/adr/0090-real-time-shadows-are-the-default.md)). Painted shading is the fallback a device takes after a lost context ([ADR-0091](docs/adr/0091-a-lost-context-falls-back-to-painted-shadows.md)).
 - **A click picks the book up, it arrives closed, and the visitor opens it; the card overlay retired** ([ADR-0102](docs/adr/0102-pickup-replaces-the-card.md), [ADR-0137](docs/adr/0137-a-picked-up-book-arrives-closed.md)). The card's lines moved onto the held book's pages, which are plain DOM placed in the scene by three's `CSS3DRenderer` while the book moves and **in a flat layer at rest** ([ADR-0151](docs/adr/0151-the-open-book-reads-in-a-flat-layer.md)) — never in-canvas UI, and never markup: every text node goes through `textContent`. GSAP (`gsap/gsap-core`) plays the motion, stepped from the shelf's own frame ([ADR-0103](docs/adr/0103-gsap-plays-the-pickup-motion.md)).
 - **The site may only `import type` from `@stacks/core`.** The package root
   re-exports the adapter, sharp and the metadata layer, so a *value* import
@@ -289,7 +289,7 @@ sessions running in parallel never meet in the file system or on a port, and
 `athanor status` shows which slots are held. It is the default where it is
 installed, and **still not a gate**: not a dependency, not a `pnpm` script, and
 nothing in CI reads it, so a contributor without it runs the same commands with
-`pnpm` and loses nothing. The phone check stays on the host, because the phone is plugged into it. How to run it, and what differs from the host, is in
+`pnpm` and loses nothing. How to run it, and what differs from the host, is in
 [`docs/commands.md`](docs/commands.md)
 ([ADR-0122](docs/adr/0122-athanor-runs-the-suite-in-a-sealed-container.md)).
 
@@ -311,13 +311,12 @@ report comes from the `mutation-report-<run id>` artifact of the latest
 ([ADR-0123](docs/adr/0123-a-hook-holds-agents-to-athanor.md)).
 
 **The rest is in [`docs/commands.md`](docs/commands.md)** — read it before you
-deploy, cut a worktree, read a mutation score, sync the trend store, widen a
-lint rule, or change shadows, a material, the bookcase's geometry or three. It
+deploy, cut a worktree, read a mutation score, sync the trend store, or widen a
+lint rule. It
 carries `deploy:site`'s `main`-only branch guard and what it verifies after
 upload, `worktree`'s three cases and the one shared `.env`, why a mutation score
-is a trend and not a gate, what `trend:sync` refuses, why `lint` loads a config
-file of its own rather than the counter's, and `scripts/phone-check.ts` — the
-check only a phone can run, and not a `pnpm` script.
+is a trend and not a gate, what `trend:sync` refuses, and why `lint` loads a
+config file of its own rather than the counter's.
 
 CLI commands — `pnpm stacks <cmd>`:
 

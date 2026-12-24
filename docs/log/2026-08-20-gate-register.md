@@ -6311,7 +6311,7 @@ and `painted loss`.
 
 ### G61 — `one-shadow-reader`
 
-**Gate:** `scripts/smoke-render.ts` — `checkShadowReaders`, over [`scripts/lib/shadow-sampling.ts`](../../scripts/lib/shadow-sampling.ts) and [`scripts/lib/sampling-hook.ts`](../../scripts/lib/sampling-hook.ts)
+**Gate:** `scripts/smoke-render.ts` — `checkShadowReaders`, over `scripts/lib/shadow-sampling.ts` and `scripts/lib/sampling-hook.ts`
 **Date:** 2026-09-25
 **Triaged at landing**, per this rollout's standing rule and enforced by G41.
 

@@ -1,0 +1,45 @@
+# 0244. The hand-run phone check is retired
+
+Date: 2026-12-24
+
+Status: accepted. ADR-0088 and ADR-0090 stand; the phone run they ask for before a change to what reads
+the shadow map is no longer made.
+
+Deciders: the owner, in chat on 2026-11-17, recorded on STACKS-3.
+
+## Decision
+
+`scripts/phone-check.ts` and everything only it used are deleted: its verdicts, G61's shadow-map
+counts, and the two hooks on `window.__shelf` it alone read. No document or rule asks for a run on a
+phone plugged in over USB. `pnpm check:devices`, which CI runs after each merge
+([ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)), is
+the only automatic check on a real phone.
+
+## Why
+
+The owner's words: "why do we need a pixel check with the new ci and tunnel?" and "we should stop doing
+pixel checks completely now". The run needed one person, one phone and a cable before a merge.
+
+## What is given up
+
+| | The phone check | The device check |
+| --- | --- | --- |
+| Android phone | the Pixel 10 Pro XL that lost its context | a Pixel 9, named in `scripts/lib/device-check.ts` |
+| Watch | 120 seconds, three times for a verdict | one book held for 10 seconds |
+| Handling a book | on request: several in a loop, opened, turned, put back with the back key | one tap to pick it up |
+| A notice open over the shelf | on request (site-notices C13, retired with it) | never |
+| Shadow map | counted what read it | does not look |
+| Evidence kept | the phone's log and driver version | a screenshot and the shelf's own reading |
+| When | before a merge, by hand | after a merge, by itself |
+
+The Pixel 10 Pro XL is never tested now. A context lost there, or after more than ten seconds on any
+phone, is caught by nothing before a visitor meets it. That visitor sees the shelf's failure notice, and
+gets the painted shelf on a later load: in every real loss measured on that phone, the page could not
+redraw itself ([ADR-0091](0091-a-lost-context-falls-back-to-painted-shadows.md)). A book that starts
+reading the shadow map again is counted on no rendered page. The unit test on a built hardback's
+materials, `shadow-receivers.test.ts`, stays.
+
+## Considered
+
+Holding the book longer on the device check would win part of this back. It is a separate change, and
+not made here.

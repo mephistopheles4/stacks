@@ -41,16 +41,14 @@ import * as THREE from 'three';
  * programs, 53 sampling draws a frame — held 120 s with its fetch run and
  * without, while `?receivers=all` died on the same build. So this pins the one
  * configuration measured to survive, not a margin under a known edge. Anything
- * new that reads the map adds a program, a draw, or both, and is answered on a
- * phone
- * (`scripts/phone-check.ts`), not by arithmetic. See
+ * new that reads the map adds a program, a draw, or both, and no arithmetic says
+ * it holds. See
  * [ADR-0088](../../../../docs/adr/0088-one-program-samples-the-shadow-map-in-two-draws.md).
  *
  * This is what every visitor runs: real-time shadows are the default since
- * [ADR-0090](../../../../docs/adr/0090-real-time-shadows-are-the-default.md),
- * and G61 (`one-shadow-reader`) counts, on the default page, the programs that
- * read the map and the draws they make — a book program that starts reading it
- * again is red there on a desktop.
+ * [ADR-0090](../../../../docs/adr/0090-real-time-shadows-are-the-default.md).
+ * Nothing counts the readers on a rendered page since G61 was retired;
+ * `shadow-receivers.test.ts` checks the shield on a built hardback.
  */
 
 /**
@@ -104,7 +102,7 @@ export const NO_SHADOW_FETCH_LINE = '#undef USE_SHADOWMAP';
  * chain onto them.** No material in the site sets either today. One that later
  * gets a hook of its own loses it silently if this runs after, and loses the
  * shield if the hook is assigned after this — the fetch compiles back in, and a
- * desktop shows nothing until G61 counts it. A material that needs both has to
+ * desktop shows nothing. A material that needs both has to
  * fold this line into its own hook, under a key that says both.
  */
 export function withoutShadowFetch<M extends THREE.Material>(material: M): M {

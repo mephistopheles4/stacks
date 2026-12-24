@@ -9,19 +9,7 @@ import { cliResolveConditions } from './vitest.cli-conditions.ts';
  * conditions plugin was found missing here, by a dry run that loaded
  * `micromark`'s development build; see `vitest.cli-conditions.ts`.)
  *
- * ⚠️ **`scripts/lib/sampling-hook-source.test.ts` is the fourth, and it is
- * `tsx`'s `__name` again, from a second tool.** G61's page hook is a function
- * serialised with `toString()` and run in a page, and Stryker rewrites every
- * mutant site in its body into a call to a module-level `stryMutAct_*` helper
- * the serialised string cannot reach — measured, the dry run failed on
- * `stryMutAct_9fa48 is not defined` and took the whole mutation run with it.
- * **The oracle survives**: `scripts/lib/sampling-hook.test.ts` calls the
- * function in-process and stays in, so `scripts/lib/sampling-hook.ts` needs
- * **no** exclusion in `stryker.scopes.json`. What leaves is only the proof
- * that the string still runs on its own, which the retired headless-browser
- * gate also made on every CI run.
- *
- * ⚠️ **`scripts/commit-metrics.test.ts` is the fifth, and it is the filesystem
+ * ⚠️ **`scripts/commit-metrics.test.ts` is out too, and it is the filesystem
  * warning below made concrete a second time.** It runs `scripts/commit-metrics.ts`
  * as a child process against a scratch bare remote it creates under the temp
  * directory, spawning `git` and writing files — and a spec under `scripts/` must
@@ -29,7 +17,7 @@ import { cliResolveConditions } from './vitest.cli-conditions.ts';
  * excluded from mutation (no spec imports it), so this spec was never an oracle
  * for a mutant, and `scripts/lib/survivor-record.test.ts` stays in. The file is
  * not part of the hashed Stryker config, so `pnpm mutation:stamp --check` does
- * not move. **`scripts/mutation-scopes.test.ts` is the sixth, for the same
+ * not move. **`scripts/mutation-scopes.test.ts` is out for the same
  * reason**: it runs `scripts/mutation-scopes.ts` as a child process and writes a
  * scratch directory, and that script is excluded from mutation too.
  * **`scripts/agent-test-guard-hook.test.ts` is excluded too**: it writes fake
@@ -148,7 +136,6 @@ export default defineConfig({
       'packages/cli/src/env.test.ts',
       'scripts/lib/complexity-tree.test.ts',
       'gates/ignored-clones.test.ts',
-      'scripts/lib/sampling-hook-source.test.ts',
       'scripts/commit-metrics.test.ts',
       'scripts/mutation-scopes.test.ts',
       'scripts/agent-test-guard-hook.test.ts',
