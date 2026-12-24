@@ -804,7 +804,7 @@ describe('G67 — door 1: a publish time is required, and the lockfile holds no 
       '\nsnapshots:',
       "\n  extra@1.0.0:\n    engines: {node: '>=1'}\n\nsnapshots:",
     );
-    expect(lockProblems(extraKey)).toEqual([expect.stringMatching(/4 package keys but 3/)]);
+    expect(lockProblems(extraKey)).toEqual([expect.stringMatching(/3 package keys but 2/)]);
     expect(lockProblems(sound.replace(/ {4}resolution:.*\n/g, ''))).toEqual([
       expect.stringMatching(/no integrity-only/),
     ]);
