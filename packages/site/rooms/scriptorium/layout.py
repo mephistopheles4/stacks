@@ -15,11 +15,12 @@ from mathutils import Matrix, Vector
 
 import rug
 from dress import BIFOLIUM, PAGE_A, PAGE_B, lying, sheet
-from kit import (INPUTS, MUSEUM, N, OBJ, U, box, cut_from, drop, grid, link, mat, merge, modify, once,
-                 photo, slab, turned)
+from kit import (INPUTS, MUSEUM, N, OBJ, U, block, box, cut_from, drop, grid, link, mat, merge, modify, once,
+                 photo, turned)
 
 SLOTS = {}
-ROW = 1.12 * U  # one shelf of the app's bookcase
+# the app's bookcase: `SHELF` in `src/shelf/bookcase.ts`, in units of the site; the width takes in both sides
+ROW = 1.12 * U
 WIDE, DEEP = 3.58 * U, 0.72 * U
 ABANDONED_Y = -3.13
 
@@ -33,9 +34,9 @@ def spot(name, at, yaw, **extras):
 # ── shell ──────────────────────────────────────────────────────────────────
 def bookcases():
     wood = mat("wood", "#4a2a1c")
-    slab("shadow_main", (-WIDE / 2, -DEEP / 2, 0), (WIDE / 2, DEEP / 2, 4 * ROW), wood)
+    block("shadow_main", (-WIDE / 2, -DEEP / 2, 0), (WIDE / 2, DEEP / 2, 4 * ROW), wood)
     spot("slot_bookcase", (0, 0, 0), 0, width=6.4, depth=0.72, height_limit=8, caster_rows=4, caster_width=3.58, caster_depth=0.72, caster_height=4.48)
-    slab("shadow_abandoned", (-3.298, ABANDONED_Y - WIDE / 2, 0), (-3.298 + DEEP, ABANDONED_Y + WIDE / 2, 2 * ROW), wood)
+    block("shadow_abandoned", (-3.298, ABANDONED_Y - WIDE / 2, 0), (-3.298 + DEEP, ABANDONED_Y + WIDE / 2, 2 * ROW), wood)
     spot("slot_abandoned", (-3.298 + DEEP / 2, ABANDONED_Y, 0), math.pi / 2)
 
 
@@ -43,7 +44,7 @@ def shell():
     stone = mat("wallstone", "#aca18b")
     for name, lo, hi in (("left_wall", (-3.4, -6.6, -0.06), (-3.3, 0.13, 3.99)), ("right_wall", (2.5, -6.6, -0.06), (2.6, 0.13, 3.99)),
                          ("fill_front", (-3.6, -6.7, -0.06), (2.8, -6.6, 3.95)), ("fill_top", (-3.6, -6.7, 3.99), (2.8, 0.3, 4.05))):
-        OBJ[name] = slab(name, lo, hi, stone)
+        OBJ[name] = block(name, lo, hi, stone)
     front_floor()
 
 
@@ -91,7 +92,7 @@ def front_floor():
     bm.free()
     paving = mat("slab", "#8f8474")
     OBJ["fill_floor"] = link("fill_floor", me, paving)
-    slab("under_floor", (-3.6, -6.7, -0.12), (2.8, -4.174, -0.05), paving)
+    block("under_floor", (-3.6, -6.7, -0.12), (2.8, -4.174, -0.05), paving)
 
 
 def _move(name, m):
@@ -100,7 +101,9 @@ def _move(name, m):
 
 
 def on_the_cases():
-    """What stood on the drawn abandoned case stands on the app's, and the ladder leans beside the main one."""
+    """The jars, the scrolls and the hutch were drawn round a case 0.9 m high, which `drawn.glb` leaves
+    out. They move onto the app's: down to its top, 0.30 m along the wall, and the hutch 0.76 as deep.
+    The ladder leans beside the main case."""
     down = Matrix.Translation((0, -0.30, 2 * ROW - 0.9))
     for name in [n for n in OBJ if n.startswith(("jar_", "top_scroll_"))]:
         _move(name, down)
@@ -153,7 +156,7 @@ def settle(o, solids, frames, mass, bend, stiff, gap=0.006, pins=None):
 
 
 def _solid(name, lo, hi):
-    return slab(name, lo, hi, mat("stone", "#888888"))
+    return block(name, lo, hi, mat("stone", "#888888"))
 
 
 def _woven(b, path):

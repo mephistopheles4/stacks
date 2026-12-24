@@ -29,7 +29,10 @@ const out = path.join(src, 'ktx-etc1s');
 const sharp = createRequire(path.resolve(site, '../core/package.json'))('sharp');
 // a room whose light is baked into its colour has no `light` and no `tex`
 const dirs = ['bake', 'light', 'tex'].filter((dir) => fs.existsSync(path.join(src, dir)));
-if (dirs.length === 0) throw new Error(`no bake, light or tex folder in ${src}`);
+if (!dirs.some((dir) => fs.readdirSync(path.join(src, dir)).some((f) => f.endsWith('.webp')))) {
+  throw new Error(`no texture in ${src}: it needs a bake, light or tex folder with .webp files`);
+}
+console.log(`[ktx2] ${room}: ${dirs.join(', ')}`);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'room-ktx2-'));
 const up4 = (n) => Math.ceil(n / 4) * 4;
 

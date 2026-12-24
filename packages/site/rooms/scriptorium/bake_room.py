@@ -2,6 +2,9 @@
 
   python packages/site/rooms/scriptorium/bake_room.py --samples 16 [--groups props,rug] [--out <folder>] [--blender <path>]
 
+16 samples is a quick look, about 25 minutes for the whole room; `bake_group.py` says what the
+committed bake uses. The inputs come first: `python packages/site/rooms/shared/fetch_inputs.py scriptorium`.
+
 First `save_room.py` builds the room once, then `bake_group.py` bakes each texture group in a process
 of its own, so what one bake reserves is handed back before the next starts: all of them in one
 process once reserved 71 GB. This script measures what each process reserves and stops the work
@@ -9,9 +12,19 @@ process once reserved 71 GB. This script measures what each process reserves and
 * when the PC has less than SPARE left to reserve, or
 * when one process passes LIMIT.
 
-A finished step is reused while its scripts, its inputs and its samples are the same; `steps.json` in
-the output folder keeps each one's key, its peak in GB and its seconds. The output folder is outside
-git. Windows only, as the first bake was, because the measuring is.
+A finished step is reused while its scripts, its inputs, its samples and Blender are the same, and a
+group only while it was baked from the very room file that is there. `steps.json` in the output folder
+keeps each one's key, its peak in GB and its seconds. The output folder is outside git. Windows only:
+the measuring here and the denoiser in `bake_group.py` both call Windows libraries.
+
+To add a piece to the room:
+
+1. List its files in `inputs.json`, and fetch them.
+2. Build it: a scan, a book or a leaf in `dress.py`; the shell, cloth and small things in `layout.py`;
+   a new material in `kit.KINDS`. A piece drawn elsewhere is in `drawn.glb`, which `shapes.py` reads.
+3. Enter it in `kit.OBJ` and name it in one group of `groups.py`. `save_room.py` refuses when the two
+   differ, but a piece in neither is only a shadow, and nothing warns.
+4. Look at it with `render.py`, then bake its group.
 """
 import argparse
 import ctypes
@@ -31,12 +44,15 @@ sys.path[:0] = [HERE, SHARED]
 
 import fetch_inputs  # noqa: E402
 from groups import GROUPS  # noqa: E402
+from room_paths import inputs_dir  # noqa: E402
 
 GB = 1 << 30
 SPARE = 8 * GB
 LIMIT = 40 * GB
-ROOM_FILES = [os.path.join(HERE, n) for n in ("kit.py", "card.py", "shapes.py", "dress.py", "layout.py", "room.py", "groups.py", "save_room.py",
-                                              "drawn.glb", "inputs.json")] \
+LEAST = 1 * GB  # every step holds more; less means the process measured was only a launcher
+NOT_THE_ROOM = ("bake_room.py", "bake_group.py", "render.py")
+ROOM_FILES = [os.path.join(HERE, n) for n in sorted(os.listdir(HERE)) if n.endswith(".py") and n not in NOT_THE_ROOM] \
+    + [os.path.join(HERE, n) for n in ("drawn.glb", "inputs.json")] \
     + [os.path.join(SHARED, n) for n in ("rug.py", "lightmaps.py", "room_paths.py")]
 GROUP_FILES = [os.path.join(HERE, "bake_group.py")]
 
@@ -92,6 +108,10 @@ def watched(command, log):
     peak = peak_reserved(child._handle)
     if child.returncode:
         raise Stopped(f"Blender failed with code {child.returncode}; its output is in {log}")
+    if peak > LIMIT:  # reached after the last look
+        raise Stopped(f"not kept: this step reserved {peak / GB:.1f} GB, over the limit of {LIMIT / GB:.0f}.")
+    if peak < LEAST:
+        raise Stopped(f"not kept: this step reserved only {peak / GB:.2f} GB, so {command[0]} is a launcher and the limits did not watch Blender. Pass blender.exe itself.")
     return peak
 
 
@@ -126,6 +146,9 @@ class Steps:
             return
         self.done.pop(name, None)  # a step that stops half way leaves no claim to be finished
         self._save()
+        for m in makes:  # so that a file found afterwards is this run's
+            if os.path.isfile(os.path.join(self.out, m)):
+                os.remove(os.path.join(self.out, m))
         start = time.time()
         try:
             peak = watched(command, os.path.join(self.out, name + ".log"))
@@ -137,6 +160,16 @@ class Steps:
         self.done[name] = {"key": key, "peak_gb": round(peak / GB, 1), "seconds": round(time.time() - start)}
         self._save()
         print(f"[bake] {name}: {self.done[name]['seconds']} s, {self.done[name]['peak_gb']} GB at most", flush=True)
+
+
+def unlisted():
+    """Files in the inputs folder that inputs.json does not name. A script could read one, and the
+    room would then not bake from a clean copy."""
+    with open(os.path.join(HERE, "inputs.json"), encoding="utf8") as f:
+        listed = {os.path.normcase(os.path.normpath(e["dest"])) for e in json.load(f)["inputs"]}
+    top = inputs_dir("scriptorium")
+    found = [os.path.relpath(os.path.join(d, n), top) for d, _, names in os.walk(top) for n in names]
+    return sorted(f for f in found if os.path.normcase(f) not in listed)
 
 
 def main():
@@ -156,6 +189,8 @@ def main():
         sys.exit(f"[bake] no such group: {', '.join(sorted(unknown))}")
     if not fetch_inputs.verify_room("scriptorium"):
         sys.exit(1)
+    if extra := unlisted():
+        sys.exit(f"[bake] inputs.json does not name these files in the inputs folder: {', '.join(extra)}")
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
 
@@ -163,12 +198,14 @@ def main():
         return [args.blender, "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.relpath(os.path.join(HERE, script), REPO), "--", *more]
 
     steps = Steps(out)
-    room = key_of(ROOM_FILES)
+    version = subprocess.run([args.blender, "--version"], capture_output=True, text=True, check=True).stdout.splitlines()[0]
+    room = key_of(ROOM_FILES, version)
     room_file = os.path.join(out, "room.blend")
     try:
         steps.run("room", room, ["room.blend", "slots.json"], blender("save_room.py", "--out", out))
+        built = fetch_inputs.sha256_of(room_file)  # a room built again may lie in other folds
         for g in wanted:
-            steps.run(g, key_of(GROUP_FILES, room, args.samples), [g + ".glb", g + ".png", f"bake/{g}.webp"],
+            steps.run(g, key_of(GROUP_FILES, room, built, version, args.samples), [g + ".glb", g + ".png", f"bake/{g}.webp"],
                       blender("bake_group.py", "--room", room_file, "--group", g, "--samples", str(args.samples)))
     except Stopped as e:
         sys.exit(f"[bake] {e}")

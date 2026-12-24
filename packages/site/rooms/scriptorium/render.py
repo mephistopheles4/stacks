@@ -1,10 +1,10 @@
 """Look at the scriptorium's models before a bake (STACKS-39).
 
   blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/scriptorium/render.py -- \
-      --out <folder> [--samples 96] [--view x,y,z,x,y,z ...]
+      --out <folder> [--samples 96] [--view=x,y,z,x,y,z] [--view=...]
 
 With no --view it draws the start view as start.png. Each --view is a place to stand and a point to
-look at, in metres, drawn as view-<n>.png.
+look at, in metres, drawn as view-<n>.png. Keep the `=`: a place may start with a minus.
 """
 import argparse
 import os

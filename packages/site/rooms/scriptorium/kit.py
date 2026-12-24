@@ -2,7 +2,8 @@
 modules build with (STACKS-39).
 
 Metres, z up, the main bookcase's back foot at the origin and the room running toward -y. `OBJ` holds
-every piece of the room under the name its texture group knows it by (`groups.GROUPS`).
+every piece that is baked, under the name its texture group knows it by (`groups.GROUPS`). A piece left
+out of it only casts its shadow, and nothing warns.
 """
 import math
 import os
@@ -311,7 +312,8 @@ KINDS = {
     "wallstone": lambda b, c: _wall(b), "stone": lambda b, c: _stone(b, False), "slab": lambda b, c: _stone(b, True),
     "brass": lambda b, c: _brass(b), "pewter": lambda b, c: _pewter(b), "clay": _clay,
     "paper": lambda b, c: _paper(b, c, False), "pages": lambda b, c: _paper(b, c, True),
-    "leather": _leather, "cloth": _cloth, "wax": _wax, "glow": lambda b, c: _window(b),
+    "leather": _leather, "cloth": _cloth, "wax": _wax,
+    "glow": lambda b, c: _window(b),  # the stained window, under the name `drawn.glb` gives it
     "flame": lambda b, c: b.set(Base_Color=(0, 0, 0, 1), Emission_Color=(1.0, 0.58, 0.2, 1), Emission_Strength=22),
     "glass": lambda b, c: b.set(Base_Color=(0.95, 0.93, 0.85, 1), Transmission_Weight=0.92, Roughness=0.06, IOR=1.15),
     "ink": lambda b, c: b.set(Base_Color=(*(x * 0.5 for x in c), 1), Roughness=0.6),
@@ -351,7 +353,8 @@ def box(o):
     return Vector([min(v[i] for v in c) for i in range(3)]), Vector([max(v[i] for v in c) for i in range(3)])
 
 
-def slab(name, lo, hi, m):
+def block(name, lo, hi, m):
+    """A box from corner to corner. The caller enters it in `OBJ`, or it stays a shadow."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=[(a + b) / 2 for a, b in zip(lo, hi)])
     o = bpy.context.object
     o.name = name
@@ -390,6 +393,7 @@ def cut_from(part):
 
 
 def merge(objs, name):
+    """Join pieces into one and enter it in `OBJ`."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         if o.data.users > 1:
