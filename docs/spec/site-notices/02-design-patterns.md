@@ -58,6 +58,11 @@ A notice or the Ask drawer can cover the graphic for a while, and on a phone the
 whole page. That is accepted, because the graphic is still on the page and one gesture brings it back.
 Showing it only at certain times is not.
 
+The graphic and the two links sit on one dark plate, the style the hint and the Ask button wear too,
+so a room's colours never show behind the text. On a phone, 30rem wide or less, *View on GitHub* is
+the mark alone, with its words kept for a screen reader, so the row stays clear of the Ask button. The
+graphic is the same at every width.
+
 Apple's two trademark lines are on `/attribution` because the mark on a book's page is the Apple logo.
 Take the mark away and the first line goes with it. Open Library and O'Reilly are thanked by choice;
 no term found asks for it. O'Reilly stays in the list because older notes still hold its data.

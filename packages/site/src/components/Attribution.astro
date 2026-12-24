@@ -21,7 +21,7 @@ import githubMarkSvg from '../assets/github-mark.svg?raw';
   first load and one gesture brings it back, which is not the same as drawing it
   only at certain times.
 -->
-<div class="pattr">
+<div class="pattr plate">
   <!--
     Google's own `poweredby.png`, vendored **unaltered** and served from this
     origin. Not hotlinked: this page makes zero third-party requests, and a
@@ -65,7 +65,7 @@ import githubMarkSvg from '../assets/github-mark.svg?raw';
     aria-hidden itself and a screen reader reads the link once.
   -->
   <a class="pattr-link pattr-source" href="https://github.com/mephistopheles4/stacks"
-    ><span class="pattr-icon" set:html={githubMarkSvg} />View on GitHub</a
+    ><span class="pattr-icon" set:html={githubMarkSvg} /><span class="pattr-words">View on GitHub</span></a
   >
 </div>
 
@@ -76,13 +76,15 @@ import githubMarkSvg from '../assets/github-mark.svg?raw';
     left: clamp(1rem, 4vw, 2.5rem);
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.35rem;
+    /* 44px with the border, the Ask button's height: the two share a row. */
+    height: 44px;
+    padding: 0 0.5rem 0 0.75rem;
     /* Above the shelf, below the card and the debug surfaces. */
     z-index: 5;
     /* Inert by default — the shelf is dragged through this corner. */
     pointer-events: none;
     font-size: 0.75rem;
-    color: #6f6051;
   }
 
   /*
@@ -139,14 +141,14 @@ import githubMarkSvg from '../assets/github-mark.svg?raw';
     align-items: center;
     min-height: 44px;
     padding: 0 0.25rem;
-    color: #857361;
+    color: #a89684;
     /* The one thing here that is not inert. */
     pointer-events: auto;
   }
 
   .pattr-link:hover,
   .pattr-link:focus-visible {
-    color: #c9b8a4;
+    color: #f2e8dc;
   }
 
   .pattr-source {
@@ -160,9 +162,9 @@ import githubMarkSvg from '../assets/github-mark.svg?raw';
     ⚠️ **Neutral grey, not the link's warm colour.** GitHub's logo guidelines
     say the Invertocat "should only appear in white, black, or in few cases grey
     or green", and a taupe mark would be a recolour. So the mark takes its own
-    `color`, which its `fill="currentColor"` follows: #767676 and #bababa are
-    the greys with the same relative luminance as the link's #857361 and hover
-    #c9b8a4, so the pair still reads as one link at one weight.
+    `color`, which its `fill="currentColor"` follows: #989898 and #e9e9e9 are
+    the greys with the same relative luminance as the link's #a89684 and hover
+    #f2e8dc, so the pair still reads as one link at one weight.
     https://brand.github.com/foundations/logo
   */
   .pattr-icon {
@@ -170,17 +172,49 @@ import githubMarkSvg from '../assets/github-mark.svg?raw';
     flex: none;
     width: 1.1em;
     height: 1.1em;
-    color: #767676;
+    color: #989898;
   }
 
   .pattr-source:hover .pattr-icon,
   .pattr-source:focus-visible .pattr-icon {
-    color: #bababa;
+    color: #e9e9e9;
   }
 
   .pattr-icon :global(svg) {
     display: block;
     width: 100%;
     height: 100%;
+  }
+
+  /*
+    A phone has no room for both links' words beside the Ask button. GitHub's
+    mark stands alone there, a fingertip wide; its words stay for a screen
+    reader. One row and not two: the space above is the room picker's.
+  */
+  @media (max-width: 30rem) {
+    .pattr {
+      gap: 0;
+      padding: 0 0 0 0.6rem;
+    }
+
+    .pattr-source {
+      justify-content: center;
+      width: 44px;
+      padding: 0;
+    }
+
+    .pattr-icon {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    .pattr-words {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 </style>

@@ -11,7 +11,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 
 <button
   id="ask-launcher"
-  class="ask-launcher"
+  class="ask-launcher plate"
   type="button"
   aria-expanded="false"
   aria-controls="ask-panel"
@@ -85,13 +85,19 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     gap: 0.5rem;
     height: 44px;
     padding: 0 1rem;
-    border: 1px solid #4a3323;
-    border-radius: 22px;
-    background: #1f1610;
     color: #f2e8dc;
     font: inherit;
     font-size: 0.875rem;
     cursor: pointer;
+  }
+  /* The narrowest phones: the words alone, so the bottom-left links fit beside them. */
+  @media (max-width: 23rem) {
+    .ask-launcher {
+      padding: 0 0.75rem;
+    }
+    .ask-launcher svg {
+      display: none;
+    }
   }
   .ask-launcher:hover,
   .ask-launcher:focus-visible {
