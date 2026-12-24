@@ -1472,11 +1472,17 @@ floor, no threshold, no series, no badge. See
 renderer, with a real Pixel in Chrome, a real iPhone in Safari and Chrome on Windows, in BrowserStack,
 in parallel ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
 Each device opens the fixture build through BrowserStack Local, waits until `__shelf.ready`, taps a
-book and waits until `__shelf.held()` names it with `location.href` unchanged, holds it ten seconds,
+book and waits until `__shelf.held()` names it with `location.href` unchanged, holds it 60 seconds
+on the Pixel and ten on the other two,
 fails if `__shelf.fallback()` is anything but `none` (a lost context), reads the console-error count
-and saves one screenshot. Every wait is on a shelf state flag with a 60-second ceiling; the ten
-seconds are the one thing measured with a clock. A device whose console log BrowserStack does not
+and saves one screenshot. Every wait is on a shelf state flag with a 60-second ceiling; the
+hold is the one thing measured with a clock. A device whose console log BrowserStack does not
 return prints `console: not reported` and is not failed for it.
+
+**The Pixel's hold sits under two limits.** BrowserStack ends a session that gets no command for
+90 seconds, and no command is sent during a hold, so a longer one needs its `idleTimeout` raised
+first. The `devices` job stops at 15 minutes; its check step took 210 seconds at its slowest between
+2026-11-17 and 2026-12-24, before the hold grew by 50.
 
 **It runs after merge only.** `.github/workflows/devices.yml`, on a push to `main` and nothing else:
 the `build` job (no secret) builds and judges `fixtures/vault-50` and uploads `dist/`; the `devices`

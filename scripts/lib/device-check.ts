@@ -22,6 +22,11 @@ export interface Device {
   readonly label: string;
   /** Phones tap; a desktop clicks. */
   readonly pointer: 'touch' | 'mouse';
+  /**
+   * How long the book is held before the context is read, in ms: the one thing measured with a clock.
+   * No command reaches the hub meanwhile, and BrowserStack ends a session left idle for 90 s.
+   */
+  readonly holdMs: number;
   readonly caps: Pick<Capabilities, 'deviceName' | 'os' | 'osVersion' | 'browserName'>;
 }
 
@@ -31,27 +36,27 @@ export const DEVICES: readonly Device[] = [
     slug: 'pixel',
     label: 'Pixel, Chrome',
     pointer: 'touch',
+    holdMs: 60_000,
     caps: { deviceName: 'Google Pixel 9', osVersion: '15.0', browserName: 'chrome' },
   },
   {
     slug: 'iphone',
     label: 'iPhone, Safari',
     pointer: 'touch',
+    holdMs: 10_000,
     caps: { deviceName: 'iPhone 16 Pro', osVersion: '18', browserName: 'safari' },
   },
   {
     slug: 'desktop',
     label: 'Windows, Chrome',
     pointer: 'mouse',
+    holdMs: 10_000,
     caps: { os: 'Windows', osVersion: '11', browserName: 'chrome' },
   },
 ];
 
 /** The ceiling of every wait on a shelf state flag, in ms. */
 export const WAIT_CEILING_MS = 60_000;
-
-/** The one thing measured with a clock: how long the book is held before the context is read. */
-export const HOLD_MS = 10_000;
 
 /** An async script outlasts WebDriver's 30 s default by this much. */
 export const SCRIPT_TIMEOUT_MS = WAIT_CEILING_MS + 30_000;
