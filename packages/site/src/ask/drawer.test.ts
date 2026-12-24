@@ -3,6 +3,7 @@
 // What an answer does with each book it names (C55): one the shelf drew is a button that picks it
 // up, and one it did not draw is its title as plain text.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { until } from '../../../../gates/test-kit.ts';
 import { onCanPickUp, onPickUpRequest } from './bridge.ts';
 import { mountAsk } from './drawer.ts';
 
@@ -57,7 +58,7 @@ async function booksUnderAnswer(): Promise<Element[]> {
   });
   input.value = 'What did you give up on?';
   form.dispatchEvent(new Event('submit', { cancelable: true }));
-  await vi.waitFor(() => {
+  await until(() => {
     expect(thread.querySelector('.ask-books')).not.toBeNull();
   });
   return [...(thread.querySelector('.ask-books')?.children ?? [])];
