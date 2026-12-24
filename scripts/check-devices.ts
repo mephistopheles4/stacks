@@ -15,9 +15,10 @@
  *
  * Each device, in parallel: opens the build through BrowserStack Local, waits for the shelf to
  * report ready, taps a book and waits for the shelf to name it held with the address unchanged,
- * holds it 10 seconds, fails if the shelf fell back to painted shadows (a lost context), reads the
- * session's console-error count and saves one screenshot. Every wait is on a shelf state flag
- * with a 60-second ceiling; the 10-second hold is the one thing measured with a clock.
+ * holds it (60 seconds on the Pixel, 10 on the others), fails if the shelf fell back to painted
+ * shadows (a lost context), reads the session's console-error count and saves one screenshot. Every
+ * wait is on a shelf state flag with a 60-second ceiling; the hold is the one thing measured with a
+ * clock.
  *
  * **It runs in CI after merge only**, in the key-holding job of `.github/workflows/devices.yml`,
  * under Node's own type stripping with no installed package. So everything it imports is a Node
@@ -44,7 +45,6 @@ import {
 } from './lib/browserstack-local.ts';
 import {
   DEVICES,
-  HOLD_MS,
   PAGE_RELOADED,
   PROBE_ARM,
   PROBE_READ,
@@ -196,7 +196,7 @@ async function runDevice(device: Device, key: Key, options: RunOptions): Promise
     if (held === undefined) fail(UNEXPECTED);
     measured = { ...measured, held };
 
-    await sleep(HOLD_MS);
+    await sleep(device.holdMs);
     const after = readAfterHold(await driver.run(READ_AFTER_HOLD, [found.href]));
     if (after === undefined) fail(UNEXPECTED);
     measured = { ...measured, after };

@@ -248,14 +248,12 @@ jobs:
       - name: lint
         run: pnpm lint
 
-      # G76: every covered doc's table of contents matches its headings. It
-      # reports and never writes; `node scripts/toc.mjs` is the remedy. Ahead of
-      # `lint:md`, so a renamed heading reads as a stale table rather than as the
-      # dead link inside it. The script reads Markdown with npm packages of its
-      # own, from `pact/deps`, which the pnpm install above does not cover.
-      - run: npm ci --prefix pact/deps --ignore-scripts
-      - name: 'gate:toc (fix: node scripts/toc.mjs)'
-        run: pnpm gate:toc
+      # G76: every table of contents matches its doc's headings. The dry run
+      # reports and never writes; `pnpm toc` is the remedy. Ahead of `lint:md`,
+      # so a renamed heading reads as a stale table rather than as the dead link
+      # inside it.
+      - name: 'toc (fix: pnpm toc)'
+        run: pnpm toc --dryrun
 
       # The narrow rule set over tracked Markdown. `pnpm lint:md:fix` repairs
       # the seven rules whose fixes are measured safe here; the rest need a

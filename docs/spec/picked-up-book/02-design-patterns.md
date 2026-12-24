@@ -6,7 +6,8 @@ that holds each rule. [`CONTEXT.md`](../../../CONTEXT.md#picking-a-book-up) hold
 the words, and [the design](../../notes-on-the-shelf.md) holds the reasoning behind
 publishing a section of a note.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [Deciding and drawing are two modules](#deciding-and-drawing-are-two-modules)
 - [One track, with a stop at the closed rest](#one-track-with-a-stop-at-the-closed-rest)
@@ -27,7 +28,7 @@ publishing a section of a note.
 - [One predicate and two switches](#one-predicate-and-two-switches)
 - [What no check covers](#what-no-check-covers)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## Deciding and drawing are two modules
 
@@ -258,8 +259,8 @@ the last build ship again.
 ## What no check covers
 
 `pnpm check:devices` runs after merge and never before it. It taps a book on three
-devices, and checks that the address is unchanged and that the context survives ten
-seconds. It never opens the book.
+devices, and checks that the address is unchanged and that the context survives the
+hold: 60 seconds on the Pixel, ten on the other two. It never opens the book.
 [`gates.md`](../../gates.md), row G35 (`enhanced-card`), lists what lost its check with the smoke gate. The
 open spread, focus, the controls, the flat layer, the held cover and the veil are
 checked by opening the page.

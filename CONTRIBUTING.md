@@ -5,7 +5,8 @@ everything here is built on. The bar is not "did a careful person read it" — i
 is "does a machine say it still holds". If you are an agent, this file is your
 contract; if you are a person, it is the same contract.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [The short version](#the-short-version)
 - [Git hooks arrive with `pnpm install`](#git-hooks-arrive-with-pnpm-install)
@@ -18,7 +19,7 @@ contract; if you are a person, it is the same contract.
 - [Reporting something you cannot fix](#reporting-something-you-cannot-fix)
 - [Conduct](#conduct)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## The short version
 
@@ -38,13 +39,12 @@ BrowserStack check runs after merge, on `main` only, and no contributor needs it
 still take a red. Run these before pushing:
 
 ```bash
-npm ci --prefix pact/deps --ignore-scripts   # for gate:toc; once, and after each update
-pnpm lint && pnpm format:check && pnpm gate:toc
+pnpm lint && pnpm format:check && pnpm toc --dryrun
 ```
 
 `pnpm format` rewrites the tree and is the whole remedy for the second;
 `pnpm lint --fix` repairs about a quarter of what the first reports and the
-rest is read. `node scripts/toc.mjs` is the remedy for the third. All are in
+rest is read. `pnpm toc` is the remedy for the third. All are in
 [`docs/commands.md`](docs/commands.md).
 
 ## Git hooks arrive with `pnpm install`

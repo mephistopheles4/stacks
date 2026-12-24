@@ -11,7 +11,8 @@ is compaction-fragile safety, not reference, and no code catches it. It is not
 restated here, because a rule with two homes is a rule that drifts
 ([ADR-0026](adr/0026-constitution-is-gated-not-duplicated.md)).
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [`pnpm lint` — the rule set, the fix flag, and the file it is not in](#pnpm-lint--the-rule-set-the-fix-flag-and-the-file-it-is-not-in)
 - [`pnpm format` and `pnpm format:check` — and the quarter of the site they never open](#pnpm-format-and-pnpm-formatcheck--and-the-quarter-of-the-site-they-never-open)
@@ -42,7 +43,7 @@ restated here, because a rule with two homes is a rule that drifts
   - [What it refuses, and the one flag](#what-it-refuses-and-the-one-flag)
   - [Surface D — the edge check between deploys](#surface-d--the-edge-check-between-deploys)
 - [`pnpm lint:md` and `pnpm lint:md:fix` — the Markdown gate, and why its fix is allowlisted](#pnpm-lintmd-and-pnpm-lintmdfix--the-markdown-gate-and-why-its-fix-is-allowlisted)
-- [`pnpm gate:toc` — the tables of contents](#pnpm-gatetoc--the-tables-of-contents)
+- [`pnpm toc` — the tables of contents](#pnpm-toc--the-tables-of-contents)
 - [The hooks — what arrives with `pnpm install`, and reading the CRAP table](#the-hooks--what-arrives-with-pnpm-install-and-reading-the-crap-table)
   - [`.githooks/pre-commit` is retired, and why it could not simply stay](#githookspre-commit-is-retired-and-why-it-could-not-simply-stay)
   - [What it does, on every commit](#what-it-does-on-every-commit)
@@ -55,7 +56,7 @@ restated here, because a rule with two homes is a rule that drifts
   - [The deploy check and the zone](#the-deploy-check-and-the-zone)
   - [Notes for a cold session](#notes-for-a-cold-session)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## `pnpm lint` — the rule set, the fix flag, and the file it is not in
 
@@ -1337,21 +1338,26 @@ once a workflow runs one, so there is no rule set to negotiate; but its docs nam
 `0.23.1` and it floats, and this repo can pin only its own copy. That residual is
 tolerable because the review half is advisory.
 
-## `pnpm gate:toc` — the tables of contents
+## `pnpm toc` — the tables of contents
 
-**`pnpm gate:toc` reports; `node scripts/toc.mjs` writes.** Docs over 100 lines
-carry a table of their H2 and H3 headings, unless `scripts/toc.config.json`
-excludes them
-([ADR-0198](adr/0198-long-reference-docs-carry-a-generated-table-of-contents.md)).
+**`pnpm toc` writes; `pnpm toc --dryrun` reports**, and exits 1 on a stale table,
+which is how CI runs it (G76). It is [doctoc](https://github.com/thlorenz/doctoc),
+and lists each doc's H2 and H3 headings
+([ADR-0254](adr/0254-doctoc-writes-the-tables-of-contents.md)).
 
-**Install its packages first**, once per checkout and after each update:
-`npm ci --prefix pact/deps --ignore-scripts`. `pnpm install` does not
-cover them, and without them the script exits 2 with `REFUSED toc/deps`.
+**To give a doc a table**, put these two lines before its first H2, then run
+`pnpm toc`. A long reference doc should have one; nothing fails when it does not.
 
-⚠️ **The script is vendored.** To update it, copy `docs/toc.mjs` from
-[the pact](https://github.com/mephistopheles4/the-pact), then add
-`// Source: the-pact <commit>` as a new line 2. Copy `pact/deps/package.json`
-and `pact/deps/package-lock.json` from the same commit, unchanged.
+```html
+<!-- START doctoc -->
+<!-- END doctoc -->
+```
+
+It reads `CONTEXT.md`, `CONTRIBUTING.md`, `docs/` and `packages/`. A doc anywhere
+else needs its path added to the `toc` script in `package.json`.
+
+⚠️ **Keep arrows (→) out of H2 and H3 headings in these docs.** doctoc writes a
+link for one that GitHub does not follow, and `pnpm lint:md` then fails on it.
 
 ## The hooks — what arrives with `pnpm install`, and reading the CRAP table
 
@@ -1486,11 +1492,17 @@ floor, no threshold, no series, no badge. See
 renderer, with a real Pixel in Chrome, a real iPhone in Safari and Chrome on Windows, in BrowserStack,
 in parallel ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
 Each device opens the fixture build through BrowserStack Local, waits until `__shelf.ready`, taps a
-book and waits until `__shelf.held()` names it with `location.href` unchanged, holds it ten seconds,
+book and waits until `__shelf.held()` names it with `location.href` unchanged, holds it 60 seconds
+on the Pixel and ten on the other two,
 fails if `__shelf.fallback()` is anything but `none` (a lost context), reads the console-error count
-and saves one screenshot. Every wait is on a shelf state flag with a 60-second ceiling; the ten
-seconds are the one thing measured with a clock. A device whose console log BrowserStack does not
+and saves one screenshot. Every wait is on a shelf state flag with a 60-second ceiling; the
+hold is the one thing measured with a clock. A device whose console log BrowserStack does not
 return prints `console: not reported` and is not failed for it.
+
+**The Pixel's hold sits under two limits.** BrowserStack ends a session that gets no command for
+90 seconds, and no command is sent during a hold, so a longer one needs its `idleTimeout` raised
+first. The `devices` job stops at 15 minutes; its check step took 210 seconds at its slowest between
+2026-11-17 and 2026-12-24, before the hold grew by 50.
 
 **It runs after merge only.** `.github/workflows/devices.yml`, on a push to `main` and nothing else:
 the `build` job (no secret) builds and judges `fixtures/vault-50` and uploads `dist/`; the `devices`

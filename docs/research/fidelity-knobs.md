@@ -13,7 +13,8 @@ headless, `--enable-gpu --use-gl=angle`, real GPU). Source edits made to take
 the measurements were reverted; `pnpm smoke:render` is green on the reverted
 tree at the same numbers it started from.
 
-<!-- toc -->
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [The table](#the-table)
 - [What each tone mapping does to *this* scene](#what-each-tone-mapping-does-to-this-scene)
@@ -25,7 +26,7 @@ tree at the same numbers it started from.
 - [Colour space is already right](#colour-space-is-already-right)
 - [Recommendation](#recommendation)
 
-<!-- /toc -->
+<!-- END doctoc -->
 
 ## The table
 
