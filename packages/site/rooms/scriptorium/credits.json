@@ -20,11 +20,11 @@
     "https://polyhaven.com/a/wooden_stool_02": {
       "name": "Wooden Stool 02",
       "usedFor": "the stool",
-      "modified": "Placed and scaled in the room, darkened to old oak, and baked with the room's light into new textures."
+      "modified": "Placed and scaled in the room, darkened to old oak, its shine taken off, and baked with the room's light into new textures."
     },
     "https://polyhaven.com/a/medieval_blocks_03": {
       "name": "Medieval Blocks 03",
-      "usedFor": "the walls, the column, the vault’s ribs and the window’s stonework",
+      "usedFor": "the walls, the column, the vault's ribs and the window's stonework",
       "modified": "Recoloured, scaled and laid over shapes drawn here, and baked with the room's light into new textures."
     },
     "https://polyhaven.com/a/stone_tile_wall": {
@@ -90,7 +90,7 @@
     "https://sketchfab.com/3d-models/celestial-globe-341fa8a777e94883841409438756f747": {
       "name": "Celestial globe",
       "usedFor": "the globe",
-      "modified": "Placed and scaled in the room, thinned for the bake, and baked with the room's light into new textures."
+      "modified": "Placed and scaled in the room, thinned for the bake, its shine taken off, and baked with the room's light into new textures."
     },
     "https://sketchfab.com/3d-models/corinthian-capital-1b61fd199e744afa9bdb8f46cf843e31": {
       "name": "Corinthian capital",

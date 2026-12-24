@@ -23,8 +23,9 @@ export type Vec3 = readonly [number, number, number];
  * one), else its own.
  *
  * **A theme room's GLB must use these names to be cut away**: `room_shell*`, `room_walls*`,
- * `room_ceiling*`, `room_wallpaper*`, or exactly `room_floor`. There is no per-mesh flag. A part
- * with no face that looks outward has nothing to cut and may keep another name.
+ * `room_ceiling*`, `room_wallpaper*`, or exactly `room_floor`. There is no per-mesh flag.
+ * One-sided stonework that faces into the room must carry another name: it needs no cut, and the cut
+ * would take what turns away from the room's centre, such as the near side of a window's recess.
  * Put the name on the node *above* the mesh's node, as the room GLB does: for a one-primitive node
  * `GLTFLoader` returns the mesh itself under the node's name, so a name on that node is never read.
  */

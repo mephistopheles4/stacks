@@ -12,7 +12,23 @@
   },
   "bake": {
     "command": "blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/scriptorium/bake_group.py -- --room artifacts/bakes/scriptorium/room.blend --group props --samples 512",
-    "driver": "python packages/site/rooms/scriptorium/bake_room.py --samples 512"
+    "driver": "python packages/site/rooms/scriptorium/bake_room.py --samples 512",
+    "peakGb": {
+      "room": 3.6,
+      "props": 16,
+      "furniture": 15.8,
+      "rug": 15.9,
+      "floor": 15.8,
+      "walls": 15.8,
+      "vault": 15.9,
+      "stone": 15.9,
+      "cloth": 16,
+      "scans": 16.7,
+      "far": 16,
+      "left": 15.9,
+      "front": 15.9,
+      "front_floor": 15.8
+    }
   },
   "pack": {
     "command": "python packages/site/rooms/scriptorium/pack_room.py"
@@ -92,7 +108,7 @@
     "sketchfab/medieval_glazed_jug_of_clay.glb": "c083585f25c4c1f84ded146c17077843c5fdc6ea5927dcf61fefe960e9071687"
   },
   "files": {
-    "SOURCES.md": "7a759f0504c4effd9eb3de4f3aa6c2d4c179e9a55e074a20ad967c9b8eaef6e0",
+    "SOURCES.md": "90a94f0905e2d4968758518c1f2518da6e4e3b48eb5c09fced650e4aebbfc78a",
     "bake/cloth.webp": "558df86c6ef29af679f6966d743573960c46b901ad4763dbd1902f7fd4e9c50c",
     "bake/far.webp": "b144ac191c75ef93c9674485ddcefd1e8f7fef73fa029b4a7487aa3ebf420dba",
     "bake/floor.webp": "9478f25bac08a45819093eabd638508f552bf125235725fe422c117e00fdac26",

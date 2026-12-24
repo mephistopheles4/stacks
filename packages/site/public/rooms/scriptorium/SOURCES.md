@@ -6,9 +6,9 @@ listed in that folder's `inputs.json`. Its `build.json` records the bake and the
 file here. The bake is **made here**, from the sources below; every one is changed by it, as
 `credits.json` says for each, so none is shipped as its author made it.
 
-The walls, vault, floor, desk, shelves, ladder, lectern, bench, window stonework, candles and
-candlesticks, the books' shapes, the scrolls, the jars, the blanket and the folds of the cloth are
-drawn or built here, by those scripts and `drawn.glb` beside them.
+The walls, vault, floor, desk, the hutch on the small bookcase, ladder, lectern, bench, window
+stonework, candles and candlesticks, the books' shapes, the scrolls, the jars, the blanket and the
+folds of the cloth are drawn or built here, by those scripts and `drawn.glb` beside them.
 
 ## CC BY 4.0: credited as the licence asks
 
@@ -27,7 +27,7 @@ Each is used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), ch
 | Gothic Cabinet 01 | Kirill Sannikov | <https://polyhaven.com/a/GothicCabinet_01> | CC0 | the cabinet by the window |
 | Brass Goblets | Tina | <https://polyhaven.com/a/brass_goblets> | CC0 | the goblets on the desk and the stool |
 | Wooden Stool 02 | Kuutti Siitonen | <https://polyhaven.com/a/wooden_stool_02> | CC0 | the stool |
-| Medieval Blocks 03 | Rob Tuytel | <https://polyhaven.com/a/medieval_blocks_03> | CC0 | the walls, the column, the vault’s ribs and the window’s stonework |
+| Medieval Blocks 03 | Rob Tuytel | <https://polyhaven.com/a/medieval_blocks_03> | CC0 | the walls, the column, the vault's ribs and the window's stonework |
 | Stone Tile Wall | Charlotte Baglioni | <https://polyhaven.com/a/stone_tile_wall> | CC0 | the floor |
 | Wood Table Worn | Dimitrios Savva, Rico Cilliers | <https://polyhaven.com/a/wood_table_worn> | CC0 | the desk, the ladder and the other drawn woodwork |
 | Brown Leather | Rob Tuytel | <https://polyhaven.com/a/brown_leather> | CC0 | the spines of the bound books |

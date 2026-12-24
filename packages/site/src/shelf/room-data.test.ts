@@ -70,6 +70,15 @@ interface RoomDataFile {
   lights: Record<string, { position?: Vec3; [value: string]: unknown }>;
 }
 
+const numbered = (prefix: string, count: number): string[] =>
+  Array.from({ length: count }, (_, i) => `${prefix}${i}`);
+
+/** How many wishlist stacks and flames each room was built with. */
+const MARKERS: Record<string, { slots: string[]; flames: string[] }> = {
+  'reading-corner': { slots: numbered('slot_wishlist_', 2), flames: numbered('flame_', 3) },
+  scriptorium: { slots: numbered('slot_wishlist_', 3), flames: numbered('flame_', 8) },
+};
+
 describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
   const empties = committedEmpties(id);
   const file = JSON.parse(
@@ -90,10 +99,15 @@ describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
     );
   });
 
-  it('has a place for both bookcases and for a wishlist stack', () => {
+  it('has a place for both bookcases, each wishlist stack and each flame', () => {
+    const { slots, flames } = MARKERS[id]!;
+    const named = (prefix: string): string[] =>
+      empties.filter((e) => e.name.startsWith(prefix)).map((e) => e.name);
     expect(Object.keys(readRoomData(empties).slots)).toEqual(
-      expect.arrayContaining(['slot_bookcase', 'slot_abandoned', 'slot_wishlist_0']),
+      expect.arrayContaining(['slot_bookcase', 'slot_abandoned']),
     );
+    expect(named('slot_wishlist_').sort()).toEqual(slots);
+    expect(named('flame_').sort()).toEqual(flames);
   });
 });
 

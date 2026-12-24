@@ -44,6 +44,7 @@ VIEWS = {
 }
 CUT = re.compile("room_(shell|walls|ceiling|wallpaper|floor$)")  # the page's `CUTAWAY_NAMES`; of this room, only the walls
 RAYS = 3000  # looks from each place in `backs`
+PLACES = 150  # of the grid's 270 in `backs`; a room turned inside out would lose them all as shut-in ones
 SLITS = 10  # looks that may slip into one 25 cm spot, through a scan's cracks or the joints of the ribs
 SHELL = ("left_wall", "right_wall", "front_wall", "back_wall", "floor", "fill_floor", "vault_ceiling", "vault_ribs")
 ROOF = [n for n in SHELL if "floor" not in n]
@@ -132,6 +133,8 @@ def backs():
                 for at, _, face, _ in hits:
                     seen.setdefault(from_piece[face], []).append((at, eye))
     print(f"[check] looked round from {places} places")
+    if places < PLACES:
+        faults.append(f"only {places} places to look round from: too much of the room shows its back, or is in the way")
     for n, met in seen.items():
         spots = {}
         for at, eye in met:

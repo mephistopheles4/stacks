@@ -26,6 +26,7 @@ To add a piece to the room:
    differ, but a piece in neither is only a shadow, and nothing warns.
 4. Look at it with `render.py`. Save the room with `save_room.py`, and run `check_room.py` on the file it
    wrote. Then bake its group.
+5. Put it in the served room with `pack_room.py`, whose first lines name the two steps after it.
 """
 import argparse
 import ctypes

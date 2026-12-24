@@ -33,7 +33,7 @@ How the default page draws a bookcase in a room, and the reasons a person changi
 
 Adding a theme is one entry in `ROOMS`, one GLB folder under `public/rooms/`, its build folder under `packages/site/rooms/` and its credits in [`room-credits.ts`](../../../packages/site/src/notice/room-credits.ts), which does not typecheck without them. `ROOMS` holds two rooms, the reading corner (the default) and the scriptorium. [`room-picker.ts`](../../../packages/site/src/shelf/room-picker.ts) builds the picker from the list, and builds nothing for a list of one. A pick reloads the page at a new address instead of swapping the scene. Lighting and fog belong to the room, so the debug link records them as differences from that room and drops them when the room changes.
 
-[ADR-0180](../../adr/0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md) · [ADR-0254](../../adr/0254-the-scriptorium-is-the-second-room.md)
+[ADR-0180](../../adr/0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md) · [ADR-0262](../../adr/0262-the-scriptorium-is-the-second-room.md)
 
 ## How a room loads, and how it fails
 
@@ -63,7 +63,7 @@ The room is dark, so a book in the hand would be dark too. [`pickup.ts`](../../.
 
 Each room ships its textures twice: KTX2 (ETC1S), which is the default because it takes far less GPU memory, and WebP, which every browser can draw. `DEFAULT_ROOM_CODEC` in [`room-codec.ts`](../../../packages/site/src/shelf/room-codec.ts) is the switch, and `?tex=webp` or `?tex=etc1s` picks one for a single load. The first KTX2 failure moves the whole page load to WebP and warns once.
 
-A mesh names its texture in one of two ways. The reading corner's carry a colour texture and a light texture apart. The scriptorium's node carries `baked`, one texture with the light already in the colour, and two nodes that name the same file share one texture.
+A mesh's node names its texture in one of two ways: `albedo` and `lightmap`, a colour texture and a light texture apart, or `baked`, one texture with the light already in the colour. The reading corner uses both, the scriptorium only `baked`. Two nodes that name the same `baked` file share one texture.
 
 The transcoder builds functions with `new Function`, which the page's policy refuses. So it runs in a worker served from its own file, under a policy that lets it evaluate code and reach nothing. Two things follow. The page fetches the wasm and posts the bytes in, because the worker may fetch nothing. And the worker must never start from a `blob:` URL, which would give it the page's policy and draw the room white. For the same reason no texture may be packed inside the GLB: three would load it through a `blob:` image. After a three upgrade, run `packages/site/rooms/basis/make_ktx2_worker.mjs` and commit what it writes.
 
@@ -87,7 +87,7 @@ Finding what is ahead is a raycast against the whole room. It runs once when a g
 
 ## The room is a cutaway
 
-The camera may stand outside the room, and the near walls must not hide it. [`room-cutaway.ts`](../../../packages/site/src/shelf/room-cutaway.ts) drops the outward faces of the walls, the ceiling and the floor when the room loads, so each is drawn from inside only. The meshes are chosen by name through `CUTAWAY_NAMES`: a new room's shell must use those names, or its walls block the view. A part with no face that looks outward may keep another name, since there is nothing to cut. The name is read off the mesh's parent, since the packer names the node and not the mesh.
+The camera may stand outside the room, and the near walls must not hide it. [`room-cutaway.ts`](../../../packages/site/src/shelf/room-cutaway.ts) drops the outward faces of the walls, the ceiling and the floor when the room loads, so each is drawn from inside only. The meshes are chosen by name through `CUTAWAY_NAMES`: a new room's shell must use those names, or its walls block the view. One-sided stonework that faces into the room must carry another name: it needs no cut, and the cut would take the parts of it that turn away from the room's centre, such as the near side of a window's recess. The name is read off the mesh's parent, since the packer names the node and not the mesh.
 
 Fog is measured from the room, so `fogOutside` pushes it and the far plane back by as far as the camera stands outside.
 
