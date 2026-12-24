@@ -111,7 +111,7 @@ def watched(command, log):
     if peak > LIMIT:  # reached after the last look
         raise Stopped(f"not kept: this step reserved {peak / GB:.1f} GB, over the limit of {LIMIT / GB:.0f}.")
     if peak < LEAST:
-        raise Stopped(f"not kept: this step reserved only {peak / GB:.2f} GB, so {command[0]} is a launcher and the limits did not watch Blender. Pass blender.exe itself.")
+        raise Stopped(f"not kept: this step reserved only {peak / GB:.2f} GB, so {command[0]} is not Blender itself and the limits did not watch it.")
     return peak
 
 
@@ -162,6 +162,17 @@ class Steps:
         print(f"[bake] {name}: {self.done[name]['seconds']} s, {self.done[name]['peak_gb']} GB at most", flush=True)
 
 
+def the_program(given):
+    """Blender's own program and version. What was given may be a launcher that starts Blender as its
+    child, and the memory limits would then watch and stop the launcher only."""
+    ask = "import bpy; print('[blender]', bpy.app.binary_path, bpy.app.version_string, sep='|')"
+    said = subprocess.run([given, "-b", "--factory-startup", "--python-expr", ask], capture_output=True, text=True, encoding="utf8", errors="replace").stdout
+    for line in said.splitlines():
+        if line.startswith("[blender]|"):
+            return line.split("|")[1:]
+    sys.exit(f"[bake] {given} did not answer as Blender does; pass blender.exe itself")
+
+
 def unlisted():
     """Files in the inputs folder that inputs.json does not name. A script could read one, and the
     room would then not bake from a clean copy."""
@@ -195,10 +206,10 @@ def main():
     os.makedirs(out, exist_ok=True)
 
     def blender(script, *more):
-        return [args.blender, "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.relpath(os.path.join(HERE, script), REPO), "--", *more]
+        return [program, "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.relpath(os.path.join(HERE, script), REPO), "--", *more]
 
     steps = Steps(out)
-    version = subprocess.run([args.blender, "--version"], capture_output=True, text=True, check=True).stdout.splitlines()[0]
+    program, version = the_program(args.blender)
     room = key_of(ROOM_FILES, version)
     room_file = os.path.join(out, "room.blend")
     try:

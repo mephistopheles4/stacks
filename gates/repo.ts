@@ -73,7 +73,7 @@ export function trackedFiles(): string[] {
  * `.gltf` files, which are JSON, and G13 must refuse one that was dropped into the tree.
  */
 export const BINARY =
-  /\.(png|jpe?g|gif|webp|avif|bmp|tiff?|ico|pdf|mp3|m4a|m4b|mp4|zip|wasm|glb|gltf|bin|obj|fbx|stl|step|stp|blend|ply|dae|3mf|usd[acz]?|ktx2)$/i;
+  /\.(png|jpe?g|gif|webp|avif|bmp|tiff?|ico|pdf|mp3|m4a|m4b|mp4|zip|wasm|glb|gltf|bin|obj|fbx|stl|step|stp|blend|ply|dae|3ds|3mf|usd[acz]?|ktx2)$/i;
 
 /** Reads a repo-relative file. */
 export function readRepoFile(path: string): string {
