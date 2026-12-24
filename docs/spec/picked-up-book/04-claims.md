@@ -25,7 +25,7 @@ What is true of the picked-up book today, and the test that holds each claim.
 
 **C10.** Writing the shelf's settings to the address keeps the held book's history state. Test: [`shelf-url.test.ts`](../../../packages/site/src/shelf/shelf-url.test.ts), "passes the held book's history state through, so dialling never erases it".
 
-**C11.** On a real phone a tap reaches the held state with the address unchanged, and ten seconds held lose no context. Check: `pnpm check:devices`, after merge, as G35 (`enhanced-card`) in [`gates.md`](../../gates.md). It has not been seen red on a real device.
+**C11.** On a real phone a tap reaches the held state with the address unchanged, and the book held (60 seconds on the Pixel, ten on the iPhone) loses no context. Check: `pnpm check:devices`, after merge, as G35 (`enhanced-card`) in [`gates.md`](../../gates.md). It has not been seen red on a real device.
 
 ## Turning and opening
 
