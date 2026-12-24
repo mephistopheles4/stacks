@@ -123,7 +123,7 @@ This writes the static bundle to `packages/site/dist/`, ready to deploy to Cloud
 | `status` | Print vault totals, books finished this year, currently reading, and missing covers |
 | `enrich [title]` | Fill missing metadata fields on existing notes without overwriting existing values |
 | `order` | Show the current shelf order or write `shelf_order` values (`--renumber`) |
-| `covers` | Report cover provenance or backfill `cover_source` from image dimensions (`--backfill`) |
+| `covers` | Report cover provenance, backfill `cover_source` from image dimensions (`--backfill`), swap small covers for bigger ones (`--bigger`), or put one back (`--undo <title>`) |
 | `import audible <file>` | Import a Libation JSON export into the vault, deduplicating existing books |
 
 ## Contributing

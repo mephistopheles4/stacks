@@ -27,6 +27,7 @@ restated here, because a rule with two homes is a rule that drifts
 - [`pnpm turnstile` — the Ask the library Turnstile widget and its secret](#pnpm-turnstile--the-ask-the-library-turnstile-widget-and-its-secret)
 - [`pnpm preview:fixture` and `scripts/browserstack-local.ts` — the room on a real device](#pnpm-previewfixture-and-scriptsbrowserstack-localts--the-room-on-a-real-device)
 - [`pnpm worktree <branch>`](#pnpm-worktree-branch)
+- [`pnpm stacks covers --bigger` — swapping small covers](#pnpm-stacks-covers---bigger--swapping-small-covers)
 - [`pnpm mutation:run` and `pnpm mutation:score`](#pnpm-mutationrun-and-pnpm-mutationscore)
   - [A scoped run through athanor — the only mutation run for an agent](#a-scoped-run-through-athanor--the-only-mutation-run-for-an-agent)
   - [A red dry run on a pull request (G70)](#a-red-dry-run-on-a-pull-request-g70)
@@ -777,6 +778,30 @@ is not copied: a copy drifts, and `STACKS_DEV_HOST=1` left behind in a stale one
 keeps the shelf on the network long after anyone remembers enabling it. So
 editing it changes every worktree at once, which is the point — and a surprise
 if you assumed otherwise. Remove a worktree with `git worktree remove <path>`.
+
+## `pnpm stacks covers --bigger` — swapping small covers
+
+Run by hand, never by a build ([ADR-0258](adr/0258-a-hand-run-command-may-replace-a-cover.md)).
+
+```sh
+pnpm stacks covers --bigger             # find, show, then ask about each book
+pnpm stacks covers --bigger --dry-run   # find and show; ask nothing, change nothing in the vault
+pnpm stacks covers --undo "<title>"     # put one book's old cover back (no dry run)
+```
+
+It looks at every cover whose longest edge is 512 px or less, asks Apple Books and Google Books for one over 512 px, and prints the address of a local page showing each pair. **Check on that page that the new cover is the right book, and your edition of it.** The command drops most other books by title and author, but a sequel with a similar title can pass, and it cannot tell two editions of one book apart. Then answer `y` in the terminal for each cover to swap. Anything else means no. With no terminal it asks nothing, like `--dry-run`.
+
+The title and author, or the ISBN, of every book it looks up go to Apple and Google, private books included.
+
+A swap changes the cover file and `cover_source`. If the note's spine colour was read from the old cover, it is read again from the new one; a colour you set by hand stays.
+
+- **"not fully checked, run again"** means a provider or an image did not arrive. Replies are cached, so a second run asks only for the missing ones. Images are downloaded again.
+- **Old covers** go to `Library/covers/replaced/`, each with a `.json` record that `--undo` reads, and removes when it is done. Delete the folder whenever you like: only the undo is lost.
+- **Cut off mid-swap?** The cover is whole, and `cover_source` may read `unknown`. The next `--bigger` run names the book and does not offer it. `--undo` puts the old cover back, and the book is offered again.
+- **`--undo` refuses** when the cover is neither the old one nor the swapped one, because you have changed it since.
+- **`--undo` restores the values** of `cover_source` and the spine colour. A comment or unusual quoting on those two lines is lost in the swap and does not come back.
+
+The page and its images stay in `stacks-bigger-covers` in the system's temp folder until the next run.
 
 ## `pnpm mutation:run` and `pnpm mutation:score`
 

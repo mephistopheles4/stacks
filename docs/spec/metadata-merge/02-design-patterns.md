@@ -17,6 +17,7 @@ rule that has one.
 - [`enrich` fills gaps and corrects nothing](#enrich-fills-gaps-and-corrects-nothing)
 - [The pass paces itself across runs](#the-pass-paces-itself-across-runs)
 - [A cover is judged by its bytes](#a-cover-is-judged-by-its-bytes)
+- [A small cover is swapped only by hand](#a-small-cover-is-swapped-only-by-hand)
 - [The vault keeps the cover, and the site gets a staged copy](#the-vault-keeps-the-cover-and-the-site-gets-a-staged-copy)
 - [A staged cover holds only listed content](#a-staged-cover-holds-only-listed-content)
 - [Where a wrong book can still get in](#where-a-wrong-book-can-still-get-in)
@@ -196,6 +197,9 @@ reads. A wrong value stays until it is corrected by hand
 Without an ISBN, an answer that is not probably the same book is refused and
 nothing is written.
 
+One command overwrites on purpose, by hand and one yes at a time:
+[`covers --bigger`](#a-small-cover-is-swapped-only-by-hand).
+
 `--dry-run` lists the keys it would fill. It never says a description would be
 written, because only the adapter knows whether `## About` is already there.
 
@@ -234,6 +238,17 @@ can only guess it from the picture's size, so it fills an absent value and never
 replaces one.
 [Provenance](../../adr/0013-cover-provenance-and-rehosting.md) ·
 [The rules for the key](../../../AGENTS.md#frontmatter-contract-do-not-change-without-updating-this-file)
+
+## A small cover is swapped only by hand
+
+`enrich` never improves a small cover, and `lookup` keeps Open Library's, which
+is at most 500px. `stacks covers --bigger` asks Apple and Google directly, shows
+each pair on a local page, and replaces a file only on the owner's yes. Unlike
+`cacheCover`, it never offers a jacket spread. It writes `cover_source`, and a
+spine colour that was read from the old cover. `covers --undo` puts the old file
+and values back.
+[Why](../../adr/0258-a-hand-run-command-may-replace-a-cover.md) ·
+[How to run it](../../commands.md#pnpm-stacks-covers---bigger--swapping-small-covers)
 
 ## The vault keeps the cover, and the site gets a staged copy
 
@@ -276,3 +291,6 @@ Four paths can take the wrong book's answer. No test covers them.
   the term was an ISBN. Whatever Google returns for the number is written.
 - **An import takes a cover on trust.** `stacks import` uses the cover of the
   best title result without checking that it is the same book.
+
+`covers --bigger` can show a sequel with a similar title, or another edition. The
+owner sees both covers and the provider's title before saying yes.

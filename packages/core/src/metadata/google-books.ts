@@ -38,12 +38,21 @@ export async function lookupByIsbn(
   get: HttpGet,
   apiKey?: string,
 ): Promise<BookMetadata | undefined> {
+  const found = await volumeByIsbn(isbn, get, apiKey);
+  return found === undefined || found.isbn !== undefined
+    ? found
+    : { ...found, isbn: normaliseIsbn(isbn) };
+}
+
+/** Google's first answer to an ISBN, whose `isbn` is only ever one the volume names itself. */
+export async function volumeByIsbn(
+  isbn: string,
+  get: HttpGet,
+  apiKey?: string,
+): Promise<BookMetadata | undefined> {
   const normalised = normaliseIsbn(isbn);
   if (normalised.length === 0) return undefined;
-  return firstVolume(
-    await get(withKey(`${VOLUMES}?q=isbn:${normalised}&maxResults=1`, apiKey)),
-    normalised,
-  );
+  return firstVolume(await get(withKey(`${VOLUMES}?q=isbn:${normalised}&maxResults=1`, apiKey)));
 }
 
 /**
@@ -130,16 +139,13 @@ export async function fetchVolume(
   return toMetadata(asRecord(body['volumeInfo']), id);
 }
 
-function firstVolume(body: unknown, fallbackIsbn: string): BookMetadata | undefined {
+function firstVolume(body: unknown): BookMetadata | undefined {
   const root = asRecord(body);
   if (root === undefined || isQuotaError(root)) return undefined;
 
   const items = Array.isArray(root['items']) ? root['items'] : [];
   const info = asRecord(asRecord(items[0])?.['volumeInfo']);
-  const metadata = toMetadata(info, firstString(asRecord(items[0])?.['id']));
-  if (metadata === undefined) return undefined;
-
-  return metadata.isbn === undefined ? { ...metadata, isbn: fallbackIsbn } : metadata;
+  return toMetadata(info, firstString(asRecord(items[0])?.['id']));
 }
 
 /** `{ error: { code: 429, … } }` — a miss, deliberately not an exception. */

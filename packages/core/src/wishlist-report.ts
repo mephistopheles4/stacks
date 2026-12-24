@@ -22,7 +22,7 @@ export interface NewWishlistEntry {
  * input, and one with a carriage return or an escape code could hide a line of the list the owner
  * reads before a deploy.
  */
-function printable(title: string): string {
+export function printable(title: string): string {
   return title.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ');
 }
 
