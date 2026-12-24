@@ -92,32 +92,16 @@ minimumReleaseAgeIgnoreMissingTime: false
 # `minimumReleaseAgeExclude`). `no-downgrade` fails an install of a version
 # published with weaker evidence than an earlier release of the same package.
 #
-# ⚠️ **Never add or change an entry below without the owner's word.** Each one
-# accepts a possible package takeover on the owner's say-so, and the threat model
-# records that acceptance as the class "What you install and CI run". Stop conditions, for every
-# later bump: an install that fails on any entry other than these exact
-# versions; a lockfile resolution that is not integrity-only (G67); a new version
-# of a package `allowBuilds` admits by name, whose install script would run with
-# no new answer.
-#
-# - chromium-bidi@157.0.8090-0 (published 2026-10-07): 19 of its 177 versions
-#   were trusted-published from GitHub Actions, the last being 17.0.2 on
-#   2026-07-06, and every 157.x and 158.x release since was token-published. It
-#   arrives through puppeteer-core@25.13.0, which is published with provenance
-#   and pins exactly this version, and nothing in this repository imports
-#   `puppeteer-core` since #618 (removing it is a follow-up). G67 holds this entry to the version puppeteer-core's
-#   lockfile snapshot depends on. On each puppeteer-core bump that moves it, this
-#   entry moves to the new exact version, **only on the owner's word and with the
-#   evidence of who published it**; a `dev-tooling` Dependabot group pull request
-#   that moves it goes red on ERR_PNPM_TRUST_DOWNGRADE until then. If
-#   chromium-bidi publishes with provenance again, the entry comes out.
-#
-# Exact versions only, never a pattern: a bare name or `'*'` exempts every
-# version (G67). `trustPolicyIgnoreAfter` is refused too, since any value narrows
-# the check and it clears chromium-bidi in no case.
+# ⚠️ **No package is excepted, and none is without the owner's word.** A
+# `trustPolicyExclude` entry accepts a possible package takeover on the owner's
+# say-so, and the threat model records that acceptance as the class "What you
+# install and CI run". An entry names one exact version, never a pattern: a bare
+# name or `'*'` exempts every version (G67). `trustPolicyIgnoreAfter` is refused
+# too, since any value narrows the check. Stop conditions, for every later bump:
+# an install the trust policy fails; a lockfile resolution that is not
+# integrity-only (G67); a new version of a package `allowBuilds` admits by name,
+# whose install script would run with no new answer.
 trustPolicy: no-downgrade
-trustPolicyExclude:
-  - chromium-bidi@157.0.8090-0
 
 # GHSA-2v37-7h3g-55p8, high: nanoid <3.3.18 loops indefinitely on a custom
 # generator. It arrives four ways, all of them vite>postcss, and postcss@8.5.25
