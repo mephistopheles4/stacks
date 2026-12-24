@@ -1,0 +1,684 @@
+/**
+ * A one-off tool: turns each old, unquoted `## About` section into the block
+ * quote `insertBodySection` writes today (STACKS-14).
+ *
+ * ⚠️ **It never merges.** The owner runs it once, from one reviewed commit.
+ *
+ * `plan` lists what would change and writes nothing in the vault, `write` backs
+ * up and changes only what the plan lists, and `restore` puts the old bytes
+ * back. Any doubt about a note refuses that note and no other. No refusal and
+ * no terminal line holds note text.
+ */
+import { createHash } from 'node:crypto';
+import { mkdir, open, readdir, readFile, realpath, rename, rm, stat } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { createInterface } from 'node:readline';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+import { parse as parseYaml } from 'yaml';
+import { FRONTMATTER_BLOCK } from '../frontmatter.ts';
+import { MAX_DESCRIPTION_CODE_POINTS, ObsidianAdapter } from './obsidian-adapter.ts';
+import {
+  atxHeading,
+  disarmBodyText,
+  extractThoughts,
+  headingOf,
+  isDefaultBuild,
+  MAX_BODY_CODE_POINTS,
+  oddLineEnding,
+  overBodyCap,
+  parseBody,
+  quoteBodyText,
+  rootBlocks,
+  type Block,
+} from './thoughts-section.ts';
+
+/** What the tool makes of one note. */
+export type NotePlan =
+  /** No `## About`. */
+  | { readonly kind: 'none' }
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'quoted' }
+  /** `reason` names the shape, never the text. */
+  | { readonly kind: 'refused'; readonly reason: string }
+  | {
+      readonly kind: 'quote';
+      readonly after: Buffer;
+      readonly oldText: string;
+      readonly newText: string;
+      /** What the section runs up to, which is where the owner's own words could sit. */
+      readonly endsAt: 'Notes' | 'Thoughts' | 'end';
+    };
+
+/** A refusal's reason, thrown from inside the planner and caught at its edge. */
+class Refusal extends Error {}
+
+const ABOUT = 'About';
+const HEADINGS = new Set(['atxHeading', 'setextHeading']);
+/** Root-level tokens that are blank space between blocks. */
+const BLANK = new Set([
+  'lineEnding',
+  'lineEndingBlank',
+  'blankLineEnding',
+  'linePrefix',
+  'whitespace',
+]);
+
+/** The note a plan's bytes would become, or why it is left alone. */
+export function planNote(bytes: Buffer, parserEntry = import.meta.resolve('micromark')): NotePlan {
+  try {
+    return planOrRefuse(bytes, parserEntry);
+  } catch (error) {
+    // R9's second half. The error itself is dropped: it may quote the note.
+    const reason = error instanceof Refusal ? error.message : 'the parser failed on the note';
+    return { kind: 'refused', reason };
+  }
+}
+
+function planOrRefuse(bytes: Buffer, parserEntry: string): NotePlan {
+  // Not how a section is found: a note without the word has no such heading,
+  // so none of the refusals below is worth the owner's time on it.
+  if (!bytes.includes(ABOUT)) return { kind: 'none' };
+
+  const source = decode(bytes);
+  if (oddLineEnding(source)) throw new Refusal('it holds a line ending other than LF or CRLF');
+  if (overBodyCap(source)) {
+    throw new Refusal(`its body is over ${String(MAX_BODY_CODE_POINTS)} characters`);
+  }
+  if (!isDefaultBuild(parserEntry)) {
+    throw new Refusal('the parser loaded its development build (check NODE_OPTIONS)');
+  }
+
+  const frontmatter = FRONTMATTER_BLOCK.exec(source);
+  if (frontmatter === null) throw new Refusal('it has no properties block');
+  const bodyStart = frontmatter.index + frontmatter[0].length;
+  const body = source.slice(bodyStart);
+  const section = findAbout(body);
+  if (section === undefined) return { kind: 'none' };
+
+  const { blocks, start, end, endsAt } = section;
+  if (blocks.length === 0) return { kind: 'empty' };
+  if (blocks.every((block) => block.token.type === 'blockQuote')) return { kind: 'quoted' };
+
+  const raw = body.slice(start, end);
+  // R6 before R4: a fence that swallows `## Notes` leaves a line the text
+  // reads as a heading and the parse does not.
+  if (
+    raw.split(/\r?\n/).filter((line) => atxHeading(line) !== undefined).length > headings(blocks)
+  ) {
+    throw new Refusal('the parse and the text disagree on where the section ends');
+  }
+  if (headings(blocks) > 0) throw new Refusal('the section holds a heading');
+  if (endsAt === 'other') {
+    throw new Refusal('the section ends at a heading other than `## Notes` or `## Thoughts`');
+  }
+  if (blocks.some((block) => holds(block, new Set(['blockQuote'])))) {
+    throw new Refusal('the section is part quoted, part plain');
+  }
+
+  const crlf = source.includes('\r\n');
+  if (crlf && /(?<!\r)\n/.test(source)) throw new Refusal('it mixes LF and CRLF line endings');
+  const eol = crlf ? '\r\n' : '\n';
+
+  // The text as the writer would be handed it. The blank lines around it stay;
+  // an indent on its first line goes, since four spaces before the `>` would
+  // read as code.
+  const text = raw.trim();
+  const newText = quoteBodyText(disarmBodyText(text)).split('\n').join(eol);
+  if ([...newText].length > MAX_DESCRIPTION_CODE_POINTS) {
+    throw new Refusal(
+      `the section would be over ${String(MAX_DESCRIPTION_CODE_POINTS)} characters once quoted`,
+    );
+  }
+  const lead = /^\s*/.exec(raw)?.[0] ?? '';
+  const above = lead.slice(0, lead.lastIndexOf('\n') + 1);
+  const below = raw.slice(raw.trimEnd().length);
+  const quoted = above + newText + below;
+  const afterBody = body.slice(0, start) + quoted + body.slice(end);
+  const after = source.slice(0, bodyStart) + afterBody;
+  if (overBodyCap(after)) {
+    throw new Refusal(`its body would be over ${String(MAX_BODY_CODE_POINTS)} characters`);
+  }
+
+  // R8: a tidy-up must never put new words on the site, or take any off it.
+  if (JSON.stringify(extractThoughts(source)) !== JSON.stringify(extractThoughts(after))) {
+    throw new Refusal('quoting it would change what the note publishes, or why it is held back');
+  }
+
+  const reread = findAbout(afterBody);
+  if (
+    reread?.blocks.length !== 1 ||
+    reread.blocks[0]?.token.type !== 'blockQuote' ||
+    outline(afterBody) !== outline(body)
+  ) {
+    throw new Refusal('the quoted text does not read back as one quote under one `## About`');
+  }
+
+  return { kind: 'quote', after: Buffer.from(after, 'utf8'), oldText: text, newText, endsAt };
+}
+
+/** The bytes as text, refused unless they come back the same. */
+function decode(bytes: Buffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    throw new Refusal('it is not valid UTF-8');
+  }
+}
+
+interface AboutSection {
+  /** The blocks between the headings, blank space left out. */
+  readonly blocks: readonly Block[];
+  /** Offsets in the body: the end of the heading, and the start of what follows the section. */
+  readonly start: number;
+  readonly end: number;
+  readonly endsAt: 'Notes' | 'Thoughts' | 'end' | 'other';
+}
+
+/** The note's one `## About`, found by the parse; the text is only asked to agree. */
+function findAbout(body: string): AboutSection | undefined {
+  const events = parseBody(body);
+  const blocks = rootBlocks(events);
+  const abouts = blocks.filter((block) => headingOf(block)?.text === ABOUT);
+  // Every `About` heading at any depth: one inside a list or a quote is not at the root.
+  const everywhere = events.filter(
+    ([kind, token, context]) =>
+      kind === 'enter' &&
+      (token.type === 'atxHeadingText' || token.type === 'setextHeadingText') &&
+      context.sliceSerialize(token).trim() === ABOUT,
+  ).length;
+  const inText = body.split(/\r?\n/).filter((line) => atxHeading(line)?.text === ABOUT).length;
+
+  if (everywhere === 0 && inText === 0) return undefined;
+  const [about] = abouts;
+  const heading = about === undefined ? undefined : headingOf(about);
+  if (everywhere > 1 || (everywhere === 1 && (heading?.level !== 2 || heading.setext))) {
+    throw new Refusal(
+      'it has more than one `About` heading, or one that is not a plain `## About`',
+    );
+  }
+  if (about === undefined || inText !== 1) {
+    throw new Refusal('the parse and the text disagree on where `## About` is');
+  }
+
+  const at = blocks.indexOf(about);
+  const next = blocks.findIndex(
+    (block, index) => index > at && (headingOf(block)?.level ?? 9) <= 2,
+  );
+  const closing = blocks[next];
+  for (const block of [about, closing]) {
+    if (block === undefined) continue;
+    const { start, end } = block.token;
+    if (body.slice(start.offset, end.offset) !== block.context.sliceSerialize(block.token)) {
+      throw new Refusal('the parse and the text disagree on where the section is');
+    }
+  }
+
+  const end = closing === undefined ? undefined : headingOf(closing);
+  const plain = end?.level === 2 && !end.setext;
+  return {
+    blocks: blocks
+      .slice(at + 1, closing === undefined ? undefined : next)
+      .filter((block) => !BLANK.has(block.token.type)),
+    start: about.token.end.offset,
+    end: closing === undefined ? body.length : lineStart(body, closing.token.start.offset),
+    endsAt:
+      end === undefined
+        ? 'end'
+        : plain && (end.text === 'Notes' || end.text === 'Thoughts')
+          ? end.text
+          : 'other',
+  };
+}
+
+/** A heading may be indented, and its indent is no part of the section above it. */
+function lineStart(body: string, offset: number): number {
+  return offset === 0 ? 0 : body.lastIndexOf('\n', offset - 1) + 1;
+}
+
+function holds(block: Block, types: ReadonlySet<string>): boolean {
+  return (
+    types.has(block.token.type) ||
+    block.inner.some(([kind, token]) => kind === 'enter' && types.has(token.type))
+  );
+}
+
+function headings(blocks: readonly Block[]): number {
+  return blocks.reduce(
+    (count, block) =>
+      count +
+      (HEADINGS.has(block.token.type) ? 1 : 0) +
+      block.inner.filter(([kind, token]) => kind === 'enter' && HEADINGS.has(token.type)).length,
+    0,
+  );
+}
+
+/** Every heading at any depth, in order, as one comparable string. */
+function outline(body: string): string {
+  return JSON.stringify(
+    parseBody(body)
+      .filter(([kind, token]) => kind === 'enter' && HEADINGS.has(token.type))
+      .map(([, token, context]) => [token.type, context.sliceSerialize(token)]),
+  );
+}
+
+// --- The commands -----------------------------------------------------------
+
+/** What the commands reach outside themselves for, so a test can stand in. */
+export interface Io {
+  readonly print: (line: string) => void;
+  readonly ask: (question: string) => Promise<string>;
+  readonly rename: typeof rename;
+}
+
+export interface Folders {
+  readonly vault: string;
+  readonly run: string;
+}
+
+/** A stop with a message for the owner: printed as it stands, with no stack. */
+export class Stop extends Error {}
+
+interface Entry {
+  /** Vault-relative, forward slashes, as a `BookRecord` carries it. */
+  readonly path: string;
+  /** SHA-256 of the file now, and of the file as it would be. */
+  readonly before: string;
+  readonly after: string;
+}
+
+const PLAN = 'plan.json';
+const PREVIEW = 'preview.txt';
+const BACKUP = 'backup';
+
+/** Lists what would change. Writes the run folder and nothing in the vault. */
+export async function plan(folders: Folders, io: Io): Promise<void> {
+  const { vault, run } = await checkFolders(folders);
+  if (await isInUse(run)) throw new Stop(`${run} is already in use. Name a new folder.`);
+
+  const entries: Entry[] = [];
+  const preview: string[] = [];
+  const listed: string[] = [];
+  const refused: string[] = [];
+  let quoted = 0;
+  let empty = 0;
+  for (const { path, title } of await books(vault)) {
+    let bytes: Buffer;
+    try {
+      bytes = await readFile(inFolder(vault, path));
+    } catch {
+      refused.push(`  ${title}   it could not be read   (${shown(path)})`);
+      continue;
+    }
+    const result = planNote(bytes);
+    if (result.kind === 'quoted') quoted++;
+    else if (result.kind === 'empty') empty++;
+    else if (result.kind === 'refused') {
+      refused.push(`  ${title}   ${result.reason}   (${shown(path)})`);
+    } else if (result.kind === 'quote') {
+      entries.push({ path, before: sha256(bytes), after: sha256(result.after) });
+      const lines = result.oldText.split('\n').length;
+      listed.push(
+        `  ${title}   ${String(lines)} ${lines === 1 ? 'line' : 'lines'}${CHECK[result.endsAt]}`,
+      );
+      preview.push(
+        `======== ${path}`,
+        '-------- now',
+        result.oldText,
+        '-------- quoted',
+        result.newText,
+        '',
+      );
+    }
+  }
+
+  await mkdir(run, { recursive: true });
+  await writeWhole(join(run, PREVIEW), Buffer.from(preview.join('\n'), 'utf8'), rename);
+  // Last, so a folder holding a plan holds all of it.
+  const file = `${JSON.stringify({ vault, notes: entries }, null, 2)}\n`;
+  await writeWhole(join(run, PLAN), Buffer.from(file, 'utf8'), rename);
+
+  io.print(`would quote     ${String(entries.length)}`);
+  for (const line of listed) io.print(line);
+  io.print(`already quoted  ${String(quoted)}`);
+  io.print(`empty           ${String(empty)}`);
+  io.print(`refused         ${String(refused.length)}`);
+  for (const line of refused) io.print(line);
+  io.print(
+    entries.length === 0
+      ? 'Nothing was written, and there is nothing to quote.'
+      : `Nothing was written. Read ${PREVIEW}, delete any entry you do not want from ${PLAN}, then run write.`,
+  );
+}
+
+const CHECK = {
+  Notes: '',
+  Thoughts: '   Thoughts come right after: check they are yours',
+  end: '   ends at the end of the note: check nothing below is yours',
+} as const;
+
+/** Backs up, then quotes, the notes the plan still lists. */
+export async function write(folders: Folders, io: Io): Promise<void> {
+  const { vault, run } = await checkFolders(folders);
+  const sorted = await sortEntries(vault, run);
+
+  const ready: { entry: Entry; title: string; old: Buffer; after: Buffer }[] = [];
+  let done = 0;
+  for (const { entry, title, bytes } of sorted) {
+    if (bytes === undefined) io.print(`skipped, no longer among the books: ${title}`);
+    else if (sha256(bytes) === entry.after) done++;
+    else if (sha256(bytes) !== entry.before) io.print(`skipped, changed since the plan: ${title}`);
+    else {
+      const result = planNote(bytes);
+      if (result.kind === 'quote' && sha256(result.after) === entry.after) {
+        ready.push({ entry, title, old: bytes, after: result.after });
+      } else io.print(`skipped, it no longer comes out as planned: ${title}`);
+    }
+  }
+  if (done > 0) io.print(`already done: ${String(done)}`);
+  if (ready.length === 0) {
+    io.print('Nothing to write.');
+    return;
+  }
+
+  const backup = join(run, BACKUP);
+  io.print(`${String(ready.length)} to quote. Their old copies go to ${backup}`);
+  if ((await io.ask('Type write to go on: ')).trim() !== 'write') {
+    io.print('Nothing was written.');
+    return;
+  }
+
+  for (const { entry, title, old } of ready) {
+    const copy = inFolder(backup, entry.path);
+    try {
+      if ((await hashOf(copy)) !== entry.before) {
+        await mkdir(dirname(copy), { recursive: true });
+        await writeWhole(copy, old, rename);
+      }
+      if ((await hashOf(copy)) !== entry.before) throw new Error('the copy differs');
+    } catch {
+      throw new Stop(`The backup copy of ${title} failed. No note was changed in this run.`);
+    }
+  }
+
+  let written = 0;
+  for (const { entry, title, after } of ready) {
+    if (await putNote(vault, entry, title, { from: entry.before, to: after }, io)) written++;
+  }
+  io.print(`Quoted ${String(written)}. Run plan again with a new folder to check.`);
+}
+
+/** Puts the old bytes back on every note nobody has edited since. */
+export async function restore(folders: Folders, io: Io): Promise<void> {
+  const { vault, run } = await checkFolders(folders);
+  let restored = 0;
+  let untouched = 0;
+  for (const { entry, title, bytes } of await sortEntries(vault, run)) {
+    if (bytes === undefined) io.print(`left, no longer among the books: ${title}`);
+    else if (sha256(bytes) === entry.before) untouched++;
+    else if (sha256(bytes) !== entry.after) io.print(`left, edited since: ${title}`);
+    else {
+      const copy = await readOr(inFolder(join(run, BACKUP), entry.path));
+      if (copy === undefined || sha256(copy) !== entry.before) {
+        io.print(`left, its backup copy is missing or damaged: ${title}`);
+      } else if (await putNote(vault, entry, title, { from: entry.after, to: copy }, io)) {
+        restored++;
+      }
+    }
+  }
+  io.print(`Restored ${String(restored)}. Already as they were: ${String(untouched)}.`);
+}
+
+/**
+ * Swaps one note's bytes and reads them back. Asks for its hash again first:
+ * the note may have been edited while `write` waited for the word.
+ */
+async function putNote(
+  vault: string,
+  entry: Entry,
+  title: string,
+  { from, to }: { readonly from: string; readonly to: Buffer },
+  io: Io,
+): Promise<boolean> {
+  const path = inFolder(vault, entry.path);
+  if ((await hashOf(path)) !== from) {
+    io.print(`skipped, changed just now: ${title}`);
+    return false;
+  }
+  try {
+    await writeWhole(path, to, io.rename);
+  } catch {
+    throw new Stop(
+      `Stopped: ${title} could not be saved, and is as it was. Close whatever has it open, then run the same command again.`,
+    );
+  }
+  if ((await hashOf(path)) !== sha256(to)) {
+    throw new Stop(
+      `Stopped: ${title} does not read back as it was written. Copy ${shown(entry.path)} back from the ${BACKUP} folder.`,
+    );
+  }
+  return true;
+}
+
+/** The plan's entries, each with its title and its bytes now, or none when it is not a book any more. */
+async function sortEntries(
+  vault: string,
+  run: string,
+): Promise<{ entry: Entry; title: string; bytes: Buffer | undefined }[]> {
+  const saved = await readPlan(run);
+  if (saved.vault !== vault) throw new Stop(`The plan in ${run} was made for another vault.`);
+  const titles = new Map((await books(vault)).map(({ path, title }) => [path, title]));
+  return Promise.all(
+    saved.notes.map(async (entry) => {
+      const title = titles.get(entry.path);
+      if (title === undefined) return { entry, title: shown(entry.path), bytes: undefined };
+      const path = inFolder(vault, entry.path);
+      // Left by a run that was cut off before its rename.
+      await rm(temporary(path), { force: true });
+      return { entry, title, bytes: await readOr(path) };
+    }),
+  );
+}
+
+async function readPlan(run: string): Promise<{ vault: string; notes: Entry[] }> {
+  const source = await readOr(join(run, PLAN));
+  if (source === undefined) throw new Stop(`There is no ${PLAN} in ${run}. Run plan first.`);
+  let data: unknown;
+  try {
+    // YAML reads all JSON, and the comma left behind when the last entry is deleted.
+    data = parseYaml(source.toString('utf8'));
+  } catch {
+    data = undefined;
+  }
+  if (!isPlan(data)) {
+    throw new Stop(`${PLAN} cannot be read. Delete whole entries only, from { to }.`);
+  }
+  return data;
+}
+
+function isPlan(data: unknown): data is { vault: string; notes: Entry[] } {
+  if (typeof data !== 'object' || data === null) return false;
+  const { vault, notes } = data as Record<string, unknown>;
+  return typeof vault === 'string' && Array.isArray(notes) && notes.every(isEntry);
+}
+
+function isEntry(data: unknown): data is Entry {
+  if (typeof data !== 'object' || data === null) return false;
+  const { path, before, after } = data as Record<string, unknown>;
+  return [path, before, after].every((value) => typeof value === 'string');
+}
+
+// --- Folders and files ------------------------------------------------------
+
+/** Both folders with every link resolved, or a stop. */
+async function checkFolders({ vault, run }: Folders): Promise<Folders> {
+  const realVault = await realpath(vault).catch(() => undefined);
+  if (realVault === undefined || !(await stat(realVault)).isDirectory()) {
+    throw new Stop('--vault is not a folder.');
+  }
+  const realRun = await resolveLinks(resolve(run));
+  if (isInside(realVault, realRun)) {
+    throw new Stop('The run folder is inside the vault. Pick one outside it.');
+  }
+  for (let folder = realRun; ; folder = dirname(folder)) {
+    // A folder in a checkout, a file in a linked worktree.
+    if (await exists(join(folder, '.git'))) {
+      throw new Stop('The run folder is inside a Git checkout. Pick one outside it.');
+    }
+    if (folder === dirname(folder)) break;
+  }
+  return { vault: realVault, run: realRun };
+}
+
+/** The real path of a folder that may not exist yet: its nearest real parent, then the rest. */
+async function resolveLinks(path: string): Promise<string> {
+  try {
+    return await realpath(path);
+  } catch (error) {
+    const parent = dirname(path);
+    // A link to nowhere exists and has no real path, so where it leads is unknown.
+    if (codeOf(error) !== 'ENOENT' || parent === path || (await isListed(path))) {
+      throw new Stop('The run folder cannot be resolved. Pick another.');
+    }
+    return join(await resolveLinks(parent), relative(parent, path));
+  }
+}
+
+async function isListed(path: string): Promise<boolean> {
+  return (await readdir(dirname(path)).catch((): string[] => [])).includes(
+    relative(dirname(path), path),
+  );
+}
+
+function isInside(folder: string, path: string): boolean {
+  const between = relative(folder, path);
+  return between !== '..' && !between.startsWith(`..${sep}`) && !isAbsolute(between);
+}
+
+async function isInUse(run: string): Promise<boolean> {
+  if (!(await exists(run))) return false;
+  return (await readdir(run).catch(() => ['a file'])).length > 0;
+}
+
+async function books(vault: string): Promise<{ path: string; title: string }[]> {
+  const records = await new ObsidianAdapter(vault).listBooks();
+  return records.map(({ sourcePath, title }) => ({ path: sourcePath, title: shown(title) }));
+}
+
+/**
+ * A title or path as one plain terminal line. A title can be a provider's, and
+ * an escape sequence in one could hide a line of the list the owner approves.
+ */
+function shown(text: string): string {
+  return text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ');
+}
+
+function inFolder(folder: string, path: string): string {
+  return join(folder, ...path.split('/'));
+}
+
+function temporary(path: string): string {
+  return `${path}.quote-about-tmp`;
+}
+
+/** Writes beside the file and renames over it, so a cut leaves the old bytes or the new. */
+async function writeWhole(path: string, bytes: Buffer, move: typeof rename): Promise<void> {
+  const beside = temporary(path);
+  try {
+    const file = await open(beside, 'w');
+    try {
+      await file.writeFile(bytes);
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+    await move(beside, path);
+  } finally {
+    await rm(beside, { force: true });
+  }
+}
+
+function sha256(bytes: Buffer): string {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+async function hashOf(path: string): Promise<string | undefined> {
+  const bytes = await readOr(path);
+  return bytes === undefined ? undefined : sha256(bytes);
+}
+
+/** The file's bytes, or nothing when it cannot be read. */
+async function readOr(path: string): Promise<Buffer | undefined> {
+  return readFile(path).catch(() => undefined);
+}
+
+async function exists(path: string): Promise<boolean> {
+  return stat(path).then(
+    () => true,
+    () => false,
+  );
+}
+
+function codeOf(error: unknown): string {
+  return error instanceof Error && 'code' in error ? String(error.code) : 'no code';
+}
+
+// --- The command line -------------------------------------------------------
+
+const USAGE = 'usage: quote-about.ts <plan|write|restore> --vault <folder> --run <folder>';
+const COMMANDS = { plan, write, restore } as const;
+
+/** Runs one command and answers its exit code. Both folders must be named: neither has a default. */
+export async function main(args: readonly string[], io: Io): Promise<number> {
+  let command: string | undefined;
+  let vault: string | undefined;
+  let run: string | undefined;
+  try {
+    const parsed = parseArgs({
+      args: [...args],
+      allowPositionals: true,
+      options: { vault: { type: 'string' }, run: { type: 'string' } },
+    });
+    command = parsed.positionals.length === 1 ? parsed.positionals[0] : undefined;
+    ({ vault, run } = parsed.values);
+  } catch {
+    command = undefined;
+  }
+  if ((command !== 'plan' && command !== 'write' && command !== 'restore') || !vault || !run) {
+    io.print(USAGE);
+    return 1;
+  }
+  try {
+    await COMMANDS[command]({ vault, run }, io);
+    return 0;
+  } catch (error) {
+    // Only a `Stop` is written for the terminal; anything else may name more than it should.
+    io.print(
+      error instanceof Stop ? error.message : `Stopped on an unexpected error (${codeOf(error)}).`,
+    );
+    return 1;
+  }
+}
+
+/** One line from the terminal, or nothing when it closes. */
+async function askTerminal(question: string): Promise<string> {
+  const lines = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return await new Promise((answer) => {
+      lines.once('close', () => {
+        answer('');
+      });
+      lines.question(question, answer);
+    });
+  } finally {
+    lines.close();
+  }
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = await main(process.argv.slice(2), {
+    print: console.log,
+    ask: askTerminal,
+    rename,
+  });
+}

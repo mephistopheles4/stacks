@@ -317,14 +317,14 @@ const LAYOUT = new Set([
 ]);
 
 /** One root-level block: its token, its context, and the events strictly inside it. */
-interface Block {
+export interface Block {
   readonly token: Token;
   readonly context: TokenizeContext;
   readonly inner: readonly Event[];
 }
 
 /** The body's events, read by `micromark`'s tokenizer with tables and footnotes. Never compiled. */
-function parseBody(body: string): Event[] {
+export function parseBody(body: string): Event[] {
   const chunks = preprocess()(body, undefined, true);
   return postprocess(
     parse({ extensions: [gfmTable(), gfmFootnote()] })
@@ -333,7 +333,7 @@ function parseBody(body: string): Event[] {
   );
 }
 
-function rootBlocks(events: readonly Event[]): Block[] {
+export function rootBlocks(events: readonly Event[]): Block[] {
   const blocks: Block[] = [];
   let depth = 0;
   let current: { token: Token; context: TokenizeContext; inner: Event[] } | undefined;
@@ -353,7 +353,9 @@ function rootBlocks(events: readonly Event[]): Block[] {
 }
 
 /** The heading a root block is, if it is one: its level, its trimmed text, and whether it is setext. */
-function headingOf(block: Block): { level: number; text: string; setext: boolean } | undefined {
+export function headingOf(
+  block: Block,
+): { level: number; text: string; setext: boolean } | undefined {
   const find = (type: string): Event | undefined =>
     block.inner.find(([kind, token]) => kind === 'enter' && (token.type as string) === type);
   const slice = (event: Event | undefined): string =>
