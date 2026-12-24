@@ -3,7 +3,14 @@ import { attempted, type Attempt } from '../analytics/events.ts';
 import { onCanPickUp, onPickUpRequest } from '../ask/bridge.ts';
 import { createRecovery, type Notice, type Recovery, type Surface } from './context-recovery.ts';
 import { mountDiagnostics, type DiagnosticsPort } from './diagnostics.ts';
-import { pageMode, roomEntry, roomsListed, ROOMS, startingRoom } from './room-mode.ts';
+import {
+  forgetLostRoom,
+  pageMode,
+  roomEntry,
+  roomsListed,
+  ROOMS,
+  startingRoom,
+} from './room-mode.ts';
 import { mountRoomPicker } from './room-picker.ts';
 import {
   createPickup,
@@ -317,6 +324,23 @@ export async function boot(
             // shelf the record would turn off. See `runsShippedShadows`.
             probe: !runsShippedShadows(running),
           };
+          // Before the recovery, which gives the room up. A probe's loss says nothing about the room
+          // a visitor gets, as above.
+          if (roomWanted !== undefined && !loss.probe) {
+            forgetLostRoom({
+              id: chosen,
+              store,
+              search: () => window.location.search,
+              replace: (search) => {
+                // The entry's state is kept: a held book's put-back reads it.
+                const state: unknown = window.history.state;
+                window.history.replaceState(state, '', search + window.location.hash);
+              },
+              onReturn: (run) => {
+                window.addEventListener('popstate', run, { once: true });
+              },
+            });
+          }
           if (recovery !== undefined) recovery.lost(loss);
           else if (!shaderFailed) showNotice(surface, LOST_MESSAGE);
         },

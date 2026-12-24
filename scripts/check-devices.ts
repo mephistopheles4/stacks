@@ -50,6 +50,7 @@ import {
   PROBE_READ,
   READ_AFTER_HOLD,
   READY_AND_FIND,
+  READ_ROOM,
   SCRIPT_TIMEOUT_MS,
   UNEXPECTED,
   WAIT_HELD,
@@ -60,6 +61,7 @@ import {
   readViewport,
   readFound,
   readHeld,
+  readRoom,
   runId,
   runNames,
   type Device,
@@ -171,6 +173,15 @@ async function runDevice(device: Device, key: Key, options: RunOptions): Promise
     });
     await driver.setScriptTimeout(SCRIPT_TIMEOUT_MS);
     await driver.navigate(`http://bs-local.com:${String(options.port)}/`);
+
+    // First, so a page that drew no room, or another one, is not judged on what it drew instead.
+    // The room is some 30 MB through the tunnel, so it may take more than one script's ceiling.
+    let room = readRoom(await driver.runAsync(READ_ROOM));
+    for (let more = 0; more < 2 && room?.state === 'loading'; more += 1) {
+      room = readRoom(await driver.runAsync(READ_ROOM));
+    }
+    if (room === undefined) fail(UNEXPECTED);
+    measured = { ...measured, room };
 
     // A real iPhone takes tap coordinates from the screen, not the page: tap once where nothing
     // listens, read where it landed, and ask for the book that much off. The shift is read first so

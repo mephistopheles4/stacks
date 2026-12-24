@@ -1496,12 +1496,15 @@ floor, no threshold, no series, no badge. See
 **The Phase 2 gate, after merge.** It replaced `pnpm smoke:render`, a headless Chrome on a CI software
 renderer, with a real Pixel in Chrome, a real iPhone in Safari and Chrome on Windows, in BrowserStack,
 in parallel ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
-Each device opens the fixture build through BrowserStack Local, waits until `__shelf.ready`, taps a
+Each device opens the fixture build through BrowserStack Local, waits until `__shelf.room()` has
+finished loading and **fails unless the room drawn is the default one** (a room that fails to load
+turns into the plain shelf, whose books can still be picked up), waits until `__shelf.ready`, taps a
 book and waits until `__shelf.held()` names it with `location.href` unchanged, holds it 60 seconds
 on the Pixel and ten on the other two,
 fails if `__shelf.fallback()` is anything but `none` (a lost context), reads the console-error count
-and saves one screenshot. Every wait is on a shelf state flag with a 60-second ceiling; the
-hold is the one thing measured with a clock. A device whose console log BrowserStack does not
+and saves one screenshot. Every wait is on a shelf state flag with a 60-second ceiling,
+and a room still loading gets up to three of them in a row; the hold is the one thing measured
+with a clock. A device whose console log BrowserStack does not
 return prints `console: not reported` and is not failed for it.
 
 **The Pixel's hold sits under two limits.** BrowserStack ends a session that gets no command for

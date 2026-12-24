@@ -55,6 +55,12 @@ export const DEVICES: readonly Device[] = [
   },
 ];
 
+/**
+ * The room the fixture build opens with at `/`. Written out, since the key step imports types and
+ * nothing else; a test holds it to the page's own default.
+ */
+export const EXPECTED_ROOM = 'reading-corner';
+
 /** The ceiling of every wait on a shelf state flag, in ms. */
 export const WAIT_CEILING_MS = 60_000;
 
@@ -70,6 +76,20 @@ var until = async function (test, ms) {
   while (Date.now() < end) { if (test()) return true; await wait(100); }
   return test();
 };
+`;
+
+/**
+ * Waits for the page's room to finish loading, and answers its id and state. The shelf is ready
+ * before its room is dressed, and a room that fails turns into the plain shelf with a book in it to
+ * pick up, so neither says which room was drawn.
+ */
+export const READ_ROOM = `${UNTIL}
+(async function () {
+  var room = function () { return window.__shelf ? window.__shelf.room() : undefined; };
+  var last;
+  await until(function () { last = room(); return last !== undefined && last.state !== 'loading'; }, ${String(WAIT_CEILING_MS)});
+  return last === undefined ? { id: '', state: 'none' } : { id: String(last.id), state: last.state };
+})().then(done, function () { done({ error: 'the page script failed' }); });
 `;
 
 /**
@@ -236,6 +256,22 @@ export function readFound(value: unknown): Found | undefined {
   return { x, y, title, href };
 }
 
+const ROOM_STATES: readonly string[] = ['none', 'loading', 'dressed', 'failed'];
+
+export interface RoomAnswer {
+  /** Compared and never printed: it is the page's own text. */
+  readonly id: string;
+  /** One of the page's four states; `unreadable` for anything else. */
+  readonly state: string;
+}
+
+export function readRoom(value: unknown): RoomAnswer | undefined {
+  if (!isRecord(value)) return undefined;
+  const { id, state } = value;
+  if (typeof id !== 'string' || typeof state !== 'string') return undefined;
+  return { id, state: ROOM_STATES.includes(state) ? state : 'unreadable' };
+}
+
 export interface HeldAnswer {
   readonly held: boolean;
   readonly sameAddress: boolean;
@@ -280,6 +316,7 @@ export interface Verdict {
 
 /** `undefined` while a step has not run. Counts and fixed words only. */
 export interface Measured {
+  readonly room?: RoomAnswer;
   readonly held?: HeldAnswer;
   readonly after?: AfterHold;
   /** `undefined` when the device returned no console log. */
@@ -288,13 +325,18 @@ export interface Measured {
 }
 
 /**
- * The verdict for one device. It fails when the click did not hold the book, the address changed,
- * the context was lost (the fallback is anything but `none`), the book was not still held after
- * the hold, the address changed during it, or the console logged an error. A device with no console log is `console: not
- * reported`, and that never fails it.
+ * The verdict for one device. It fails when the room the page was asked for is not the one drawn,
+ * the click did not hold the book, the address changed, the context was lost (the fallback is
+ * anything but `none`), the book was not still held after the hold, the address changed during it, or
+ * the console logged an error. A device with no console log is `console: not reported`, and that
+ * never fails it.
  */
 export function judgeDevice(device: Device, measured: Measured): Verdict {
   const problems: string[] = [];
+  if (measured.room === undefined) problems.push('the room was never read');
+  else if (measured.room.state !== 'dressed') {
+    problems.push(`the room is ${measured.room.state}`);
+  } else if (measured.room.id !== EXPECTED_ROOM) problems.push('another room is drawn');
   if (measured.held === undefined || !measured.held.held) problems.push('the book was never held');
   else if (!measured.held.sameAddress) problems.push('the address changed');
   if (measured.after === undefined) problems.push('the hold was never read');
@@ -315,7 +357,7 @@ export function judgeDevice(device: Device, measured: Measured): Verdict {
   if (problems.length > 0) {
     return { ok: false, line: `FAIL ${device.label}: ${problems.join('; ')}; ${consoleNote}` };
   }
-  return { ok: true, line: `PASS ${device.label}: ready, held, context kept; ${consoleNote}` };
+  return { ok: true, line: `PASS ${device.label}: room drawn, held, context kept; ${consoleNote}` };
 }
 
 /**

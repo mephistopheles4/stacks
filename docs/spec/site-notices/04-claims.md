@@ -41,7 +41,7 @@ Browser behaviour that only the retired headless check read is marked "Held by n
 
 **C17.** The privacy notice says the picked room is kept in the browser's local storage and stays on the device; what is stored is a room id under one key. The notice does not name one other item kept on the device: after a lost graphics context, `shadow-fallback.ts` stores a time and the graphics card's name. Test: [`packages/site/src/shelf/room-mode.test.ts`](../../../packages/site/src/shelf/room-mode.test.ts), "writes the id under one key, and reads it back when it is on the list" · "refuses to remember what is not a room". The sentence is held by no test.
 
-**C18.** Every asset the room is baked from has a row in the 3D credits, or the build stops. Test: [`packages/site/src/notice/credits.test.ts`](../../../packages/site/src/notice/credits.test.ts), "refuses an input with no entry, naming its page" · G75 (room-inputs), [`gates/room-inputs.test.ts`](../../../gates/room-inputs.test.ts), "on an input whose page has no credits.json entry".
+**C18.** Every asset a listed room is baked from has a row in the 3D credits under that room's name, or the build stops. Test: [`packages/site/src/notice/credits.test.ts`](../../../packages/site/src/notice/credits.test.ts), "refuses an input with no entry, naming its page", "stops the build on a listed room with no credits" · G75 (room-inputs), [`gates/room-inputs.test.ts`](../../../gates/room-inputs.test.ts), "on an input whose page has no credits.json entry".
 
 ## Attribution
 

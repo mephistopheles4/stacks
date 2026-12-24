@@ -5,6 +5,7 @@ import {
   addressForRoom,
   DEFAULT_PAGE_MODE,
   DEFAULT_ROOM_ID,
+  forgetLostRoom,
   isRoomId,
   pageMode,
   readRemembered,
@@ -22,9 +23,12 @@ import {
   type RoomId,
 } from './room-mode.ts';
 
+/** A list of one room, whatever the shipped list holds. */
+const ONE_ROOM: Catalogue = { 'reading-corner': ROOMS['reading-corner'] };
+
 /** A second room that exists only here: the themes machinery is proved with it, and it never ships. */
 const TEST_ROOMS: Catalogue = {
-  ...ROOMS,
+  ...ONE_ROOM,
   'test-room': { label: 'Test room', glb: 'test.glb', background: 0x101820 },
 };
 
@@ -98,10 +102,6 @@ describe('the room id', () => {
     }
   });
 
-  it('holds exactly the one room until themes arrive', () => {
-    expect(Object.keys(ROOMS)).toEqual(['reading-corner']);
-  });
-
   it('serves a room from its own folder under /rooms/', () => {
     expect(roomFolder(DEFAULT_ROOM_ID)).toBe('/rooms/reading-corner/');
   });
@@ -133,12 +133,12 @@ describe('the room list and the picker', () => {
   });
 
   it('shows no picker while the list holds one room, and one once it holds two', () => {
-    expect(showsPicker(ROOMS)).toBe(false);
+    expect(showsPicker(ONE_ROOM)).toBe(false);
     expect(showsPicker(TEST_ROOMS)).toBe(true);
   });
 
-  it('ships exactly one room, and it is in public/rooms with its GLB', () => {
-    expect(Object.keys(ROOMS)).toEqual(['reading-corner']);
+  it('ships the default room, and every room listed is in public/rooms with its GLB', () => {
+    expect(isRoomId(DEFAULT_ROOM_ID)).toBe(true);
     for (const [id, entry] of Object.entries(ROOMS)) {
       expect(existsSync(new URL(`../../public/rooms/${id}/${entry.glb}`, import.meta.url))).toBe(
         true,
@@ -305,5 +305,86 @@ describe('the room a page opens with', () => {
     };
     expect(startingRoom('', undefined, TEST_ROOMS)).toBe(DEFAULT_ROOM_ID);
     expect(startingRoom('', blocked, TEST_ROOMS)).toBe(DEFAULT_ROOM_ID);
+  });
+});
+
+describe('a room that lost its graphics context', () => {
+  const TEST = 'test-room' as RoomId;
+  /**
+   * What the page does on a loss, and the search it is left with. A held book is an entry of its own
+   * over the page's, and dropping it goes back one entry after the loss was handled.
+   */
+  const lose = (
+    id: RoomId,
+    search: string,
+    store = memoryStore({ [ROOM_KEY]: id }),
+    held = false,
+  ) => {
+    const entries = held ? [search, search] : [search];
+    const at = (): number => entries.length - 1;
+    const returns: (() => void)[] = [];
+    forgetLostRoom({
+      id,
+      store,
+      search: () => entries[at()] ?? '',
+      replace: (next) => {
+        entries[at()] = next;
+      },
+      onReturn: (run) => {
+        returns.push(run);
+      },
+    });
+    if (held) {
+      entries.pop();
+      for (const run of returns) run();
+    }
+    return { left: entries[at()] ?? '', store };
+  };
+
+  it('is not opened again by a reload, nor by a bare address later', () => {
+    const { left, store } = lose(TEST, '?room=test-room');
+    expect(startingRoom(left, store, TEST_ROOMS)).toBe(DEFAULT_ROOM_ID);
+    expect(startingRoom('', store, TEST_ROOMS)).toBe(DEFAULT_ROOM_ID);
+  });
+
+  it('leaves the address too when a book was in hand, whose entry lies over the page’s', () => {
+    const { left, store } = lose(TEST, '?room=test-room', undefined, true);
+    expect(startingRoom(left, store, TEST_ROOMS)).toBe(DEFAULT_ROOM_ID);
+  });
+
+  it('still opens from a link somebody follows on purpose', () => {
+    const { store } = lose(TEST, '?room=test-room');
+    expect(startingRoom('?room=test-room', store, TEST_ROOMS)).toBe(TEST);
+  });
+
+  it('goes from a debug link too, and the rest of the address stays', () => {
+    const debug = encodeURIComponent('{"room":"test-room","lighting":{"a":1},"books":{"b":2}}');
+    const { left, store } = lose(TEST, `?woodSeed=a&debug=${debug}`);
+    const params = new URLSearchParams(left);
+    expect(params.get('woodSeed')).toBe('a');
+    expect(JSON.parse(params.get('debug') ?? '')).toEqual({ books: { b: 2 } });
+    expect(startingRoom(left, store, TEST_ROOMS)).toBe(DEFAULT_ROOM_ID);
+  });
+
+  it('leaves the address and the store alone when it was the default room', () => {
+    const { left, store } = lose(DEFAULT_ROOM_ID, '?room=reading-corner&debug');
+    expect(left).toBe('?room=reading-corner&debug');
+    expect(store.writes).toEqual([]);
+  });
+
+  it('keeps a pick of some other room', () => {
+    const store = memoryStore({ [ROOM_KEY]: DEFAULT_ROOM_ID });
+    lose(TEST, '?room=test-room', store);
+    expect(store.data.get(ROOM_KEY)).toBe(DEFAULT_ROOM_ID);
+  });
+
+  it('still cleans the address when storage is blocked', () => {
+    const blocked = {
+      ...memoryStore(),
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+    };
+    expect(lose(TEST, '?room=test-room', blocked).left).toBe('?');
   });
 });

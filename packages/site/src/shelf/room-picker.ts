@@ -18,7 +18,7 @@ import {
  * hidden one — and every room's label is set as text, never as markup. A choice is remembered and
  * the page is opened again at the address that asks for it, as a mode switch is: a room is a
  * different page load, so the room that was not chosen is never fetched. What the store holds is the
- * id and nothing else, and it never leaves the browser.
+ * id and nothing else, and it never leaves the browser. Its place and look are `Shelf.astro`'s.
  */
 
 export interface PickerOptions {
@@ -60,7 +60,6 @@ export function mountRoomPicker(options: PickerOptions): RoomPicker | undefined 
   }
   select.value = options.current;
   wrap.append(label, select);
-  style(wrap, label, select);
 
   const onChange = (): void => {
     const picked = select.value;
@@ -78,34 +77,4 @@ export function mountRoomPicker(options: PickerOptions): RoomPicker | undefined 
       wrap.remove();
     },
   };
-}
-
-/**
- * Set through CSSOM, which the CSP's `style-src` does not govern, as the debug pane styles itself: a
- * `style` attribute written as markup would be refused. The bottom edge's middle is the one place the
- * header, the held controls, the attribution link and the Ask button leave free.
- */
-function style(wrap: HTMLElement, label: HTMLElement, select: HTMLElement): void {
-  Object.assign(wrap.style, {
-    position: 'absolute',
-    bottom: 'clamp(1rem, 4vw, 2.5rem)',
-    left: '50%',
-    transform: 'translateX(-50%)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.5rem',
-    zIndex: '5',
-    font: '0.8125rem ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-    color: 'var(--ink-dim, #a89684)',
-  } satisfies Partial<CSSStyleDeclaration>);
-  Object.assign(label.style, { letterSpacing: '0.04em' } satisfies Partial<CSSStyleDeclaration>);
-  Object.assign(select.style, {
-    font: 'inherit',
-    color: 'var(--ink, #f2e8dc)',
-    background: 'rgb(26 22 19 / 0.8)',
-    border: '1px solid #4a3323',
-    borderRadius: '6px',
-    padding: '0.375rem 0.5rem',
-    minHeight: '2.25rem',
-  } satisfies Partial<CSSStyleDeclaration>);
 }

@@ -4,7 +4,18 @@
  */
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { PROBE_READ, READY_AND_FIND, probeLost } from './device-check.ts';
+import { DEFAULT_ROOM_ID } from '../../packages/site/src/shelf/room-mode.ts';
+import {
+  DEVICES,
+  EXPECTED_ROOM,
+  PROBE_READ,
+  READY_AND_FIND,
+  READ_ROOM,
+  judgeDevice,
+  probeLost,
+  readRoom,
+  type Measured,
+} from './device-check.ts';
 
 interface Book {
   readonly y: number;
@@ -92,5 +103,73 @@ describe('PROBE_READ', () => {
     const answer = readProbe({ __probeStop: [] });
     expect(answer).toBeNull();
     expect(probeLost(answer)).toBe(false);
+  });
+});
+
+describe('the room a device draws', () => {
+  const device = DEVICES[0];
+  if (device === undefined) throw new Error('no device');
+  const passing: Measured = {
+    room: { id: EXPECTED_ROOM, state: 'dressed' },
+    held: { held: true, sameAddress: true },
+    after: { fallback: 'none', stillHeld: true, sameAddress: true },
+    consoleErrors: 0,
+  };
+
+  /** Runs `READ_ROOM` against a page whose shelf reports each of `states` in turn. */
+  const read = async (states: readonly unknown[]): Promise<unknown> => {
+    let at = 0;
+    const room = (): unknown => states[Math.min(at++, states.length - 1)];
+    const script = runInNewContext(`(function () { ${READ_ROOM} })`, {
+      window: { __shelf: { room } },
+      setTimeout: (run: () => void) => {
+        run();
+      },
+    }) as (done: (answer: unknown) => void) => void;
+    return new Promise((resolve) => {
+      script(resolve);
+    });
+  };
+
+  it('is the room the page opens with by default', () => {
+    expect(EXPECTED_ROOM).toBe(DEFAULT_ROOM_ID);
+  });
+
+  it('passes when the room asked for is dressed', () => {
+    expect(judgeDevice(device, passing).ok).toBe(true);
+  });
+
+  it('fails when the room failed and the plain shelf took its place', () => {
+    const verdict = judgeDevice(device, {
+      ...passing,
+      room: { id: EXPECTED_ROOM, state: 'failed' },
+    });
+    expect(verdict.ok).toBe(false);
+    expect(verdict.line).toContain('the room is failed');
+  });
+
+  it('fails when another room is drawn', () => {
+    const verdict = judgeDevice(device, { ...passing, room: { id: 'attic', state: 'dressed' } });
+    expect(verdict.ok).toBe(false);
+    expect(verdict.line).toContain('another room is drawn');
+    // a page's own text is never printed
+    expect(verdict.line).not.toContain('attic');
+  });
+
+  it('fails when the room was never read', () => {
+    const { room: _, ...unread } = passing;
+    expect(judgeDevice(device, unread).line).toContain('the room was never read');
+  });
+
+  it('waits for a room that is still loading, then answers what it became', async () => {
+    const loading = { id: EXPECTED_ROOM, state: 'loading', draws: 0 };
+    const answer = await read([loading, loading, { ...loading, state: 'dressed', draws: 9 }]);
+    expect(readRoom(answer)).toEqual({ id: EXPECTED_ROOM, state: 'dressed' });
+  });
+
+  it('reads a state it does not know as unreadable, and another shape as nothing', () => {
+    expect(readRoom({ id: 'x', state: '<b>hi</b>' })).toEqual({ id: 'x', state: 'unreadable' });
+    expect(readRoom({ id: 1, state: 'dressed' })).toBeUndefined();
+    expect(readRoom(null)).toBeUndefined();
   });
 });

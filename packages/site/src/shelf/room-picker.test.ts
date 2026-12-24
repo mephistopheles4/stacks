@@ -14,8 +14,11 @@ import {
   type RoomId,
 } from './room-mode.ts';
 
+/** A list of one room, whatever the shipped list holds. */
+const ONE_ROOM: Catalogue = { 'reading-corner': ROOMS['reading-corner'] };
+
 const TEST_ROOMS: Catalogue = {
-  ...ROOMS,
+  ...ONE_ROOM,
   'test-room': { label: 'Test <b>room</b>', glb: 'test.glb', background: 0x101820 },
 };
 
@@ -44,7 +47,7 @@ describe('the picker', () => {
   it('builds nothing while the list holds one room', () => {
     const picker = mountRoomPicker({
       host,
-      catalogue: ROOMS,
+      catalogue: ONE_ROOM,
       current: DEFAULT_ROOM_ID,
       store: memoryStore(),
       search: () => '',

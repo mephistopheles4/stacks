@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildCredits,
+  creditedRooms,
   creditSections,
   headingLevels,
+  roomsNamed,
   type CreditInput,
   type CreditNote,
 } from './credits.ts';
@@ -32,9 +34,54 @@ describe('creditSections and headingLevels', () => {
     expect(courtesy.map((r) => r.name)).toEqual(['Other']);
   });
 
-  it('puts the sections one level under the title', () => {
-    expect(headingLevels('h1')).toEqual({ title: 'h1', section: 'h2' });
-    expect(headingLevels('h2')).toEqual({ title: 'h2', section: 'h3' });
+  it('puts a room under the title and its sections under the room', () => {
+    expect(headingLevels('h1')).toEqual({ title: 'h1', room: 'h2', section: 'h3' });
+    expect(headingLevels('h2')).toEqual({ title: 'h2', room: 'h3', section: 'h4' });
+  });
+});
+
+describe('the credits of every room on the list', () => {
+  const files = { inputs: [input()], credits: { [DESK]: note() } };
+
+  it('has one part per room, under its label, in the order of the list', () => {
+    const parts = creditedRooms(
+      [
+        { id: 'corner', label: 'Reading corner' },
+        { id: 'hall', label: 'Hall' },
+      ],
+      {
+        hall: { inputs: [input({ licence: 'CC0' })], credits: { [DESK]: note() } },
+        corner: files,
+      },
+    );
+    expect(parts.map((p) => [p.label, p.required.length, p.courtesy.length])).toEqual([
+      ['Reading corner', 1, 0],
+      ['Hall', 0, 1],
+    ]);
+  });
+
+  it('stops the build on a listed room with no credits', () => {
+    expect(() => creditedRooms([{ id: 'hall', label: 'Hall' }], { corner: files })).toThrow(
+      /no credits for the room "hall"/,
+    );
+  });
+
+  it('leaves out a room that has files and is not on the list', () => {
+    const parts = creditedRooms([{ id: 'corner', label: 'Reading corner' }], {
+      corner: files,
+      hall: files,
+    });
+    expect(parts.map((p) => p.label)).toEqual(['Reading corner']);
+  });
+
+  it('names the rooms in a sentence, whether there is one or more', () => {
+    expect(roomsNamed(['Reading corner'])).toBe('The reading corner is');
+    expect(roomsNamed(['Reading corner', 'Scriptorium'])).toBe(
+      'The reading corner and the scriptorium are',
+    );
+    expect(roomsNamed(['Reading corner', 'Scriptorium', 'Attic'])).toBe(
+      'The reading corner, the scriptorium and the attic are',
+    );
   });
 });
 
