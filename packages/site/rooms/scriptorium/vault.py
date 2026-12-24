@@ -130,7 +130,7 @@ def _rib(bm, tint, shift, r, foot, point, scale=1.0, top=0.995):
         rows = [ring(q0 + (q1 - q0) * s) for s in (0.008, 0.35, 0.65, 0.992)]
         for one, two in zip(rows, rows[1:]):
             for k in range(len(SECTION) - 1):
-                f = bm.faces.new((one[k], one[k + 1], two[k + 1], two[k]))
+                f = bm.faces.new((one[k], one[k + 1], two[k + 1], two[k]))  # this order faces out of the stone
                 f[tint], f[shift] = look
 
 
@@ -150,11 +150,6 @@ def _ribs():
         for y0, y1 in zip(YS, YS[1:]):
             for y in (y0, y1):
                 _rib(bm, tint, shift, r, (x, y), (x, (y0 + y1) / 2), 1.12 if x == XS[1] else 0.8, top=1.0)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    middle = Vector((-0.4, -3.2, 0.5))
-    for f in bm.faces:
-        f.normal_update()
-    _face_in(bm, middle)  # an open sheet has no inside to go by
     bm.to_mesh(me)
     bm.free()
     me.shade_smooth()
@@ -166,23 +161,6 @@ def _ribs():
         o.matrix_world = Matrix.Translation((mid.x, mid.y, SPRING + RISE - 0.175)) @ Matrix.Rotation(0.3 + k, 4, "Z")
         ribs.append(o)
     merge(ribs, "vault_ribs")
-
-
-def _face_in(bm, middle):
-    """Turn each connected strip so its faces look below the vault."""
-    left = set(bm.faces)
-    while left:
-        seed = left.pop()
-        strip, todo = [seed], [seed]
-        while todo:
-            for e in todo.pop().edges:
-                for f in e.link_faces:
-                    if f in left:
-                        left.remove(f)
-                        strip.append(f)
-                        todo.append(f)
-        if sum((middle - f.calc_center_median()).dot(f.normal) * f.calc_area() for f in strip) < 0:
-            bmesh.ops.reverse_faces(bm, faces=strip)
 
 
 def _corbels():
