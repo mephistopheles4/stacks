@@ -85,17 +85,21 @@ jobs:
           name: site-dist
           path: ${{ runner.temp }}/site-dist
 
+      # Before the key, and without it: downloads the BrowserStack Local binary and keeps it only when
+      # BrowserStack's pinned key signed for it (ADR-0243). Nothing is run here.
+      - name: fetch the Local binary BrowserStack signed for
+        run: node scripts/check-local-binary.ts --out "$RUNNER_TEMP/BrowserStackLocal"
+
       # The one step that holds the key, through `env:` and nowhere else: never a command line, a
       # URL or a log. `NODE_OPTIONS` is set empty so no earlier action can have set a `--require`
-      # that runs beside it. The script downloads the BrowserStack Local binary, refuses it unless
-      # BrowserStack's pinned key signed for it (ADR-0243), and writes the binary's own output to a
-      # log outside every upload path.
+      # that runs beside it. The script writes the binary's own output to a log outside every upload
+      # path.
       - name: check:devices
         env:
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
           NODE_OPTIONS: ''
-        run: node scripts/check-devices.ts --dist "$RUNNER_TEMP/site-dist" --out "$RUNNER_TEMP/device-screenshots"
+        run: node scripts/check-devices.ts --dist "$RUNNER_TEMP/site-dist" --out "$RUNNER_TEMP/device-screenshots" --binary "$RUNNER_TEMP/BrowserStackLocal"
 
       # Exact paths: the three screenshots a human looks at, and nothing else.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

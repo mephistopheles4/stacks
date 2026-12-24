@@ -10,8 +10,9 @@
 The device check runs BrowserStack's Local binary only when its SHA-256 is in the checksum list
 BrowserStack publishes beside it, and that list carries a good signature by one key. The key is
 pinned: `scripts/lib/browserstack-signing-key.asc`, fingerprint
-`2F33 AD14 CAEC B66D C20C F5F4 0B2D E38D BDE3 6F90`. `gpgv` checks the signature, in the key-holding
-step, with no `BROWSERSTACK_` variable in its environment. Anything else is refused and not run.
+`2F33 AD14 CAEC B66D C20C F5F4 0B2D E38D BDE3 6F90`. `gpgv` checks the signature in a step of
+`devices.yml` that runs before the key-holding one and has no secret. Anything else is refused and not
+run.
 
 ## Why
 
@@ -28,8 +29,9 @@ device check. The refusal was right; the pin could only ever end that way.
 
 ## What it costs
 
-Nobody here approves a new build before it runs beside the access key: whoever holds BrowserStack's
-signing key is trusted to. A signed older build is accepted too. The key has no end date, and the
-copy is fixed, so a key BrowserStack revokes or replaces is not noticed until its lists stop
-verifying; the run is then red with *"signed by a key that is not the pinned one"*, and the new key
+Nobody here approves a new build before it runs beside the access key, with the reach of the CI
+machine for that job: whoever holds BrowserStack's signing key is trusted to. A signed older build is
+accepted too. The key has no end date, and the
+copy is fixed, so a key BrowserStack revokes is not noticed, and one it replaces is noticed
+when its lists stop verifying; the run is then red with *"signed by a key that is not the pinned one"*, and the new key
 is checked by hand against BrowserStack's docs before it replaces this one.

@@ -2,13 +2,13 @@
  * The three-device check (#618): does the fixture build boot, pick a book up and keep its WebGL
  * context on a real Pixel, a real iPhone and Chrome on Windows? It replaces the local smoke gate.
  *
- *     pnpm check:devices --dist <fixture dist> --out <screenshot folder>
- *         [--binary <path>] [--key-file] [--port 8766]
+ *     pnpm check:devices --dist <fixture dist> --out <screenshot folder> --binary <path>
+ *         [--key-file] [--port 8766]
  *
  *     --dist <dir>      the fixture build to serve, already judged by `scripts/build-device-fixture.ts`
  *     --out <dir>       where the three screenshots go (pixel.png, iphone.png, desktop.png)
- *     --binary <path>   a BrowserStack Local binary you already hold; without it the
- *                       latest one is downloaded and refused unless BrowserStack signed for it
+ *     --binary <path>   the BrowserStack Local binary; `scripts/check-local-binary.ts --out <path>`
+ *                       fetches the Linux one and checks who signed for it
  *     --key-file        read the user and key from ~/.config/browserstack.env, for your own runs;
  *                       without it they come from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY
  *     --port <number>   the one port the tunnel carries (8766)
@@ -34,7 +34,6 @@ import { join } from 'node:path';
 import { createDriver, parseCredentials, scrub } from './lib/browserstack-driver.ts';
 import {
   binaryArgs,
-  downloadBinary,
   readKey,
   scrubLogFile,
   startBinary,
@@ -77,7 +76,7 @@ const TUNNEL_CEILING_MS = 60_000;
 interface Args {
   readonly dist: string;
   readonly out: string;
-  readonly binary: string | undefined;
+  readonly binary: string;
   readonly keyFile: boolean;
   readonly port: number;
   /** One device's slug, for a run that diagnoses it; every device when absent. */
@@ -111,13 +110,15 @@ function parseArgs(argv: readonly string[]): Args | string {
   const out = values.get('--out');
   if (dist === undefined) return '--dist <the fixture build> is required';
   if (out === undefined) return '--out <the screenshot folder> is required';
+  const binary = values.get('--binary');
+  if (binary === undefined) return '--binary <the BrowserStack Local binary> is required';
   const port = Number(values.get('--port') ?? DEFAULT_PORT);
   if (!Number.isInteger(port) || port < 1024 || port > 65535) return '--port is not a usable port';
   const device = values.get('--device');
   if (device !== undefined && !DEVICES.some((known) => known.slug === device)) {
     return `--device is one of ${DEVICES.map((known) => known.slug).join(', ')}`;
   }
-  return { dist, out, binary: values.get('--binary'), keyFile, port, device };
+  return { dist, out, binary, keyFile, port, device };
 }
 
 function fail(message: string): never {
@@ -245,7 +246,7 @@ async function main(): Promise<number> {
   const { build, identifier } = runNames(runId(process.env, Date.now()));
   mkdirSync(args.out, { recursive: true });
 
-  // Outside the checkout and every upload path: the binary, its log, and the config holding the key.
+  // Outside the checkout and every upload path: the binary's log, and the config holding the key.
   const scratch = mkdtempSync(join(tmpdir(), 'device-check-'));
   const logFile = join(scratch, 'tunnel.log');
   const config = writeConfigFile(key.accessKey);
@@ -253,13 +254,6 @@ async function main(): Promise<number> {
   const servers: { close: () => void }[] = [];
   let stopTunnel: (() => void) | undefined;
   try {
-    let binary = args.binary;
-    if (binary === undefined) {
-      const signed = await downloadBinary(scratch, (url, init) => fetch(url, init));
-      console.log(signed.line);
-      binary = signed.path;
-    }
-
     // The fixture build, on loopback and nothing else. The build was judged before it was
     // uploaded; a tunnel serves whatever is on its port, so what answers here is read once more.
     const first = await serveDist({
@@ -286,7 +280,7 @@ async function main(): Promise<number> {
     if (!served.ok) return 1;
 
     const tunnel = startBinary(
-      binary,
+      args.binary,
       binaryArgs({
         configFile: config.path,
         logFile,

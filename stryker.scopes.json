@@ -225,7 +225,7 @@
         },
         {
           "path": "scripts/check-local-binary.ts",
-          "mechanism": "Run by `node` from `local-binary.yml`, and it needs BrowserStack's download host. Never a Vitest spec. The check it makes lives in `lib/browserstack-local.ts`, which is in this scope."
+          "mechanism": "Run by `node` from `devices.yml` and `local-binary.yml`, and it needs BrowserStack's download host. Never a Vitest spec. The check it makes lives in `lib/local-binary.ts`, which is in this scope."
         },
         {
           "path": "scripts/build-device-fixture.ts",

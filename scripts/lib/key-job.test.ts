@@ -2,11 +2,13 @@
  * The two rules that keep the BrowserStack key where the device check put it (ADR-0171).
  *
  * The key is an environment secret of `browserstack`, which only a push to `main` may enter, and
- * the one step that holds it runs `node scripts/check-devices.ts` with no installed package. Both
- * halves are a rule about the shape of the tree, so each is a test:
+ * the one step that holds it runs `node scripts/check-devices.ts` with no installed package. Each
+ * part is a rule about the shape of the tree, so each is a test:
  *
  * - the **import graph** of the entry holds no package and no spawn outside the one module that
  *   starts the binary, so nothing installed or spawned beside the key can read it;
+ * - that step is the only one the workflow gives a secret to, so `gpgv`, which reads what was just
+ *   downloaded, runs in a step without one (ADR-0243);
  * - the **environment gate**: only `devices.yml` names the environment, and its `on:` is exactly
  *   a push to `main`, because another trigger would pass the environment's branch policy on `main`.
  */
@@ -72,6 +74,15 @@ describe('the key-holding step’s import graph', () => {
     expect(graph.files.length).toBeGreaterThan(3);
     expect(graph.foreign).toEqual([]);
     expect(new Set(graph.spawners)).toEqual(new Set([SPAWNER]));
+  });
+
+  it('is the only step the key is given to', () => {
+    const steps = readFileSync(join(REPO_ROOT, '.github', 'workflows', 'devices.yml'), 'utf8')
+      .replace(/^\s*#.*$/gm, '')
+      .split(/^ {6}- /m);
+    const holding = steps.filter((step) => step.includes('secrets.'));
+    expect(holding).toHaveLength(1);
+    expect(holding[0]).toContain(`run: node ${ENTRY} `);
   });
 
   it('never reaches the reader that asks git where the checkout is, or the shell helper', () => {

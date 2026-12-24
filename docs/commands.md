@@ -1480,20 +1480,20 @@ artifact, kept seven days.
 
 ```sh
 pnpm exec tsx scripts/build-device-fixture.ts --out artifacts/device-fixture
-pnpm check:devices --dist artifacts/device-fixture --out artifacts/devices --key-file
+pnpm check:devices --dist artifacts/device-fixture --out artifacts/devices --binary <path> --key-file
 ```
 
 `--key-file` reads `~/.config/browserstack.env`; without it the user and key come from
-`BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY`. `--binary <path>` uses a Local binary you
-hold; without it the latest Linux one is downloaded and **refused unless its SHA-256 is in a list
-signed by BrowserStack's key** (`scripts/lib/browserstack-signing-key.asc`,
+`BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY`. `--binary <path>` is the
+BrowserStack Local program. `node scripts/check-local-binary.ts --out <path>` fetches the latest Linux
+one and **refuses it unless its SHA-256 is in a list signed by BrowserStack's key** (`scripts/lib/browserstack-signing-key.asc`,
 [ADR-0243](adr/0243-the-local-binary-is-trusted-by-browserstacks-signature.md)), which takes `gpgv` on
-the `PATH`. A new BrowserStack release needs no change here. *"Signed by a key that is not the pinned
+the `PATH`, as its test in `pnpm test` does. A new BrowserStack release needs no change here. *"Signed by a key that is not the pinned
 one"* means BrowserStack changed its key: compare the new fingerprint with
 [its docs](https://www.browserstack.com/docs/local-testing/verify-local-binary) and
 [keys.openpgp.org](https://keys.openpgp.org) before replacing the file and the fingerprint in
-`browserstack-local.ts`. `node scripts/check-local-binary.ts` makes the same check and runs nothing;
-`local-binary.yml` runs it on a pull request that touches these files, with no key. The fixture build is judged before it is kept, never the real
+`scripts/lib/local-binary.ts`. It runs nothing and needs no key: `devices.yml` runs it before the step
+that holds the key, and `local-binary.yml` on a pull request that touches these files. The fixture build is judged before it is kept, never the real
 vault. Each run names its own tunnel (`device-check-<run id>`), so two runs on one key cannot cross.
 `--device pixel|iphone|desktop` runs that one device, to diagnose it. Each device's verdict is
 also set as its BrowserStack session status, and the line ends `[BrowserStack status: set]` or
