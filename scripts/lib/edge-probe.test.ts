@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   connectSrcMatches,
   connectSrcOf,
+  coverPaths,
   describeStaleCover,
   probeBuild,
   probeCovers,
@@ -62,6 +63,7 @@ const QUICK = { attempts: 3, waitMs: 0 };
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('connectSrcOf', () => {
@@ -124,6 +126,12 @@ describe('describeStaleCover', () => {
     // does not. The finding itself has to say the same thing in both.
     expect(describeStaleCover({ cover: 'covers/x.png', served: 0, built: 619 })).toBe(
       'covers/x.png: serving 0B, built 619B',
+    );
+  });
+
+  it('says the images differ when their sizes do not', () => {
+    expect(describeStaleCover({ cover: 'covers/x.png', served: 619, built: 619 })).toBe(
+      'covers/x.png: serving a different image of the same size, 619B',
     );
   });
 });
@@ -199,86 +207,161 @@ describe('probeBuild', () => {
   });
 });
 
+describe('coverPaths', () => {
+  it('names the shelf cover and the held copy, and nothing for a book without one', () => {
+    expect(
+      coverPaths([
+        { cover: 'covers/a.jpg', heldCover: 'held-covers/a.jpg' },
+        { cover: 'covers/b.jpg' },
+        {},
+      ]),
+    ).toEqual(['covers/a.jpg', 'held-covers/a.jpg', 'covers/b.jpg']);
+  });
+});
+
 describe('probeCovers', () => {
-  function head(sizes: Record<string, number | 'refused' | 'gone'>): typeof fetch {
-    return vi.fn(async (url: string | URL) => {
-      const cover = String(url).slice(`${ORIGIN}/`.length);
-      const answer = sizes[cover];
-      if (answer === 'gone') throw new TypeError('fetch failed');
-      if (answer === 'refused' || answer === undefined) {
-        return { ok: false, status: 403 } as unknown as Response;
-      }
-      return {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-length': String(answer) }),
-      } as unknown as Response;
-    }) as unknown as typeof fetch;
+  const COVER = 'covers/one.jpg';
+  const JPEG = { 'content-type': 'image/jpeg' };
+
+  function bytes(text: string): Uint8Array {
+    return new TextEncoder().encode(text);
   }
 
-  it('names every cover served at a size the build did not produce', async () => {
+  /** The live site's shape: a `HEAD` is answered with a type, no length and no body. */
+  function serving(answers: Record<string, () => Response>): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL, init?: RequestInit) => {
+        init?.signal?.throwIfAborted();
+        const answer = answers[String(url).slice(`${ORIGIN}/`.length)];
+        if (answer === undefined) throw new TypeError('fetch failed');
+        const { status, headers, body } = answer();
+        return new Response(init?.method === 'HEAD' ? null : body, { status, headers });
+      }),
+    );
+  }
+
+  /** A body that starts and then breaks, as a dropped connection leaves it. */
+  function cutOff(): Response {
+    const body = new ReadableStream({
+      pull: (controller) => controller.error(new TypeError('terminated')),
+    });
+    return new Response(body, { headers: JPEG });
+  }
+
+  it('compares a cover served with no content-length, and names each one that differs', async () => {
     // Every cover, not a sample: most are byte-identical between builds, so a
     // sample of five is very likely to land entirely on files that match
     // either way and report a clean site that is not.
-    vi.stubGlobal('fetch', head({ 'covers/one.jpg': 100, 'covers/two.jpg': 99 }));
+    serving({
+      [COVER]: () => new Response('same', { headers: JPEG }),
+      'covers/two.jpg': () => new Response('old art', { headers: JPEG }),
+    });
 
     expect(
       await probeCovers(
         ORIGIN,
         new Map([
-          ['covers/one.jpg', 100],
-          ['covers/two.jpg', 100],
+          [COVER, bytes('same')],
+          ['covers/two.jpg', bytes('new')],
         ]),
       ),
     ).toEqual({
       kind: 'checked',
       checked: 2,
-      stale: [{ cover: 'covers/two.jpg', served: 99, built: 100 }],
+      stale: [{ cover: 'covers/two.jpg', served: 7, built: 3 }],
       uncomparable: [],
     });
   });
 
-  it('counts an answer with no content-length as uncomparable, never as 0 bytes', async () => {
-    // Measured against the live origin: a HEAD for a path this build does not
-    // have answers **200 with no content-length**, and reading that as zero
-    // reported six of six covers stale when none of them exists there at all.
-    // Dropping them instead would be the opposite error — a genuinely missing
-    // cover would pass — so they are counted and named.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({ ok: true, status: 200, headers: new Headers() }) as unknown as Response),
-    );
+  it('calls a different image of the same size stale', async () => {
+    serving({ [COVER]: () => new Response('aaaa', { headers: JPEG }) });
 
-    expect(await probeCovers(ORIGIN, new Map([['covers/one.jpg', 619]]))).toEqual({
+    expect(await probeCovers(ORIGIN, new Map([[COVER, bytes('bbbb')]]))).toEqual({
       kind: 'checked',
       checked: 1,
-      stale: [],
-      uncomparable: ['covers/one.jpg'],
+      stale: [{ cover: COVER, served: 4, built: 4 }],
+      uncomparable: [],
     });
   });
 
-  it('reports a refusal rather than reading a challenge page as a byte mismatch', async () => {
-    // A challenge page has a content-length like anything else, and comparing
-    // it against the cover's size reports a stale cache — which sends you to
-    // purge a zone that was never the problem.
-    vi.stubGlobal('fetch', head({ 'covers/one.jpg': 'refused' }));
+  it('counts an answer that is not an image as uncomparable, never as stale', async () => {
+    // The site answers a path it does not have with the shelf's page and a 200.
+    // Calling that stale sends you to purge a cache that holds nothing wrong.
+    serving({
+      [COVER]: () => new Response(page(STAMP), { headers: { 'content-type': 'text/html' } }),
+    });
 
-    expect(await probeCovers(ORIGIN, new Map([['covers/one.jpg', 100]]))).toEqual({
+    expect(await probeCovers(ORIGIN, new Map([[COVER, bytes('art')]]))).toEqual({
+      kind: 'checked',
+      checked: 1,
+      stale: [],
+      uncomparable: [COVER],
+    });
+  });
+
+  it('reports a refusal of any cover rather than reading it as a byte mismatch', async () => {
+    serving({
+      [COVER]: () => new Response('just a moment…', { status: 403 }),
+      'covers/two.jpg': () => new Response('art', { headers: JPEG }),
+    });
+
+    expect(
+      await probeCovers(
+        ORIGIN,
+        new Map([
+          [COVER, bytes('art')],
+          ['covers/two.jpg', bytes('art')],
+        ]),
+      ),
+    ).toEqual({
       kind: 'refused',
       status: 403,
     });
   });
 
-  it('reports unreachable when the origin answers nothing', async () => {
-    vi.stubGlobal('fetch', head({ 'covers/one.jpg': 'gone' }));
+  it('asks once more for a cover whose download breaks', async () => {
+    let asked = 0;
+    serving({
+      [COVER]: () => ((asked += 1) === 1 ? cutOff() : new Response('old', { headers: JPEG })),
+    });
 
-    expect(await probeCovers(ORIGIN, new Map([['covers/one.jpg', 100]]))).toEqual({
+    expect(await probeCovers(ORIGIN, new Map([[COVER, bytes('art')]]))).toEqual({
+      kind: 'checked',
+      checked: 1,
+      stale: [{ cover: COVER, served: 3, built: 3 }],
+      uncomparable: [],
+    });
+  });
+
+  it('reports unreachable when any cover breaks twice', async () => {
+    serving({
+      [COVER]: cutOff,
+      'covers/two.jpg': () => new Response('art', { headers: JPEG }),
+    });
+
+    expect(
+      await probeCovers(
+        ORIGIN,
+        new Map([
+          [COVER, bytes('art')],
+          ['covers/two.jpg', bytes('art')],
+        ]),
+      ),
+    ).toEqual({ kind: 'unreachable' });
+  });
+
+  it('gives up on a download that takes too long', async () => {
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    serving({ [COVER]: () => new Response('art', { headers: JPEG }) });
+
+    expect(await probeCovers(ORIGIN, new Map([[COVER, bytes('art')]]))).toEqual({
       kind: 'unreachable',
     });
   });
 
   it('checks nothing when there is nothing to check', async () => {
-    vi.stubGlobal('fetch', head({}));
+    serving({});
 
     expect(await probeCovers(ORIGIN, new Map())).toEqual({
       kind: 'checked',

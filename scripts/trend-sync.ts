@@ -50,19 +50,12 @@
  */
 
 import { createHash } from 'node:crypto';
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
 import { dockerOutput } from './lib/docker.ts';
 import {
+  coverPaths,
   describeStaleCover,
   probeBuild,
   probeCovers,
@@ -543,24 +536,24 @@ const DIST = join(REPO_ROOT, 'packages', 'site', 'dist');
 
 interface ShippedBook {
   readonly cover?: string;
+  readonly heldCover?: string;
 }
 
-/** What each cover weighs in the build that was last published. */
-function builtCovers(): Map<string, number> {
-  const sizes = new Map<string, number>();
+/** Each cover's bytes in the build that was last published. */
+function builtCovers(): Map<string, Uint8Array> {
+  const covers = new Map<string, Uint8Array>();
   const library = join(DIST, 'library.json');
-  if (!existsSync(library)) return sizes;
+  if (!existsSync(library)) return covers;
 
   // `books` is optional here and not in the builder's own shape: a `dist/` can
   // be anything on disk, and a missing key would throw out of surface D and
   // take the whole sync — import and all — down with it.
   const parsed = JSON.parse(readFileSync(library, 'utf8')) as { books?: ShippedBook[] };
-  for (const book of parsed.books ?? []) {
-    if (book.cover === undefined) continue;
-    const path = join(DIST, book.cover);
-    if (existsSync(path)) sizes.set(book.cover, statSync(path).size);
+  for (const cover of coverPaths(parsed.books ?? [])) {
+    const path = join(DIST, cover);
+    if (existsSync(path)) covers.set(cover, readFileSync(path));
   }
-  return sizes;
+  return covers;
 }
 
 function sayBuild(origin: string, expected: string, answer: EdgeAnswer): void {
@@ -602,13 +595,13 @@ function sayCovers(answer: CoverAnswer): void {
   // were never compared is a green that means nothing.
   if (answer.uncomparable.length > 0) {
     console.warn(
-      `! ${String(answer.uncomparable.length)} cover(s) answered with no content-length, so nothing was compared:\n` +
+      `! ${String(answer.uncomparable.length)} cover(s) came back as something other than an image, so they were not compared:\n` +
         answer.uncomparable
           .slice(0, 5)
           .map((cover) => `    ${cover}`)
           .join('\n') +
-        '\n  Not stale and not clean — unmeasured. A path this build does not have\n' +
-        '  answers 200 with no length header, which is the usual cause.',
+        '\n  Not stale and not clean — unmeasured. The site answers a path it does not\n' +
+        '  have with its own page, which is the usual cause.',
     );
   }
 
@@ -618,7 +611,7 @@ function sayCovers(answer: CoverAnswer): void {
     return;
   }
   console.warn(
-    `! ${String(answer.stale.length)} of ${String(answer.checked)} cover(s) are served at another build's size:\n` +
+    `! ${String(answer.stale.length)} of ${String(answer.checked)} cover(s) are not the ones this build holds:\n` +
       answer.stale
         .slice(0, 5)
         .map((one) => `    ${describeStaleCover(one)}`)

@@ -186,6 +186,7 @@ async function askOnce(origin: string, expected: string, last: boolean): Promise
   return { kind: 'retry', message: `serving ${serving ?? 'an unstamped build'}, want ${expected}` };
 }
 
+/** A cover the origin serves with other bytes than the build's, and both sizes. */
 export interface StaleCover {
   cover: string;
   served: number;
@@ -201,7 +202,35 @@ export interface StaleCover {
  * comparison does not measure.
  */
 export function describeStaleCover(one: StaleCover): string {
-  return `${one.cover}: serving ${String(one.served)}B, built ${String(one.built)}B`;
+  return one.served === one.built
+    ? `${one.cover}: serving a different image of the same size, ${String(one.built)}B`
+    : `${one.cover}: serving ${String(one.served)}B, built ${String(one.built)}B`;
+}
+
+/**
+ * Every cover file a build ships for these books: the shelf's, and the larger
+ * copy a held book shows. Both readers take their list from here.
+ */
+export function coverPaths(
+  books: readonly { readonly cover?: string; readonly heldCover?: string }[],
+): string[] {
+  return books
+    .flatMap((book) => [book.cover, book.heldCover])
+    .filter((path): path is string => path !== undefined);
+}
+
+/** How long one cover may take before its download counts as broken. */
+const COVER_TIMEOUT_MS = 30_000;
+
+/** One cover as the origin serves it; `image` is absent when it is not one. */
+async function download(url: string): Promise<{ status?: number; image?: Uint8Array }> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(COVER_TIMEOUT_MS) });
+  // Same trap as the build probe: a challenge page is no cover, and comparing
+  // it reads as a stale cache and sends you to purge a zone that was never the
+  // problem.
+  if (!response.ok) return { status: response.status };
+  if (!response.headers.get('content-type')?.startsWith('image/')) return {};
+  return { image: new Uint8Array(await response.arrayBuffer()) };
 }
 
 export type CoverAnswer =
@@ -210,8 +239,8 @@ export type CoverAnswer =
       checked: number;
       stale: StaleCover[];
       /**
-       * Covers the origin answered without a `content-length`, which is not a
-       * size and must not be read as one. See `probeCovers`.
+       * Covers the origin answered with something that is not an image, so
+       * there was nothing to compare. See `probeCovers`.
        */
       uncomparable: string[];
     }
@@ -219,52 +248,53 @@ export type CoverAnswer =
   | { kind: 'unreachable' };
 
 /**
- * Whether the origin's covers are this build's covers, by size.
+ * Whether the origin's covers are this build's covers, byte for byte.
  *
  * ⚠️ **Every cover, never a sample.** Most covers are byte-identical between
  * builds — only the ones that changed can reveal a stale cache — so a sample of
  * five is very likely to land entirely on files that would match either way and
  * report a clean site that is not. That is not hypothetical: the first version
  * of this check sampled five and passed while the site was serving a previous
- * build. A few dozen `HEAD` requests cost a second.
+ * build.
  *
- * Sizes are passed in rather than read here, so this module never touches the
- * filesystem — which is what lets a spec exercise it in-process.
+ * ⚠️ **It downloads each cover, because a `HEAD` is not told the size.** The
+ * site Worker answers one without a `content-length`, even for a cover it has,
+ * so the `HEAD` this used to send compared 0 of 71 covers on 2026-12-25. The
+ * bytes also show a different image of the same size, which no size can.
  *
- * ⚠️ **An answer with no `content-length` is a third outcome, not a zero.**
- * Reading the absent header as `0` reports every such cover as *serving 0B,
- * built 619B* — a stale-cache verdict for a header the origin simply did not
- * send, which is the same wrong diagnosis a refusal used to produce. Measured
- * against the live origin: a `HEAD` for a path this build does not have answers
- * **200 with no `content-length`**, and six of six covers were reported stale
- * when none of them exists there at all. Dropping them silently would be the
- * other error — a cover that is genuinely missing would then pass — so they are
- * counted and named separately.
+ * A download that breaks or stalls is asked for once more: one of a hundred
+ * would otherwise throw away what the rest said.
+ *
+ * The build's bytes are passed in rather than read here, so this module never
+ * touches the filesystem — which is what lets a spec exercise it in-process.
+ *
+ * ⚠️ **An answer that is not an image is a third outcome, not a stale cover.**
+ * The site answers a path it does not have with the shelf's page and a 200, so
+ * a cover that never reached the upload arrives as HTML. Calling that stale
+ * sends you to purge a cache, and dropping it would let a missing cover pass,
+ * so it is counted and named separately.
  */
 export async function probeCovers(
   origin: string,
-  built: ReadonlyMap<string, number>,
+  built: ReadonlyMap<string, Uint8Array>,
 ): Promise<CoverAnswer> {
   let unreachable = false;
   let refused: number | undefined;
 
   const checks = await Promise.all(
-    [...built].map(async ([cover, size]) => {
+    [...built].map(async ([cover, bytes]) => {
       try {
-        const response = await fetch(`${origin}/${cover}`, { method: 'HEAD' });
-        // Same trap as the build probe: a challenge page has a content-length
-        // like anything else, and comparing it against the cover's size reports
-        // a byte mismatch — which reads as a stale cache and sends you to purge
-        // a zone that was never the problem.
-        if (!response.ok) {
-          refused = response.status;
+        const url = `${origin}/${cover}`;
+        const { status, image } = await download(url).catch(() => download(url));
+        if (status !== undefined) {
+          refused = status;
           return undefined;
         }
-        const length = response.headers.get('content-length');
-        if (length === null) return cover;
+        if (image === undefined) return cover;
 
-        const served = Number(length);
-        return served === size ? undefined : { cover, served, built: size };
+        return Buffer.compare(image, bytes) === 0
+          ? undefined
+          : { cover, served: image.length, built: bytes.length };
       } catch {
         unreachable = true;
         return undefined;
