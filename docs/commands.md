@@ -738,8 +738,7 @@ serving the fixture build until preview URLs are turned off in
 production branch is refused. Read
 the `_headers` block on `/rooms/basis/ktx2-worker.js`, the probe (`/probe.html`: green is `eval` reached and
 `fetch`, `worker` and `importScripts` blocked) and the room's transfer size there. The launcher's `--only`
-names `localhost`, `127.0.0.1` and `bs-local.com` on one port, and sends the key by a temp `--config-file`
-(its key name `key` is unconfirmed). **Set the key without typing it**, or the shell keeps it in its history: PowerShell `$env:BROWSERSTACK_ACCESS_KEY = Read-Host -MaskInput`, bash `read -rs BROWSERSTACK_ACCESS_KEY; export BROWSERSTACK_ACCESS_KEY`; likewise the username, and clear both in that shell when the run ends, as every later command in it inherits them. **The key** is otherwise read by the launcher alone: the
+names `localhost`, `127.0.0.1` and `bs-local.com` on one port, and sends the key by a temp `--config-file`. **Set the key without typing it**, or the shell keeps it in its history: PowerShell `$env:BROWSERSTACK_ACCESS_KEY = Read-Host -MaskInput`, bash `read -rs BROWSERSTACK_ACCESS_KEY; export BROWSERSTACK_ACCESS_KEY`; likewise the username, and clear both in that shell when the run ends, as every later command in it inherits them. **The key** is otherwise read by the launcher alone: the
 deploys, `preview:fixture` and the launcher refuse a root `.env` or `.env.local` naming a `BROWSERSTACK_`
 variable, and `uploadEnv` drops them (G9). ⚠️ The binary's ports (45690, 45691) are fixed: on a machine
 with a hidden Windows reservation over them it dies with `SYS_CONFLICT`, though nothing shows as using them.
@@ -1499,7 +1498,9 @@ turns into the plain shelf, whose books can still be picked up), waits until `__
 book and waits until `__shelf.held()` names it with `location.href` unchanged, holds it 60 seconds
 on the Pixel and ten on the other two,
 fails if `__shelf.fallback()` is anything but `none` (a lost context), reads the console-error count
-and saves one screenshot. Every wait is on a shelf state flag with a 60-second ceiling,
+and saves one screenshot. A phone's first visit then puts that book back, opens the one with the
+longest Thoughts and drags one finger up its page, and fails unless the page scrolled 100 px or more with
+the book still open and the context kept. Every wait is on a shelf state flag with a 60-second ceiling,
 and a room still loading gets up to three of them in a row; the hold is the one thing measured
 with a clock. A device whose console log BrowserStack does not
 return prints `console: not reported` and is not failed for it.

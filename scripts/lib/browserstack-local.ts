@@ -13,8 +13,8 @@
  * included. It is never in a URL, on a command line, in the binary's environment, in the tunnel's
  * log path, or in any line this launcher prints (every printed line passes `scrub` first).
  *
- * ⚠️ **The config file's key name is not confirmed**: BrowserStack's page for `--config-file`
- * names no YAML keys (2026-11). `key` mirrors the `--key` flag; the first real run settles it.
+ * BrowserStack's page for `--config-file` names no YAML keys (2026-11). `key` mirrors the `--key`
+ * flag, and the after-merge device check brings its tunnel up with it.
  */
 import { spawn } from 'node:child_process';
 import {
