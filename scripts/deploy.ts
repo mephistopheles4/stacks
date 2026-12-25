@@ -42,6 +42,7 @@ import { ObsidianAdapter } from '../packages/core/src/adapters/obsidian-adapter.
 import { readSwitch } from '../packages/site/src/analytics/switch.ts';
 import {
   PROPAGATION_ATTEMPTS,
+  coverPaths,
   describeStaleCover,
   probeBuild,
   connectSrcMatches,
@@ -1082,9 +1083,7 @@ async function verifyLive(origin: string): Promise<void> {
   // builds the same map for surface D and needs the skip for real, because its
   // `dist/` can predate a note.
   const built = new Map(
-    library.books
-      .map((book) => book.cover)
-      .filter((cover): cover is string => cover !== undefined)
+    coverPaths(library.books)
       .filter((cover) => existsSync(join(DIST, cover)))
       .map((cover) => [cover, readFileSync(join(DIST, cover))] as const),
   );

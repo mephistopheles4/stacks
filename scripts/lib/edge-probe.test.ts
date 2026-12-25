@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   connectSrcMatches,
   connectSrcOf,
+  coverPaths,
   describeStaleCover,
   probeBuild,
   probeCovers,
@@ -62,6 +63,7 @@ const QUICK = { attempts: 3, waitMs: 0 };
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('connectSrcOf', () => {
@@ -205,6 +207,18 @@ describe('probeBuild', () => {
   });
 });
 
+describe('coverPaths', () => {
+  it('names the shelf cover and the held copy, and nothing for a book without one', () => {
+    expect(
+      coverPaths([
+        { cover: 'covers/a.jpg', heldCover: 'held-covers/a.jpg' },
+        { cover: 'covers/b.jpg' },
+        {},
+      ]),
+    ).toEqual(['covers/a.jpg', 'held-covers/a.jpg', 'covers/b.jpg']);
+  });
+});
+
 describe('probeCovers', () => {
   const COVER = 'covers/one.jpg';
   const JPEG = { 'content-type': 'image/jpeg' };
@@ -213,16 +227,26 @@ describe('probeCovers', () => {
     return new TextEncoder().encode(text);
   }
 
-  /** The site Worker's own shape: a cover comes with a type and no length. */
+  /** The live site's shape: a `HEAD` is answered with a type, no length and no body. */
   function serving(answers: Record<string, () => Response>): void {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string | URL) => {
+      vi.fn(async (url: string | URL, init?: RequestInit) => {
+        init?.signal?.throwIfAborted();
         const answer = answers[String(url).slice(`${ORIGIN}/`.length)];
         if (answer === undefined) throw new TypeError('fetch failed');
-        return answer();
+        const { status, headers, body } = answer();
+        return new Response(init?.method === 'HEAD' ? null : body, { status, headers });
       }),
     );
+  }
+
+  /** A body that starts and then breaks, as a dropped connection leaves it. */
+  function cutOff(): Response {
+    const body = new ReadableStream({
+      pull: (controller) => controller.error(new TypeError('terminated')),
+    });
+    return new Response(body, { headers: JPEG });
   }
 
   it('compares a cover served with no content-length, and names each one that differs', async () => {
@@ -276,17 +300,60 @@ describe('probeCovers', () => {
     });
   });
 
-  it('reports a refusal rather than reading a challenge page as a byte mismatch', async () => {
-    serving({ [COVER]: () => new Response('just a moment…', { status: 403 }) });
+  it('reports a refusal of any cover rather than reading it as a byte mismatch', async () => {
+    serving({
+      [COVER]: () => new Response('just a moment…', { status: 403 }),
+      'covers/two.jpg': () => new Response('art', { headers: JPEG }),
+    });
 
-    expect(await probeCovers(ORIGIN, new Map([[COVER, bytes('art')]]))).toEqual({
+    expect(
+      await probeCovers(
+        ORIGIN,
+        new Map([
+          [COVER, bytes('art')],
+          ['covers/two.jpg', bytes('art')],
+        ]),
+      ),
+    ).toEqual({
       kind: 'refused',
       status: 403,
     });
   });
 
-  it('reports unreachable when the origin answers nothing', async () => {
-    serving({});
+  it('asks once more for a cover whose download breaks', async () => {
+    let asked = 0;
+    serving({
+      [COVER]: () => ((asked += 1) === 1 ? cutOff() : new Response('old', { headers: JPEG })),
+    });
+
+    expect(await probeCovers(ORIGIN, new Map([[COVER, bytes('art')]]))).toEqual({
+      kind: 'checked',
+      checked: 1,
+      stale: [{ cover: COVER, served: 3, built: 3 }],
+      uncomparable: [],
+    });
+  });
+
+  it('reports unreachable when any cover breaks twice', async () => {
+    serving({
+      [COVER]: cutOff,
+      'covers/two.jpg': () => new Response('art', { headers: JPEG }),
+    });
+
+    expect(
+      await probeCovers(
+        ORIGIN,
+        new Map([
+          [COVER, bytes('art')],
+          ['covers/two.jpg', bytes('art')],
+        ]),
+      ),
+    ).toEqual({ kind: 'unreachable' });
+  });
+
+  it('gives up on a download that takes too long', async () => {
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort());
+    serving({ [COVER]: () => new Response('art', { headers: JPEG }) });
 
     expect(await probeCovers(ORIGIN, new Map([[COVER, bytes('art')]]))).toEqual({
       kind: 'unreachable',

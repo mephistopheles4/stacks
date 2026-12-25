@@ -55,6 +55,7 @@ import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
 import { dockerOutput } from './lib/docker.ts';
 import {
+  coverPaths,
   describeStaleCover,
   probeBuild,
   probeCovers,
@@ -535,6 +536,7 @@ const DIST = join(REPO_ROOT, 'packages', 'site', 'dist');
 
 interface ShippedBook {
   readonly cover?: string;
+  readonly heldCover?: string;
 }
 
 /** Each cover's bytes in the build that was last published. */
@@ -547,10 +549,9 @@ function builtCovers(): Map<string, Uint8Array> {
   // be anything on disk, and a missing key would throw out of surface D and
   // take the whole sync — import and all — down with it.
   const parsed = JSON.parse(readFileSync(library, 'utf8')) as { books?: ShippedBook[] };
-  for (const book of parsed.books ?? []) {
-    if (book.cover === undefined) continue;
-    const path = join(DIST, book.cover);
-    if (existsSync(path)) covers.set(book.cover, readFileSync(path));
+  for (const cover of coverPaths(parsed.books ?? [])) {
+    const path = join(DIST, cover);
+    if (existsSync(path)) covers.set(cover, readFileSync(path));
   }
   return covers;
 }

@@ -207,6 +207,32 @@ export function describeStaleCover(one: StaleCover): string {
     : `${one.cover}: serving ${String(one.served)}B, built ${String(one.built)}B`;
 }
 
+/**
+ * Every cover file a build ships for these books: the shelf's, and the larger
+ * copy a held book shows. Both readers take their list from here.
+ */
+export function coverPaths(
+  books: readonly { readonly cover?: string; readonly heldCover?: string }[],
+): string[] {
+  return books
+    .flatMap((book) => [book.cover, book.heldCover])
+    .filter((path): path is string => path !== undefined);
+}
+
+/** How long one cover may take before its download counts as broken. */
+const COVER_TIMEOUT_MS = 30_000;
+
+/** One cover as the origin serves it; `image` is absent when it is not one. */
+async function download(url: string): Promise<{ status?: number; image?: Uint8Array }> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(COVER_TIMEOUT_MS) });
+  // Same trap as the build probe: a challenge page is no cover, and comparing
+  // it reads as a stale cache and sends you to purge a zone that was never the
+  // problem.
+  if (!response.ok) return { status: response.status };
+  if (!response.headers.get('content-type')?.startsWith('image/')) return {};
+  return { image: new Uint8Array(await response.arrayBuffer()) };
+}
+
 export type CoverAnswer =
   | {
       kind: 'checked';
@@ -231,10 +257,13 @@ export type CoverAnswer =
  * of this check sampled five and passed while the site was serving a previous
  * build.
  *
- * ⚠️ **It downloads each cover, because the header is not there to ask for.**
- * The site Worker sends no `content-length` for a cover it does have, so the
- * `HEAD` this used to send compared 0 of 71 covers on 2026-12-25. The bytes
- * also show a different image of the same size, which no size can.
+ * ⚠️ **It downloads each cover, because a `HEAD` is not told the size.** The
+ * site Worker answers one without a `content-length`, even for a cover it has,
+ * so the `HEAD` this used to send compared 0 of 71 covers on 2026-12-25. The
+ * bytes also show a different image of the same size, which no size can.
+ *
+ * A download that breaks or stalls is asked for once more: one of a hundred
+ * would otherwise throw away what the rest said.
  *
  * The build's bytes are passed in rather than read here, so this module never
  * touches the filesystem — which is what lets a spec exercise it in-process.
@@ -255,20 +284,17 @@ export async function probeCovers(
   const checks = await Promise.all(
     [...built].map(async ([cover, bytes]) => {
       try {
-        const response = await fetch(`${origin}/${cover}`);
-        // Same trap as the build probe: a challenge page is no cover, and
-        // comparing it reads as a stale cache and sends you to purge a zone
-        // that was never the problem.
-        if (!response.ok) {
-          refused = response.status;
+        const url = `${origin}/${cover}`;
+        const { status, image } = await download(url).catch(() => download(url));
+        if (status !== undefined) {
+          refused = status;
           return undefined;
         }
-        if (!response.headers.get('content-type')?.startsWith('image/')) return cover;
+        if (image === undefined) return cover;
 
-        const served = new Uint8Array(await response.arrayBuffer());
-        return Buffer.compare(served, bytes) === 0
+        return Buffer.compare(image, bytes) === 0
           ? undefined
-          : { cover, served: served.length, built: bytes.length };
+          : { cover, served: image.length, built: bytes.length };
       } catch {
         unreachable = true;
         return undefined;
