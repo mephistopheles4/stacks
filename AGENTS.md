@@ -70,6 +70,7 @@ docs/
 ```ts
 interface VaultAdapter {
   listBooks(): Promise<BookRecord[]>;          // parse all type:book notes
+  unreadableNotes(): Promise<readonly string[]>; // paths of the book notes it cannot read
   writeBook(book: BookInput): Promise<string>; // create note, return path
   updateBook(sourcePath: string, changes: FrontmatterChanges): Promise<void>;
   addFormat(sourcePath: string, format: Format, options?: { preview?: boolean }): Promise<boolean>;
@@ -80,6 +81,7 @@ interface VaultAdapter {
 }
 ```
 
+- `unreadableNotes` is for the duplicate check: `stacks add` and `stacks import` stop at a note it can't read, name it and add nothing. `add --force` skips the check.
 - `writeBook` **creates**; it never overwrites. A colliding filename gains a numeric suffix.
 - `updateBook` sets frontmatter keys on an existing note by rewriting individual lines — key order, quoting, comments and the note body all survive byte for byte. Scalars only; a key whose value is a list is left alone. Re-serialising the YAML would reformat files the owner edits by hand.
 - `addFormat` adds one item to a note's `formats` list and moves no other byte. It is the only method that adds to an existing list. It starts the list when the key is absent, and writes into a list on one line or in `- ` lines. Any other shape, a list with a comment among its items, or a note that is not UTF-8 is refused with a warning naming the note. It returns whether it wrote, and with `preview` whether it would have ([ADR-0273](docs/adr/0273-a-book-lists-the-formats-it-is-owned-in.md)).
@@ -95,6 +97,8 @@ Required: `type: book`, `title`. Optional: `author`, `isbn`, `status` (reading|r
 This list is the contract, and `gates/frontmatter-contract.test.ts` holds it to
 the parser in both directions. The paragraphs below are commentary — adding a
 key there and not here is exactly the drift that gate exists to catch.
+
+`author` may be a list, which reads as one line with commas between the names.
 
 `face_out` forces the book cover-forward on the shelf, or forces it not to. Unset means decide from `status` — a book you're reading stands face-out on its own.
 

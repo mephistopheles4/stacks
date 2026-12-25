@@ -8,6 +8,11 @@ import { parseAudibleExport } from './audible.ts';
 import { importBooks } from './index.ts';
 import { readApiFixture, spyOnWarn, type WarnSpy } from '../test-support.ts';
 
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const real = await importOriginal<typeof import('node:fs/promises')>();
+  return { ...real, readFile: vi.fn(real.readFile) };
+});
+
 const EXPORT = readApiFixture('audible-export.json');
 
 describe('parseAudibleExport', () => {
@@ -125,6 +130,132 @@ describe('importBooks', () => {
     expect(result.duplicates).toBe(1);
     const duplicate = result.outcomes.find((o) => o.kind === 'duplicate');
     expect(duplicate).toMatchObject({ existing: 'Staff Engineer' });
+  });
+
+  it.each([
+    ['a key given twice', '---\ntype: book\ntitle: Kept\ntitle: Kept\n---\n'],
+    ['no closing fence', '---\ntype: book\ntitle: Kept\n\nBody.\n'],
+    ['a blank line first', '\n---\ntype: book\ntitle: Kept\n---\n'],
+    ['a conflict marker first', '<<<<<<< HEAD\n---\ntype: book\ntitle: Kept\n---\n'],
+    ['four dashes', '----\ntype: book\ntitle: Kept\n---\n'],
+    ['a long dash', '\u2014\ntype: book\ntitle: Kept\n---\n'],
+    ['the fence twice', '---\n---\ntype: book\ntitle: Kept\n\nBody.\n'],
+    ['no space after the colons', '---\ntype:book\ntitle:Kept\n---\n'],
+    ['properties as a list', '---\n- type: book\n- title: Kept\n---\n'],
+    ['CR line endings', '---\rtype: book\rtitle: Kept\r---\r'],
+    ['UTF-16', Buffer.from('\uFEFF---\ntype: book\ntitle: Kept\n---\n', 'utf16le')],
+    ['Windows-1252', Buffer.from('---\ntype: book\ntitle: \u00C9lan\n---\n', 'latin1')],
+  ])('stops at notes it cannot read and names each one: %s', async (_, source) => {
+    await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(join(dir, 'Library', 'Broken.md'), source);
+    await writeFile(join(dir, 'Library', 'Other.md'), source);
+    const books = parseAudibleExport(EXPORT);
+
+    for (const dryRun of [true, false]) {
+      await expect(
+        importBooks(books, new ObsidianAdapter(dir), { dryRun, skipCovers: true }),
+      ).rejects.toThrow(/Library\/Broken\.md, Library\/Other\.md/);
+    }
+    expect(await readdir(join(dir, 'Library'))).toEqual(['Broken.md', 'Other.md']);
+  });
+
+  it('stops at a note whose file cannot be opened', async () => {
+    const vault = new ObsidianAdapter(dir);
+    await vault.writeBook({ title: 'Locked' });
+    vi.mocked(readFile).mockRejectedValueOnce(new Error('EBUSY'));
+
+    await expect(
+      importBooks(parseAudibleExport(EXPORT), vault, { skipCovers: true }),
+    ).rejects.toThrow(/Library\/Locked\.md/);
+  });
+
+  it('does not stop at a note that is not a book', async () => {
+    await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(join(dir, 'Library', 'Prose.md'), 'Prose only.\n', 'utf8');
+    await writeFile(join(dir, 'Library', 'Rule.md'), '---\nProse.\n', 'utf8');
+    await writeFile(join(dir, 'Library', 'Accents.md'), Buffer.from('\u00C9lan.\n', 'latin1'));
+    await writeFile(join(dir, 'Library', 'Format.md'), '```yaml\ntype: book\n```\n', 'utf8');
+    await writeFile(join(dir, 'Library', 'Plain.md'), 'Prose.\n\n---\n\nMore.\n', 'utf8');
+    await writeFile(join(dir, 'Library', 'Empty.md'), '---\n---\nProse.\n', 'utf8');
+    await writeFile(join(dir, 'Library', 'Other.md'), '---\ntype: author\n---\n', 'utf8');
+
+    const result = await importBooks(parseAudibleExport(EXPORT), new ObsidianAdapter(dir), {
+      skipCovers: true,
+    });
+
+    expect(result.added).toBe(3);
+  });
+
+  it.each([
+    '[Will Larson, Someone Else]',
+    '\n  - Someone Else\n  - Will Larson',
+    '[[Will Larson]]',
+  ])('finds a shelved book whose authors are a list: %j', async (authors) => {
+    await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(
+      join(dir, 'Library', 'Shelved.md'),
+      `---\ntype: book\ntitle: Staff Engineer\nauthor: ${authors}\n---\n`,
+    );
+
+    const result = await importBooks(parseAudibleExport(EXPORT), new ObsidianAdapter(dir), {
+      skipCovers: true,
+    });
+
+    expect(result.duplicates).toBe(1);
+  });
+
+  it('takes the note that matches with all its authors before one that shares a single one', async () => {
+    const vault = new ObsidianAdapter(dir);
+    const author = 'Ada Whitlock, Marisol Vane';
+    await vault.writeBook({ title: 'Salt: Autumn', author });
+    await vault.writeBook({ title: 'Salt: Harbour Winter', author });
+
+    const result = await importBooks(
+      [{ input: { title: 'Salt: Harbour Winter', author: 'Ada Whitlock' } }],
+      vault,
+      { skipCovers: true },
+    );
+
+    expect(result.outcomes).toMatchObject([
+      { kind: 'duplicate', existing: 'Salt: Harbour Winter' },
+    ]);
+  });
+
+  it.each([
+    ['The Salt Road Ledger', 'The Salt Road Ledger: A History of Trade', 'duplicate'],
+    ['Dune', 'Dune Messiah', 'added'],
+    ['Team Topologies', 'Team Topologies in Practice', 'added'],
+    ['Atomic Habits', 'Atomic Habits Planner', 'added'],
+    ['Good Omens', 'Good Omens Script Book', 'added'],
+    // The known limit: two books, told apart only after the colon.
+    ['Dune', 'Dune: House Atreides', 'duplicate'],
+    ['Calculus', 'Calculus: Early Transcendentals', 'duplicate'],
+  ])('with one author shared, %s on the shelf and %s: %s', async (shelved, title, kind) => {
+    const vault = new ObsidianAdapter(dir);
+    await vault.writeBook({ title: shelved, author: 'Ada Whitlock, Marisol Vane' });
+
+    const result = await importBooks([{ input: { title, author: 'Marisol Vane' } }], vault, {
+      skipCovers: true,
+    });
+
+    expect(result.outcomes).toMatchObject([{ kind }]);
+  });
+
+  it.each([
+    ['Ada Whitlock, M.D.', 'Marisol Vane, M.D.'],
+    ['Vane, Marisol', 'Vane, Ada'],
+    ['Ada Whitlock, \u6751\u4E0A \u6625\u6A39', 'Marisol Vane, \u6771\u91CE \u572D\u543E'],
+  ])('does not take part of a name for an author: %s and %s', async (shelved, author) => {
+    const vault = new ObsidianAdapter(dir);
+    await vault.writeBook({ title: 'Long Harbour Winter', author: shelved });
+
+    const result = await importBooks(
+      [{ input: { title: 'Long Harbour Winter: A Memoir', author } }],
+      vault,
+      { skipCovers: true },
+    );
+
+    expect(result.added).toBe(1);
   });
 
   it('catches a book duplicated inside one export, even in a dry run', async () => {

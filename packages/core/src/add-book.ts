@@ -1,3 +1,4 @@
+import { checkReadable } from './check-readable.ts';
 import { cacheCover } from './covers/cache-cover.ts';
 import { coverKeys } from './covers/cover-keys.ts';
 import {
@@ -5,6 +6,7 @@ import {
   isValidIsbn,
   normaliseIsbn,
   normaliseTitleAuthor,
+  probablyShelved,
 } from './identity.ts';
 import { ABOUT_HEADING } from './enrich.ts';
 import {
@@ -54,9 +56,9 @@ export type AddBookResult =
  * `stacks add` — the 30-second path from "I read this" to a note in the vault.
  *
  * Metadata, cover and spine colour are all best-effort. A book with no cover is
- * still a book: the shelf draws a generated spine for it. Only two things can
- * stop a note being written — an unresolvable search term, and an existing
- * duplicate.
+ * still a book: the shelf draws a generated spine for it. Only three things can
+ * stop a note being written — an unresolvable search term, an existing
+ * duplicate, and a note the duplicate check cannot read.
  */
 export async function addBook(
   term: string,
@@ -83,6 +85,8 @@ export async function addBook(
       matchedBeforeLookup: true,
     };
   }
+
+  if (options.force !== true) await checkReadable(vault);
 
   const [metadata] = await lookup(term, get, options);
   if (metadata === undefined) {
@@ -230,8 +234,12 @@ function findShelved(
     if (byIsbn !== undefined) return byIsbn.title;
   }
 
-  const titleAuthor = `${title} ${author ?? ''}`;
-  return shelved.find((book) =>
-    isProbablySameBook(titleAuthor, `${book.title} ${book.author ?? ''}`),
-  )?.title;
+  // With no author to compare, a book of the very same title is the best answer there is.
+  if (author === undefined) {
+    const name = normaliseTitleAuthor(title);
+    const sameTitle = shelved.find((book) => normaliseTitleAuthor(book.title) === name);
+    if (name.length > 0 && sameTitle !== undefined) return sameTitle.title;
+  }
+
+  return probablyShelved({ title, ...keyIfPresent('author', author) }, shelved)[0]?.title;
 }
