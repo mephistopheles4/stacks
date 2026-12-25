@@ -88,6 +88,16 @@ def _darken(o, colour):
         t.links.new(x.outputs[0], p.inputs["Base Color"])
 
 
+def _dull(o):
+    """Take the polish off: the window's glare, baked in, would stay put as the visitor moves."""
+    for m in o.data.materials:
+        p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        p.inputs["Specular IOR Level"].default_value = 0.12
+        for l in p.inputs["Metallic"].links:
+            m.node_tree.links.remove(l)
+        p.inputs["Metallic"].default_value = 0.0
+
+
 def _capital():
     """The scanned capital, in place of the drawn one."""
     col = OBJ["column"]
@@ -104,12 +114,12 @@ def _capital():
 def scans(desk_top):
     put(polyhaven("WoodenChair_01"), "chair", (1.60, -1.66, CARPET), -0.17, height=1.52, stretch=(1.16, 1.06, 1.0))
     put(polyhaven("treasure_chest", "treasure_chest_2k"), "chest", (-2.35, -0.119, 0), width=1.028, ratio=0.15)
-    put(polyhaven("GothicCabinet_01"), "cabinet", (-2.80, -1.75, 0.002), math.pi / 2, height=2.0)
+    _dull(put(polyhaven("GothicCabinet_01"), "cabinet", (-2.80, -1.75, 0.002), math.pi / 2, height=2.0))
     glass = put(sketchfab("hourglass"), "hourglass", (2.11, -2.56, desk_top), 0.3, height=0.26, ratio=0.35)
     for s in glass.material_slots:  # the scan's own glass bakes black
         if "Surface2" in s.material.name:
             s.material = mat("glass", "#f4ead2")
-    put(sketchfab("celestial_globe"), "globe", (-0.72, -0.74, 0.002), 0.5, height=0.88, ratio=0.35)
+    _dull(put(sketchfab("celestial_globe"), "globe", (-0.72, -0.74, 0.002), 0.5, height=0.88, ratio=0.35))
     put(sketchfab("medieval_glazed_jug_of_clay"), "jug", (-0.98, -1.42, 0.002), 0.8, height=0.34, ratio=0.015)
     _capital()
     chained = sketchfab("chained_medieval_library_book")
@@ -119,6 +129,7 @@ def scans(desk_top):
     put(chained, "chained_book", (1.12, -2.20, desk_top), 1.57, height=0.27, ratio=0.12)
     stool = put(polyhaven("wooden_stool_02"), "stool", (-0.30, -1.72, 0.014), 0.5, width=0.52)
     _darken(stool, (0.34, 0.24, 0.17))  # a dark oak, not bleached pine
+    _dull(stool)
     a, b, spare = polyhaven("brass_goblets")
     drop(spare)
     put([a], "goblet_a", (-0.34, -1.73, box(stool)[1].z - 0.012), height=0.19)
@@ -184,8 +195,9 @@ def propped(which, at, yaw, tilt, w, h, t):
     return folio(which, w, h, t, turned(at, yaw) @ Matrix.Rotation(math.pi / 2 - tilt, 4, "X") @ Matrix.Translation((-w / 2, 0, 0)))
 
 
-def _again(name, at, yaw, k):
-    """A second copy of a piece, turned and scaled about the middle of its foot."""
+def again(name, at, yaw, k, new=None):
+    """A second copy of a piece, turned and scaled about the middle of its foot. Named, it is a piece
+    of its own."""
     src = OBJ[name]
     o = src.copy()
     o.data = src.data.copy()
@@ -193,6 +205,9 @@ def _again(name, at, yaw, k):
     lo, hi = box(src)
     o.matrix_world = turned(at, yaw) @ Matrix.Scale(k, 4) @ Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z)) @ src.matrix_world
     bpy.context.view_layer.update()
+    if new:
+        o.name = new
+        OBJ[new] = o
     return o
 
 
@@ -203,7 +218,7 @@ def volumes():
     lo, hi = box(OBJ["desk_pile"])
     middle, tall = ((lo.x + hi.x) / 2, (lo.y + hi.y) / 2), 1.25 * (hi.z - lo.z)
     pile, pair = (desk.x - 0.26, desk.y + 0.62), (desk.x - 0.60, desk.y + 0.22)
-    merge([_again("desk_pile", (*pile, CARPET), 0.1, 1.25),
+    merge([again("desk_pile", (*pile, CARPET), 0.1, 1.25),
            lying("gotha", (*pile, CARPET + tall + 0.001), 0.35, 0.27, 0.36, 0.075),
            lying("gospel", (*pair, CARPET), 0.55, 0.29, 0.38, 0.085),
            lying("gotha", (*pair, CARPET + 0.086), 0.22, 0.24, 0.33, 0.06),
@@ -220,7 +235,7 @@ ANTIPHONARY = ("1930.661.jpg", (0.02, 0.02, 0.97, 0.98))
 BIFOLIUM = ("1985.60.b.jpg", (0.02, 0.015, 0.985, 0.985))
 
 
-def _written(path, tone, gamma):
+def written(path, tone, gamma):
     """A photograph of a real page, stained and yellowed."""
     def build(b):
         t = b.n("Gamma", {"Color": b.laid(photo(path)), "Gamma": gamma}).outputs[0]
@@ -243,7 +258,7 @@ def sheet(name, path, crop, size, at, yaw, curl, seed, tone=AGED, gamma=1.25):
         return (u - 0.5) * size[0] + edge, (v - 0.5) * size[1] + edge, lift
 
     o, _ = grid(name, n, n, place, cut_from(crop))
-    o.data.materials.append(_written(path, tone, gamma))
+    o.data.materials.append(written(path, tone, gamma))
     o.matrix_world = turned(at, yaw)
     return o
 
@@ -265,7 +280,7 @@ def _leaf(name, x0, x1, page, tone):
         row = [(row[max(i - 1, 0)] + 2 * row[i] + row[min(i + 1, n)]) / 4 for i in range(n + 1)]
     file, crop = page
     o, _ = grid(name, n, n, lambda u, v: (lo[0] + size[0] * (x0 + (x1 - x0) * u), lo[1] + size[1] * (0.09 + 0.82 * v), row[round(u * n)] + 0.0012), cut_from(crop))
-    o.data.materials.append(_written(os.path.join(MUSEUM, file), tone, 1.25))
+    o.data.materials.append(written(os.path.join(MUSEUM, file), tone, 1.25))
     o.matrix_world = book.matrix_world
     OBJ[name] = o
 

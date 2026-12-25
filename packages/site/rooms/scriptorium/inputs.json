@@ -480,6 +480,96 @@
       "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/treasure_chest/treasure_chest_nor_gl_2k.jpg"
     },
     {
+      "dest": "polyhaven/large_castle_door/large_castle_door.gltf",
+      "title": "Large Castle Door",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/large_castle_door",
+      "sha256": "c9622dd67a5f58c821eee2817c719c04c0eb595d01b121da503a3afdf9b5b4d9",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/large_castle_door/large_castle_door_2k.gltf"
+    },
+    {
+      "dest": "polyhaven/large_castle_door/textures/large_castle_door_diff_2k.jpg",
+      "title": "Large Castle Door",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/large_castle_door",
+      "sha256": "ca2d7cc8071fd7c57ddbd4b71892bbfa775e0d6cc9b65e70f7eda0398f707302",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/large_castle_door/large_castle_door_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/large_castle_door/large_castle_door.bin",
+      "title": "Large Castle Door",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/large_castle_door",
+      "sha256": "7db2eb9d2b81207a30c849ba5de0f2c25085add88e437bc69764ce792758ff76",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/large_castle_door/large_castle_door.bin"
+    },
+    {
+      "dest": "polyhaven/large_castle_door/textures/large_castle_door_nor_gl_2k.jpg",
+      "title": "Large Castle Door",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/large_castle_door",
+      "sha256": "333e55f9fccdf8778c8aa94d1d8d296ce8bce50c8055e6f385545dac1e622fbd",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/large_castle_door/large_castle_door_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/large_castle_door/textures/large_castle_door_arm_2k.jpg",
+      "title": "Large Castle Door",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/large_castle_door",
+      "sha256": "038a66752c095bf4bf5f4b24849cf4bd1ae58ac4718edda37b7ee1fbfd1a33bc",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/large_castle_door/large_castle_door_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/planter_pot_clay/planter_pot_clay.gltf",
+      "title": "Planter Pot Clay",
+      "author": "Amal Kumar",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/planter_pot_clay",
+      "sha256": "04d36b78db26de0771456fb88dd5f07db2e2b5b1ab15b81056159bac6ef89299",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/planter_pot_clay/planter_pot_clay_2k.gltf"
+    },
+    {
+      "dest": "polyhaven/planter_pot_clay/textures/planter_pot_clay_arm_2k.jpg",
+      "title": "Planter Pot Clay",
+      "author": "Amal Kumar",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/planter_pot_clay",
+      "sha256": "0f315973c8126a62261660b28b45d7727628a9b3e912c9fd435f99dfd309a25b",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_pot_clay/planter_pot_clay_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/planter_pot_clay/planter_pot_clay.bin",
+      "title": "Planter Pot Clay",
+      "author": "Amal Kumar",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/planter_pot_clay",
+      "sha256": "effd0a038a75a054e55e2f5f71a84c57c1c6efc4e453ae3e62d4ce5167a2913c",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/planter_pot_clay/planter_pot_clay.bin"
+    },
+    {
+      "dest": "polyhaven/planter_pot_clay/textures/planter_pot_clay_diff_2k.jpg",
+      "title": "Planter Pot Clay",
+      "author": "Amal Kumar",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/planter_pot_clay",
+      "sha256": "df68fcd5f8be67b2e61f82619a60de71b21176df1e4d19afc2635bc9fc1c70d3",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_pot_clay/planter_pot_clay_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/planter_pot_clay/textures/planter_pot_clay_nor_gl_2k.jpg",
+      "title": "Planter Pot Clay",
+      "author": "Amal Kumar",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/planter_pot_clay",
+      "sha256": "db5ec3351dc70c1148ec11c62abc9613ffb87534e3da4475df391b6589dc41fb",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_pot_clay/planter_pot_clay_nor_gl_2k.jpg"
+    },
+    {
       "dest": "met/jerome-336229.jpg",
       "title": "Saint Jerome in His Study",
       "author": "Albrecht Duerer",
@@ -512,6 +602,50 @@
         "from": "met/DP229989.jpg",
         "command": "blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/shared/rug_from_photo.py -- --src <inputs>/met/DP229989.jpg --out <inputs>/derived/rug-met-446642.png --corners 180,152 2874,172 2850,3828 168,3842 --width 2700"
       }
+    },
+    {
+      "dest": "cma/2006.12.a.jpg",
+      "title": "Bifolio from a Book of Hours: Initial V with Floral Border (recto)",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/2006.12.a",
+      "sha256": "af37d5d98dd4e79771b88a874efb442efa59c0ad67b186c0eab5c02124ab347a",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph; its painted border is the vault's ornament and its page is the lectern's open book"
+    },
+    {
+      "dest": "cma/2015.61.jpg",
+      "title": "Classical Turkish Carpet with the Lotto Pattern",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/2015.61",
+      "sha256": "31180a9d1df4f4787ea45729931bd110038c756a42339d43e58b5519861c1b42",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph; source of derived/rug-cma-2015-61.png"
+    },
+    {
+      "dest": "derived/rug-cma-2015-61.png",
+      "title": "Classical Turkish Carpet with the Lotto Pattern, flattened",
+      "author": "made here from the Cleveland Museum of Art's photo 2015.61",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/2015.61",
+      "sha256": "5548ff1ab3b4512736aff8d759d08d463ad208fe9d1a5308308f013b22069441",
+      "manual": true,
+      "note": "Derived, so placed by hand: made from cma/2015.61.jpg by the command in `derive`",
+      "derive": {
+        "from": "cma/2015.61.jpg",
+        "command": "blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/shared/rug_from_photo.py -- --src <inputs>/cma/2015.61.jpg --out <inputs>/derived/rug-cma-2015-61.png --corners 74,74 2027,93 2072,3331 128,3331 --width 1950 --aspect 1.6532"
+      }
+    },
+    {
+      "dest": "loc/2008628167.jpg",
+      "title": "Portolan chart of the Pacific coast from Mexico to northern Chile",
+      "author": "Library of Congress, Geography and Map Division",
+      "licence": "public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Portolan_chart_of_the_Pacific_coast_from_Mexico_to_northern_Chile._LOC_2008628167.jpg",
+      "sha256": "6fefe95f4c6944da66d1b1ea5be59188ad99ce71db7d88693a17111fc4ee3253",
+      "manual": true,
+      "note": "The original file on Wikimedia Commons, 10638 x 5030 pixels"
     }
   ]
 }
