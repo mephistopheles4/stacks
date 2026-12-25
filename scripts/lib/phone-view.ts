@@ -3,20 +3,22 @@ import { join } from 'node:path';
 import { serveDist, type Served } from './serve-dist.ts';
 
 /**
- * The built site, served to a phone and rebuilt when something changes.
+ * The built site, served to a phone and rebuilt, vault first, when something changes.
  *
  * Only the files of a finished build are served. Builds take turns between two
  * folders, so the one being served is never the one being written. A build that
- * fails takes the page down until one succeeds: the change it missed may be a
- * book made private.
+ * fails, the vault's or the site's, takes the page down until one succeeds: the
+ * change it missed may be a book made private.
  */
 export interface PhoneViewOptions {
   /** Where the two builds go. Emptied at the start: an old build may hold a book since made private. */
   readonly folder: string;
   readonly host: string;
   readonly port: number;
-  /** Builds the site into `outDir`, and rejects if the build fails. */
-  readonly build: (outDir: string) => Promise<void>;
+  /** Builds the vault's public library where the site reads it, and rejects if that fails. */
+  readonly buildVault: () => Promise<void>;
+  /** Builds the site into `outDir`, and rejects if that fails. */
+  readonly buildSite: (outDir: string) => Promise<void>;
   readonly log: (line: string) => void;
 }
 
@@ -50,7 +52,8 @@ export async function startPhoneView(options: PhoneViewOptions): Promise<PhoneVi
       again = false;
       try {
         const next = join(options.folder, builds % 2 === 0 ? 'a' : 'b');
-        await options.build(next);
+        await options.buildVault();
+        await options.buildSite(next);
         live = next;
         builds += 1;
         options.log('built, reload the page on the phone');
@@ -75,20 +78,27 @@ export async function startPhoneView(options: PhoneViewOptions): Promise<PhoneVi
 /** How long the folders must be quiet before a rebuild. */
 const QUIET_MS = 300;
 
-/** Calls `onChange` once `folders` have been quiet, except for what a build itself writes. */
+/**
+ * Calls `onChange` once `folders` have been quiet. Any change counts, one with no
+ * name and a whole folder moved included: what it hides may be a book made private.
+ */
 export function watchFolders(folders: readonly string[], onChange: () => void): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   for (const folder of folders) {
     watch(folder, { recursive: true }, (_event, name) => {
-      if (isWrittenByBuild(name)) return;
+      if (isIgnored(name)) return;
       clearTimeout(timer);
       timer = setTimeout(onChange, QUIET_MS);
     });
   }
 }
 
-/** `src/generated/` is rewritten by every build, so watching it would never stop. */
-export function isWrittenByBuild(name: string | null): boolean {
-  return name !== null && /^generated(?:[\\/]|$)/.test(name);
+/**
+ * `src/generated/` is rewritten by every build, so watching it would never stop.
+ * The others are Obsidian's and git's own folders, which no build reads.
+ */
+export function isIgnored(name: string | null): boolean {
+  if (name === null) return false;
+  return /^generated(?:[\\/]|$)|(?:^|[\\/])\.(?:obsidian|trash|git)(?:[\\/]|$)/.test(name);
 }

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { codeOf } from '../../gates/repo.ts';
-import { isWrittenByBuild, startPhoneView, type PhoneView } from './phone-view.ts';
+import { isIgnored, startPhoneView, type PhoneView } from './phone-view.ts';
 
 let folder: string;
 let view: PhoneView | undefined;
@@ -26,12 +26,16 @@ function writePage(outDir: string, text: string): void {
   writeFileSync(join(outDir, 'index.html'), text);
 }
 
-async function start(build: (outDir: string) => Promise<void>): Promise<PhoneView> {
+async function start(
+  buildSite: (outDir: string) => Promise<void>,
+  buildVault: () => Promise<void> = () => Promise.resolve(),
+): Promise<PhoneView> {
   view = await startPhoneView({
     folder: join(folder, 'phone'),
     host: '127.0.0.1',
     port: 0,
-    build,
+    buildVault,
+    buildSite,
     log: () => undefined,
   });
   return view;
@@ -99,6 +103,26 @@ describe('what the phone is served', () => {
     expect((await ask('/')).body).toBe('PAGE 3');
   });
 
+  it('takes the page down when the vault does not build, and builds no site from it', async () => {
+    let vaultBuilds = true;
+    let sites = 0;
+    const { rebuild } = await start(
+      (outDir) => {
+        sites += 1;
+        writePage(outDir, 'PAGE');
+        return Promise.resolve();
+      },
+      () => (vaultBuilds ? Promise.resolve() : Promise.reject(new Error('broken'))),
+    );
+    await rebuild();
+    expect((await ask('/')).status).toBe(200);
+
+    vaultBuilds = false;
+    await rebuild();
+    expect((await ask('/')).status).toBe(404);
+    expect(sites).toBe(1);
+  });
+
   it('builds once more for changes that arrive during a build', async () => {
     let builds = 0;
     const phone = await start((outDir) => {
@@ -117,15 +141,19 @@ describe('what the phone is served', () => {
   });
 });
 
-describe('isWrittenByBuild', () => {
+describe('isIgnored', () => {
   it.each([
     ['generated', true],
     ['generated/tuner.css', true],
     ['generated\\tuner.css', true],
     ['shelf/generated.ts', false],
+    ['.obsidian/workspace.json', true],
+    ['.trash\\A Book.md', true],
+    ['Library/A Book.md', false],
+    ['Library', false],
     [null, false],
-  ])('%s: %s', (name, written) => {
-    expect(isWrittenByBuild(name)).toBe(written);
+  ])('%s: %s', (name, ignored) => {
+    expect(isIgnored(name)).toBe(ignored);
   });
 });
 
