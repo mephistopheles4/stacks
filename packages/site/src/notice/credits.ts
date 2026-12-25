@@ -29,13 +29,15 @@ export interface CreditNote {
   readonly name: string;
   readonly usedFor: string;
   readonly modified: string | null;
+  /** True where the input's `author` is the museum or library that holds the work, not its maker. */
+  readonly collection?: boolean;
 }
 
 export interface CreditRow {
   readonly name: string;
   readonly creators: readonly string[];
-  /** The creators as one line, for the list. */
-  readonly creatorsText: string;
+  /** Who the list credits, as one line: "by Ada, Ben", or "from The Museum" for a `collection`. */
+  readonly credit: string;
   /** Where the asset came from: an https URL. */
   readonly link: string;
   readonly licence: string;
@@ -94,7 +96,7 @@ function rowFor(page: string, group: readonly CreditInput[], note: CreditNote): 
   return {
     name: note.name,
     creators,
-    creatorsText: creators.join(', '),
+    credit: `${note.collection === true ? 'from' : 'by'} ${creators.join(', ')}`,
     link: page,
     licence: first.licence,
     licenceLink: LICENCE_LINKS[first.licence],
@@ -137,6 +139,8 @@ export interface RoomCreditFiles {
 
 /** One room's part of the credits: its label, then its two sections. */
 export interface RoomCredits {
+  /** The id of the room's heading, for a link to it (`creditsAnchor` in `links.ts`). */
+  readonly anchor: string;
   readonly label: string;
   readonly required: readonly CreditRow[];
   readonly courtesy: readonly CreditRow[];
@@ -155,7 +159,7 @@ export function creditedRooms(
   return rooms.map(({ id, label }) => {
     const room = Object.hasOwn(files, id) ? files[id] : undefined;
     if (room === undefined) throw new Error(`credits: no credits for the room "${id}"`);
-    return { label, ...creditSections(room.inputs, room.credits) };
+    return { anchor: `credits-${id}`, label, ...creditSections(room.inputs, room.credits) };
   });
 }
 

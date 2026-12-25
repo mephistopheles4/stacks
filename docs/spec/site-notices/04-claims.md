@@ -82,3 +82,11 @@ Browser behaviour that only the retired headless check read is marked "Held by n
 **C34.** `window.__shelf.attempted()` lists the first 200 events asked for, sent or not, in memory only, and nothing sends that list. Test: [`packages/site/src/analytics/events.test.ts`](../../../packages/site/src/analytics/events.test.ts), "drops events before the tracker is ready, but records the attempt". The limit of 200 is held by no test.
 
 **C35.** `_headers` sets `Referrer-Policy: no-referrer` on every path, so no request carries the page's address in its `Referer` header. In an on build, Plausible gets the address in the event itself (C31, C32). Held by no test.
+
+## The 3D credits
+
+**C36.** A link to a room in the 3D credits moves focus and the scroll to that room's heading, and in the shelf's modal changes neither the address nor the history. On `/attribution` it is a plain link to a fragment. Test: [`packages/site/src/notice/modal.test.ts`](../../../packages/site/src/notice/modal.test.ts), "goes to the room, and adds nothing to the address or the history" · "leaves a link to a room that is not there to the browser" · [`packages/site/src/notice/links.test.ts`](../../../packages/site/src/notice/links.test.ts), "names the heading a plain click goes to" · "is not such a link: %s".
+
+**C37.** A row says "by" for whoever made the work, and "from" for a museum or library whose picture of a work was used, which `credits.json` marks with `collection`. Test: [`packages/site/src/notice/credits.test.ts`](../../../packages/site/src/notice/credits.test.ts), "makes one row of the creator, link, licence and note" · "says "from" for a museum that holds a work it did not make". That every such row carries the mark is held by no test.
+
+**C38.** The close button stays in the sheet's corner while a notice scrolls, in the modal and in the popover on `/attribution`. Held by no test.

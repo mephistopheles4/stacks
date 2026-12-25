@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T00:00:00Z",
+  "title": "Design System: Stacks",
+  "extensions": {
+    "colorMeta": {
+      "room-dark": {
+        "role": "neutral",
+        "displayName": "Room dark",
+        "canonical": "#1a1613",
+        "tonalRamp": [
+          "#2a2622",
+          "#50433a",
+          "#736154",
+          "#937d6c",
+          "#ab998c",
+          "#c5b9af",
+          "#ddd5d0",
+          "#f4f2f1"
+        ]
+      },
+      "walnut-plate": {
+        "role": "neutral",
+        "displayName": "Walnut plate",
+        "canonical": "#1f1610",
+        "tonalRamp": [
+          "#2f251e",
+          "#5b402f",
+          "#835d44",
+          "#a87757",
+          "#bb957c",
+          "#d0b6a4",
+          "#e3d4c9",
+          "#f5f2ef"
+        ]
+      },
+      "walnut-raised": {
+        "role": "neutral",
+        "displayName": "Raised walnut",
+        "canonical": "#2c2017",
+        "tonalRamp": [
+          "#2f251e",
+          "#5a422f",
+          "#835f44",
+          "#a77a58",
+          "#bb977c",
+          "#d0b7a5",
+          "#e3d4c9",
+          "#f5f2ef"
+        ]
+      },
+      "walnut-edge": {
+        "role": "neutral",
+        "displayName": "Walnut edge",
+        "canonical": "#4a3323",
+        "tonalRamp": [
+          "#30251d",
+          "#5d402c",
+          "#875d40",
+          "#ad7752",
+          "#bf9578",
+          "#d3b6a2",
+          "#e5d4c8",
+          "#f5f2ef"
+        ]
+      },
+      "walnut-edge-raised": {
+        "role": "neutral",
+        "displayName": "Raised walnut edge",
+        "canonical": "#58402d",
+        "tonalRamp": [
+          "#2f251e",
+          "#5b422f",
+          "#846043",
+          "#a97b56",
+          "#bc987b",
+          "#d0b8a4",
+          "#e3d5c9",
+          "#f5f2ef"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Cream",
+        "canonical": "#f2e8dc",
+        "tonalRamp": [
+          "#33271a",
+          "#644825",
+          "#916836",
+          "#ba8545",
+          "#c9a06e",
+          "#dabd9b",
+          "#e9d8c3",
+          "#f6f3ee"
+        ]
+      },
+      "parchment": {
+        "role": "neutral",
+        "displayName": "Parchment",
+        "canonical": "#c9b8a4",
+        "tonalRamp": [
+          "#2d271f",
+          "#564633",
+          "#7d664a",
+          "#a0825f",
+          "#b59e82",
+          "#ccbca9",
+          "#e1d7cc",
+          "#f5f2f0"
+        ]
+      },
+      "linen": {
+        "role": "neutral",
+        "displayName": "Linen",
+        "canonical": "#e0d2c0",
+        "tonalRamp": [
+          "#2f271d",
+          "#5c482d",
+          "#856842",
+          "#ab8554",
+          "#bda07a",
+          "#d2bda3",
+          "#e4d8c8",
+          "#f5f3ef"
+        ]
+      },
+      "link-linen": {
+        "role": "neutral",
+        "displayName": "Link linen",
+        "canonical": "#e8dccd",
+        "tonalRamp": [
+          "#30271c",
+          "#5e482b",
+          "#88683f",
+          "#af8550",
+          "#c0a077",
+          "#d4bda1",
+          "#e5d8c7",
+          "#f6f3ef"
+        ]
+      },
+      "dust": {
+        "role": "neutral",
+        "displayName": "Dust",
+        "canonical": "#a89684",
+        "tonalRamp": [
+          "#2b2622",
+          "#514539",
+          "#746352",
+          "#95806a",
+          "#ad9c8b",
+          "#c6baae",
+          "#ddd6cf",
+          "#f4f2f1"
+        ]
+      },
+      "brass": {
+        "role": "primary",
+        "displayName": "Brass",
+        "canonical": "#d3a35f",
+        "tonalRamp": [
+          "#352917",
+          "#6c4c1e",
+          "#9c6d2b",
+          "#c88c37",
+          "#d4a563",
+          "#e1c193",
+          "#eddabf",
+          "#f7f3ed"
+        ]
+      },
+      "brass-light": {
+        "role": "primary",
+        "displayName": "Light brass",
+        "canonical": "#e8c88f",
+        "tonalRamp": [
+          "#382b15",
+          "#725217",
+          "#a57622",
+          "#d4972b",
+          "#ddae5a",
+          "#e8c78d",
+          "#f1debb",
+          "#f8f4ec"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ece2cf",
+        "tonalRamp": [
+          "#322a1b",
+          "#634e27",
+          "#8e7138",
+          "#b79148",
+          "#c7a971",
+          "#d8c39c",
+          "#e8dcc5",
+          "#f6f3ee"
+        ]
+      },
+      "book-ink": {
+        "role": "neutral",
+        "displayName": "Book ink",
+        "canonical": "#2b2520",
+        "tonalRamp": [
+          "#2a2622",
+          "#4f443b",
+          "#726255",
+          "#927e6d",
+          "#aa9a8d",
+          "#c4b9b0",
+          "#dcd6d0",
+          "#f4f2f1"
+        ]
+      },
+      "book-ink-dim": {
+        "role": "neutral",
+        "displayName": "Dim book ink",
+        "canonical": "#5d5347",
+        "tonalRamp": [
+          "#2a2723",
+          "#4e463c",
+          "#716556",
+          "#91816e",
+          "#a99d8e",
+          "#c3bbb1",
+          "#dcd7d1",
+          "#f3f2f1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The name, and a notice's title."
+      },
+      "notice-heading": {
+        "displayName": "Notice heading",
+        "purpose": "The sections of a notice."
+      },
+      "notice-body": {
+        "displayName": "Notice body",
+        "purpose": "The text of a notice."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Text on a plate."
+      },
+      "control-small": {
+        "displayName": "Small control",
+        "purpose": "The attribution links."
+      },
+      "answer": {
+        "displayName": "Answer",
+        "purpose": "The Ask panel's conversation."
+      },
+      "book-page": {
+        "displayName": "Book page",
+        "purpose": "The pages of a held book."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "panel-in",
+        "value": "220ms cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "The Ask panel slides in."
+      },
+      {
+        "name": "panel-out",
+        "value": "160ms ease-in",
+        "purpose": "The Ask panel slides out."
+      },
+      {
+        "name": "rise",
+        "value": "180ms ease-out",
+        "purpose": "A new message rises 6px."
+      },
+      {
+        "name": "control-fade",
+        "value": "150ms ease",
+        "purpose": "Hover and focus colours in the Ask panel."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow-phone",
+        "value": "23rem"
+      },
+      {
+        "name": "phone",
+        "value": "30rem"
+      },
+      {
+        "name": "panel-beside-controls",
+        "value": "40rem"
+      },
+      {
+        "name": "one-bottom-row",
+        "value": "52rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Ask button",
+      "kind": "button",
+      "refersTo": "ask-button",
+      "description": "Opens the Ask panel; bottom right.",
+      "html": "<button class=\"ds-ask\">Ask the library</button>",
+      "css": ".ds-ask { height: 44px; padding: 0 1rem; border: 1px solid #4a3323; border-radius: 22px; background: #1f1610; color: #f2e8dc; font: 0.875rem ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; } .ds-ask:hover, .ds-ask:focus-visible { border-color: #d3a35f; color: #d3a35f; } .ds-ask:focus-visible { outline: 2px solid #f2e8dc; outline-offset: 2px; }"
+    },
+    {
+      "name": "Room picker",
+      "kind": "input",
+      "refersTo": "room-picker",
+      "description": "Picks the room; centred at the bottom.",
+      "html": "<div class=\"ds-room\"><label for=\"ds-room-select\">Room</label><select id=\"ds-room-select\"><option>Reading corner</option><option>Scriptorium</option></select></div>",
+      "css": ".ds-room { display: inline-flex; align-items: center; box-sizing: border-box; height: 44px; padding-right: 0.5rem; border: 1px solid #4a3323; border-radius: 22px; background: #1f1610; color: #a89684; font: 0.875rem ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-room label { padding-left: 1rem; } .ds-room select { height: 44px; margin: -1px 0; padding: 0 0.5rem; border: 0; background: transparent; color: #f2e8dc; color-scheme: dark; font: inherit; cursor: pointer; } .ds-room option { background: #1f1610; color: #f2e8dc; } .ds-room:hover { border-color: #d3a35f; } .ds-room select:hover { color: #d3a35f; } .ds-room select:focus-visible { outline: none; } .ds-room:has(select:focus-visible) { outline: 2px solid #f2e8dc; outline-offset: 2px; }"
+    },
+    {
+      "name": "Attribution links",
+      "kind": "nav",
+      "refersTo": "attribution-link",
+      "description": "The quiet links on the bottom-left plate.",
+      "html": "<div class=\"ds-attr\"><a href=\"#\">Attribution</a><a href=\"#\">View on GitHub</a></div>",
+      "css": ".ds-attr { display: inline-flex; gap: 0.35rem; height: 44px; padding: 0 0.75rem; border: 1px solid #4a3323; border-radius: 22px; background: #1f1610; font: 0.75rem ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-attr a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.25rem; color: #a89684; } .ds-attr a:hover, .ds-attr a:focus-visible { color: #f2e8dc; } .ds-attr a:focus-visible { outline: 2px solid #f2e8dc; outline-offset: 2px; }"
+    },
+    {
+      "name": "Suggestion",
+      "kind": "button",
+      "description": "A ready question in the Ask panel.",
+      "html": "<button class=\"ds-sugg\">What are you reading now?</button>",
+      "css": ".ds-sugg { padding: 0.5rem 0.75rem; border: 1px solid #58402d; border-radius: 10px; background: #2c2017; color: #f2e8dc; font: 0.875rem ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: left; cursor: pointer; } .ds-sugg:hover, .ds-sugg:focus-visible { border-color: #d3a35f; } .ds-sugg:focus-visible { outline: 2px solid #f2e8dc; outline-offset: 2px; }"
+    },
+    {
+      "name": "Notice close",
+      "kind": "button",
+      "description": "Closes a notice; top right of its sheet.",
+      "html": "<button class=\"ds-close\" aria-label=\"Close\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M3 3l10 10M13 3L3 13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg></button>",
+      "css": ".ds-close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(242, 232, 220, 0.4); border-radius: 50%; background: transparent; color: #f2e8dc; cursor: pointer; } .ds-close:hover { background: rgba(242, 232, 220, 0.12); } .ds-close:focus-visible { outline: 2px solid #f2e8dc; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The lit room",
+    "overview": "The page is a dark house with one lit room in it. The room and its books hold all the light and all the colour; everything the page adds is dark walnut at the edges, the shade of furniture nobody looks at until they need it. A visitor should remember the books and the room, and should never have to hunt for a control. The text of a notice is the one place where words lead. It is set large, in one column, on the same dark ground, with the room out of the way.",
+    "keyCharacteristics": [
+      "One full-window 3D picture, with controls only at its corners and bottom edge.",
+      "Warm browns and cream, never pure black, white or grey, except where another company's mark requires it.",
+      "One accent, brass, for the Ask feature and for a control that is being pointed at.",
+      "System fonts only."
+    ],
+    "rules": [
+      {
+        "name": "The Plate Rule",
+        "body": "Text over the 3D picture always sits on a walnut plate. The picture can be any colour behind it, so no text is ever read against the picture itself.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Worlds Rule",
+        "body": "Paper and ink belong to the book. Walnut and cream belong to the page. A control never borrows the book's colours, nor a book page the walnut.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "**Do** put anything new over the picture on a `.plate`, 44px high.",
+      "**Do** keep every tap target at least 44 by 44 pixels.",
+      "**Do** give every control a visible keyboard focus: a 2px cream (#f2e8dc) ring, 2px away.",
+      "**Do** keep body text at 4.5:1 contrast or more against its plate, and a notice's at 7:1.",
+      "**Do** add no motion that is not switched off by `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "**Don't** set text straight on the 3D picture.",
+      "**Don't** use brass for decoration; it means \"ask\", or \"you are pointing at this\".",
+      "**Don't** recolour, crop or outshine Google's graphic, or recolour GitHub's mark.",
+      "**Don't** load a web font, or anything from another site.",
+      "**Don't** give the page's controls a shadow, a blur or a gradient."
+    ]
+  }
+}

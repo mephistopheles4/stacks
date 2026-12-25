@@ -60,6 +60,11 @@ describe('the credits of every room on the list', () => {
     ]);
   });
 
+  it('gives each room an id of its own to link to', () => {
+    const [part] = creditedRooms([{ id: 'corner', label: 'Reading corner' }], { corner: files });
+    expect(part?.anchor).toBe('credits-corner');
+  });
+
   it('stops the build on a listed room with no credits', () => {
     expect(() => creditedRooms([{ id: 'hall', label: 'Hall' }], { corner: files })).toThrow(
       /no credits for the room "hall"/,
@@ -91,7 +96,7 @@ describe('buildCredits', () => {
       {
         name: 'The desk',
         creators: ['Ada'],
-        creatorsText: 'Ada',
+        credit: 'by Ada',
         link: DESK,
         licence: 'CC BY 4.0',
         licenceLink: 'https://creativecommons.org/licenses/by/4.0/',
@@ -100,6 +105,13 @@ describe('buildCredits', () => {
         required: true,
       },
     ]);
+  });
+
+  it('says "from" for a museum that holds a work it did not make', () => {
+    const rows = buildCredits([input({ author: 'The Museum' })], {
+      [DESK]: note({ collection: true }),
+    });
+    expect(rows[0]?.credit).toBe('from The Museum');
   });
 
   it('folds the files of one asset into one row', () => {

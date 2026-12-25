@@ -1,5 +1,5 @@
 import { tabTarget } from './focus.ts';
-import { noticeFor, type NoticeName } from './links.ts';
+import { creditsAnchor, noticeFor, type NoticeName } from './links.ts';
 import { NOTICE_CLOSE_ID, NOTICE_DIALOG_ID, NOTICE_PANEL_IDS, NOTICE_TITLE_IDS } from './open.ts';
 
 const NAMES: readonly NoticeName[] = ['attribution', 'privacy', 'credits'];
@@ -52,7 +52,17 @@ export function mountNotices(doc: Document, win: Window): void {
     (event) => {
       const link = event.target instanceof Element ? event.target.closest('a') : null;
       if (link === null) return;
-      const name = noticeFor(link.getAttribute('href'), event);
+      const href = link.getAttribute('href');
+      const room = dialog.contains(link) ? creditsAnchor(href, event) : undefined;
+      if (room !== undefined) {
+        const target = doc.getElementById(room);
+        if (target === null) return;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView();
+        event.preventDefault();
+        return;
+      }
+      const name = noticeFor(href, event);
       if (name === undefined) return;
       try {
         if (dialog.open) {

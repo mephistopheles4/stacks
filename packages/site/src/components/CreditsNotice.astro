@@ -20,31 +20,88 @@ const { title: Heading, room: Room, section: Sub } = headingLevels(level);
 ---
 
 <NoticeBody>
-  <Heading id={headingId} tabindex={tabindex}>3D credits</Heading>
+  <div class="credits-notice">
+    <Heading id={headingId} class="notice-title" tabindex={tabindex}>3D credits</Heading>
 
-  <p>
-    Each room is baked from the work listed under its name. Each asset is credited to its creator
-    and linked to where it came from, and the note under it says how it was changed to fit the room.
-  </p>
+    <p>
+      Each room is baked from the work listed under its name. Each asset is credited to its creator,
+      or to the museum or library whose picture of it was used, and linked to where it came from. The
+      note under it says how it was changed to fit the room.
+    </p>
 
-  {
-    ROOM_CREDITS.map(({ label, required, courtesy }) => (
-      <>
-        <Room>{label}</Room>
+    {
+      ROOM_CREDITS.length > 1 && (
+        <ul class="room-links" aria-label="Rooms">
+          {ROOM_CREDITS.map(({ anchor, label }) => (
+            <li>
+              <a href={`#${anchor}`}>{label}</a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
 
-        <Sub>Credit required</Sub>
-        <p>
-          Used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, which
-          asks for this credit.
-        </p>
-        <CreditList rows={required} />
+    {
+      ROOM_CREDITS.map(({ anchor, label, required, courtesy }) => (
+        <>
+          <Room id={anchor} class="room" tabindex="-1">
+            {label}
+          </Room>
 
-        <Sub>CC0 and public domain</Sub>
-        <p>These need no credit and are listed as a courtesy.</p>
-        <CreditList rows={courtesy} />
-      </>
-    ))
+          <Sub class="part">Credit required</Sub>
+          <p>
+            Used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, which
+            asks for this credit.
+          </p>
+          <CreditList rows={required} />
+
+          <Sub class="part">CC0 and public domain</Sub>
+          <p>These need no credit and are listed as a courtesy.</p>
+          <CreditList rows={courtesy} />
+        </>
+      ))
+    }
+
+    {back && <p class="back"><a href="/attribution">Back to attribution</a></p>}
+  </div>
+</NoticeBody>
+
+<style>
+  /*
+    By class and not by tag: the levels move down one on `/attribution` (`headingLevels`), and a
+    room's name must stand above its two parts at either. The class pair out-ranks `NoticeBody`'s
+    rules for a bare `h2`.
+  */
+  .credits-notice .room {
+    margin: 2.75rem 0 0;
+    color: #f2e8dc;
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    /* Clear of the sheet's edge when a link brings it to the top. */
+    scroll-margin-top: 1.25rem;
   }
 
-  {back && <p class="back"><a href="/attribution">Back to attribution</a></p>}
-</NoticeBody>
+  .credits-notice .part {
+    margin: 1.5rem 0 0.25rem;
+    color: #e0d2c0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .room-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .room-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+</style>

@@ -17,6 +17,7 @@ import NoticePage from '../components/NoticePage.astro';
   <AttributionNotice>
     <button
       slot="credits-trigger"
+      id="credits"
       type="button"
       class="credits-open"
       popovertarget="credits-popover"
@@ -31,18 +32,20 @@ import NoticePage from '../components/NoticePage.astro';
     <p class="back"><a href="/">Back to the shelf</a></p>
   </AttributionNotice>
   <div id="credits-popover" class="credits-popover" popover role="dialog" aria-labelledby="credits-popover-title">
-    <button
-      type="button"
-      class="credits-close"
-      popovertarget="credits-popover"
-      popovertargetaction="hide"
-      aria-label="Close"
-    >
-      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
-        <path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-      </svg>
-    </button>
-    <CreditsNotice headingId="credits-popover-title" level="h2" back={false} />
+    <div class="credits-sheet">
+      <button
+        type="button"
+        class="credits-close"
+        popovertarget="credits-popover"
+        popovertargetaction="hide"
+        aria-label="Close"
+      >
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
+      <CreditsNotice headingId="credits-popover-title" level="h2" back={false} />
+    </div>
   </div>
 </NoticePage>
 
@@ -70,7 +73,7 @@ import NoticePage from '../components/NoticePage.astro';
     width: min(42rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
     margin: auto;
-    padding: 1.25rem clamp(1.25rem, 5vw, 2.5rem) clamp(1.25rem, 5vw, 2.5rem);
+    padding: 0;
     overflow: auto;
     border: 1px solid rgba(242, 232, 220, 0.2);
     border-radius: 0.75rem;
@@ -82,29 +85,41 @@ import NoticePage from '../components/NoticePage.astro';
     background: rgba(10, 8, 7, 0.72);
   }
 
-  .credits-popover :global(h2:first-of-type) {
+  .credits-sheet {
+    --side: clamp(1.25rem, 5vw, 2.5rem);
+
+    padding: 1.25rem var(--side) var(--side);
+  }
+
+  .credits-popover :global(.notice-title) {
     padding-right: 3.5rem;
   }
 
+  /* Held in the corner while the credits scroll, as the shelf's modal holds its own. */
   .credits-close {
-    position: absolute;
+    position: sticky;
     top: 0.75rem;
-    right: 0.75rem;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 2.75rem;
     height: 2.75rem;
+    margin: -0.5rem calc(0.75rem - var(--side)) -2.25rem auto;
     padding: 0;
     border: 1px solid rgba(242, 232, 220, 0.4);
     border-radius: 50%;
-    background: transparent;
+    background: #1a1613;
     color: #f2e8dc;
     cursor: pointer;
   }
 
   .credits-close:hover {
-    background: rgba(242, 232, 220, 0.12);
+    background: #342f2c;
+  }
+
+  .credits-popover :global([tabindex='-1']:focus) {
+    outline: none;
   }
 
   .credits-popover :global(:focus-visible),

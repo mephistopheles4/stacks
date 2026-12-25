@@ -13,8 +13,8 @@ export type NoticeName = 'attribution' | 'privacy' | 'credits';
  * The exact `href` attributes that name a notice. Read with `getAttribute`, never `.href`.
  *
  * The 3D credits (#621) are a third panel of the same modal, not a page of their own: their link
- * is the attribution page's `#credits` anchor, which is also where a visitor with scripts off
- * finds them (`attribution.astro`).
+ * is the attribution page's `#credits` anchor, which is the button that opens them there, with
+ * scripts on or off (`attribution.astro`).
  */
 const NOTICE_HREFS: Readonly<Record<string, NoticeName>> = {
   '/attribution': 'attribution',
@@ -40,10 +40,24 @@ export interface ClickRead {
   readonly defaultPrevented: boolean;
 }
 
+/** A plain left-click that nothing has handled yet. */
+function isPlain(click: ClickRead): boolean {
+  if (click.defaultPrevented || click.button !== 0) return false;
+  return !(click.ctrlKey || click.metaKey || click.shiftKey || click.altKey);
+}
+
+/**
+ * The id of the room's heading that a plain left-click on a link inside the 3D credits goes to, or
+ * `undefined` for any other link. The modal moves there itself, so the shelf's address and history
+ * stay as they were (site-notices C11).
+ */
+export function creditsAnchor(href: string | null, click: ClickRead): string | undefined {
+  if (href === null || !isPlain(click)) return undefined;
+  return /^#credits-[a-z0-9-]+$/.test(href) ? href.slice(1) : undefined;
+}
+
 /** The notice a plain left-click on a link with this `href` attribute opens, or `undefined`. */
 export function noticeFor(href: string | null, click: ClickRead): NoticeName | undefined {
-  if (href === null) return undefined;
-  if (click.defaultPrevented || click.button !== 0) return undefined;
-  if (click.ctrlKey || click.metaKey || click.shiftKey || click.altKey) return undefined;
+  if (href === null || !isPlain(click)) return undefined;
   return Object.hasOwn(NOTICE_HREFS, href) ? NOTICE_HREFS[href] : undefined;
 }

@@ -87,3 +87,11 @@ What must stay true of the default page's room and bookcase, each with the test 
 **C36.** A default page fetches one woodwork sheet and the backboard's, and no other species. Test: [`gates/one-sheet.test.ts`](../../../gates/one-sheet.test.ts), "resolves the default settings to one sheet, and names which", "keeps every non-default species out of what a default page fetches".
 
 **C37.** After the graphics context is lost in a room other than the default, neither a reload nor a later visit opens that room again, and a link to it still does. Test: [`packages/site/src/shelf/room-mode.test.ts`](../../../packages/site/src/shelf/room-mode.test.ts), "is not opened again by a reload, nor by a bare address later", "leaves the address too when a book was in hand, whose entry lies over the page’s", "still opens from a link somebody follows on purpose". That `boot.ts` calls it on a loss is held by no test.
+
+## The room picker
+
+**C38.** No key changes the room while the picker's list is shut: an arrow, Home, End, Page Up, Page Down or a letter opens the list instead, and a hidden line tells a screen reader that a pick opens the page again. A browser that will not open the list from a script keeps its own behaviour. Test: [`packages/site/src/shelf/room-picker.test.ts`](../../../packages/site/src/shelf/room-picker.test.ts), "opens the list on %s, where the browser would have changed the room" · "leaves %s %j to the browser" · "leaves the arrow to the browser when the list will not open" · "says that a pick opens the page again, to a screen reader".
+
+**C39.** Back returns to the room that was on screen, and the picker names it: a pick first writes the room on screen into an address that names none, and a page brought back from the browser's cache sets the picker again. Test: [`packages/site/src/shelf/room-picker.test.ts`](../../../packages/site/src/shelf/room-picker.test.ts), "writes the room on screen into an address that names none, so Back returns to it" · "leaves an address that already names the room on screen as it is" · "names the room on screen again when Back brings the page out of the cache".
+
+**C40.** The picker goes away while a book is in the hand, and while the Ask panel is open in a window at most 68rem wide, where the panel would cover it. Held by no test.

@@ -298,11 +298,10 @@
     z-index: 5;
     display: flex;
     align-items: center;
-    /* The Ask button's plate: over a room's carpet the bare label could not be read. */
-    border: 1px solid #4a3323;
-    border-radius: 22px;
-    background: #1f1610;
-    font-size: 0.8125rem;
+    /* 44px with the border, as the two plates beside it. The backing is `.plate`'s, in index.astro. */
+    height: 44px;
+    padding-right: 0.5rem;
+    font-size: 0.875rem;
     color: #a89684;
   }
 
@@ -316,21 +315,65 @@
     display: none;
   }
 
-  .shelf :global(.room-picker select) {
-    height: 44px;
-    padding: 0 0.75rem 0 0.5rem;
-    border: 0;
-    border-radius: 0 22px 22px 0;
-    background: #1f1610;
-    color: #f2e8dc;
-    font: inherit;
+  /*
+   * Narrower than this the Ask panel, 27rem wide in ../ask/Ask.astro, reaches the middle of the
+   * window and would cut the picker in two or cover it, still able to take focus.
+   */
+  @media (max-width: 68rem) {
+    :global(body:has(#ask-panel:not([hidden]))) .shelf :global(.room-picker) {
+      display: none;
+    }
   }
 
   .shelf :global(.room-picker label) {
     padding-left: 1rem;
   }
 
-  .visually-hidden {
+  /* A pixel past the border each way, so what a finger can press is 44px high too. */
+  .shelf :global(.room-picker select) {
+    height: 44px;
+    margin: -1px 0;
+    padding: 0 0.5rem;
+    border: 0;
+    background: transparent;
+    color: #f2e8dc;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  /* The opened list is drawn by the browser, over the room: it takes the plate's ground. */
+  .shelf :global(.room-picker option) {
+    background: #1f1610;
+    color: #f2e8dc;
+  }
+
+  .shelf :global(.room-picker:hover) {
+    border-color: #d3a35f;
+  }
+
+  .shelf :global(.room-picker select:hover) {
+    color: #d3a35f;
+  }
+
+  /* One ring round the whole plate, not a box round its right half. */
+  .shelf :global(.room-picker select:focus-visible) {
+    outline: none;
+  }
+
+  .shelf :global(.room-picker:has(select:focus-visible)) {
+    outline: 2px solid #f2e8dc;
+    outline-offset: 2px;
+  }
+
+  /* iOS zooms the page into a control whose text is under 16px. */
+  @media (pointer: coarse) {
+    .shelf :global(.room-picker select) {
+      font-size: 1rem;
+    }
+  }
+
+  /* `:global` for the picker's own note, which ../shelf/room-picker.ts creates. */
+  .shelf :global(.visually-hidden) {
     position: absolute;
     width: 1px;
     height: 1px;
