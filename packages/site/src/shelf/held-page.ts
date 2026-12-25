@@ -106,6 +106,12 @@ export interface HeldPages {
    * already showing, which fade in at rest rather than pop in.
    */
   showThoughts(paragraphs: readonly string[], fade: boolean): void;
+  /**
+   * Lays both pages out for a phone's framing or a wide one, when the window
+   * changes shape with the book in hand (STACKS-54). The line being read stays at
+   * the top and focus stays on its control.
+   */
+  setNarrow(narrow: boolean): void;
   /** Long Thoughts scroll at rest only (#369): on while held, off in motion. */
   setScrollable(scrollable: boolean): void;
 }
@@ -125,29 +131,52 @@ export function buildPages(
   const heightPx = (PAGE_PX * size.height) / size.width;
 
   const closeArrow = closeArrowButton();
-  // A phone draws the page smaller, so its type and targets are laid out larger.
-  const base = options.narrow ? 'held-page held-page-narrow' : 'held-page';
-  const left = page(`${base} held-page-left`, heightPx);
-  for (const block of leftPageBlocks(book, options)) {
-    left.append(
-      block === 'close'
-        ? closeArrow
-        : block === 'title'
-          ? text('h2', model.title, 'held-title')
-          : text('p', model.author ?? '', 'held-author'),
-    );
-  }
+  const closeFoot = closeFootButton();
+  const thoughts = element('div', 'held-thoughts');
+  // Empty until the fetch returns, and out of the accessibility tree while it is:
+  // an empty labelled region would be read out as nothing.
+  thoughts.hidden = true;
 
-  const right = page(`${base} held-page-right`, heightPx);
+  const left = page(heightPx);
+  const right = page(heightPx);
   // Focusable by script and never by Tab: where focus goes when a screen reader
   // opens the book, so the Thoughts are read next.
   right.tabIndex = -1;
-  const thoughts = element('div', 'held-thoughts');
-  const closeFoot = closeFootButton();
 
-  for (const block of rightPageBlocks(book, options)) {
-    right.append(rightBlock(block, model, { thoughts, closeArrow, closeFoot }));
-  }
+  // Made once each and only moved after that, so a page laid out again keeps its
+  // Thoughts and the control that had focus.
+  const made = new Map<RightBlock, HTMLElement>([
+    ['close', closeArrow],
+    ['thoughts', thoughts],
+    ['close-foot', closeFoot],
+  ]);
+  const nodeFor = (block: RightBlock): HTMLElement => {
+    const node = made.get(block) ?? blockNode(block, model);
+    made.set(block, node);
+    return node;
+  };
+
+  let narrow = options.narrow;
+  const layOut = (): void => {
+    // A phone draws the page smaller, so its type and targets are laid out larger.
+    const base = narrow ? 'held-page held-page-narrow' : 'held-page';
+    left.className = `${base} held-page-left`;
+    right.className = `${base} held-page-right`;
+    left.replaceChildren(...leftPageBlocks(book, { narrow }).map(nodeFor));
+    right.replaceChildren(...rightPageBlocks(book, { ...options, narrow }).map(nodeFor));
+  };
+  layOut();
+
+  /** What a reader could be reading on the right page, in order: never the arrow, which floats. */
+  const lines = (): HTMLElement[] =>
+    ([...right.children] as HTMLElement[]).flatMap((node) =>
+      node === thoughts ? ([...node.children] as HTMLElement[]) : node === closeArrow ? [] : [node],
+    );
+
+  /** Where the last turn left from and landed, so turning back returns there. */
+  let turned: { readonly from: number; readonly landed: number } | undefined;
+
+  const holds = (node: Node): boolean => left.contains(node) || right.contains(node);
 
   return {
     left,
@@ -155,6 +184,7 @@ export function buildPages(
     closeArrow,
     closeFoot,
     showThoughts(paragraphs, fade) {
+      turned = undefined;
       const label = text('p', 'Thoughts', 'held-label');
       thoughts.replaceChildren(
         label,
@@ -168,47 +198,70 @@ export function buildPages(
       // animation is not a `style` the CSP has to admit.
       if (fade) thoughts.animate([{ opacity: 0 }, { opacity: 1 }], { duration: THOUGHTS_FADE_MS });
     },
+    setNarrow(next) {
+      if (next === narrow) return;
+      narrow = next;
+      const at = document.activeElement;
+      const top = right.scrollTop;
+      // How far down the right page's foot must be for the focused control to show.
+      const footOf = (node: HTMLElement): number =>
+        node.offsetTop + node.offsetHeight - right.clientHeight;
+      const focused =
+        at instanceof HTMLElement && at !== right && at !== closeArrow && right.contains(at)
+          ? at
+          : undefined;
+      const inView =
+        focused !== undefined &&
+        footOf(focused) <= top &&
+        focused.offsetTop + focused.offsetHeight > top;
+      const line =
+        top > 0 ? lines().find((node) => node.offsetTop + node.offsetHeight > top) : undefined;
+      const into = line === undefined ? 0 : (top - line.offsetTop) / line.offsetHeight;
+
+      layOut();
+
+      // Moving a node drops its focus, so the control that had it takes it back.
+      if (at instanceof HTMLElement && at !== document.activeElement && holds(at)) {
+        at.focus({ preventScroll: true });
+      }
+      // The same line at the top, or the page's top when that line has left the page.
+      right.scrollTop =
+        line !== undefined && lines().includes(line)
+          ? line.offsetTop + Math.max(0, into) * line.offsetHeight
+          : 0;
+      // Turned back with no scroll in between: the exact place, which a shorter page could not hold.
+      if (turned !== undefined && Math.abs(top - turned.landed) < 1) right.scrollTop = turned.from;
+      // Larger type pushes the foot down: a focused control that showed still shows.
+      if (inView) right.scrollTop = Math.max(right.scrollTop, footOf(focused));
+      turned = { from: top, landed: right.scrollTop };
+    },
     setScrollable(scrollable) {
+      // A book in motion goes back to the top of its page, so there is no place to return to.
+      if (!scrollable) turned = undefined;
       right.style.overflowY = scrollable ? 'auto' : 'hidden';
     },
   };
 }
 
-function rightBlock(
-  block: RightBlock,
-  model: ReturnType<typeof cardModel>,
-  nodes: {
-    readonly thoughts: HTMLElement;
-    readonly closeArrow: HTMLButtonElement;
-    readonly closeFoot: HTMLButtonElement;
-  },
-): HTMLElement {
+/** One of the card's own lines, or the title or author, as its element. */
+function blockNode(block: RightBlock, model: ReturnType<typeof cardModel>): HTMLElement {
   switch (block) {
     case 'title':
       return text('h2', model.title, 'held-title');
     case 'author':
       return text('p', model.author ?? '', 'held-author');
-    case 'thoughts':
-      // Empty until the fetch returns, and out of the accessibility tree while
-      // it is: an empty labelled region would be read out as nothing.
-      nodes.thoughts.hidden = true;
-      return nodes.thoughts;
-    case 'reading':
-      return text('p', model.reading, 'reading');
-    case 'tags':
-      return text('p', model.tags ?? '', 'tags');
-    case 'object':
-      return text('p', model.object ?? '', 'object');
-    case 'formats':
-      return text('p', model.formats ?? '', 'formats');
-    case 'subjects':
-      return text('p', model.subjects ?? '', 'subjects');
     case 'links':
       return linksRow(model.links);
+    case 'reading':
+    case 'tags':
+    case 'object':
+    case 'formats':
+    case 'subjects':
+      return text('p', model[block] ?? '', block);
     case 'close':
-      return nodes.closeArrow;
+    case 'thoughts':
     case 'close-foot':
-      return nodes.closeFoot;
+      throw new Error(`${block} is made with the pages`);
   }
 }
 
@@ -266,8 +319,8 @@ function icon(paths: readonly string[]): SVGSVGElement {
   return svg;
 }
 
-function page(className: string, heightPx: number): HTMLElement {
-  const node = element('div', className);
+function page(heightPx: number): HTMLElement {
+  const node = document.createElement('div');
   node.style.width = `${String(PAGE_PX)}px`;
   node.style.height = `${String(Math.round(heightPx))}px`;
   return node;
