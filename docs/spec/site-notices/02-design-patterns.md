@@ -4,6 +4,17 @@ What the site owes its data providers, what it tells visitors about their data, 
 optional visit counter. What each rule promises, and the test behind it, is in the
 [claims](04-claims.md).
 
+<!-- toc -->
+
+- [A notice has one text](#a-notice-has-one-text)
+- [The links stay plain links](#the-links-stay-plain-links)
+- [The modal owns keys and clicks while it is open](#the-modal-owns-keys-and-clicks-while-it-is-open)
+- [Google's graphic is always on the shelf](#googles-graphic-is-always-on-the-shelf)
+- [Analytics is one switch, read once](#analytics-is-one-switch-read-once)
+- [One module sends, and it sends little](#one-module-sends-and-it-sends-little)
+
+<!-- /toc -->
+
 ## A notice has one text
 
 `AttributionNotice.astro`, `PrivacyNotice.astro` and `CreditsNotice.astro` each hold the only copy
@@ -26,7 +37,9 @@ in the same tab would end the conversation, which lives in a page variable.
 
 A new notice is a panel in the same dialog: its name and `href` in `links.ts`, its ids in `open.ts`,
 its place in the list in `modal.ts`, and its section in `Notices.astro`. The 3D credits were added
-this way, with `/attribution#credits` as the address.
+this way, with `/attribution#credits` as the address. They list every room in `ROOMS` under its name,
+from the two files in its build folder that `room-credits.ts` names, and the attribution notice's
+sentence about the rooms is made from the same list.
 
 ## The modal owns keys and clicks while it is open
 

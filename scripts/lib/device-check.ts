@@ -55,13 +55,19 @@ export const DEVICES: readonly Device[] = [
   },
 ];
 
+/**
+ * The room the fixture build opens with at `/`. Written out, since the key step imports types and
+ * nothing else; a test holds it to the page's own default.
+ */
+export const EXPECTED_ROOM = 'reading-corner';
+
 /** The ceiling of every wait on a shelf state flag, in ms. */
 export const WAIT_CEILING_MS = 60_000;
 
 /** An async script outlasts WebDriver's 30 s default by this much. */
 export const SCRIPT_TIMEOUT_MS = WAIT_CEILING_MS + 30_000;
 
-/** Both async scripts open with this: wait on a state flag, never a sleep. */
+/** Every async script opens with this: wait on a state flag, never a sleep. */
 const UNTIL = `
 var done = arguments[arguments.length - 1];
 var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -70,6 +76,20 @@ var until = async function (test, ms) {
   while (Date.now() < end) { if (test()) return true; await wait(100); }
   return test();
 };
+`;
+
+/**
+ * Waits for the page's room to finish loading, and answers its id and state. The shelf is ready
+ * before its room is dressed, and a room that fails turns into the plain shelf with a book in it to
+ * pick up, so neither the ready flag nor a held book says which room was drawn.
+ */
+export const READ_ROOM = `${UNTIL}
+(async function () {
+  var room = function () { return window.__shelf ? window.__shelf.room() : undefined; };
+  var last;
+  await until(function () { last = room(); return last !== undefined && last.state !== 'loading'; }, ${String(WAIT_CEILING_MS)});
+  return last === undefined ? { id: '', state: 'none' } : { id: String(last.id), state: last.state };
+})().then(done, function () { done({ error: 'the page script failed' }); });
 `;
 
 /**
@@ -236,6 +256,22 @@ export function readFound(value: unknown): Found | undefined {
   return { x, y, title, href };
 }
 
+const ROOM_STATES = ['none', 'loading', 'dressed', 'failed'] as const;
+
+export interface RoomAnswer {
+  /** Compared and never printed: it is the page's own text. */
+  readonly id: string;
+  /** One of the page's four states; `unreadable` for anything else. */
+  readonly state: (typeof ROOM_STATES)[number] | 'unreadable';
+}
+
+export function readRoom(value: unknown): RoomAnswer | undefined {
+  if (!isRecord(value)) return undefined;
+  const { id, state } = value;
+  if (typeof id !== 'string' || typeof state !== 'string') return undefined;
+  return { id, state: ROOM_STATES.find((known) => known === state) ?? 'unreadable' };
+}
+
 export interface HeldAnswer {
   readonly held: boolean;
   readonly sameAddress: boolean;
@@ -280,6 +316,7 @@ export interface Verdict {
 
 /** `undefined` while a step has not run. Counts and fixed words only. */
 export interface Measured {
+  readonly room?: RoomAnswer;
   readonly held?: HeldAnswer;
   readonly after?: AfterHold;
   /** `undefined` when the device returned no console log. */
@@ -287,14 +324,39 @@ export interface Measured {
   readonly screenshot?: boolean;
 }
 
+const ROOM_FAULTS = {
+  none: 'no room was drawn: it failed to load, or none was asked for',
+  loading: 'the room never finished loading',
+  failed: 'the room failed to load',
+  unreadable: 'the room’s state could not be read',
+} as const;
+
+function roomProblem(room: Measured['room']): string | undefined {
+  if (room === undefined) return 'the room was never read';
+  if (room.state !== 'dressed') return ROOM_FAULTS[room.state];
+  return room.id === EXPECTED_ROOM ? undefined : 'another room is drawn';
+}
+
+/** The verdict when a step threw: its reason, after the room's own problem if the room was read. */
+export function brokenOff(device: Device, measured: Measured, reason: string): Verdict {
+  const room = measured.room === undefined ? undefined : roomProblem(measured.room);
+  return {
+    ok: false,
+    line: `FAIL ${device.label}: ${room === undefined ? '' : `${room}; `}${reason}`,
+  };
+}
+
 /**
- * The verdict for one device. It fails when the click did not hold the book, the address changed,
- * the context was lost (the fallback is anything but `none`), the book was not still held after
- * the hold, the address changed during it, or the console logged an error. A device with no console log is `console: not
- * reported`, and that never fails it.
+ * The verdict for one device. It fails when the room the page was asked for is not the one drawn,
+ * the click did not hold the book, the address changed, the context was lost (the fallback is
+ * anything but `none`), the book was not still held after the hold, the address changed during it, or
+ * the console logged an error. A device with no console log is `console: not reported`, and that
+ * never fails it.
  */
 export function judgeDevice(device: Device, measured: Measured): Verdict {
   const problems: string[] = [];
+  const room = roomProblem(measured.room);
+  if (room !== undefined) problems.push(room);
   if (measured.held === undefined || !measured.held.held) problems.push('the book was never held');
   else if (!measured.held.sameAddress) problems.push('the address changed');
   if (measured.after === undefined) problems.push('the hold was never read');
@@ -315,7 +377,7 @@ export function judgeDevice(device: Device, measured: Measured): Verdict {
   if (problems.length > 0) {
     return { ok: false, line: `FAIL ${device.label}: ${problems.join('; ')}; ${consoleNote}` };
   }
-  return { ok: true, line: `PASS ${device.label}: ready, held, context kept; ${consoleNote}` };
+  return { ok: true, line: `PASS ${device.label}: room drawn, held, context kept; ${consoleNote}` };
 }
 
 /**

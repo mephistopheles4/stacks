@@ -1,5 +1,6 @@
 ---
 import NoticeBody from './NoticeBody.astro';
+import { ROOMS_ARE } from '../notice/room-credits.ts';
 import type { NoticeHeadingProps } from '../site-meta.ts';
 
 // The one copy of the attribution notice's text (ADR-0146), for `/attribution` and for the
@@ -65,7 +66,7 @@ const { headingId, tabindex } = Astro.props as NoticeHeadingProps;
     and O&rsquo;Reilly.
   </p>
   <p>
-    The reading corner is made from other people&rsquo;s 3D models, textures and pictures:{' '}
+    {ROOMS_ARE} made from other people&rsquo;s 3D models, textures and pictures:{' '}
     <slot name="credits-trigger"><a href="/attribution#credits">see the 3D credits</a></slot>.
   </p>
   <p>Tested on real devices with <a href="https://www.browserstack.com/">BrowserStack</a>.</p>

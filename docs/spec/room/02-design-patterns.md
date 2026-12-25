@@ -31,13 +31,13 @@ How the default page draws a bookcase in a room, and the reasons a person changi
 
 ## A theme is a room
 
-Adding a theme is one entry in `ROOMS`, one GLB folder under `public/rooms/` and its build folder under `packages/site/rooms/`. `ROOMS` holds one room today, so [`room-picker.ts`](../../../packages/site/src/shelf/room-picker.ts) builds nothing; it appears with the second entry. A pick reloads the page at a new address instead of swapping the scene. Lighting and fog belong to the room, so the debug link records them as differences from that room and drops them when the room changes.
+Adding a theme is one entry in `ROOMS`, one GLB folder under `public/rooms/`, its build folder under `packages/site/rooms/` and its credits in [`room-credits.ts`](../../../packages/site/src/notice/room-credits.ts), which does not typecheck without them. `ROOMS` holds one room today, so [`room-picker.ts`](../../../packages/site/src/shelf/room-picker.ts) builds nothing; it appears with the second entry. A pick reloads the page at a new address instead of swapping the scene. Lighting and fog belong to the room, so the debug link records them as differences from that room and drops them when the room changes.
 
 [ADR-0180](../../adr/0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md)
 
 ## How a room loads, and how it fails
 
-The shelf mounts first and the room loads behind a loading screen. It lifts when every texture the room asked for is applied or has failed, not when the files have arrived. One failed texture is a warning. A GLB that fails to fetch, parse or carry its data, or a load that has not settled after `ROOM_STALL_MS`, is one failure: one warning, the room taken out, and the plain shelf with painted shadows. A lost context ends the same way, and the page does not load the room again.
+The shelf mounts first and the room loads behind a loading screen. It lifts when every texture the room asked for is applied or has failed, not when the files have arrived. One failed texture is a warning. A GLB that fails to fetch, parse or carry its data, or a load that has not settled after `ROOM_STALL_MS`, is one failure: one warning, the room taken out, and the plain shelf with painted shadows. A lost context ends the same way, and the page does not load the room again. If that room was not the default one, the page also forgets the visitor's pick of it and takes it out of the address, so a reload or a later visit opens the default room (`forgetLostRoom`).
 
 The plain shelf must be rebuilt in that case and not only uncovered. The main bookcase is laid out without the abandoned books as soon as a room is asked for, so the shelf that is left when the room fails would be missing them.
 

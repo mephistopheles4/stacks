@@ -43,9 +43,9 @@ export type RoomId = string & { readonly [roomIdBrand]: true };
 /**
  * **The fixed list.** A room id from `?room=`, from storage and from a `?debug` link is
  * looked up here and never concatenated into a path. A theme is a room (ADR-0180), so adding one is
- * one entry here and its folder under `public/rooms/`. It holds one room until the second is built
- * (T8): the picker is hidden while it does, and a test room proves the machinery without ever being
- * on it.
+ * one entry here, its served folder under `public/rooms/`, its build folder under
+ * `packages/site/rooms/` and its credits in `../notice/room-credits.ts`. The picker is hidden while
+ * the list holds one room.
  */
 export const ROOMS = {
   'reading-corner': { label: 'Reading corner', glb: 'room-audition.glb', background: 0x0d0b09 },
@@ -198,19 +198,63 @@ export function addressFor(search: string, mode: PageMode): string {
  */
 export function addressForRoom(search: string, id: RoomId): string {
   const params = new URLSearchParams(search);
-  if (params.has('debug')) {
-    // The last non-empty value, as `debugRoom` and `readDiff` read it.
-    const value = params
-      .getAll('debug')
-      .filter((v) => v !== '')
-      .at(-1);
-    params.set('debug', withoutRoomKeys(value));
-  }
+  dropDebugRoom(params);
   // Asking for a room leaves the plain shelf and the solo turntable, which would otherwise win.
   params.delete('shelf');
   params.delete('solo');
   params.set('room', id);
   return `?${params.toString().replace(/=(?=&|$)/g, '')}`;
+}
+
+/**
+ * After the graphics context was lost in a room other than the default: a pick of that room is
+ * forgotten and the address stops asking for it, so neither a reload nor a later visit walks back
+ * into the room that just failed. A link somebody opens on purpose still does. The default room
+ * changes nothing, since there is no room to go back to instead.
+ */
+export function forgetLostRoom(lost: {
+  readonly id: RoomId;
+  readonly store: StoreLike | undefined;
+  /** The window, as far as this needs it. */
+  readonly page: {
+    readonly location: { readonly search: string; readonly hash: string };
+    readonly history: {
+      readonly state: unknown;
+      replaceState: (state: unknown, unused: string, url: string) => void;
+    };
+    addEventListener: (type: 'popstate', run: () => void, options: { once: true }) => void;
+  };
+}): void {
+  if (lost.id === DEFAULT_ROOM_ID) return;
+  try {
+    if (lost.store?.getItem(ROOM_KEY) === lost.id) lost.store.removeItem(ROOM_KEY);
+  } catch {
+    // A blocked store remembered nothing either.
+  }
+  const { page } = lost;
+  const clean = (): void => {
+    const params = new URLSearchParams(page.location.search);
+    dropDebugRoom(params);
+    params.delete('room');
+    const search = `?${params.toString().replace(/=(?=&|$)/g, '')}`;
+    // The entry's state is kept: a held book's put-back reads it.
+    page.history.replaceState(page.history.state, '', search + page.location.hash);
+  };
+  clean();
+  // A held book is an entry over the page's own (`pickup-state.ts`). Dropping it goes back after
+  // this returns, to an address that still asks for the room.
+  page.addEventListener('popstate', clean, { once: true });
+}
+
+/** Takes the room, and the lighting and scene that were that room's, out of a `?debug` link. */
+function dropDebugRoom(params: URLSearchParams): void {
+  if (!params.has('debug')) return;
+  // The last non-empty value, as `debugRoom` and `readDiff` read it.
+  const value = params
+    .getAll('debug')
+    .filter((v) => v !== '')
+    .at(-1);
+  params.set('debug', withoutRoomKeys(value));
 }
 
 /** A `?debug` value without the keys one room owns; a value that is not an object is left as it is. */

@@ -13,12 +13,12 @@
  *                       without it they come from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY
  *     --port <number>   the one port the tunnel carries (8766)
  *
- * Each device, in parallel: opens the build through BrowserStack Local, waits for the shelf to
- * report ready, taps a book and waits for the shelf to name it held with the address unchanged,
- * holds it (60 seconds on the Pixel, 10 on the others), fails if the shelf fell back to painted
- * shadows (a lost context), reads the session's console-error count and saves one screenshot. Every
- * wait is on a shelf state flag with a 60-second ceiling; the hold is the one thing measured with a
- * clock.
+ * Each device, in parallel: opens the build through BrowserStack Local, waits for the room to
+ * finish loading and fails unless it is the default one, waits for the shelf to report ready, taps a
+ * book and waits for the shelf to name it held with the address unchanged, holds it (60 seconds on
+ * the Pixel, 10 on the others), fails if the shelf fell back to painted shadows (a lost context), reads the session's console-error count
+ * and saves one screenshot. Every wait is on a shelf state flag with a 60-second ceiling, and a room
+ * still loading gets up to three of them; the hold is the one thing measured with a clock.
  *
  * **It runs in CI after merge only**, in the key-holding job of `.github/workflows/devices.yml`,
  * under Node's own type stripping with no installed package. So everything it imports is a Node
@@ -50,9 +50,11 @@ import {
   PROBE_READ,
   READ_AFTER_HOLD,
   READY_AND_FIND,
+  READ_ROOM,
   SCRIPT_TIMEOUT_MS,
   UNEXPECTED,
   WAIT_HELD,
+  brokenOff,
   judgeDevice,
   probeLost,
   tapShift,
@@ -60,6 +62,7 @@ import {
   readViewport,
   readFound,
   readHeld,
+  readRoom,
   runId,
   runNames,
   type Device,
@@ -172,6 +175,15 @@ async function runDevice(device: Device, key: Key, options: RunOptions): Promise
     await driver.setScriptTimeout(SCRIPT_TIMEOUT_MS);
     await driver.navigate(`http://bs-local.com:${String(options.port)}/`);
 
+    // First, so the verdict names a missing or wrong room even when a later step throws. The later
+    // steps run either way. The room is some 30 MB through the tunnel, so it may take more than one script's ceiling.
+    let room = readRoom(await driver.runAsync(READ_ROOM));
+    for (let more = 0; more < 2 && room?.state === 'loading'; more += 1) {
+      room = readRoom(await driver.runAsync(READ_ROOM));
+    }
+    if (room === undefined) fail(UNEXPECTED);
+    measured = { ...measured, room };
+
     // A real iPhone takes tap coordinates from the screen, not the page: tap once where nothing
     // listens, read where it landed, and ask for the book that much off. The shift is read first so
     // the book chosen is one whose shifted tap still falls inside the viewport.
@@ -217,7 +229,7 @@ async function runDevice(device: Device, key: Key, options: RunOptions): Promise
       // The session may be the thing that failed; the verdict below stands without it.
     }
     await driver.end();
-    const verdict = { ok: false, line: `FAIL ${device.label}: ${reason}` };
+    const verdict = brokenOff(device, measured, reason);
     const told = await driver.setStatus(verdict.ok, verdict.line);
     return {
       ...verdict,

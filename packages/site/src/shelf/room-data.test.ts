@@ -15,6 +15,7 @@ import {
 } from './room-data.ts';
 import { mainRowCount, ROOM_MIN_ROWS, SHELF } from './bookcase.ts';
 import { FOV } from './framing.ts';
+import { DEFAULT_ROOM_ID, roomEntry, roomGlbUrl, roomsListed, type RoomId } from './room-mode.ts';
 import { resolveSettings } from './shelf-settings.ts';
 
 const vec = (p: { x: number; y: number; z: number }): Vec3 => [p.x, p.y, p.z];
@@ -27,10 +28,10 @@ interface GltfNode {
   extras?: Record<string, unknown>;
 }
 
-/** The empties of the committed GLB, read off its JSON chunk: what the page's walk would find. */
-function committedEmpties(): Empty[] {
+/** The empties of a listed room's committed GLB, read off its JSON chunk: what the page's walk would find. */
+function committedEmpties(id: RoomId = DEFAULT_ROOM_ID): Empty[] {
   const file = readFileSync(
-    new URL('../../public/rooms/reading-corner/room-audition.glb', import.meta.url),
+    new URL(`../../public${roomGlbUrl(id, roomEntry(id))}`, import.meta.url),
   );
   const length = file.readUInt32LE(12);
   const json = JSON.parse(file.subarray(20, 20 + length).toString('utf8')) as { nodes: GltfNode[] };
@@ -60,6 +61,41 @@ const box = { min: [-7.4, 0.5, 0.8] as Vec3, max: [9.4, 10.5, 18] as Vec3 };
  */
 const closed = { min: [-7.4, 0.5, -0.2] as Vec3, max: [9.4, 10.5, 12.452] as Vec3 };
 
+/** The build's record of what the room's GLB carries. */
+interface RoomDataFile {
+  view_open: { position: Vec3; target: Vec3; span: number; height: number; aspect: number };
+  bounds_min: Vec3;
+  bounds_max: Vec3;
+  lights: Record<string, { position?: Vec3; [value: string]: unknown }>;
+}
+
+describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
+  const empties = committedEmpties(id);
+  const file = JSON.parse(
+    readFileSync(new URL(`../../rooms/${id}/room-data.json`, import.meta.url), 'utf8'),
+  ) as RoomDataFile;
+
+  it('opens at its own camera, in its own box, under its own lights and no other room’s', () => {
+    const data = readRoomData(empties);
+    expect(data.view).toEqual(file.view_open);
+    expect([data.bounds.min, data.bounds.max]).toEqual([file.bounds_min, file.bounds_max]);
+    const live = empties.filter((e) => e.name.startsWith('live_'));
+    expect(
+      Object.fromEntries(live.map((e) => [e.name, { position: e.position, ...e.userData }])),
+    ).toEqual(
+      Object.fromEntries(
+        Object.entries(file.lights).map(([name, l]) => [name, { position: [0, 0, 0], ...l }]),
+      ),
+    );
+  });
+
+  it('has a place for both bookcases and for a wishlist stack', () => {
+    expect(Object.keys(readRoomData(empties).slots)).toEqual(
+      expect.arrayContaining(['slot_bookcase', 'slot_abandoned', 'slot_wishlist_0']),
+    );
+  });
+});
+
 describe('the committed room', () => {
   const data = readRoomData(committedEmpties());
 
@@ -78,11 +114,8 @@ describe('the committed room', () => {
     expect(clampInto(data.bounds, vec(framing.position))).toEqual(vec(framing.position));
   });
 
-  it('places the bookcase at its slot, and keeps the slots it already had', () => {
+  it('places the bookcase at its slot', () => {
     expect(data.slots.slot_bookcase?.position).toEqual([0, 0, 0]);
-    expect(Object.keys(data.slots)).toEqual(
-      expect.arrayContaining(['slot_bookcase', 'slot_abandoned', 'slot_wishlist_0']),
-    );
   });
 
   it('reads the turn of a slot about y', () => {
