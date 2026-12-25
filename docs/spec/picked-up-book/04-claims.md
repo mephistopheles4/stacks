@@ -53,6 +53,8 @@ What is true of the picked-up book today, and the test that holds each claim.
 
 **C22.** The reading line always leads with the status word, the object line goes when all five of its facts are absent, and an undeclared binding is never shown. Test: [`card.test.ts`](../../../packages/site/src/shelf/card.test.ts), "leads the reading line with the status word, even for `read`" · "drops the object line whole when all five facts are absent" · "never invents a binding for a book that declares none".
 
+**C43.** The formats owned show as one line in the order of the note, directly below the object line. A book with no list has no such line, and neither has a wishlist book. Test: [`card.test.ts`](../../../packages/site/src/shelf/card.test.ts), "names the formats owned, in the order of the note" · "is absent with no list, and on a wishlist book, which nobody owns yet"; [`held-page.test.ts`](../../../packages/site/src/shelf/held-page.test.ts), "carries every optional line the card would, in the card order, and the foot control".
+
 **C23.** Every book has at least one link out, and marks never share a row with the text link. Test: [`provider-links.test.ts`](../../../packages/site/src/shelf/provider-links.test.ts), "gives a book with no identifier one text search link, at Open Library" · "never mixes marks and the fallback in one row".
 
 **C24.** Focus never falls to `<body>` when the element holding it hides, and the X and the Open button show only in the states they act in. Held by no test.

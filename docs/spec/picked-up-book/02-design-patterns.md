@@ -151,12 +151,15 @@ did with the book, then what the book is, then the links out. A screen narrower 
 0.9 of its height frames the right page alone, so that page then leads with the title
 and author.
 
-Three lines never invent a fact or vanish by accident:
+Four lines never invent a fact or vanish by accident:
 
 - The reading line always leads with the status word, `read` included. Many books
   have no dates and no rating, and their line would otherwise be empty.
 - The binding shows only when the note declares it. The shelf draws an undeclared
   one from a hash, and that guess must not read as a fact.
+- The formats owned show only when the note lists them, and never on a wishlist
+  book. A tag or a binding does not stand in for the list
+  ([ADR-0273](../../adr/0273-a-book-lists-the-formats-it-is-owned-in.md)).
 - `published` shows its first four-digit run, and the whole string when it has none.
 
 Every string reaches the page through `textContent`. Icons are built as elements.

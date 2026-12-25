@@ -208,3 +208,4 @@ Two other files hold what these deliberately do not:
 | [0262](./0262-the-scriptorium-is-the-second-room.md) | The scriptorium is the second room: one baked texture a part, a lens of its own, and the picker at the bottom middle (STACKS-42; amends 0171 item 2, and 0180 items 1 and 6) |
 | [0263](./0263-a-phone-is-served-the-built-site.md) | A phone is served the built site, and the dev server stays on this machine (STACKS-46; changes what 0020's setting serves) |
 | [0268](./0268-one-compiler-and-one-linter.md) | One compiler and one linter: TypeScript 7.1 and Oxlint (STACKS-49; supersedes 0066 and 0077, updates 0067 and 0076) |
+| [0273](./0273-a-book-lists-the-formats-it-is-owned-in.md) | A book lists the formats it is owned in, and an import may add to that list (STACKS-50; adds to 0011) |

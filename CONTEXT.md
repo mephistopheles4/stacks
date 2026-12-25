@@ -124,8 +124,15 @@ Hardback or paperback. The key belongs to G8 and its rules to
 [`AGENTS.md`](AGENTS.md); what the word means *here* is that it names a book's
 construction and nothing else — not its format, not how you read it. Absent means
 **nobody has said**, which is a state and not a third value.
-*Avoid*: format (that is print against audiobook, which nothing reads), cover
-type, hardcover (no provider has ever called a book on this shelf one).
+*Avoid*: format (that is the next entry), cover type, hardcover (no provider has ever called a book on this shelf one).
+
+**Format**:
+A way the owner has a book: in print, as an audiobook, on a Kindle. One book can
+have several, listed on its one note, and it is still one spine. The key belongs
+to G8 and its rules to [`AGENTS.md`](AGENTS.md). `hardback` and `paperback` are
+values of both this and **Binding**: here they say what is owned, there they say
+what shape to draw.
+*Avoid*: edition (two editions are two ISBNs), type, binding.
 
 **Square**:
 The few millimetres by which a hardback's boards overhang the page block at head,

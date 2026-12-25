@@ -43,6 +43,7 @@ export type RightBlock =
   | 'reading'
   | 'tags'
   | 'object'
+  | 'formats'
   | 'subjects'
   | 'links'
   | 'close-foot';
@@ -81,6 +82,7 @@ export function rightPageBlocks(book: LibraryBook, options: RightPageOptions): R
     'reading',
     model.tags !== undefined && 'tags',
     model.object !== undefined && 'object',
+    model.formats !== undefined && 'formats',
     model.subjects !== undefined && 'subjects',
     'links',
     // Every book, covered or not: every open book can be closed (#418).
@@ -199,6 +201,8 @@ function rightBlock(
       return text('p', model.tags ?? '', 'tags');
     case 'object':
       return text('p', model.object ?? '', 'object');
+    case 'formats':
+      return text('p', model.formats ?? '', 'formats');
     case 'subjects':
       return text('p', model.subjects ?? '', 'subjects');
     case 'links':

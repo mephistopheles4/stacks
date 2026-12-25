@@ -72,6 +72,7 @@ interface VaultAdapter {
   listBooks(): Promise<BookRecord[]>;          // parse all type:book notes
   writeBook(book: BookInput): Promise<string>; // create note, return path
   updateBook(sourcePath: string, changes: FrontmatterChanges): Promise<void>;
+  addFormat(sourcePath: string, format: Format, options?: { preview?: boolean }): Promise<boolean>;
   insertBodySection(sourcePath: string, heading: string, text: string): Promise<boolean>;
   readPublicSection(sourcePath: string): Promise<readonly string[] | undefined>;
   bookExists(isbn: string, titleAuthor: string): Promise<boolean>;
@@ -81,6 +82,7 @@ interface VaultAdapter {
 
 - `writeBook` **creates**; it never overwrites. A colliding filename gains a numeric suffix.
 - `updateBook` sets frontmatter keys on an existing note by rewriting individual lines — key order, quoting, comments and the note body all survive byte for byte. Scalars only; a key whose value is a list is left alone. Re-serialising the YAML would reformat files the owner edits by hand.
+- `addFormat` adds one item to a note's `formats` list and moves no other byte. It is the only method that adds to an existing list. It starts the list when the key is absent, and writes into a list on one line or in `- ` lines. Any other shape, a list with a comment among its items, or a note that is not UTF-8 is refused with a warning naming the note. It returns whether it wrote, and with `preview` whether it would have ([ADR-0273](docs/adr/0273-a-book-lists-the-formats-it-is-owned-in.md)).
 - `insertBodySection` is **the only method that writes below the frontmatter**, and it exists for one thing: the provider description the merge stores under `## About`. It writes **only when the heading is absent** — absent-only applied to a section, which is also what makes a whole `enrich` pass idempotent — placing it above `## Notes` so a provider's prose never lands under the owner's own. Everything else in the file survives byte for byte, `updateBook`'s promise extended to the half it never touched. **The text it writes is disarmed**: every line ending becomes LF, `<`, `>` and `%%` are written as entities, every run of three or more backticks or tildes, every `$`, every `[^`, the `[` of every `![` and a `[` that opens a line become character references, and every line that would read as a heading, behind list markers too, and every setext underline, gains a backslash first; each line rule reads a line at any indent. So a provider's prose can never open a `## Thoughts` section of its own, carry `## Notes` out of one, embed an image, or land a live comment or HTML block. **And it is written as a block quote**, every line behind `> `, so if its heading is ever demoted or deleted the quote withholds the owner's Thoughts rather than shipping in them. **Four writes are refused**, each with a warning naming the note and never quoting the text: a note holding a line ending other than LF or CRLF, tested before any parse; a text over 8,000 code points as it lands, disarmed, quoted and joined with the note's line ending; one that would leave the note body over the extractor's 20,000-code-point cap; and one whose parse fails, which covers `micromark`'s development build and a parse that disagrees with the text on where `## Notes` is, so it costs only that book. It returns whether it wrote, and takes the vault-relative path a `BookRecord` carries or the absolute one `writeBook` returns.
 - `readPublicSection` is **the only method that returns text from below the frontmatter**, as `insertBodySection` is the only one that writes there. It is also the only reader of a note's Thoughts. It returns a note's `## Thoughts` section as plain-text paragraphs, or `undefined` when there is none or it is withheld — any shape but plain prose withholds it ([ADR-0106](docs/adr/0106-thoughts-ship-only-plain-prose.md)), judged on a CommonMark parser's tokens with hand rules where Obsidian departs from it and for characters that draw as nothing ([ADR-0107](docs/adr/0107-thoughts-are-read-by-a-commonmark-parser.md)), and it never returns the body — and the publisher is its only caller. A withheld section warns naming the note and never quoting it. See [ADR-0100](docs/adr/0100-the-thoughts-section-is-read-by-one-adapter-method.md) and [ADR-0101](docs/adr/0101-thoughts-ship-as-plain-text-and-withhold-whole.md).
 - v1 ships `ObsidianAdapter` only (YAML frontmatter, `[[wikilinks]]`, `Library/` folder).
@@ -88,7 +90,7 @@ interface VaultAdapter {
 
 ## Frontmatter contract (do not change without updating this file)
 
-Required: `type: book`, `title`. Optional: `author`, `isbn`, `status` (reading|read|abandoned|wishlist, default: read), `started`, `finished`, `rating` (1–5), `cover` (relative path), `cover_source` (open-library|google-books|apple-books|oreilly|unknown), `spine_color` (hex), `pages`, `binding` (hardback|paperback), `face_out` (bool), `tags`, `shelf_order` (number), `private` (bool), `publisher`, `published` (verbatim), `subjects` (semicolon-separated, max 5), `google_volume_id`, `apple_track_id`, `openlibrary_olid`, `oreilly_ourn`.
+Required: `type: book`, `title`. Optional: `author`, `isbn`, `status` (reading|read|abandoned|wishlist, default: read), `started`, `finished`, `rating` (1–5), `cover` (relative path), `cover_source` (open-library|google-books|apple-books|oreilly|unknown), `spine_color` (hex), `pages`, `binding` (hardback|paperback), `formats` (list of physical|hardback|paperback|audiobook|kindle|ebook), `face_out` (bool), `tags`, `shelf_order` (number), `private` (bool), `publisher`, `published` (verbatim), `subjects` (semicolon-separated, max 5), `google_volume_id`, `apple_track_id`, `openlibrary_olid`, `oreilly_ourn`.
 
 This list is the contract, and `gates/frontmatter-contract.test.ts` holds it to
 the parser in both directions. The paragraphs below are commentary — adding a
@@ -113,6 +115,15 @@ by structure rather than by care, since there is no default value to fall into.
 Binding moves the board and the binder's square *together* (a paperback is not a
 hardback with the overhang removed) and biases the height band, which is the tell
 that actually reads at shelf distance. `books.paperbackRatio` dials the mixture.
+
+`formats` lists the formats a book is owned in, and the picked-up book shows it to
+visitors as one line. A single value reads as a list of one, and a value outside
+the set is dropped. **Absent means nobody has said**, so nothing is shown: neither
+the `audiobook` tag nor `binding` stands in for it. It never sets the shape on the
+shelf, and one note is one spine however many formats it lists. An import adds to
+the list of a book already shelved only with `--add-formats`; without it, it
+reports what it would add
+([ADR-0273](docs/adr/0273-a-book-lists-the-formats-it-is-owned-in.md)).
 
 `cover_source` records which provider a cover's bytes came from, taken from the URL that was actually downloaded. **It is provenance, not permission** — no build reads this key: `publish.ts` never looks at it and every cover ships whatever its source, Apple's included. What it buys is precision if a provider ever asks for its art down — that provider's covers, not all of them; see `packages/core/src/covers/cover-source.ts` and [ADR-0038](docs/adr/0038-oreilly-is-a-fourth-provider.md). **Absent and `unknown` are different**: absent means nobody looked (every cover cached before this key existed), `unknown` means somebody looked and did not recognise the host. `unknown` also marks a `covers --bigger` swap in progress or cut off ([ADR-0258](docs/adr/0258-a-hand-run-command-may-replace-a-cover.md)). An unrecognised value is dropped at parse time rather than kept, because a typo must not read as a permission. **A cover dropped in by hand is `unknown` too** — there is no `local`, because the honest reading of that value is *"somebody looked and did not recognise the host"*, which is exactly what a file from outside the providers is. ⚠️ **Write `cover_source: unknown` by hand on a cover you add by hand**: `stacks covers --backfill` infers an absent value from the image and guesses anything 700px or wider as `apple-books`, so an O'Reilly cover saved at 1200px would be recorded as Apple's. What must never survive is the *old* value: swapping the bytes under a note that still says `apple-books` is the one way this key can state something false, and it is the only failure here nothing would notice.
 
@@ -331,6 +342,7 @@ enrich    fill missing metadata on notes that already exist, never overwriting
           docs/spec/metadata-merge/02-design-patterns.md says why)
 order     show the shelf order, or renumber it with gaps   (--renumber)
 import    import a library export into the vault   (audible)
+          add its format to books already shelved   (--add-formats)
 ```
 
 ## The shelf's inspectors — `?solo`, `?debug` and `?woodSeed`

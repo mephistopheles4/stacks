@@ -209,3 +209,32 @@ function pick(result: ReturnType<typeof parseNote>) {
   if (result.kind !== 'book') throw new Error(`expected a book, got ${result.kind}`);
   return result.record;
 }
+
+describe('formats', () => {
+  const formatsOf = (value: string): unknown => {
+    const parsed = parseNote(`---\ntype: book\ntitle: T\n${value}\n---\n`, 'T.md');
+    return parsed.kind === 'book' ? parsed.record.formats : 'not a book';
+  };
+
+  it.each([
+    ['a list', 'formats: [paperback, audiobook]', ['paperback', 'audiobook']],
+    ['a block list', 'formats:\n  - kindle\n  - ebook', ['kindle', 'ebook']],
+    ['a single value', 'formats: hardback', ['hardback']],
+    ['any case', 'formats: [Kindle, PHYSICAL]', ['kindle', 'physical']],
+    ['repeats', 'formats: [ebook, Ebook]', ['ebook']],
+    ['values outside the set', 'formats: [vinyl, 7, null, paperback]', ['paperback']],
+  ])('reads %s', (_name, value, wanted) => {
+    expect(formatsOf(value)).toEqual(wanted);
+  });
+
+  it.each([
+    'title2: x',
+    'formats:',
+    'formats: []',
+    'formats: [vinyl]',
+    'formats: 7',
+    'formats: {a: 1}',
+  ])('has no list, and still a book, for `%s`', (value) => {
+    expect(formatsOf(value)).toBeUndefined();
+  });
+});

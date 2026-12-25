@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -139,6 +139,140 @@ describe('importBooks', () => {
     expect(result.added).toBe(3);
     expect(result.duplicates).toBe(3);
     expect(await vault.listBooks()).toHaveLength(0);
+  });
+
+  describe('when the book is already shelved', () => {
+    const AUDIOBOOK = parseAudibleExport([{ Title: 'Lantern Work', AuthorNames: 'Ida Marsh' }]);
+
+    const shelve = async (name: string, ...keys: string[]): Promise<void> => {
+      await mkdir(join(dir, 'Library'), { recursive: true });
+      const title = keys.some((key) => key.startsWith('title:')) ? [] : ['title: Lantern Work'];
+      const lines = ['---', 'type: book', ...title, 'author: Ida Marsh', ...keys];
+      await writeFile(join(dir, 'Library', name), [...lines, '---', '', 'Body.', ''].join('\n'));
+    };
+
+    const files = async (): Promise<Record<string, string>> => {
+      const names = (await readdir(join(dir, 'Library'))).sort();
+      const read = names.map(async (name) => [
+        name,
+        await readFile(join(dir, 'Library', name), 'utf8'),
+      ]);
+      return Object.fromEntries(await Promise.all(read)) as Record<string, string>;
+    };
+
+    const run = async (options: { addFormats?: boolean; dryRun?: boolean } = {}) => {
+      const vault = new ObsidianAdapter(dir);
+      const result = await importBooks(AUDIOBOOK, vault, { skipCovers: true, ...options });
+      const [outcome] = result.outcomes;
+      if (outcome?.kind !== 'duplicate') throw new Error(`not a duplicate: ${outcome?.kind}`);
+      return outcome;
+    };
+
+    it.each([
+      ['a plain run', {}],
+      ['a dry run', { dryRun: true }],
+      ['a dry run asked to add formats', { dryRun: true, addFormats: true }],
+    ])('only reports the format on %s', async (_name, options) => {
+      await shelve('Lantern Work.md', 'formats: [paperback]');
+      const before = await files();
+
+      expect((await run(options)).format).toEqual({ state: 'would-add', formats: ['audiobook'] });
+      expect(await files()).toEqual(before);
+    });
+
+    it('adds the format to the list, once', async () => {
+      await shelve('Lantern Work.md', 'formats: [paperback]');
+
+      const first = await run({ addFormats: true });
+      const after = await files();
+
+      expect(first.format).toEqual({ state: 'added', formats: ['audiobook'] });
+      expect(after['Lantern Work.md']).toContain('\nformats: [paperback, audiobook]\n');
+      expect((await run({ addFormats: true })).format).toBeUndefined();
+      expect(await files()).toEqual(after);
+    });
+
+    it('starts the list from a declared binding', async () => {
+      await shelve('Lantern Work.md', 'binding: hardback');
+
+      const outcome = await run({ addFormats: true });
+
+      expect(outcome.format).toEqual({ state: 'added', formats: ['hardback', 'audiobook'] });
+      expect((await files())['Lantern Work.md']).toContain('\nformats: [hardback, audiobook]\n');
+    });
+
+    it.each([
+      ['by-hand', 'a note that says neither', []],
+      ['wishlist', 'a wishlist book', ['status: wishlist', 'formats: [paperback]']],
+      ['refused', 'a list in a shape it does not write', ['formats: [paperback] # blue']],
+    ])('reports %s for %s, in a preview too, and writes nothing', async (state, _name, keys) => {
+      await shelve('Lantern Work.md', ...keys);
+      const before = await files();
+
+      for (const addFormats of [false, true]) {
+        expect((await run({ addFormats })).format).toEqual({ state, formats: ['audiobook'] });
+      }
+      expect(await files()).toEqual(before);
+    });
+
+    it('writes to the note with the very title, not to a sequel found first', async () => {
+      await shelve('A.md', 'title: Lantern Work Returns', 'formats: [paperback]');
+      await shelve('B.md', 'formats: [hardback]');
+      const before = await files();
+
+      expect((await run({ addFormats: true })).existing).toBe('Lantern Work');
+      const after = await files();
+      expect(after['A.md']).toBe(before['A.md']);
+      expect(after['B.md']).toContain('formats: [hardback, audiobook]');
+    });
+
+    it('writes to the owned note, not to a wishlist one found first', async () => {
+      await shelve('A.md', 'status: wishlist');
+      await shelve('B.md', 'formats: [hardback]');
+
+      expect((await run({ addFormats: true })).format?.state).toBe('added');
+      expect((await files())['B.md']).toContain('formats: [hardback, audiobook]');
+    });
+
+    it.each([true, false])('counts a book listed twice once (adding: %s)', async (addFormats) => {
+      await shelve('Lantern Work.md', 'formats: [paperback]');
+      const result = await importBooks([...AUDIOBOOK, ...AUDIOBOOK], new ObsidianAdapter(dir), {
+        skipCovers: true,
+        addFormats,
+      });
+
+      const states = result.outcomes.map((o) =>
+        o.kind === 'duplicate' ? o.format?.state : o.kind,
+      );
+      expect(states).toEqual([addFormats ? 'added' : 'would-add', undefined]);
+    });
+
+    it.each([
+      ['the list', 'formats: [audiobook]'],
+      ['the tag', 'tags: [audiobook]'],
+      ['the tag as typed by hand', 'tags: ["#Audiobook"]'],
+    ])('leaves a pair of notes alone when %s marks one of them', async (_name, mark) => {
+      for (const [print, audio] of [
+        ['A.md', 'B.md'],
+        ['B.md', 'A.md'],
+      ] as const) {
+        await shelve(print, 'formats: [paperback]');
+        await shelve(audio, mark);
+        const before = await files();
+
+        expect((await run({ addFormats: true })).format).toBeUndefined();
+        expect(await files()).toEqual(before);
+      }
+    });
+
+    it('writes the list on a new audiobook, beside its tag', async () => {
+      const vault = new ObsidianAdapter(dir);
+      await importBooks(AUDIOBOOK, vault, { skipCovers: true });
+
+      const [record] = await vault.listBooks();
+      expect(record?.formats).toEqual(['audiobook']);
+      expect(record?.tags).toEqual(['audiobook']);
+    });
   });
 
   describe('given a reading language the table does not hold', () => {

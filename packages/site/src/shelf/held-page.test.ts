@@ -131,6 +131,7 @@ describe('the right-hand page', () => {
     const full = book({
       tags: ['autumn'],
       publisher: 'Fieldfare Press',
+      formats: ['paperback'],
       subjects: 'Fiction; Gardens',
       cover: 'covers/a.jpg',
     });
@@ -139,6 +140,7 @@ describe('the right-hand page', () => {
       'reading',
       'tags',
       'object',
+      'formats',
       'subjects',
       'links',
       'close-foot',
@@ -174,7 +176,7 @@ describe('the pages as built', () => {
 
   const build = (narrow: boolean) =>
     buildPages(
-      book({ title: TITLE, author: AUTHOR }),
+      book({ title: TITLE, author: AUTHOR, formats: ['ebook'] }),
       { width: 1, height: 1.5 },
       { narrow, thoughts: true },
     ) as unknown as {
@@ -194,6 +196,11 @@ describe('the pages as built', () => {
     expect(title?.children).toEqual([]);
     expect(author?.textContent).toBe(AUTHOR);
     expect(markupWrites).toEqual([]);
+  });
+
+  it('draws the formats line on the right-hand page', () => {
+    const [line] = byClass(build(false).right, 'formats');
+    expect(line?.textContent).toBe('Owned as ebook');
   });
 
   it('lands them as text on a phone too, where the right-hand page leads with them', () => {

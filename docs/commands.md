@@ -28,6 +28,7 @@ restated here, because a rule with two homes is a rule that drifts
 - [`pnpm preview:fixture` and `scripts/browserstack-local.ts` — the room on a real device](#pnpm-previewfixture-and-scriptsbrowserstack-localts--the-room-on-a-real-device)
 - [`pnpm worktree <branch>`](#pnpm-worktree-branch)
 - [`pnpm stacks covers --bigger` — swapping small covers](#pnpm-stacks-covers---bigger--swapping-small-covers)
+- [`pnpm stacks import audible` — a book already on the shelf](#pnpm-stacks-import-audible--a-book-already-on-the-shelf)
 - [`pnpm mutation:run` and `pnpm mutation:score`](#pnpm-mutationrun-and-pnpm-mutationscore)
   - [A scoped run through athanor — the only mutation run for an agent](#a-scoped-run-through-athanor--the-only-mutation-run-for-an-agent)
   - [A red dry run on a pull request (G70)](#a-red-dry-run-on-a-pull-request-g70)
@@ -800,6 +801,27 @@ A swap changes the cover file and `cover_source`. If the note's spine colour was
 - **`--undo` restores the values** of `cover_source` and the spine colour. A comment or unusual quoting on those two lines is lost in the swap and does not come back.
 
 The page and its images stay in `stacks-bigger-covers` in the system's temp folder until the next run.
+
+## `pnpm stacks import audible` — a book already on the shelf
+
+```sh
+pnpm stacks import audible <file> --dry-run       # report everything, write nothing
+pnpm stacks import audible <file>                 # add the new books; only report formats
+pnpm stacks import audible <file> --add-formats   # also add `audiobook` to notes already there
+```
+
+A book already in the vault is never imported twice. The report names it by both
+titles, the export's and the note's, and says which format its note could gain. Check
+those pairs before `--add-formats`: the match is by title and author, and it can be
+wrong. The command keeps no copy of a note it changes, so back the vault up first.
+
+Some notes are reported and never written to, even with the flag:
+
+- one with neither `formats` nor `binding`, where the report gives the line to add;
+- one on the wishlist;
+- one whose `formats` is not a plain list, such as a list with a comment in it.
+
+[ADR-0273](adr/0273-a-book-lists-the-formats-it-is-owned-in.md) says why.
 
 ## `pnpm mutation:run` and `pnpm mutation:score`
 
