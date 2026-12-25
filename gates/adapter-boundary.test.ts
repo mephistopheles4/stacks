@@ -148,7 +148,7 @@ const ALLOWED = [
   // `library.json` and `covers/` over it — to a browser. It reads only paths
   // under the two folders its caller names, refuses any segment that could
   // climb out of them, and writes nothing. The library it may serve was
-  // published from a fixture vault by the CLI; it never opens a note.
+  // published by the CLI's public build; it never opens a note.
   'scripts/lib/serve-dist.ts',
   // Empties the one folder its caller names, where the phone view's builds go,
   // and watches the site's and core's source folders for file names. It opens
