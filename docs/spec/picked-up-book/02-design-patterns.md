@@ -239,7 +239,9 @@ a quote withholds it.
 
 One case stays open. A description written before the quote was added is plain text,
 and if its heading line is deleted it ships as the owner's own words. A lone `About`
-line or heading in the section still withholds it.
+line or heading in the section still withholds it. The owner's old sections were
+quoted on 25 December 2026 and none was left plain, so this holds only for a plain
+description in another vault.
 
 ## One predicate and two switches
 

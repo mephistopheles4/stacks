@@ -81,7 +81,7 @@ What is true of the picked-up book today, and the test that holds each claim.
 
 **C33.** A provider's description is written as a block quote, and withholds the section it lands in when its heading is lost. Test: [`read-public-section.test.ts`](../../../packages/core/src/adapters/read-public-section.test.ts), "N86: quotes every line, an empty one as `>`, and the owner’s later Thoughts ship alone" · "N87: withholds as a quote when the heading is %s".
 
-**C34.** An unquoted description whose `## About` line is deleted ships as Thoughts. This is the one known way past C33. Test: [`thoughts-named-cases.test.ts`](../../../packages/core/src/adapters/thoughts-named-cases.test.ts), "a plain blurb whose heading line is deleted: still ships, the one case left open".
+**C34.** An unquoted description whose `## About` line is deleted ships as Thoughts. This is the one known way past C33. The owner's old sections were quoted on 25 December 2026 and none was left plain, so the test stays for a plain description in another vault. Test: [`thoughts-named-cases.test.ts`](../../../packages/core/src/adapters/thoughts-named-cases.test.ts), "a plain blurb whose heading line is deleted: still ships, the one case left open".
 
 ## What a build stages
 
