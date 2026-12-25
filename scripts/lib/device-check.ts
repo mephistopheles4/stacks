@@ -13,6 +13,7 @@
  */
 
 import type { Capabilities, Point } from './browserstack-driver.ts';
+import type { Verdict as SwipeVerdict } from './ios-swipe.ts';
 
 /** The most a tap may land from where it was asked and still be the browser's own offset, in px. */
 const MAX_TAP_SHIFT = 300;
@@ -65,6 +66,8 @@ export interface Visit {
   /** The file name its screenshot takes, and the name of its session. */
   readonly slug: string;
   readonly label: string;
+  /** Whether a finger scrolls the long book's open page at the end: a phone's first visit. */
+  readonly swipe: boolean;
 }
 
 /**
@@ -82,6 +85,7 @@ export function visitsOf(device: Device): readonly Visit[] {
     room: EXPECTED_ROOM,
     slug: device.slug,
     label: device.label,
+    swipe: device.pointer === 'touch',
   };
   if (device.pointer !== 'touch') return [first];
   return [
@@ -92,6 +96,7 @@ export function visitsOf(device: Device): readonly Visit[] {
       room: SECOND_ROOM,
       slug: `${device.slug}-${SECOND_ROOM}`,
       label: `${device.label}, ${SECOND_ROOM}`,
+      swipe: false,
     },
   ];
 }
@@ -354,6 +359,8 @@ export interface Measured {
   readonly room?: RoomAnswer;
   readonly held?: HeldAnswer;
   readonly after?: AfterHold;
+  /** `judge`'s verdict on the swipe: its line is that file's words and numbers. */
+  readonly swiped?: SwipeVerdict;
   /** `undefined` when the device returned no console log. */
   readonly consoleErrors?: number | undefined;
   readonly screenshot?: boolean;
@@ -384,9 +391,9 @@ export function brokenOff(visit: Visit, measured: Measured, reason: string): Ver
 /**
  * The verdict for one visit. It fails when the room the page was asked for is not the one drawn,
  * the click did not hold the book, the address changed, the context was lost (the fallback is
- * anything but `none`), the book was not still held after the hold, the address changed during it, or
- * the console logged an error. A device with no console log is `console: not reported`, and that
- * never fails it.
+ * anything but `none`), the book was not still held after the hold, the address changed during it, a
+ * visit that swipes did not scroll the page, or the console logged an error. A device with no console
+ * log is `console: not reported`, and that never fails it.
  */
 export function judgeVisit(visit: Visit, measured: Measured): Verdict {
   const problems: string[] = [];
@@ -402,6 +409,9 @@ export function judgeVisit(visit: Visit, measured: Measured): Verdict {
     if (!measured.after.stillHeld) problems.push('the book was not still held');
     if (!measured.after.sameAddress) problems.push('the address changed during the hold');
   }
+  if (visit.swipe && measured.swiped?.scrolled !== true) {
+    problems.push(`a finger did not scroll the page (${measured.swiped?.line ?? 'never read'})`);
+  }
   if (measured.consoleErrors !== undefined && measured.consoleErrors > 0) {
     problems.push(`${String(measured.consoleErrors)} console error(s)`);
   }
@@ -412,7 +422,11 @@ export function judgeVisit(visit: Visit, measured: Measured): Verdict {
   if (problems.length > 0) {
     return { ok: false, line: `FAIL ${visit.label}: ${problems.join('; ')}; ${consoleNote}` };
   }
-  return { ok: true, line: `PASS ${visit.label}: room drawn, held, context kept; ${consoleNote}` };
+  const scrolled = visit.swipe ? ', page scrolled' : '';
+  return {
+    ok: true,
+    line: `PASS ${visit.label}: room drawn, held, context kept${scrolled}; ${consoleNote}`,
+  };
 }
 
 /**

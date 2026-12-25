@@ -38,8 +38,8 @@ three and no GSAP, and reaches the page only through the effects it is given, so
 every rule in it has a unit test.
 [`pickup.ts`](../../../packages/site/src/shelf/pickup.ts) draws what it decides. It
 has no unit test. No check before a merge opens a page, and the one that runs after
-it never opens the book. A rule put in `pickup.ts` is a
-rule nothing holds, so put a decision in the state machine or in one of the small
+it only opens one book and scrolls it. A rule put in `pickup.ts` is a
+rule almost nothing holds, so put a decision in the state machine or in one of the small
 pure modules beside it.
 
 `pickup.ts` moves the shelf's own `THREE.Group`. `lift` changes the group and
@@ -139,8 +139,8 @@ opens the book.
 A page moves to the flat layer only when its four corners fit a flat rectangle. A
 refused move is retried on every frame, and warns once.
 
-`scripts/ios-swipe-check.ts` drives the one check of this on an iPhone. It is run by
-hand.
+`pnpm check:devices` scrolls the page with a finger on a real iPhone and a real Pixel,
+after merge. `scripts/ios-swipe-check.ts` is the same swipe, run by hand.
 
 ## What the pages carry
 
@@ -263,7 +263,8 @@ the last build ship again.
 `pnpm check:devices` runs after merge and never before it. It checks on three devices
 that the default room is drawn, and on the two phones the scriptorium too. In each it
 taps a book, and checks that the address is unchanged and that the context survives the
-hold: 60 seconds on the Pixel, ten on the other two. It never opens the book.
+hold: 60 seconds on the Pixel, ten on the other two. On the two phones it then opens the
+book with the longest Thoughts and scrolls its page with a finger.
 [`gates.md`](../../gates.md), row G35 (`enhanced-card`), lists what lost its check with the smoke gate. The
 open spread, focus, the controls, the flat layer, the held cover and the veil are
 checked by opening the page.

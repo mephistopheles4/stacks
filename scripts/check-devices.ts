@@ -20,8 +20,10 @@
  * shelf to report ready, taps a book and waits for the shelf to name it held with the address
  * unchanged, holds it (60 seconds on the Pixel, 10 on the others), fails if the shelf fell back to
  * painted shadows (a lost context), reads the session's console-error count and saves one
- * screenshot. Every wait is on a shelf state flag with a 60-second ceiling, and a room still
- * loading gets up to three of them; the hold is the one thing measured with a clock.
+ * screenshot. A phone's first visit then puts that book back, opens the one with the longest Thoughts
+ * and swipes its page with one finger, and fails unless the page scrolled (`lib/ios-swipe.ts`).
+ * Every wait before the swipe is on a shelf state flag with a 60-second ceiling, and a room still
+ * loading gets up to three of them; the hold and the swipe's settling are measured with a clock.
  *
  * **It runs in CI after merge only**, in the key-holding job of `.github/workflows/devices.yml`,
  * under Node's own type stripping with no installed package. So everything it imports is a Node
@@ -35,7 +37,13 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDriver, parseCredentials, scrub } from './lib/browserstack-driver.ts';
+import {
+  createDriver,
+  parseCredentials,
+  scrub,
+  type Driver,
+  type Point,
+} from './lib/browserstack-driver.ts';
 import {
   binaryArgs,
   readKey,
@@ -74,12 +82,28 @@ import {
   type Verdict,
   type Visit,
 } from './lib/device-check.ts';
-import { DEFAULT_PORT, judgeServed } from './lib/ios-swipe.ts';
+import {
+  ARM_SCROLL_COUNT,
+  CLOSE_AND_READ_FALLBACK,
+  DEFAULT_PORT,
+  FIND_AND_OPEN,
+  READ_AFTER,
+  judge,
+  judgeServed,
+  readAfter,
+  readArmed,
+  readClosing,
+  readOpened,
+  swipePath,
+  type Verdict as SwipeVerdict,
+} from './lib/ios-swipe.ts';
 import { serveDist } from './lib/serve-dist.ts';
 
 const CREDENTIAL_FILE = join(homedir(), '.config', 'browserstack.env');
 const REQUEST_TIMEOUT_MS = 120_000;
 const TUNNEL_CEILING_MS = 60_000;
+const DRAG_MS = 700;
+const MOMENTUM_MS = 1500;
 
 interface Args {
   readonly dist: string;
@@ -162,6 +186,31 @@ interface RunOptions {
   readonly identifier: string;
 }
 
+/**
+ * Puts the held book back, opens the one with the longest Thoughts and drags one finger up its page.
+ * iOS starts a scroll from a finger only (ADR-0151), so a script setting `scrollTop` would show nothing.
+ */
+async function swipeLongPage(driver: Driver, shift: Point): Promise<SwipeVerdict> {
+  const back = readClosing(await driver.runAsync(CLOSE_AND_READ_FALLBACK));
+  if (back === undefined) fail(UNEXPECTED);
+  if (back !== 'none') fail(`the first book did not go back cleanly (${back})`);
+  const opened = readOpened(await driver.runAsync(FIND_AND_OPEN));
+  if (opened === undefined) fail(UNEXPECTED);
+  if ('error' in opened) fail(opened.error);
+  const armed = readArmed(await driver.run(ARM_SCROLL_COUNT));
+  if (armed === undefined) fail(UNEXPECTED);
+  if ('error' in armed) fail(armed.error);
+  const { from, to } = swipePath(armed);
+  const shifted = (at: Point): Point => ({ x: at.x + shift.x, y: at.y + shift.y });
+  await driver.swipe(shifted(from), shifted(to), DRAG_MS);
+  await sleep(MOMENTUM_MS);
+  const after = readAfter(await driver.run(READ_AFTER));
+  if (after === undefined) fail(UNEXPECTED);
+  const closing = readClosing(await driver.runAsync(CLOSE_AND_READ_FALLBACK));
+  if (closing === undefined) fail(UNEXPECTED);
+  return judge(armed, after, false, closing);
+}
+
 /** One visit from open to verdict. A failure is a verdict, never a thrown page string. */
 async function runVisit(visit: Visit, key: Key, options: RunOptions): Promise<Verdict> {
   const driver = createDriver({ user: key.username, key: key.accessKey }, (url, init) =>
@@ -221,6 +270,11 @@ async function runVisit(visit: Visit, key: Key, options: RunOptions): Promise<Ve
 
     const png = Buffer.from(await driver.screenshot(), 'base64');
     writeFileSync(join(options.out, `${visit.slug}.png`), png);
+
+    // After a failed hold the verdict names that failure, which a throw from the swipe would hide.
+    if (visit.swipe && after.fallback === 'none' && after.stillHeld) {
+      measured = { ...measured, swiped: await swipeLongPage(driver, shift) };
+    }
   } catch (error) {
     // A step that failed is the visit's verdict; the hub's and the page's text were scrubbed.
     const reason = scrub(error instanceof Error ? error.message : 'unknown failure', [
