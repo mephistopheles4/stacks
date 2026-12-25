@@ -234,6 +234,13 @@ function findShelved(
     if (byIsbn !== undefined) return byIsbn.title;
   }
 
+  // With no author to compare, a book of the very same title is the best answer there is.
+  if (author === undefined) {
+    const name = normaliseTitleAuthor(title);
+    const sameTitle = shelved.find((book) => normaliseTitleAuthor(book.title) === name);
+    if (name.length > 0 && sameTitle !== undefined) return sameTitle.title;
+  }
+
   const titleAuthor = `${title} ${author ?? ''}`;
   return probablyShelved(titleAuthor, shelved)[0]?.title;
 }
