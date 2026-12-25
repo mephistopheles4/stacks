@@ -102,6 +102,16 @@
     --held-target: 66px;
   }
 
+  /*
+   * More to read below: a shade along the foot of a page that scrolls. The first layer is paper, and
+   * scrolls with the text, so it covers the shade at the end, and always on a page that fits.
+   */
+  .shelf :global(.held-page-right) {
+    background:
+      linear-gradient(#ece2cf, #ece2cf) bottom / calc(100% - 80px) 24px no-repeat local,
+      linear-gradient(transparent, rgba(43, 37, 32, 0.22)) bottom / calc(100% - 80px) 24px no-repeat;
+  }
+
   /* Focused by script when the book is opened from its button: no ring on a 3D page. */
   .shelf :global(.held-page-right:focus) {
     outline: none;

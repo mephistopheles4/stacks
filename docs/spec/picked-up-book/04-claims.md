@@ -53,6 +53,8 @@ What is true of the picked-up book today, and the test that holds each claim.
 
 **C44.** At rest the details read at 12.5px or more and every control on a page is 44px or more each way, measured at 1280x800 and at 390x844. A smaller window draws the pages smaller. That a phone's page is marked for its larger type is held by [`held-page.test.ts`](../../../packages/site/src/shelf/held-page.test.ts), "marks the pages a phone draws smaller, so the styles can lay them out larger". The sizes on the screen are held by no test.
 
+**C45.** While a right page has more below, a shade lies along its foot, so a page that ends exactly between two lines still shows it goes on. It is gone at the end and on a page that fits. Held by no test.
+
 **C22.** The reading line always leads with the status word, the object line goes when all five of its facts are absent, and an undeclared binding is never shown. Test: [`card.test.ts`](../../../packages/site/src/shelf/card.test.ts), "leads the reading line with the status word, even for `read`" · "drops the object line whole when all five facts are absent" · "never invents a binding for a book that declares none".
 
 **C43.** The formats owned show as one line in the order of the note, directly below the object line. A book with no list has no such line, and neither has a wishlist book. Test: [`card.test.ts`](../../../packages/site/src/shelf/card.test.ts), "names the formats owned, in the order of the note" · "is absent with no list, and on a wishlist book, which nobody owns yet"; [`held-page.test.ts`](../../../packages/site/src/shelf/held-page.test.ts), "carries every optional line the card would, in the card order, and the foot control".
