@@ -204,6 +204,38 @@ describe('importBooks', () => {
     expect(result.duplicates).toBe(1);
   });
 
+  it('takes the note that matches with all its authors before one that matches with a single one', async () => {
+    const vault = new ObsidianAdapter(dir);
+    const author = 'Ada Whitlock, Marisol Vane';
+    await vault.writeBook({ title: 'Salt', author });
+    await vault.writeBook({ title: 'Salt Harbour Winter', author });
+
+    const result = await importBooks(
+      [{ input: { title: 'Salt Harbour Winter', author: 'Ada Whitlock' } }],
+      vault,
+      { skipCovers: true },
+    );
+
+    expect(result.outcomes).toMatchObject([{ kind: 'duplicate', existing: 'Salt Harbour Winter' }]);
+  });
+
+  it.each([
+    ['Ada Whitlock, PhD', 'Marisol Vane, PhD'],
+    ['Vane, Marisol', 'Marisol Whitlock'],
+    ['Ada Whitlock, \u6751\u4E0A \u6625\u6A39', 'Marisol Vane'],
+  ])('does not take part of a name for an author: %s and %s', async (shelved, author) => {
+    const vault = new ObsidianAdapter(dir);
+    await vault.writeBook({ title: 'Long Harbour Winter', author: shelved });
+
+    const result = await importBooks(
+      [{ input: { title: 'Long Harbour Winter: A Memoir', author } }],
+      vault,
+      { skipCovers: true },
+    );
+
+    expect(result.added).toBe(1);
+  });
+
   it('catches a book duplicated inside one export, even in a dry run', async () => {
     const vault = new ObsidianAdapter(dir);
     const books = parseAudibleExport(EXPORT);

@@ -3,10 +3,10 @@ import { cacheCover } from './covers/cache-cover.ts';
 import { coverKeys } from './covers/cover-keys.ts';
 import {
   isProbablySameBook,
-  isProbablyShelved,
   isValidIsbn,
   normaliseIsbn,
   normaliseTitleAuthor,
+  probablyShelved,
 } from './identity.ts';
 import { ABOUT_HEADING } from './enrich.ts';
 import {
@@ -235,5 +235,5 @@ function findShelved(
   }
 
   const titleAuthor = `${title} ${author ?? ''}`;
-  return shelved.find((book) => isProbablyShelved(titleAuthor, book))?.title;
+  return probablyShelved(titleAuthor, shelved)[0]?.title;
 }

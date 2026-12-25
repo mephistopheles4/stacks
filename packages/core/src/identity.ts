@@ -124,18 +124,28 @@ export function isProbablySameBook(a: string, b: string): boolean {
 }
 
 /**
- * Is this "title author" string the shelved book?
+ * The shelved books this "title author" string probably names.
  *
- * Asked with all its authors, then with each one alone: an export often names only the first, and
- * the others would count against the match.
+ * Compared with all of a book's authors first. Only when no book matches is each author tried alone:
+ * an export often names just one, and the others would count against the match.
  */
-export function isProbablyShelved(
+export function probablyShelved<T extends { readonly title: string; readonly author?: string }>(
   titleAuthor: string,
-  book: { readonly title: string; readonly author?: string },
-): boolean {
-  const all = book.author ?? '';
-  const each = all.split(',').filter((name) => name.trim().length > 0);
-  return [all, ...each].some((names) => isProbablySameBook(titleAuthor, `${book.title} ${names}`));
+  shelved: readonly T[],
+): readonly T[] {
+  const matches = (book: T, names: string): boolean =>
+    isProbablySameBook(titleAuthor, `${book.title} ${names}`);
+
+  const whole = shelved.filter((book) => matches(book, book.author ?? ''));
+  if (whole.length > 0) return whole;
+  return shelved.filter((book) =>
+    (book.author ?? '').split(',').some((name) => isFullName(name) && matches(book, name)),
+  );
+}
+
+/** Two words that survive normalising, so neither "PhD" nor the surname in "Vane, Marisol" counts. */
+function isFullName(name: string): boolean {
+  return /\S\s+\S/.test(name) && normaliseTitleAuthor(name).includes(' ');
 }
 
 /**
