@@ -125,7 +125,7 @@ describe('addBook — duplicate reporting', () => {
       return findsThinkingInSystems(url);
     };
 
-    expect((await addBook('Staff Engineer', vault, counting)).kind).toBe('duplicate');
+    expect((await addBook('Staff Engineer Will Larson', vault, counting)).kind).toBe('duplicate');
     await expect(addBook('Thinking in Systems', vault, counting)).rejects.toThrow(
       /Library\/Broken\.md/,
     );
