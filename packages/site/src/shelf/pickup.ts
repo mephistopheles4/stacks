@@ -115,7 +115,8 @@ interface Lifted {
   readonly pageObjects: readonly CSS3DObject[];
   /** The pages, their slots, and whether they are in the flat layer. */
   readonly flat: FlatBook;
-  readonly narrow: boolean;
+  /** A phone's framing, the right page alone: it follows the window while the book is out. */
+  narrow: boolean;
   track: Track | undefined;
   /** The held copy while it is swapped in, and what it replaced. */
   heldCover?: { readonly texture: THREE.Texture; readonly shelfMap: THREE.Texture | null };
@@ -857,7 +858,10 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
   };
 
   const pose = (): void => {
+    const narrow = current.camera.aspect < NARROW_ASPECT;
     for (const entry of lifted.values()) {
+      entry.narrow = narrow;
+      entry.pages.setNarrow(narrow);
       const { p } = entry;
       const { group } = entry.staged;
       const o = p.o;
