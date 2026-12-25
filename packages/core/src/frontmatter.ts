@@ -92,11 +92,13 @@ export const FRONTMATTER_CONTRACT = {
  */
 export const FRONTMATTER_BLOCK = /^﻿?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
+/** An opening fence with no closing one right under it: `FRONTMATTER_BLOCK` misses an empty block. */
+const FRONTMATTER_OPENING = /^\uFEFF?---[ \t]*\r?\n(?!---[ \t]*(?:\r?\n|$))/;
+
 export function parseNote(source: string, sourcePath: string): ParsedNote {
   const match = FRONTMATTER_BLOCK.exec(source);
   if (match?.[1] === undefined) {
-    // No frontmatter at all: an ordinary note, not a broken book.
-    return { kind: 'not-a-book' };
+    return withoutFrontmatter(source);
   }
 
   let data: unknown;
@@ -162,24 +164,35 @@ export function parseNote(source: string, sourcePath: string): ParsedNote {
   };
 }
 
+/**
+ * A note with no frontmatter is ordinary. One that opens it, says it is a book and never closes it is
+ * a book missing from the shelf.
+ */
+function withoutFrontmatter(source: string): ParsedNote {
+  return FRONTMATTER_OPENING.test(source) && saysTypeBook(source)
+    ? { kind: 'invalid', reason: 'its frontmatter has no closing `---`' }
+    : { kind: 'not-a-book' };
+}
+
 /** How many lines count as the top of a note, where its properties are. */
 const TOP_LINES = 40;
 
 /**
  * Whether a note says `type: book` near its top and yet does not read as a book.
  *
- * Read byte by byte with NULs dropped, so that line is found in a UTF-16 or Windows-1252 file too. A
- * code block ends the top: a note that quotes the format is not a book.
+ * Read byte by byte with NULs dropped, so that line is found in a UTF-16 or Windows-1252 file too.
  */
 export function isBrokenBook(bytes: Buffer): boolean {
   const source = bytes.toString('utf8');
   const readsAsText = Buffer.from(source, 'utf8').equals(bytes);
   if (readsAsText && parseNote(source, '').kind === 'book') return false;
 
-  const lines = bytes
-    .toString('latin1')
-    .replaceAll('\0', '')
-    .split(/[\r\n]+/);
+  return saysTypeBook(bytes.toString('latin1').replaceAll('\0', ''));
+}
+
+/** A code block ends the top of a note: one that quotes the format is not a book. */
+function saysTypeBook(text: string): boolean {
+  const lines = text.split(/[\r\n]+/);
   const code = lines.findIndex((line) => /^\s*(?:```|~~~)/.test(line));
   return lines
     .slice(0, code === -1 ? TOP_LINES : Math.min(code, TOP_LINES))

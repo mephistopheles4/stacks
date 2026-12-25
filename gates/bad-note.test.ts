@@ -62,16 +62,27 @@ const CORPUS: readonly Hostile[] = [
   },
   {
     name: 'unterminated frontmatter',
-    // NOTE: this reads as `not-a-book`, not `invalid`, because FRONTMATTER_BLOCK
-    // requires a closing fence and so never matches. There is a defensible
-    // argument that a file opening with `---` and `type: book` is a *malformed
-    // book* and should be warned about by name rather than dropped in silence.
-    // Asserted as it behaves, deliberately: G3's remit is crashes, and this is
-    // not one. The asymmetry is a finding for the owner, not something to widen
-    // the parser over from inside a gate.
     source: '---\ntype: book\ntitle: The Half-Closed Fence\nauthor: Marisol Vane\n\nBody text.\n',
+    expected: 'invalid',
+    why: 'it says "type: book" and is not on the shelf, so the build names it',
+  },
+  {
+    name: 'an ordinary note that opens with a rule',
+    source: '---\n\nMy book notes start like this:\n\n```yaml\ntype: book\n```\n',
     expected: 'not-a-book',
-    why: 'no closing fence, so no frontmatter block matches',
+    why: 'a rule is not frontmatter, and a quoted "type: book" claims nothing',
+  },
+  {
+    name: 'an empty frontmatter block that is closed',
+    source: '---\n---\n\ntype: book\n',
+    expected: 'not-a-book',
+    why: 'the closing fence is there, so saying it is missing would be false',
+  },
+  {
+    name: 'a "type: book" line with no fence above it',
+    source: 'type: book\ntitle: The Missing Fence\n\nBody text.\n',
+    expected: 'not-a-book',
+    why: 'nothing opens the frontmatter, so the build stays quiet',
   },
   {
     name: 'frontmatter that is a YAML list, not a map',
