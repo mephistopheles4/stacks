@@ -404,6 +404,8 @@ export interface ShelfHandle {
   readonly roomView: RoomView | undefined;
   /** Where the room stands, and what it cost: for the black box. */
   readonly room: {
+    /** The room this shelf was asked to draw, or `undefined` when it was asked for none. */
+    readonly id: string | undefined;
     readonly state: RoomState;
     readonly draws: number;
     readonly bytes: number;
@@ -666,8 +668,10 @@ function assembleShelf(
     const framing =
       roomData === undefined
         ? frameBookcase(rowCount, aspect)
-        : frameRoom(aspect, roomData.view, roomData.bounds, FOV);
+        : frameRoom(aspect, roomData.view, roomData.bounds);
     framedAt = framing.distance;
+    camera.fov = roomData?.view.fov ?? FOV;
+    camera.updateProjectionMatrix();
 
     const { position, target } = framing;
     camera.position.set(position.x, position.y, position.z);
@@ -1214,6 +1218,7 @@ function assembleShelf(
 
     get room() {
       return {
+        id: request?.id,
         state: roomState,
         draws: room?.draws ?? 0,
         bytes: room?.bytes ?? 0,

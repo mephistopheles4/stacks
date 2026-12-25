@@ -1,0 +1,36 @@
+{
+  "note": "What the page reads off the room's GLB instead of keeping in code (ADR-0164), written into the GLB as named empties by shared/add_room_data.mjs. A position is in the GLB's own coordinates (three's: y up), one unit being 0.3215 m. `view_open` is the start view the owner chose on 2026-12-24, from the right over the desk, with the 47-degree lens the pictures they approved were drawn through (`fov`); `span`, `height` and `aspect` are what that camera shows at its target, so the page stands exactly there at every window. `bounds_min` and `bounds_max` are the box the opening view is framed in: 0.3 inside the side walls (-10.26 and 7.78) and the back wall (-0.4), 0.5 short of the front wall (20.53), above the floor and below the vault. The lights fall on the bookcases and the books only, which the app draws; the room has its light baked in. The key is the baked daylight, from the front left. The lamp is the candles on the desk, and the fill is their glow from the right.",
+  "view_open": {
+    "position": [7.254, 5.565, 14.435],
+    "target": [1.866, 3.11, 5.443],
+    "span": 9.362,
+    "height": 9.362,
+    "aspect": 1,
+    "fov": 47
+  },
+  "bounds_min": [-9.96, 0.5, -0.1],
+  "bounds_max": [7.476, 10.5, 20],
+  "lights": {
+    "live_ambient": { "colour": "ffe0bd", "intensity": 0.45 },
+    "live_key": {
+      "position": [-4.2, 9.2, 12.5],
+      "of_height": 0,
+      "colour": "ffe2bd",
+      "intensity": 2.2
+    },
+    "live_fill": {
+      "position": [6, 3, 7],
+      "of_height": 0,
+      "colour": "ffb070",
+      "intensity": 0.5
+    },
+    "live_lamp": {
+      "position": [5.75, 3.75, 7.2],
+      "of_height": 0,
+      "colour": "ff9f55",
+      "intensity": 26,
+      "distance": 16,
+      "decay": 2
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { until } from '../../../../gates/test-kit.ts';
+import { FOV } from './framing.ts';
 import { DEFAULT_ROOM_ID, ROOMS } from './room-mode.ts';
 import { DEFAULT_SETTINGS } from './shelf-settings.ts';
 
@@ -17,7 +18,12 @@ import { DEFAULT_SETTINGS } from './shelf-settings.ts';
 
 const three = vi.hoisted(() => ({
   renderers: [] as { disposed: boolean }[],
-  cameras: [] as { far: number; near: number; position: { set(...at: number[]): void } }[],
+  cameras: [] as {
+    fov: number;
+    far: number;
+    near: number;
+    position: { set(...at: number[]): void };
+  }[],
   fogs: [] as { near: number; far: number }[],
   refuse: false,
 }));
@@ -322,6 +328,7 @@ describe('a room taken down (#637)', () => {
       settings,
       room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'] },
     });
+    expect(shelf.room.id).toBe(DEFAULT_ROOM_ID);
     const camera = three.cameras[0]!;
     const fog = three.fogs[0]!;
     const plain = { near: fog.near, far: fog.far };
@@ -338,6 +345,59 @@ describe('a room taken down (#637)', () => {
     expect(seen.fogFar).toBeCloseTo(plain.far + seen.outside, 6);
     expect(camera.far).toBe(100);
     expect({ near: fog.near, far: fog.far }).toEqual(plain);
+    shelf.dispose();
+  });
+});
+
+describe('a room with a lens of its own (ADR-0262)', () => {
+  it.each([
+    { named: 47, lens: 47 },
+    { named: FOV, lens: FOV },
+  ])('draws a room that asks for $named degrees through $lens', async ({ named, lens }) => {
+    const THREE = await import('three');
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const light = { position: [0, 0, 0], ofHeight: 1, colour: 0xffffff, intensity: 1 };
+    staged.room = () => ({
+      group: new THREE.Group(),
+      settled: Promise.resolve(),
+      dispose: () => {},
+      draws: 0,
+      bytes: 0,
+      codec: () => '',
+      data: {
+        view: {
+          position: [0, 3, 9],
+          target: [0, 3, 2],
+          span: 6,
+          height: 4,
+          aspect: 1.5,
+          fov: named,
+        },
+        bounds: { min: [-7, 0.5, -0.2], max: [9, 10, 12] },
+        slots: { slot_abandoned: { position: [6, 0, 2], rotationY: 0, extras: {} } },
+        lights: { ambient: light, key: light, fill: light },
+      },
+    });
+    const page = listeningCanvas();
+    const onDressed = vi.fn();
+    const shelf = mountShelf(page.canvas, [], {
+      settings: DEFAULT_SETTINGS,
+      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], onDressed },
+    });
+    const camera = three.cameras[0]!;
+    expect(camera.fov).toBe(FOV);
+
+    await until(() => {
+      expect(onDressed).toHaveBeenCalled();
+    });
+
+    expect(camera.fov).toBe(lens);
     shelf.dispose();
   });
 });

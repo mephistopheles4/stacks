@@ -21,8 +21,8 @@ What this script will and will not do, each a control in the threat model's bake
   fetched file already in place with a different hash is deleted and the run refuses too.
 * A hand-placed input is checked against its SHA-256: a mismatch or a missing file refuses, and the
   file is never deleted.
-* `verify_room` is the same check without the network, and `build_room.py` refuses to bake until
-  it passes.
+* `verify_room` is the same check without the network, and `build_room.py` and the scriptorium's
+  `bake_room.py` refuse to bake until it passes.
 
 Standard library only, so Blender's Python and any system Python run it.
 """
@@ -200,7 +200,7 @@ def fetch_room(room, network=True):
 
 
 def verify_room(room):
-    """The check build_room.py runs before it bakes: no network. True when every input is in place and matches."""
+    """The check build_room.py and bake_room.py run before they bake: no network. True when every input is in place and matches."""
     problems = fetch_room(room, network=False)
     for p in problems:
         print(f"[inputs] REFUSED {p}", file=sys.stderr)

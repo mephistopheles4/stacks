@@ -285,6 +285,51 @@
     color: #a89684;
   }
 
+  /*
+   * The room picker, created by ../shelf/room-picker.ts and only when there are two rooms to pick
+   * from. Below 52rem the attribution row, the picker and the Ask button do not fit side by side, so
+   * the picker takes a row of its own above the other two, which are 44px high. It goes away while a book is in hand, as the book is what is looked at.
+   */
+  .shelf :global(.room-picker) {
+    position: absolute;
+    bottom: calc(clamp(1rem, 4vw, 2.5rem) + 44px + 0.5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    /* The Ask button's plate: over a room's carpet the bare label could not be read. */
+    border: 1px solid #4a3323;
+    border-radius: 22px;
+    background: #1f1610;
+    font-size: 0.8125rem;
+    color: #a89684;
+  }
+
+  @media (min-width: 52rem) {
+    .shelf :global(.room-picker) {
+      bottom: clamp(1rem, 4vw, 2.5rem);
+    }
+  }
+
+  :global(body:has(#held-controls:not([hidden]))) .shelf :global(.room-picker) {
+    display: none;
+  }
+
+  .shelf :global(.room-picker select) {
+    height: 44px;
+    padding: 0 0.75rem 0 0.5rem;
+    border: 0;
+    border-radius: 0 22px 22px 0;
+    background: #1f1610;
+    color: #f2e8dc;
+    font: inherit;
+  }
+
+  .shelf :global(.room-picker label) {
+    padding-left: 1rem;
+  }
+
   .visually-hidden {
     position: absolute;
     width: 1px;

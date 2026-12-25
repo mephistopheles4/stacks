@@ -11,7 +11,7 @@
  * CC BY 4.0 requires the credit, so the build and `gates/room-inputs.test.ts` both stop on it, and
  * so does an entry for a page no input names (a credit for an asset that was dropped).
  *
- * Pure: no DOM, no fs. The page passes the two JSON files in.
+ * Pure: no DOM, no fs. The page passes the JSON files in, from `room-credits.ts`.
  */
 
 /** The parts of an `inputs.json` entry a credit reads. */
@@ -129,6 +129,43 @@ export function buildCredits(
   );
 }
 
+/** A room's two files, as `packages/site/rooms/<id>/` holds them. */
+export interface RoomCreditFiles {
+  readonly inputs: readonly CreditInput[];
+  readonly credits: Readonly<Record<string, CreditNote>>;
+}
+
+/** One room's part of the credits: its label, then its two sections. */
+export interface RoomCredits {
+  readonly label: string;
+  readonly required: readonly CreditRow[];
+  readonly courtesy: readonly CreditRow[];
+}
+
+/**
+ * The credits of every room on the page's list, in its order. A room with files that is not on the
+ * list is left out: nothing of it is served.
+ *
+ * @throws when a listed room has no files, so a room cannot ship uncredited.
+ */
+export function creditedRooms(
+  rooms: readonly { readonly id: string; readonly label: string }[],
+  files: Readonly<Record<string, RoomCreditFiles>>,
+): RoomCredits[] {
+  return rooms.map(({ id, label }) => {
+    const room = Object.hasOwn(files, id) ? files[id] : undefined;
+    if (room === undefined) throw new Error(`credits: no credits for the room "${id}"`);
+    return { label, ...creditSections(room.inputs, room.credits) };
+  });
+}
+
+/** The start of a sentence about the rooms: "The reading corner is", "The hall and the attic are". */
+export function roomsNamed(labels: readonly string[]): string {
+  const names = labels.map((label) => `the ${label.toLowerCase()}`);
+  const list = new Intl.ListFormat('en-GB').format(names);
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)} ${names.length === 1 ? 'is' : 'are'}`;
+}
+
 /** What `CreditList.astro` is given. */
 export interface CreditListProps {
   readonly rows: readonly CreditRow[];
@@ -154,7 +191,13 @@ export function creditSections(
   };
 }
 
-/** The heading levels under a title of `level`: the notice's own title, then its two sections. */
-export function headingLevels(level: 'h1' | 'h2'): { title: 'h1' | 'h2'; section: 'h2' | 'h3' } {
-  return { title: level, section: level === 'h1' ? 'h2' : 'h3' };
+/** The heading levels under a title of `level`: the notice's title, a room, and its two sections. */
+export function headingLevels(level: 'h1' | 'h2'): {
+  title: 'h1' | 'h2';
+  room: 'h2' | 'h3';
+  section: 'h3' | 'h4';
+} {
+  return level === 'h1'
+    ? { title: 'h1', room: 'h2', section: 'h3' }
+    : { title: 'h2', room: 'h3', section: 'h4' };
 }

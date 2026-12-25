@@ -1,0 +1,651 @@
+{
+  "room": "scriptorium",
+  "about": "Every bake input outside git (STACKS-39, ADR-0161). fetch_inputs.py fetches what carries a url and checks every entry's sha256; an entry marked manual is placed by hand under artifacts/rooms/scriptorium/ and checked, never fetched or deleted. The room's own drawn shapes are drawn.glb, beside this file and in git.",
+  "inputs": [
+    {
+      "dest": "polyhaven/WoodenChair_01/WoodenChair_01.gltf",
+      "title": "Wooden Chair 01",
+      "author": "Jake Mobley",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/WoodenChair_01",
+      "sha256": "636e78bedb0d7ff7dbcf2174c1dcda2e312b9c18d1a525b2911dcf9ca26203b7",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/WoodenChair_01/WoodenChair_01_2k.gltf"
+    },
+    {
+      "dest": "polyhaven/WoodenChair_01/textures/WoodenChair_01_arm_2k.jpg",
+      "title": "Wooden Chair 01",
+      "author": "Jake Mobley",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/WoodenChair_01",
+      "sha256": "82cc24a3859aedb7e898aa935c9e106994af94302f2182d04e0c37534687e572",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/WoodenChair_01/WoodenChair_01_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/WoodenChair_01/textures/WoodenChair_01_nor_gl_2k.jpg",
+      "title": "Wooden Chair 01",
+      "author": "Jake Mobley",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/WoodenChair_01",
+      "sha256": "6485d80a91e96ce4ac402469e97a5093c8494f4c482538562dc5f395947b3ebf",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/WoodenChair_01/WoodenChair_01_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/WoodenChair_01/WoodenChair_01.bin",
+      "title": "Wooden Chair 01",
+      "author": "Jake Mobley",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/WoodenChair_01",
+      "sha256": "d36a4fb77139769e17301904dd9fe45a19e29f01273e587bf4e7478d687a016e",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/WoodenChair_01/WoodenChair_01.bin"
+    },
+    {
+      "dest": "polyhaven/WoodenChair_01/textures/WoodenChair_01_diff_2k.jpg",
+      "title": "Wooden Chair 01",
+      "author": "Jake Mobley",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/WoodenChair_01",
+      "sha256": "0a542d26b33bc66bb25c5c03d358aef102a7c59daf1d66b87b326706575f0b77",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/WoodenChair_01/WoodenChair_01_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/GothicCabinet_01/GothicCabinet_01.gltf",
+      "title": "Gothic Cabinet 01",
+      "author": "Kirill Sannikov",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/GothicCabinet_01",
+      "sha256": "45810bf4d58c029820cfd5ed93d292c0df1b1e74f7da81fcaef7a5cc9cc61eba",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/GothicCabinet_01/GothicCabinet_01_2k.gltf"
+    },
+    {
+      "dest": "polyhaven/GothicCabinet_01/GothicCabinet_01.bin",
+      "title": "Gothic Cabinet 01",
+      "author": "Kirill Sannikov",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/GothicCabinet_01",
+      "sha256": "f1019b130872cad82d5bf5e27528a980fabbd69a9128340e5eb7530ea2d7c17b",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/GothicCabinet_01/GothicCabinet_01.bin"
+    },
+    {
+      "dest": "polyhaven/GothicCabinet_01/textures/GothicCabinet_01_arm_2k.jpg",
+      "title": "Gothic Cabinet 01",
+      "author": "Kirill Sannikov",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/GothicCabinet_01",
+      "sha256": "8c85c2c923567015312009fd54f0f713cc3077fd2c1fd260073c35ec25bf3068",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/GothicCabinet_01/GothicCabinet_01_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/GothicCabinet_01/textures/GothicCabinet_01_diff_2k.jpg",
+      "title": "Gothic Cabinet 01",
+      "author": "Kirill Sannikov",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/GothicCabinet_01",
+      "sha256": "6ebf60314f64294de357e1a50f33c57612c9ab6cf994b405cf9d40eb97d5152d",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/GothicCabinet_01/GothicCabinet_01_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/GothicCabinet_01/textures/GothicCabinet_01_nor_gl_2k.jpg",
+      "title": "Gothic Cabinet 01",
+      "author": "Kirill Sannikov",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/GothicCabinet_01",
+      "sha256": "0606f08f28cae007dbe71572bd321ab3431a83c3a0dd9fb215ed4372227e14c4",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/GothicCabinet_01/GothicCabinet_01_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/brass_goblets.gltf",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "ef54f5f61cb7cd37a28e2d3f9b19b20c8e4cd7347bfbf6cc0cf69cdb97758952",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/brass_goblets/brass_goblets_2k.gltf"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/textures/brass_goblet_02_nor_gl_2k.jpg",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "72aeb180e8df8fdffb07e82264b06b531f8172ac2d33de257dbc4f8fa330ab56",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/brass_goblets/brass_goblet_02_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/brass_goblets.bin",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "a9f5a889632e96a78cf2491b28a9947eff05a7d0507329d20a757dfab1a3c7cd",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/brass_goblets/brass_goblets.bin"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/textures/brass_goblet_01_nor_gl_2k.jpg",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "11bff944d55c1a4ea68ecc8190604cb26503df6d0f46212a42510a45428e3dc4",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/brass_goblets/brass_goblet_01_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/textures/brass_goblet_01_diff_2k.jpg",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "5008da85965d8b837bad7107f81369e7dca026b40cacaae63a22f3ec86d883ac",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/brass_goblets/brass_goblet_01_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/textures/brass_goblet_03_nor_gl_2k.jpg",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "c83b3c34a8808a07f67e1b9a89f10b23c003008b6c0c63a6fb6591c627092b2e",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/brass_goblets/brass_goblet_03_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/textures/brass_goblet_03_diff_2k.jpg",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "5053e6f223e10ff739893fe46433a77ebb883cc2c29b72226d0e86e4e4eb4d2f",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/brass_goblets/brass_goblet_03_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/textures/brass_goblet_03_arm_2k.jpg",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "8e7f162d0d18e8c06b6afa16bfec22ed3c4c4220e07a02f83e23af6141722a32",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/brass_goblets/brass_goblet_03_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/textures/brass_goblet_02_diff_2k.jpg",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "d29c51cc829b4b01a9583fe8e895fd4c6baf5c8af6a224dc440747ffcb84af1a",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/brass_goblets/brass_goblet_02_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/textures/brass_goblet_02_arm_2k.jpg",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "e420c19baed40df7e2a74c686573793f16298b698a29cb17c1cda8adc1d669e8",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/brass_goblets/brass_goblet_02_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/brass_goblets/textures/brass_goblet_01_arm_2k.jpg",
+      "title": "Brass Goblets",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brass_goblets",
+      "sha256": "c2a1105f90e82f9981b9359cb2fbdb0a4fefb12fc227f86b5133d8fc03e17e02",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/brass_goblets/brass_goblet_01_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/wooden_stool_02/wooden_stool_02.gltf",
+      "title": "Wooden Stool 02",
+      "author": "Kuutti Siitonen",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/wooden_stool_02",
+      "sha256": "df1b76aefaa6752738aed8fcdc871dbbfddb0cdd0725b013ed46a34b8ab5c2f8",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_stool_02/wooden_stool_02_2k.gltf"
+    },
+    {
+      "dest": "polyhaven/wooden_stool_02/textures/wooden_stool_02_arm_2k.jpg",
+      "title": "Wooden Stool 02",
+      "author": "Kuutti Siitonen",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/wooden_stool_02",
+      "sha256": "2024362415b94d0852c2f3f0e5caf47cd4288f8e94fd6424281120ed0806da14",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_stool_02/wooden_stool_02_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/wooden_stool_02/textures/wooden_stool_02_diff_2k.jpg",
+      "title": "Wooden Stool 02",
+      "author": "Kuutti Siitonen",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/wooden_stool_02",
+      "sha256": "a37bbab39ba005618e0a56dab4b5d69a4acd79a8ce42ecb35ff2564903b23404",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_stool_02/wooden_stool_02_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/wooden_stool_02/textures/wooden_stool_02_nor_gl_2k.jpg",
+      "title": "Wooden Stool 02",
+      "author": "Kuutti Siitonen",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/wooden_stool_02",
+      "sha256": "3c8612f0306572792036f3654b202432cc1ded9ddbcfbbbc26dbf83541c80327",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_stool_02/wooden_stool_02_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/wooden_stool_02/wooden_stool_02.bin",
+      "title": "Wooden Stool 02",
+      "author": "Kuutti Siitonen",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/wooden_stool_02",
+      "sha256": "6b277259e77b8359fa6bd97a2b09d2b59ec615dd78f301f9ef63d25013d257b8",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_stool_02/wooden_stool_02.bin"
+    },
+    {
+      "dest": "polyhaven/medieval_blocks_03/Diffuse.jpg",
+      "title": "Medieval Blocks 03",
+      "author": "Rob Tuytel",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/medieval_blocks_03",
+      "sha256": "2113b803fd1d992b1d4776c1f003105970c4c75e3741d51348c040037186349e",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/medieval_blocks_03/medieval_blocks_03_diff_4k.jpg"
+    },
+    {
+      "dest": "polyhaven/medieval_blocks_03/Displacement.jpg",
+      "title": "Medieval Blocks 03",
+      "author": "Rob Tuytel",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/medieval_blocks_03",
+      "sha256": "74b6f43125ca14db3fc67a6893ce8f8c3ded7ce00ad8071d47fa3f05d51e2956",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/medieval_blocks_03/medieval_blocks_03_disp_4k.jpg"
+    },
+    {
+      "dest": "polyhaven/stone_tile_wall/Diffuse.jpg",
+      "title": "Stone Tile Wall",
+      "author": "Charlotte Baglioni",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/stone_tile_wall",
+      "sha256": "755ee69100b468895a3f76b97657735f27424671ffe0a9b47f24fedba4d05cde",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/stone_tile_wall/stone_tile_wall_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/wood_table_worn/Diffuse.jpg",
+      "title": "Wood Table Worn",
+      "author": "Dimitrios Savva, Rico Cilliers",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/wood_table_worn",
+      "sha256": "165cdba449d56ea8e9675116622b95d7af372b7d7c47b8a98a03fcc630f1d51c",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_table_worn/wood_table_worn_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/wood_table_worn/Rough.jpg",
+      "title": "Wood Table Worn",
+      "author": "Dimitrios Savva, Rico Cilliers",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/wood_table_worn",
+      "sha256": "4263780c4b7737b8714eefcbda1b43c28f8e1e0ee2b797c125521cbe6e3889dd",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_table_worn/wood_table_worn_rough_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/wood_table_worn/Displacement.jpg",
+      "title": "Wood Table Worn",
+      "author": "Dimitrios Savva, Rico Cilliers",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/wood_table_worn",
+      "sha256": "6cd07277b91fcbe6567d72b1a86f581ae26765f810ffabe4a4d1451e22c3c901",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_table_worn/wood_table_worn_disp_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/brown_leather/Diffuse.jpg",
+      "title": "Brown Leather",
+      "author": "Rob Tuytel",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/brown_leather",
+      "sha256": "b0de2403a31efa31e501b0028c0bd8e504d5bd6318f4a5ce90c550c3067f96d8",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_leather/brown_leather_albedo_2k.jpg"
+    },
+    {
+      "dest": "cma/1960.176.1.jpg",
+      "title": "The Triumph of Eternity (from Chateau de Chaumont set)",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/1960.176.1",
+      "sha256": "82721a9fba88082a86c9635be7a2448450ca89ed46eb2478e785e0efacac0466",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph"
+    },
+    {
+      "dest": "cma/1960.176.3.jpg",
+      "title": "Time (from Chateau de Chaumont set)",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/1960.176.3",
+      "sha256": "ce8cf0bea0d0781462e07c2d134f89d4f05f914f5d6f5e00e92586106810aaa8",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph"
+    },
+    {
+      "dest": "cma/1952.465.jpg",
+      "title": "Gospel Book with Evangelist Portraits",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/1952.465",
+      "sha256": "1385ed754b57548c50fbac4f05291d2269b84c01062ee3b4ca622d858293bdf1",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph"
+    },
+    {
+      "dest": "cma/1962.287.jpg",
+      "title": "The Gotha Missal",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/1962.287",
+      "sha256": "1f92dc2b01f54fa211bc8f34d73a0a6d092af70da5bf28880a9db7c7ae9691fa",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph"
+    },
+    {
+      "dest": "cma/1930.661.jpg",
+      "title": "Antiphonary",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/1930.661",
+      "sha256": "a6172545140a3f7e665ebb9e61541d2528aed9deda8f631a612da60fbce8eaef",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph"
+    },
+    {
+      "dest": "cma/2022.134.a.jpg",
+      "title": "Leaf from an Antiphonary: Floral Initial (recto)",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/2022.134.a",
+      "sha256": "11162d0d4708f81de534b58fcb9c4c8b190f86ecea398a25040b453026150a5e",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph"
+    },
+    {
+      "dest": "cma/2022.134.b.jpg",
+      "title": "Leaf from an Antiphonary: Text (verso)",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/2022.134.b",
+      "sha256": "c95c988b0f140b3ae1903d0af676e2b6b2d197c85218e96d4a128285dab6aa2d",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph"
+    },
+    {
+      "dest": "cma/1985.60.b.jpg",
+      "title": "Bifolium from an Antiphonary: Music",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/1985.60.b",
+      "sha256": "3190797643572c55f0530070700a93a553bd47c518db671213989480ccb755b1",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph"
+    },
+    {
+      "dest": "cma/1977.89.jpg",
+      "title": "Stained Glass Panel with Aconite Leaves",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/1977.89",
+      "sha256": "b0d32790ce716f3e216de7055a5123305a03637207e94dede03aeca04c82d4d3",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph"
+    },
+    {
+      "dest": "sketchfab/celestial_globe.glb",
+      "title": "Celestial globe",
+      "author": "Virtual Museums of Małopolska",
+      "licence": "CC0",
+      "page": "https://sketchfab.com/3d-models/celestial-globe-341fa8a777e94883841409438756f747",
+      "sha256": "b7ab412451957f64d2f423d8c9b485945a771818aef8446e983257ecf3ee67f9",
+      "manual": true
+    },
+    {
+      "dest": "sketchfab/corinthian_capital.glb",
+      "title": "Corinthian capital",
+      "author": "Virtual Museums of Małopolska",
+      "licence": "CC0",
+      "page": "https://sketchfab.com/3d-models/corinthian-capital-1b61fd199e744afa9bdb8f46cf843e31",
+      "sha256": "88189eae346f16093c422a1031446dc92cf3dcf34975b222e2a169fd1da9b329",
+      "manual": true
+    },
+    {
+      "dest": "sketchfab/medieval_glazed_jug_of_clay.glb",
+      "title": "Medieval glazed jug of clay",
+      "author": "Arkeologisk Museum - University of Stavanger",
+      "licence": "CC0",
+      "page": "https://sketchfab.com/3d-models/medieval-glazed-jug-of-clay-af26dc71703b464a81a5f0371925cd75",
+      "sha256": "c083585f25c4c1f84ded146c17077843c5fdc6ea5927dcf61fefe960e9071687",
+      "manual": true
+    },
+    {
+      "dest": "sketchfab/hourglass.glb",
+      "title": "Hourglass",
+      "author": "• Less •",
+      "licence": "CC BY 4.0",
+      "page": "https://sketchfab.com/3d-models/hourglass-a453e90d47b74260b5e5ccd5a965fe3e",
+      "sha256": "2b249fa5c502b4b3f4f33f030bc8eedf77effaabbd140cfbead5192ac616552d",
+      "manual": true
+    },
+    {
+      "dest": "sketchfab/chained_medieval_library_book.glb",
+      "title": "Chained (medieval) library book",
+      "author": "Andy Woodhead",
+      "licence": "CC BY 4.0",
+      "page": "https://sketchfab.com/3d-models/chained-medieval-library-book-8e4a74f2cb4c4101bb0cd843445ef23e",
+      "sha256": "9136773fb67a3af51d0e77e13662bfb1239d3ea4a7f30fa09831c4eb38dc2dbc",
+      "manual": true
+    },
+    {
+      "dest": "polyhaven/treasure_chest/treasure_chest_2k.gltf",
+      "title": "Treasure Chest",
+      "author": "Rico Cilliers",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/treasure_chest",
+      "sha256": "2c59e873b188815a3d822ea5548b8b0fa6a7fb3a8f5398c7daaee73b032e0e35",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/treasure_chest/treasure_chest_2k.gltf"
+    },
+    {
+      "dest": "polyhaven/treasure_chest/textures/treasure_chest_arm_2k.jpg",
+      "title": "Treasure Chest",
+      "author": "Rico Cilliers",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/treasure_chest",
+      "sha256": "f232d968ee8a57a3fecf253c32e5bb8f69ef20b804df11432b74c4603d160066",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/treasure_chest/treasure_chest_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/treasure_chest/textures/treasure_chest_diff_2k.jpg",
+      "title": "Treasure Chest",
+      "author": "Rico Cilliers",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/treasure_chest",
+      "sha256": "d3e30f10911677b72e4aa1975cae984dee80bdad30c7b6fe29cb9c1f7e3be222",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/treasure_chest/treasure_chest_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/treasure_chest/treasure_chest.bin",
+      "title": "Treasure Chest",
+      "author": "Rico Cilliers",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/treasure_chest",
+      "sha256": "6e8fd5b5c641c3535bf26767fc7b0e7295c314d43613726da9679ee8cffecb03",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/treasure_chest/treasure_chest.bin"
+    },
+    {
+      "dest": "polyhaven/treasure_chest/textures/treasure_chest_nor_gl_2k.jpg",
+      "title": "Treasure Chest",
+      "author": "Rico Cilliers",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/treasure_chest",
+      "sha256": "21fc97fd8ce65f07db325eb69d9503c4eec0f85760a623bb0d3ff46fcb6800df",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/treasure_chest/treasure_chest_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/large_castle_door/large_castle_door.gltf",
+      "title": "Large Castle Door",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/large_castle_door",
+      "sha256": "c9622dd67a5f58c821eee2817c719c04c0eb595d01b121da503a3afdf9b5b4d9",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/large_castle_door/large_castle_door_2k.gltf"
+    },
+    {
+      "dest": "polyhaven/large_castle_door/textures/large_castle_door_diff_2k.jpg",
+      "title": "Large Castle Door",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/large_castle_door",
+      "sha256": "ca2d7cc8071fd7c57ddbd4b71892bbfa775e0d6cc9b65e70f7eda0398f707302",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/large_castle_door/large_castle_door_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/large_castle_door/large_castle_door.bin",
+      "title": "Large Castle Door",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/large_castle_door",
+      "sha256": "7db2eb9d2b81207a30c849ba5de0f2c25085add88e437bc69764ce792758ff76",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/large_castle_door/large_castle_door.bin"
+    },
+    {
+      "dest": "polyhaven/large_castle_door/textures/large_castle_door_nor_gl_2k.jpg",
+      "title": "Large Castle Door",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/large_castle_door",
+      "sha256": "333e55f9fccdf8778c8aa94d1d8d296ce8bce50c8055e6f385545dac1e622fbd",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/large_castle_door/large_castle_door_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/large_castle_door/textures/large_castle_door_arm_2k.jpg",
+      "title": "Large Castle Door",
+      "author": "Tina",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/large_castle_door",
+      "sha256": "038a66752c095bf4bf5f4b24849cf4bd1ae58ac4718edda37b7ee1fbfd1a33bc",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/large_castle_door/large_castle_door_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/planter_pot_clay/planter_pot_clay.gltf",
+      "title": "Planter Pot Clay",
+      "author": "Amal Kumar",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/planter_pot_clay",
+      "sha256": "04d36b78db26de0771456fb88dd5f07db2e2b5b1ab15b81056159bac6ef89299",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/planter_pot_clay/planter_pot_clay_2k.gltf"
+    },
+    {
+      "dest": "polyhaven/planter_pot_clay/textures/planter_pot_clay_arm_2k.jpg",
+      "title": "Planter Pot Clay",
+      "author": "Amal Kumar",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/planter_pot_clay",
+      "sha256": "0f315973c8126a62261660b28b45d7727628a9b3e912c9fd435f99dfd309a25b",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_pot_clay/planter_pot_clay_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/planter_pot_clay/planter_pot_clay.bin",
+      "title": "Planter Pot Clay",
+      "author": "Amal Kumar",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/planter_pot_clay",
+      "sha256": "effd0a038a75a054e55e2f5f71a84c57c1c6efc4e453ae3e62d4ce5167a2913c",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/planter_pot_clay/planter_pot_clay.bin"
+    },
+    {
+      "dest": "polyhaven/planter_pot_clay/textures/planter_pot_clay_diff_2k.jpg",
+      "title": "Planter Pot Clay",
+      "author": "Amal Kumar",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/planter_pot_clay",
+      "sha256": "df68fcd5f8be67b2e61f82619a60de71b21176df1e4d19afc2635bc9fc1c70d3",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_pot_clay/planter_pot_clay_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/planter_pot_clay/textures/planter_pot_clay_nor_gl_2k.jpg",
+      "title": "Planter Pot Clay",
+      "author": "Amal Kumar",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/planter_pot_clay",
+      "sha256": "db5ec3351dc70c1148ec11c62abc9613ffb87534e3da4475df391b6589dc41fb",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/planter_pot_clay/planter_pot_clay_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "met/jerome-336229.jpg",
+      "title": "Saint Jerome in His Study",
+      "author": "Albrecht Duerer",
+      "licence": "public domain",
+      "page": "https://www.metmuseum.org/art/collection/search/336229",
+      "sha256": "d807400e3ae7128613795c41bd62dfef422b6f8961f450ce1042f6464451d767",
+      "url": "https://images.metmuseum.org/CRDImages/dp/original/DP820349.jpg",
+      "note": "Met Open Access (CC0)"
+    },
+    {
+      "dest": "met/DP229989.jpg",
+      "title": "Silk Animal Carpet, photo DP229989",
+      "author": "The Metropolitan Museum of Art",
+      "licence": "public domain",
+      "page": "https://www.metmuseum.org/art/collection/search/446642",
+      "sha256": "0945c7763672f3ed643118a4ad4b353ddc921c8c11faa0869709cbf5bd82f2e1",
+      "url": "https://images.metmuseum.org/CRDImages/is/original/DP229989.jpg",
+      "note": "Met Open Access (CC0); source of derived/rug-met-446642.png"
+    },
+    {
+      "dest": "derived/rug-met-446642.png",
+      "title": "Silk Animal Carpet, flattened",
+      "author": "made here from the Met's photo DP229989",
+      "licence": "public domain",
+      "page": "https://www.metmuseum.org/art/collection/search/446642",
+      "sha256": "3b3cc450b00fa3a4e4bc7e471047de339d322f1e5cc380c973f37d6cb0d20507",
+      "manual": true,
+      "note": "Derived, so placed by hand: made from met/DP229989.jpg, and reproduced byte for byte on 2026-11-16 by the command in `derive`",
+      "derive": {
+        "from": "met/DP229989.jpg",
+        "command": "blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/shared/rug_from_photo.py -- --src <inputs>/met/DP229989.jpg --out <inputs>/derived/rug-met-446642.png --corners 180,152 2874,172 2850,3828 168,3842 --width 2700"
+      }
+    },
+    {
+      "dest": "cma/2006.12.a.jpg",
+      "title": "Bifolio from a Book of Hours: Initial V with Floral Border (recto)",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/2006.12.a",
+      "sha256": "af37d5d98dd4e79771b88a874efb442efa59c0ad67b186c0eab5c02124ab347a",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph; its painted border is the vault's ornament and its page is the lectern's open book"
+    },
+    {
+      "dest": "cma/2015.61.jpg",
+      "title": "Classical Turkish Carpet with the Lotto Pattern",
+      "author": "The Cleveland Museum of Art",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/2015.61",
+      "sha256": "31180a9d1df4f4787ea45729931bd110038c756a42339d43e58b5519861c1b42",
+      "manual": true,
+      "note": "Open Access (CC0), the museum's print-size photograph; source of derived/rug-cma-2015-61.png"
+    },
+    {
+      "dest": "derived/rug-cma-2015-61.png",
+      "title": "Classical Turkish Carpet with the Lotto Pattern, flattened",
+      "author": "made here from the Cleveland Museum of Art's photo 2015.61",
+      "licence": "CC0",
+      "page": "https://clevelandart.org/art/2015.61",
+      "sha256": "5548ff1ab3b4512736aff8d759d08d463ad208fe9d1a5308308f013b22069441",
+      "manual": true,
+      "note": "Derived, so placed by hand: made from cma/2015.61.jpg by the command in `derive`",
+      "derive": {
+        "from": "cma/2015.61.jpg",
+        "command": "blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/shared/rug_from_photo.py -- --src <inputs>/cma/2015.61.jpg --out <inputs>/derived/rug-cma-2015-61.png --corners 74,74 2027,93 2072,3331 128,3331 --width 1950 --aspect 1.6532"
+      }
+    },
+    {
+      "dest": "loc/2008628167.jpg",
+      "title": "Portolan chart of the Pacific coast from Mexico to northern Chile",
+      "author": "Library of Congress, Geography and Map Division",
+      "licence": "public domain",
+      "page": "https://commons.wikimedia.org/wiki/File:Portolan_chart_of_the_Pacific_coast_from_Mexico_to_northern_Chile._LOC_2008628167.jpg",
+      "sha256": "6fefe95f4c6944da66d1b1ea5be59188ad99ce71db7d88693a17111fc4ee3253",
+      "manual": true,
+      "note": "The original file on Wikimedia Commons, 10638 x 5030 pixels"
+    }
+  ]
+}

@@ -33,6 +33,7 @@ const empties = [
       span: data.view_open.span,
       height: data.view_open.height,
       aspect: data.view_open.aspect,
+      fov: data.view_open.fov, // left out of the file when the room names none
     },
   },
   { name: 'bounds_min', translation: data.bounds_min },

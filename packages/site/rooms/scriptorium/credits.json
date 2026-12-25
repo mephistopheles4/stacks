@@ -1,0 +1,156 @@
+{
+  "room": "scriptorium",
+  "about": "What the credits view says about each asset beyond what inputs.json holds: its name, where it is used and how the bake changed it. One entry per page URL in inputs.json. The creator, link and licence are read from inputs.json and never copied here. `modified` says what was changed; it is never empty, because CC BY 4.0 asks that a change be indicated.",
+  "credits": {
+    "https://polyhaven.com/a/WoodenChair_01": {
+      "name": "Wooden Chair 01",
+      "usedFor": "the chair at the desk",
+      "modified": "Stretched to a high-backed chair, placed in the room, and baked with the room's light into new textures."
+    },
+    "https://polyhaven.com/a/GothicCabinet_01": {
+      "name": "Gothic Cabinet 01",
+      "usedFor": "the cabinet by the window",
+      "modified": "Placed and scaled in the room, its shine dulled, and baked with the room's light into new textures."
+    },
+    "https://polyhaven.com/a/brass_goblets": {
+      "name": "Brass Goblets",
+      "usedFor": "the goblets on the desk and the stool",
+      "modified": "Two of the three goblets, placed and scaled, and baked with the room's light into new textures."
+    },
+    "https://polyhaven.com/a/wooden_stool_02": {
+      "name": "Wooden Stool 02",
+      "usedFor": "the stool",
+      "modified": "Placed and scaled in the room, darkened to old oak, its shine taken off, and baked with the room's light into new textures."
+    },
+    "https://polyhaven.com/a/medieval_blocks_03": {
+      "name": "Medieval Blocks 03",
+      "usedFor": "the walls, the column, the vault's ribs and the window's stonework",
+      "modified": "Recoloured, scaled and laid over shapes drawn here, and baked with the room's light into new textures."
+    },
+    "https://polyhaven.com/a/stone_tile_wall": {
+      "name": "Stone Tile Wall",
+      "usedFor": "the floor",
+      "modified": "Recoloured, scaled and laid over shapes drawn here, and baked with the room's light into new textures."
+    },
+    "https://polyhaven.com/a/wood_table_worn": {
+      "name": "Wood Table Worn",
+      "usedFor": "the desk, the ladder and the other drawn woodwork",
+      "modified": "Recoloured, scaled and laid over shapes drawn here, and baked with the room's light into new textures."
+    },
+    "https://polyhaven.com/a/brown_leather": {
+      "name": "Brown Leather",
+      "usedFor": "the spines of the bound books",
+      "modified": "Recoloured, scaled and laid over shapes drawn here, and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/1960.176.1": {
+      "name": "The Triumph of Eternity (from Chateau de Chaumont set)",
+      "usedFor": "the tapestry beside the main bookcase",
+      "modified": "Cropped, hung as a cloth modelled here, and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/1960.176.3": {
+      "name": "Time (from Chateau de Chaumont set)",
+      "usedFor": "the tapestry on the right wall",
+      "modified": "Cropped, hung as a cloth modelled here, and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/1952.465": {
+      "name": "Gospel Book with Evangelist Portraits",
+      "usedFor": "the covers of some of the bound books",
+      "modified": "Cropped to the binding, recoloured, set on a book modelled here, and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/1962.287": {
+      "name": "The Gotha Missal",
+      "usedFor": "the covers of some of the bound books",
+      "modified": "Cropped to the binding, recoloured, set on a book modelled here, and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/1930.661": {
+      "name": "Antiphonary",
+      "usedFor": "the left page of the open book on the desk",
+      "modified": "Cropped, darkened to the colour of old parchment, laid on a sheet modelled here, and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/2022.134.a": {
+      "name": "Leaf from an Antiphonary: Floral Initial (recto)",
+      "usedFor": "a loose sheet on the desk, and a leaf by the sea chart",
+      "modified": "Cropped, darkened to the colour of old parchment, laid on a sheet modelled here, and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/2022.134.b": {
+      "name": "Leaf from an Antiphonary: Text (verso)",
+      "usedFor": "the right page of the open book on the desk, and a loose sheet beside it",
+      "modified": "Cropped, darkened to the colour of old parchment, laid on a sheet modelled here, and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/1985.60.b": {
+      "name": "Bifolium from an Antiphonary: Music",
+      "usedFor": "a folded sheet on the desk",
+      "modified": "Cropped, darkened to the colour of old parchment, laid on a sheet modelled here, and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/1977.89": {
+      "name": "Stained Glass Panel with Aconite Leaves",
+      "usedFor": "the coloured glass in the window",
+      "modified": "Laid out again over a window drawn here, and baked with the room's light into new textures."
+    },
+    "https://sketchfab.com/3d-models/celestial-globe-341fa8a777e94883841409438756f747": {
+      "name": "Celestial globe",
+      "usedFor": "the globe",
+      "modified": "Placed and scaled in the room, thinned for the bake, its shine taken off, and baked with the room's light into new textures."
+    },
+    "https://sketchfab.com/3d-models/corinthian-capital-1b61fd199e744afa9bdb8f46cf843e31": {
+      "name": "Corinthian capital",
+      "usedFor": "the head of the column",
+      "modified": "Stretched, set on a column drawn here, thinned for the bake, and baked with the room's light into new textures."
+    },
+    "https://sketchfab.com/3d-models/medieval-glazed-jug-of-clay-af26dc71703b464a81a5f0371925cd75": {
+      "name": "Medieval glazed jug of clay",
+      "usedFor": "the jug",
+      "modified": "Placed and scaled in the room, thinned for the bake, and baked with the room's light into new textures."
+    },
+    "https://sketchfab.com/3d-models/hourglass-a453e90d47b74260b5e5ccd5a965fe3e": {
+      "name": "Hourglass",
+      "usedFor": "the hourglass on the desk",
+      "modified": "Placed and scaled on the desk, its glass given a new material, thinned for the bake, and baked with the room's light into new textures."
+    },
+    "https://sketchfab.com/3d-models/chained-medieval-library-book-8e4a74f2cb4c4101bb0cd843445ef23e": {
+      "name": "Chained (medieval) library book",
+      "usedFor": "the chained book on the desk",
+      "modified": "Taken off the table it was scanned on, placed and scaled, thinned for the bake, and baked with the room's light into new textures."
+    },
+    "https://polyhaven.com/a/treasure_chest": {
+      "name": "Treasure Chest",
+      "usedFor": "the chest under the window",
+      "modified": "Placed and scaled in the room, thinned for the bake, and baked with the room's light into new textures."
+    },
+    "https://polyhaven.com/a/large_castle_door": {
+      "name": "Large Castle Door",
+      "usedFor": "the door",
+      "modified": "Placed and scaled in the room, thinned for the bake, and baked with the room's light into new textures."
+    },
+    "https://polyhaven.com/a/planter_pot_clay": {
+      "name": "Planter Pot Clay",
+      "usedFor": "the pot by the front wall",
+      "modified": "Stretched taller, placed in the room, and baked with the room's light into new textures."
+    },
+    "https://www.metmuseum.org/art/collection/search/336229": {
+      "name": "Saint Jerome in His Study, 1514",
+      "usedFor": "the engraving on the desk",
+      "modified": "Cropped, darkened to the colour of old parchment, laid on a sheet modelled here, and baked with the room's light into new textures."
+    },
+    "https://www.metmuseum.org/art/collection/search/446642": {
+      "name": "Silk Animal Carpet, object 446642",
+      "usedFor": "the large carpet",
+      "modified": "Flattened from the photograph, its worn margin painted over and its fringe built here, and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/2006.12.a": {
+      "name": "Bifolio from a Book of Hours: Initial V with Floral Border (recto)",
+      "usedFor": "the book on the lectern, and the faint ornament on the vault",
+      "modified": "Cropped; for the vault, its painted border repeated along the ribs and worn thin; and baked with the room's light into new textures."
+    },
+    "https://clevelandart.org/art/2015.61": {
+      "name": "Classical Turkish Carpet with the Lotto Pattern",
+      "usedFor": "the carpet by the window",
+      "modified": "Flattened from the photograph, laid in folds modelled here, and baked with the room's light into new textures."
+    },
+    "https://commons.wikimedia.org/wiki/File:Portolan_chart_of_the_Pacific_coast_from_Mexico_to_northern_Chile._LOC_2008628167.jpg": {
+      "name": "Portolan chart of the Pacific coast from Mexico to northern Chile",
+      "usedFor": "the sea chart on the floor",
+      "modified": "Cropped, darkened to the colour of old parchment, laid on a sheet modelled here, and baked with the room's light into new textures."
+    }
+  }
+}
