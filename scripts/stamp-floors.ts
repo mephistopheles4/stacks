@@ -19,9 +19,10 @@
  * is a re-derivation and owes a `notes` entry like any other lowering**, which
  * this script cannot check and does not pretend to.
  *
- * ⚠️ **`fixtureHash` is not touched, and that is not an oversight.** It pins the
- * *installed* eslint and parser versions rather than a file in the tree, so
- * re-deriving it needs the counter to run; the gate deliberately does not watch
+ * ⚠️ **`fixtureHash` is not touched, and that is not an oversight.** It digests
+ * both counting rules' options and both inventories
+ * ([ADR-0084](../docs/adr/0084-the-counting-stamp-is-behaviour-not-a-version.md)),
+ * and re-deriving it needs the counter to run; the gate deliberately does not watch
  * it either, for the reason ADR-0079 records.
  *
  * ⚠️ **`--check` was written, removed, and is back with its reader**, which is

@@ -2,13 +2,10 @@
 #
 # The linter, before the push. This one refuses.
 #
-# ⚠️ **Here rather than pre-commit, and the reason is measured.**
-# `eslint.lint.config.mjs` sets `projectService: true`, so the parser loads the
-# whole TypeScript program: the type-aware run costs about 7.3 seconds, of which
-# 5.1 is that one option, and **a staged subset does not make it cheaper** —
-# the program is loaded either way. Seven seconds on every commit is how a hook
-# becomes the thing everyone clears with `--no-verify`. A push is rarer and
-# already slow, so the same seconds buy something there.
+# ⚠️ **Here rather than pre-commit**: `.oxlintrc.json` turns the type-aware rules
+# on, so a run loads the whole TypeScript program whatever subset of files it is
+# given. Seconds on every commit are how a hook becomes the thing everyone clears
+# with `--no-verify`. A push is rarer and already slow.
 #
 # ⚠️ **The gates are still the contract.** The `style` job in
 # `.github/workflows/gates.yml` runs this same command and is what actually

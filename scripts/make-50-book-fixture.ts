@@ -156,7 +156,7 @@ for (const cover of covers) {
 const used = new Set<string>();
 let written = 0;
 
-for (let i = 0; written < BOOK_COUNT; i += 1) {
+while (written < BOOK_COUNT) {
   const hasSubtitle = random() < 0.35;
   const title = `${pick(FIRST)} ${pick(SECOND)}` + (hasSubtitle ? `: ${pick(SUBTITLE)}` : '');
   if (used.has(title)) continue;

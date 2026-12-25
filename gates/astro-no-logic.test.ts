@@ -1,16 +1,10 @@
 /**
  * G7 — no logic in `.astro` files.
  *
- * ⚠️ **This row's warrant was replaced, not narrowed, when G50 (`astro-types`)
- * landed.** It opened: *"`.astro` files are not typechecked. `@astrojs/check`
- * cannot run under TypeScript 7 … So the mitigation is a rule instead of a
- * compiler."* Both halves are now false. `@astrojs/check@0.9.10` runs against
- * the 6.x pin ADR-0066 chose, and `astro check` runs inside `pnpm build`, so a
- * compiler reads these files. The old sentence was the entire reason this row
- * existed, which is why the register dispositioned its decay `gated` against a
- * remedy nobody built; landing the checker closed it the other way instead.
+ * ⚠️ **Not because `.astro` goes untypechecked.** That was the reason once, and
+ * G50 (`astro-types`) ended it: TypeScript reads these files inside `pnpm build`.
  *
- * **What holds now is coverage, not typechecking.** `.astro` sits outside
+ * **The reason is coverage.** `.astro` sits outside
  * **one** scope list, which both counters read: all ten globs in
  * `stryker.scopes.json` end `*.ts`, and `scripts/lib/complexity.ts`'s
  * `populationOf` takes its population from those same globs minus
@@ -20,8 +14,8 @@
  * imports a `.ts` module and calls it. Nothing else.
  *
  * ⚠️ **And the two gates read different halves of the file, which is why both
- * exist.** This one reads `<script>` blocks as text; `astro check` typechecks
- * the frontmatter. Neither sees what the other sees.
+ * exist.** This one reads `<script>` blocks as text; G50's check
+ * typechecks the frontmatter. Neither sees what the other sees.
  *
  * A rule with nothing enforcing it is a comment, which is what docs/gates.md
  * was written to stop. This is the enforcement.
@@ -176,7 +170,7 @@ describe('G7 — no logic in .astro files', () => {
         expect(
           pattern.test(stripComments(block.body)),
           `${block.file}: \`${token}\` in a <script> block. .astro is typechecked ` +
-            '(G50 runs astro check inside pnpm build) and counted by nothing — every ' +
+            '(G50, inside pnpm build) and counted by nothing — every ' +
             'mutation scope and every complexity population globs *.ts — so logic here ' +
             'is logic no counter reads. Move it into packages/site/src/shelf/*.ts and ' +
             'call it from here.',

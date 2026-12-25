@@ -3,7 +3,7 @@
  * from the rest because they cannot run inside Stryker's sandbox.
  *
  * ⚠️ **The sandbox is a copy of the tree with every mutant site rewritten into
- * a `stryMutAct(...)` conditional.** ESLint reads text, so an instrumented file
+ * a `stryMutAct(...)` conditional.** Oxlint reads text, so an instrumented file
  * is a far more complex file — measured, not predicted: `parseNote` reads
  * **104** in the sandbox against 12 in the repository, and the dry run failed
  * with `expected 104 to be 12`, taking the whole mutation run with it before a
@@ -62,7 +62,7 @@ describe('the counter on the real tree', () => {
 
   it("agrees with the spike on frontmatter.ts, which is where the pin's numbers came from", () => {
     // ⚠️ These two are the whole reason the versions are pinned exact. `parseNote`
-    // reads 12 and not the prototype's 11 because ESLint counts every `?.` link;
+    // reads 12 and not the prototype's 11 because the rule counts every `?.` link;
     // `asPrivate` reads 11 either way. A version that moves either has changed
     // what the series mean.
     expect(frontmatter.find((entry) => entry.name === 'parseNote')?.complexity).toBe(12);

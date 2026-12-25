@@ -84,8 +84,8 @@
     "See scripts/lib/floors.ts for which options are hashed and which are not.",
     "",
     "`fixtureHash` is the counting rule these CAPS were derived under: BOTH counting rules'",
-    "resolved options and BOTH inventory fixtures' expected totals, hashed in that order. An",
-    "ESLint upgrade that counts one more construct would raise every count with no branch",
+    "resolved options and BOTH inventory fixtures' expected totals, hashed in that order. A",
+    "linter upgrade that counts one more construct would raise every count with no branch",
     "written — breaching every cap at once and reading as a regression nobody caused — so a",
     "record counted under another rule is REFUSED rather than compared. ⚠️ THE THREE INSTALLED",
     "VERSIONS ARE NOT INPUTS, since #341: a version string asserts nothing about behaviour, and",
@@ -225,8 +225,8 @@
     "rather than an omission. See docs/adr/0061-the-mutation-floor-refuses-deploy.md and",
     "docs/adr/0068-the-complexity-cap-only-falls.md."
   ],
-  "configHash": "sha256:bf719360dc501edf35eee9112047b5c9f4b736a10565f6b6f292d95164b25273",
-  "fixtureHash": "sha256:2af72f80e58a4aed4c9725b7bd4f8c035e2659ed5843e819befc253218691c6a",
+  "configHash": "sha256:a6ab8d2519c284e958e8a35ca197656405739b231927a8b7ffe53af5c994e072",
+  "fixtureHash": "sha256:9c902374400ffc358a161b53419e01ccb22fc4c9c58c94b08d2e1eb4dfcde535",
   "scopes": {
     "packages/core/src": {
       "floor": "unarmed",

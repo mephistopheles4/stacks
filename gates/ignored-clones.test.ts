@@ -30,9 +30,8 @@
  * closed, that *nothing* caught a stale `configHash` before a deploy, quoting
  * `stryker.floors.json`'s own comment saying so. **G56 (`config-hash`) is that
  * hole closed** for the stamp that names a file in the tree; the other half of
- * the asymmetry survives untouched, because `fixtureHash` pins the *installed*
- * eslint and parser versions and a gate over it would go red on every
- * dependency bump — declined in
+ * the asymmetry survives untouched, because re-deriving `fixtureHash` takes a
+ * counting run — declined in
  * [ADR-0079](../docs/adr/0079-the-floors-stamp-is-compared-at-merge.md). What
  * this row still declines to do is **ship a second copy of either**: a hash
  * that may silently disagree with the tool installed beside it is not pinning

@@ -344,7 +344,7 @@ function describeCounts(population: string, counts: DuplicationCounts | null): s
 /**
  * The counting rule this run counted under, or nothing.
  *
- * ⚠️ **Stamped from the config ESLint actually resolved, never from a literal
+ * ⚠️ **Stamped from the config Oxlint actually resolved, never from a literal
  * here.** `configHash`'s rule one file over: a flag or a copy would let the
  * stamp disagree with the rule it claims to describe, which is the one input
  * the comparison at deploy cannot see.
@@ -375,7 +375,7 @@ async function countingStamp(): Promise<string | undefined> {
  * throws there is no denominator left and both sets are gone. That asymmetry
  * follows the dependency and is enforced at the call site below.
  *
- * ⚠️ **Two ESLint passes per scope, and the second is not free.** The cognitive
+ * ⚠️ **Two Oxlint passes per scope, and the second is not free.** The cognitive
  * rule cannot report a function scoring zero, so the population has to come
  * from somewhere, and the only thing that knows it is the cyclomatic report.
  * `countCognitivePopulation` runs both.
@@ -413,13 +413,13 @@ const duplication = await duplicationFacts();
  * `RunFacts.cognitive` states the contract — the cognitive population is
  * *derived* from the cyclomatic report, so if that report is not trustworthy
  * there is no denominator to count against. But `cognitiveFacts()` runs its own
- * independent ESLint pass, so without this guard it could succeed where
+ * independent Oxlint pass, so without this guard it could succeed where
  * `complexityFacts()` had just failed, and the record would carry cognitive
  * samples whose denominator came from a run the same file had already declared
  * broken. Found in review on #266; the comment promised it and the code did not.
  *
  * The reverse does **not** hold, and duplication is independent of both — it
- * reads no ESLint report at all.
+ * reads no Oxlint report at all.
  */
 const cognitive =
   complexity.failed.length > 0 ? cognitiveFactsOf(undefined) : await cognitiveFacts();

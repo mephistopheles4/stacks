@@ -1,12 +1,12 @@
 /**
- * The total-inventory fixture: every construct ESLint's `complexity` rule
+ * The total-inventory fixture: every construct Oxlint's `complexity` rule
  * counts, and every function-shaped node the roll-up must see as a function,
  * each at least once.
  *
  * **This file is read by a counter and executed by nothing.** Its expected
  * per-function totals live in `scripts/lib/complexity.ts` as `INVENTORY`, and
  * `scripts/lib/complexity.test.ts` holds the two to each other. That is what
- * makes an ESLint upgrade which changes the count **red** instead of a quiet
+ * makes an Oxlint upgrade which changes the count **red** instead of a quiet
  * movement of every series at once.
  *
  * ⚠️ **It lives under `fixtures/` and not beside its spec, and the placement is
@@ -25,6 +25,12 @@
  */
 
 // ── Branch constructs ───────────────────────────────────────────────────────
+
+/**
+ * A signature with no body, which must not be counted: Oxlint scores it 1, and
+ * the counter drops it. It has no row in either table.
+ */
+export declare function ambient(a: string): { x: number };
 
 /** `if`, `?:`, `&&`, `||`, `??`. 1 + 5 = 6. */
 export function declaration(a: number, b: number): number {
@@ -179,7 +185,7 @@ export const arrow = (flag: boolean): number => (flag ? 1 : 2); // +1
 /**
  * The decorated labels, which are why the kind lookup matches substrings.
  *
- * ESLint prepends modifiers to a function's rendered name — `Async function`,
+ * Oxlint prepends modifiers to a function's rendered name — `async function`,
  * `Generator function`, `Async arrow function`, `Static method`. A prefix match
  * would drop all four into `unknown`, and `arrow function` has to be tested
  * before `function` because an async arrow contains both. Nothing here is about
@@ -207,12 +213,12 @@ export function outer(flag: boolean): number {
 
 /** A method, a constructor, an accessor pair, a field initialiser and a static block. */
 export class Inventory {
-  /** A class field initialiser — an implicit function to ESLint. 1 + 1 = 2. */
+  /** A class field initialiser — an implicit function to Oxlint. 1 + 1 = 2. */
   readonly seed: number = Number.isFinite(1) ? 1 : 2; // +1
 
   static registered: boolean; // no initialiser, so no implicit function
 
-  /** A class static block — an implicit function to ESLint. 1 + 0 = 1. */
+  /** A class static block — an implicit function to Oxlint. 1 + 0 = 1. */
   static {
     Inventory.registered = true;
   }

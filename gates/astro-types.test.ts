@@ -1,11 +1,11 @@
 /**
- * G50 — `astro check` runs inside `pnpm build`, so `.astro` frontmatter is
- * typechecked by something.
+ * G50 — TypeScript reads the `.astro` files inside `pnpm build`, so their
+ * frontmatter is typechecked by something.
  *
  * ## The gap this closes
  *
  * G7 (`astro-no-logic`) reads the `<script>` blocks of an `.astro` file as
- * text. The compiler does not read `.astro` files at all, and the reason is the
+ * text. `pnpm typecheck` does not read `.astro` files at all, and the reason is the
  * root tsconfig's **include** list, which names only `.ts` sources. ⚠️ **Not
  * its `**\/.astro` exclusion, which is a different thing entirely**: that is a
  * full-path glob whose last segment must be exactly `.astro`, so it excludes
@@ -25,50 +25,44 @@
  *
  * ## What this file asserts, and what runs the actual check
  *
- * ⚠️ **The gate is `astro check`; this file is the pin that keeps it wired.**
- * The check itself runs as the first half of `packages/site`'s `build` script,
- * inside `pnpm build`, which the `suite` matrix already runs — verified, not
- * quoted: `.github/workflows/gates.yml:81-82` is a `build` step running
- * `pnpm build`, on every Node version in the matrix. So a type error in an
- * `.astro` page fails CI at the build, not here.
+ * ⚠️ **The gate is TypeScript; this file is the pin that keeps it wired.**
+ * `packages/site/tsconfig.astro.json` names `@astrojs/ts-content-mapper`, which
+ * turns an `.astro` file into something TypeScript can read, and the package's
+ * `build` script runs `tsc` over that config inside `pnpm build`, which the
+ * `suite` matrix runs on every Node version. So a type error in an `.astro`
+ * page fails CI at the build, not here.
  *
  * That leaves the wiring, and a gate living only as a substring of one npm
- * script is exactly G45's finding: `--skip-gates` skipped the whole four-gate
- * contract and lived for nineteen of its twenty-one days in two lines of one
- * file, both the implementation. So **four clauses**, one per `it()` below, and
- * each is separately sufficient to un-wire the check:
+ * script is G45's finding exactly. Each clause below is separately sufficient
+ * to un-wire the check:
  *
- * 1. `packages/site`'s `build` script runs `astro check` **before** `astro
- *    build`. Order matters: after it, a red type error still ships a `dist/`.
+ * 1. `packages/site`'s `build` script runs that `tsc` **before** `astro build`,
+ *    with `--runExternalCode`, and **after** `astro sync`. Order matters twice:
+ *    after the build, a red type error still ships a `dist/`; and without the
+ *    sync, a fresh checkout has no `.astro/types.d.ts` to check against.
  * 2. The root `build` script still delegates to it, so `pnpm build` reaches
  *    the check at all.
- * 3. `@astrojs/check` is a dependency of that package, pinned exact. Without
- *    it `astro check` is not a command and the script fails for the wrong
- *    reason on a fresh checkout.
- * 4. `typescript` stays inside the range that checker supports — the coupling
- *    the next paragraph but one explains.
+ * 3. The mapper is a dependency of that package, pinned exact, because its code
+ *    runs inside the check (ADR-0268).
+ * 4. `tsconfig.astro.json` maps `.astro` through it. Without the entry `tsc`
+ *    passes having read no `.astro` file.
  *
  * ⚠️ **It proves the wiring, never the checker's verdict** — G40's stated
- * limit and G44's, reached again. Nothing offline can make this file observe
- * `astro check` finding a real error; that observation is the perturbation
- * recorded on this row in `docs/log/2026-08-20-gate-register.md`, and it is why the register
- * requires an Observed-red line rather than trusting a green suite.
- *
- * ⚠️ **`typescript` is pinned to 6.x and that is load-bearing here.**
- * `@astrojs/check@0.9.10` declares `peerDependencies: { typescript: '^5.0.0 ||
- * ^6.0.0' }`, so it does not support TypeScript 7. ADR-0066's revisit
- * condition is TypeScript 7.1, and moving that pin un-runs this gate unless
- * `@astrojs/check` has widened by then. Asserted below so the coupling cannot
- * be discovered by a red build in a branch about something else.
+ * limit and G44's, reached again. That observation is the planted type error
+ * recorded in ADR-0268.
  *
  * See docs/gates.md, row G50 (astro-types).
  */
 
+import { API } from 'typescript/sync';
 import { describe, expect, it } from 'vitest';
 import { readRepoFile } from './repo.ts';
 
 const SITE_MANIFEST = 'packages/site/package.json';
 const ROOT_MANIFEST = 'package.json';
+const ASTRO_CONFIG = 'packages/site/tsconfig.astro.json';
+const MAPPER = '@astrojs/ts-content-mapper';
+const CHECK = 'tsc -p tsconfig.astro.json --noEmit --runExternalCode';
 
 interface Manifest {
   readonly scripts?: Record<string, string>;
@@ -80,14 +74,24 @@ function manifest(path: string): Manifest {
   return JSON.parse(readRepoFile(path)) as Manifest;
 }
 
+/** A tsconfig as an object. It carries comments, so `JSON.parse` will not do. */
+function parseConfig(path: string): { config?: { contentMappers?: unknown }; error?: unknown } {
+  const parser = new API();
+  try {
+    return parser.parseConfigFileTextToJson(path, readRepoFile(path));
+  } finally {
+    parser.close();
+  }
+}
+
 /**
  * One npm script split into the commands `&&` actually sequences.
  *
  * ⚠️ **Substring matching is not enough here, and review caught it.** An
- * `indexOf('astro check')` is satisfied by `astro check; astro build`, where a
+ * `indexOf('tsc')` is satisfied by `tsc; astro build`, where a
  * failed check does **not** stop the build — the exact defect the ordering
  * clause exists for, passing the clause written to catch it. It is also
- * satisfied by `echo "astro check" && astro build`, which runs no checker at
+ * satisfied by `echo "tsc" && astro build`, which runs no checker at
  * all. Both are *satisfying the letter*, which is the verdict this row's own
  * register entry carries.
  *
@@ -110,33 +114,41 @@ function indexOfCommand(script: string, name: string): number {
 }
 
 describe('G50 — the check is wired into the build', () => {
-  it('runs `astro check` in the site build script, before `astro build`', () => {
-    const script = manifest(SITE_MANIFEST).scripts?.build ?? '';
-    const check = indexOfCommand(script, 'astro check');
+  const script = manifest(SITE_MANIFEST).scripts?.build ?? '';
+
+  it('runs the type check in the site build script, before `astro build`', () => {
+    const check = indexOfCommand(script, CHECK);
     const build = indexOfCommand(script, 'astro build');
 
     expect(
       check,
-      `${SITE_MANIFEST}'s \`build\` script must run \`astro check\` as a command in an ` +
+      `${SITE_MANIFEST}'s \`build\` script must run \`${CHECK}\` as a command in an ` +
         '`&&` chain. Without it .astro frontmatter is typechecked by nothing, and a ' +
-        'wrong-typed value reaches dist/ through a green build. ⚠️ `astro check; astro ' +
-        'build` does not count — `;` runs the build whatever the check said — and ' +
-        `neither does the string appearing inside another command. Script is: ${script}`,
+        'wrong-typed value reaches dist/ through a green build. ⚠️ `tsc …; astro build` ' +
+        'does not count — `;` runs the build whatever the check said — and neither does ' +
+        `the string appearing inside another command. Script is: ${script}`,
     ).toBeGreaterThanOrEqual(0);
 
-    // Order, not merely presence. `astro build && astro check` still reports the
-    // error, and still writes the dist/ that carries it — which is the failure
-    // this row exists for rather than a tidier arrangement of the same one.
+    // Order, not merely presence. Checked after the build, the error is still
+    // reported, and the dist/ that carries it is already written.
     expect(
       build,
       `${SITE_MANIFEST}'s \`build\` script must still run \`astro build\`: ${script}`,
     ).toBeGreaterThanOrEqual(0);
     expect(
       check,
-      '`astro check` must run BEFORE `astro build`. Ordered the other way the check ' +
-        'still reports the error and the build has already written the output carrying ' +
-        `it: ${script}`,
+      `the type check must run BEFORE \`astro build\`, or the output carrying the error is already written: ${script}`,
     ).toBeLessThan(build);
+  });
+
+  it('writes the generated types before it checks against them', () => {
+    const sync = indexOfCommand(script, 'astro sync');
+
+    expect(
+      sync,
+      `\`astro sync\` writes .astro/types.d.ts, which a fresh checkout lacks: ${script}`,
+    ).toBeGreaterThanOrEqual(0);
+    expect(sync).toBeLessThan(indexOfCommand(script, CHECK));
   });
 
   it('reaches the site build from `pnpm build`', () => {
@@ -149,23 +161,31 @@ describe('G50 — the check is wired into the build', () => {
     expect(
       indexOfCommand(script, 'pnpm --filter @stacks/site run build'),
       "the root `build` script must delegate to @stacks/site's build as a command in an " +
-        '`&&` chain, or `pnpm build` never reaches `astro check` and the clause above ' +
+        '`&&` chain, or `pnpm build` never reaches the type check and the clause above ' +
         `pins an orphan: ${script}`,
     ).toBeGreaterThanOrEqual(0);
   });
 });
 
-describe('G50 — the checker is installed, and installable', () => {
-  it('declares `@astrojs/check` on the site package', () => {
+describe('G50 — the check can read `.astro`', () => {
+  it('declares the content mapper on the site package, pinned exact', () => {
     const site = manifest(SITE_MANIFEST);
-    const version =
-      site.devDependencies?.['@astrojs/check'] ?? site.dependencies?.['@astrojs/check'];
+    const version = site.devDependencies?.[MAPPER] ?? site.dependencies?.[MAPPER];
 
     expect(
       version,
-      `\`astro check\` is not a command without @astrojs/check. ${SITE_MANIFEST} must ` +
-        'declare it, or the build script above fails on a fresh checkout for a reason ' +
-        'that looks nothing like the one it exists for.',
-    ).toBeDefined();
+      `${SITE_MANIFEST} must declare ${MAPPER} at one exact version: its code runs inside ` +
+        'the check, so a range would let an install change what runs.',
+    ).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('maps `.astro` through it in the config the build checks with', () => {
+    const { config, error } = parseConfig(ASTRO_CONFIG);
+
+    expect(error).toBeUndefined();
+    expect(
+      config?.contentMappers,
+      `${ASTRO_CONFIG} must map .astro through ${MAPPER}, or \`tsc\` passes having read no .astro file.`,
+    ).toContainEqual({ package: MAPPER, extensions: ['.astro'] });
   });
 });

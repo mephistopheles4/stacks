@@ -40,7 +40,7 @@ export const CRAP_FORMULA = 'CC² × (1 − coverage)³ + CC';
 export const NO_ORACLE = 'no in-process oracle';
 
 /**
- * The two kinds ESLint scores as functions and Istanbul cannot.
+ * The two kinds Oxlint scores as functions and Istanbul cannot.
  *
  * A class field initialiser and a static block are implicit functions: the
  * `complexity` rule counts them, and an Istanbul `fnMap` has no entry for
@@ -216,7 +216,7 @@ export function fileCoverageOf(
   return undefined;
 }
 
-/** How far apart ESLint's 1-based column and Istanbul's 0-based one are. */
+/** How far apart Oxlint's 1-based column and Istanbul's 0-based one are. */
 function columnDistance(fn: PerFunction, declaration: IstanbulRange): number {
   return Math.abs((declaration.start.column ?? 0) - (fn.column - 1));
 }
@@ -224,7 +224,7 @@ function columnDistance(fn: PerFunction, declaration: IstanbulRange): number {
 /**
  * The functions of one file, joined to that file's coverage and scored.
  *
- * **Joined on start line, with the column only as a tiebreak.** ESLint's
+ * **Joined on start line, with the column only as a tiebreak.** Oxlint's
  * reported range means three different things depending on the kind — the head
  * of an ordinary function, the whole `PropertyDefinition` of a field
  * initialiser, the bare `static` token of a static block — so containment is
@@ -357,7 +357,7 @@ export function route(files: readonly string[], declarations: Declarations): Rou
 }
 
 /**
- * `parseNote`, or the kind in parentheses where ESLint had no identifier to
+ * `parseNote`, or the kind in parentheses where Oxlint had no identifier to
  * quote — `(arrow)`, `(method)`. The `file:line` every row already carries is
  * what identifies an anonymous one; printing the path twice on the same line
  * was the first attempt and it read as a column that had failed to fill.

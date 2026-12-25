@@ -36,7 +36,7 @@ import { cliResolveConditions } from './vitest.cli-conditions.ts';
  * filesystem warning further down made concrete.** It asserts the complexity of
  * this repository's own source — `parseNote` reads 12 — and the sandbox is a
  * copy of the tree with every mutant site rewritten into a `stryMutAct(...)`
- * conditional. ESLint reads text, so an instrumented file *is* a more complex
+ * conditional. Oxlint reads text, so an instrumented file *is* a more complex
  * file: measured at **104** against 12, failing the dry run with
  * `expected 104 to be 12` and taking the whole run with it before a single
  * mutant was tested.

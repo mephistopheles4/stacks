@@ -1,0 +1,18 @@
+{
+  // The second counter's config, `oxlint.complexity.json`'s twin. **Not a linter either.**
+  //
+  // ⚠️ In a file of its own on purpose: two rules in one config is two rules in one
+  // report, and then a filter stands between the report and the count.
+  //
+  // ⚠️ The threshold is an input to the number. The rule reports only what scores
+  // *above* it, so 0 is the lowest setting that reports anything, and a function
+  // scoring zero is still silently absent. That is why this counter takes its
+  // denominator from the other one. See `scripts/lib/cognitive.ts`.
+  //
+  // Oxlint has no cognitive rule of its own, so it runs SonarJS's as a JS plugin. JS
+  // plugins are in alpha, and this is the only one here (ADR-0268).
+  "plugins": [],
+  "jsPlugins": ["eslint-plugin-sonarjs"],
+  "categories": { "correctness": "off" },
+  "rules": { "sonarjs/cognitive-complexity": ["warn", 0] }
+}

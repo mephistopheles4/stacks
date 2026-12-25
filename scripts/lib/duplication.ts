@@ -13,7 +13,7 @@
  * module invented would have been wrong on day one and silent about it.
  *
  * ⚠️ **jscpd 5 is a Rust binary with a command line and no programmatic API**,
- * unlike the ESLint the complexity counter imports. So this module spawns it and
+ * as Oxlint is. So this module spawns it and
  * reads the JSON report, and every number below is jscpd's own arithmetic —
  * `statistics.total` for a population's totals, and the `duplicates` array for
  * the per-scope share. See ADR-0072.
@@ -727,10 +727,10 @@ export function countAllPopulations(
  * Everything that decides what a duplication count *means*, in hash order.
  *
  * ⚠️ **Kept apart from `CounterInputs`, and folding the two together is the
- * mistake this separation exists to prevent.** `fixtureHash` covers the ESLint
+ * mistake this separation exists to prevent.** `fixtureHash` covers the Oxlint
  * version, the parser version, the `complexity` rule's options and the
  * inventory totals. jscpd reads none of them — so one hash over both would make
- * an ESLint upgrade refuse every duplication record, and a jscpd upgrade refuse
+ * an Oxlint upgrade refuse every duplication record, and a jscpd upgrade refuse
  * every complexity record, in each case over a number that did not move.
  *
  * The version is read **as installed**, never from `package.json`, which is

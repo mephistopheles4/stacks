@@ -9,7 +9,7 @@
  * that have an `athanor run` equivalent while athanor is on the machine, and
  * says how to name the fallback: the comment `# --host-fallback=<reason>` on
  * the command's own line. A comment, not grimoire's flag, because `tsc`,
- * `eslint` and `vitest` all reject an option they do not know, so a flag would
+ * `oxlint` and `vitest` all reject an option they do not know, so a flag would
  * fail the very run it permits. **A full mutation run is refused whatever
  * athanor's state, and inside `athanor run --` too, with no fallback**
  * (`FULL_MUTATION_REFUSAL`): agents run only scoped ones.

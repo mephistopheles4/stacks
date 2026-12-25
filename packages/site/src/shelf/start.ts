@@ -7,10 +7,8 @@ import { boot } from './boot.ts';
  * logic in an `.astro` file is counted by nothing — every mutation scope and
  * every complexity population globs `*.ts` — so anything with a type belongs
  * here, where the counters can see it. ⚠️ **It is typechecked either way now**:
- * G50 (`astro-types`) runs `astro check` inside `pnpm build`, so the reason this
- * paragraph used to give — *`astro check` cannot run under TypeScript 7* — is
- * no longer the reason, and coverage is. G7
- * caps a script block at a handful of bootstrap statements for that reason, and
+ * G50 (`astro-types`) checks `.astro` files inside `pnpm build`, so the reason is
+ * coverage. G7 caps a script block at a handful of bootstrap statements for that reason, and
  * the card's five elements once put it over: the guard that was two
  * `instanceof` checks grew to seven, which is exactly the point where a
  * bootstrap turns into a program. Picking a book up took the card's three away.
