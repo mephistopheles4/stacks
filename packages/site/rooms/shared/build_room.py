@@ -66,6 +66,8 @@ ap.add_argument("--chair-recolour", action="store_true", help="paint an imported
 ap.add_argument("--dress", default="", help="a Python file whose dress(scene, repo) furnishes the room further and "
                 "returns [(mesh name, objects)]: each list is joined and baked, glossy seen from the site camera")
 args = ap.parse_args(argv)
+if not args.lightmaps:
+    ap.error("--lightmaps is required: the export after the bake reads what only it sets")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 # Every path in the recorded command is relative to the repo, whatever the shell's folder was; the

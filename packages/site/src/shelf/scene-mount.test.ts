@@ -347,6 +347,66 @@ describe('a room taken down (#637)', () => {
     expect({ near: fog.near, far: fog.far }).toEqual(plain);
     shelf.dispose();
   });
+
+  it('takes the wishlist books off the floor stacks when it fails after they were laid (#603)', async () => {
+    const THREE = await import('three');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const light = { position: [0, 0, 0], ofHeight: 1, colour: 0xffffff, intensity: 1 };
+    const laid = { stacked: 0, parts: 0, inScene: false };
+    let group: InstanceType<typeof THREE.Group> | undefined;
+    const disposed = vi.fn();
+    staged.room = () => ({
+      group: new THREE.Group(),
+      settled: Promise.resolve(),
+      dispose: disposed,
+      draws: 0,
+      bytes: 0,
+      codec: () => '',
+      data: {
+        view: { position: [0, 3, 9], target: [0, 3, 2], span: 6, height: 4, aspect: 1.5 },
+        bounds: { min: [-7, 0.5, -0.2], max: [9, 10, 12] },
+        slots: {
+          slot_wishlist_0: { position: [-2.9, 0, 2], rotationY: 0, extras: {} },
+          // read once the stacks are laid: no slot is a room that fails there
+          get slot_abandoned(): undefined {
+            if (group === undefined && shelf.stacked > 0) {
+              group = shelf.stage.books[0]!.group;
+              laid.stacked = shelf.stacked;
+              laid.parts = shelf.stage.lookup.size;
+              laid.inScene = group.parent === shelf.stage.scene;
+            }
+            return undefined;
+          },
+        },
+        lights: { ambient: light, key: light, fill: light },
+      },
+    });
+    const book = { id: 'w', title: 'Wanted', status: 'wishlist', tags: [] } as const;
+    const shelf = mountShelf(listeningCanvas().canvas, [book], {
+      settings: DEFAULT_SETTINGS,
+      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'] },
+    });
+
+    await until(() => {
+      expect(disposed).toHaveBeenCalled();
+    });
+
+    expect(laid.stacked).toBe(1);
+    expect(laid.parts).toBeGreaterThan(0);
+    expect(laid.inScene).toBe(true);
+    expect(shelf.stacked).toBe(0);
+    expect(shelf.stage.books).toHaveLength(0);
+    expect(shelf.stage.lookup.size).toBe(0);
+    expect(group?.parent).toBeNull();
+    shelf.dispose();
+  });
 });
 
 describe('a room with a lens of its own (ADR-0262)', () => {

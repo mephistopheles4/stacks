@@ -10,8 +10,10 @@ FROM node:24-bookworm-slim
 # gates that call `git ls-files`. No browser: the one gate that needed
 # Chromium, with its `--no-sandbox` shim, left in #618 (ADR-0171, which amends
 # ADR-0122 on this point), so the accepted sandbox risk left with it.
+# procps, for `ps`: Stryker ends a timed-out test runner through tree-kill,
+# which spawns it, and without it the whole mutation run crashes.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git ca-certificates fonts-dejavu-core \
+ && apt-get install -y --no-install-recommends git ca-certificates fonts-dejavu-core procps \
  && rm -rf /var/lib/apt/lists/*
 
 # Exactly packageManager's version: any other makes pnpm fetch that one, which
