@@ -77,6 +77,15 @@ describe('READY_AND_FIND', () => {
     expect(answer).toMatchObject({ y: 100, title: 'Book 100' });
   });
 
+  it('names the book under the whole pixel the driver taps, not under the exact point', async () => {
+    // the first book stands at 399.6, and the pixel tapped there, 400, belongs to the second
+    expect(await find([{ y: 399.6 }, { y: 400 }], [0, 0])).toMatchObject({
+      x: 100,
+      y: 400,
+      title: 'Book 400',
+    });
+  });
+
   it('takes the first book in view when the shift is zero', async () => {
     const answer = await find([{ y: 650 }, { y: 100 }], [0, 0]);
     expect(answer).toMatchObject({ y: 650 });

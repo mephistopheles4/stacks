@@ -1,7 +1,7 @@
 # ADR-0170 — `private` is the only control: a wishlist book publishes unless it is private
 
 **Date:** 2026-11-16
-**Status:** accepted, built in [#603](https://github.com/mephistopheles4/stacks/issues/603); supersedes [ADR-0009](0009-shelf-layout.md) and [ADR-0012](0012-public-build-staging.md) on wishlist books, and amends [ADR-0028](0028-one-inspector-for-the-public-build.md)
+**Status:** accepted, built in [#603](https://github.com/mephistopheles4/stacks/issues/603); supersedes [ADR-0009](0009-shelf-layout.md) and [ADR-0012](0012-public-build-staging.md) on wishlist books, and amends [ADR-0028](0028-one-inspector-for-the-public-build.md). The one-off in point 5 was removed on 2026-12-25, after the first deploy that ships wishlist books (STACKS-53)
 **Issue:** [#603](https://github.com/mephistopheles4/stacks/issues/603), ticket T4 of the room spec ([#593](https://github.com/mephistopheles4/stacks/issues/593), revision 3, S9, S10 and S11)
 **Spec:** [revision 3](https://github.com/mephistopheles4/stacks/issues/593#issuecomment-6904699109)
 
