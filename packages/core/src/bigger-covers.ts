@@ -14,7 +14,6 @@ import sharp from './covers/sharp.ts';
 import { findLargeArt } from './metadata/bigger-art.ts';
 import type { HttpGet, MetadataOptions } from './metadata/index.ts';
 import type { BookRecord } from './types.ts';
-import { printable } from './wishlist-report.ts';
 
 /**
  * Swapping small covers for bigger ones, one yes at a time.
@@ -193,6 +192,14 @@ function longEdge({ width, height }: CoverSize): number {
 
 function hashOf(bytes: Buffer): string {
   return createHash('sha256').update(bytes).digest('hex');
+}
+
+/**
+ * A title with every control character shown as a space: a provider's or an import's title is outside
+ * input, and a carriage return or an escape code in one could hide a line the owner reads.
+ */
+function printable(title: string): string {
+  return title.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, ' ');
 }
 
 /**
