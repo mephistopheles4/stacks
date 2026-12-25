@@ -508,7 +508,7 @@ describe('bigger covers', () => {
       const note = await readFile(join(dir, NOTE), 'utf8');
       await writeFile(
         join(dir, NOTE),
-        note.replace('title: The Tidal Engine', 'title: "The Tidal Engine $(x)\\e[2K\\L"'),
+        note.replace('title: The Tidal Engine', 'title: "The Tidal Engine $(x)\\L\\e[2K"'),
       );
       serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
       const asked: string[] = [];
