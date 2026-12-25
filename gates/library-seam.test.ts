@@ -49,6 +49,7 @@ const FULL: BookRecord = {
   spineColor: '#2f6d7a',
   pages: 321,
   binding: 'paperback',
+  formats: ['paperback', 'audiobook'],
   private: true,
   faceOut: true,
   shelfOrder: 20,

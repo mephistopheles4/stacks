@@ -38,6 +38,17 @@ describe('buildLibrary', () => {
     expect(library.books.at(-1)?.finished).toBeUndefined();
   });
 
+  it('carries the formats a note lists, and no key for a note with none', () => {
+    const bare = { sourcePath: 'Library/T.md', title: 'T', status: 'read', tags: [] } as const;
+    const books = [bare, { ...bare, formats: ['kindle'] } as const];
+
+    for (const isPublic of [false, true]) {
+      const [without, listed] = buildLibrary(books, { isPublic, now: NOW }).books;
+      expect(without).not.toHaveProperty('formats');
+      expect(listed).toEqual({ ...without, formats: ['kindle'] });
+    }
+  });
+
   it('is deterministic — same vault, same output', async () => {
     expect(JSON.stringify(await fixtureLibrary(false))).toBe(
       JSON.stringify(await fixtureLibrary(false)),

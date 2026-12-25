@@ -598,6 +598,7 @@ const RECORD_KEYS = [
   'spineColor',
   'pages',
   'binding',
+  'formats',
   'private',
   'faceOut',
   'shelfOrder',

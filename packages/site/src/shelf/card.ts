@@ -11,8 +11,8 @@ import { markFor } from './provider-marks.ts';
 /**
  * The card's content: what it shows, in what order, and what it drops.
  *
- * Eight blocks — cover, title, author, reading line, tags, object line,
- * subjects, links — ordered *what you brought to the book, then what the book
+ * Nine blocks — cover, title, author, reading line, tags, object line,
+ * formats, subjects, links — ordered *what you brought to the book, then what the book
  * is, then the exit*. See docs/spec/picked-up-book/02-design-patterns.md, "What
  * the pages carry".
  *
@@ -58,6 +58,7 @@ export interface CardModel {
   readonly reading: string;
   readonly tags: string | undefined;
   readonly object: string | undefined;
+  readonly formats: string | undefined;
   readonly subjects: string | undefined;
   /** Always at least one — every book has a title, so every book has a search. */
   readonly links: readonly ProviderLink[];
@@ -74,6 +75,7 @@ export function cardModel(book: LibraryBook): CardModel {
     reading: readingLine(book),
     tags: tagsLine(book.tags),
     object: objectLine(book),
+    formats: formatsLine(book),
     subjects: subjectsLine(book),
     links: providerLinks(book),
   };
@@ -89,10 +91,9 @@ export function cardModel(book: LibraryBook): CardModel {
  * leading 24 of 41 of them is the wrong thing in the wrong place.
  *
  * **Hidden here and nowhere else.** The tag stays in the note, `library.json`
- * still carries it, and `identity.ts` still reads it to keep an audiobook from
- * shelving on top of its print edition. ⚠️ The consequence is that nothing on
- * the card now says a book is an audiobook: `narrator`, `duration` and `asin`
- * are import-only keys and were never `BookRecord` fields.
+ * still carries it, and the importer reads it to tell that a note is already the
+ * audiobook. What the card says about formats comes from the note's `formats`
+ * list alone, so a tagged book with no list says nothing.
  *
  * An exact match, not a prefix: `audiobook-club` would be the owner's.
  */
@@ -142,6 +143,17 @@ function objectLine(book: LibraryBook): string | undefined {
   if (book.isbn !== undefined) parts.push(book.isbn);
 
   return parts.length === 0 ? undefined : parts.join(' · ');
+}
+
+/**
+ * The formats owned, from the note's list and never from a tag or the binding.
+ *
+ * None on a wishlist book, which nobody owns yet, whatever its note lists.
+ */
+function formatsLine(book: LibraryBook): string | undefined {
+  if (book.formats === undefined || book.status === 'wishlist') return undefined;
+  const names = book.formats.map((format) => (format === 'kindle' ? 'Kindle' : format));
+  return `Owned as ${names.join(' · ')}`;
 }
 
 /**

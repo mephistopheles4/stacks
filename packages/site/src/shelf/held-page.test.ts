@@ -131,6 +131,7 @@ describe('the right-hand page', () => {
     const full = book({
       tags: ['autumn'],
       publisher: 'Fieldfare Press',
+      formats: ['paperback'],
       subjects: 'Fiction; Gardens',
       cover: 'covers/a.jpg',
     });
@@ -139,6 +140,7 @@ describe('the right-hand page', () => {
       'reading',
       'tags',
       'object',
+      'formats',
       'subjects',
       'links',
       'close-foot',

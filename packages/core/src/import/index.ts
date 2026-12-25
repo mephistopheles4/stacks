@@ -4,7 +4,9 @@ import { coverUrls, lookup, type MetadataOptions } from '../metadata/index.ts';
 import type { HttpGet } from '../metadata/http.ts';
 import { checkedReadingLanguage } from '../metadata/language.ts';
 import { isProbablySameBook, normaliseIsbn } from '../identity.ts';
-import type { BookInput } from '../types.ts';
+import { keyIfPresent } from '../key-if-present.ts';
+import type { Format } from '../formats.ts';
+import type { Binding, BookInput, BookStatus } from '../types.ts';
 import type { VaultAdapter } from '../adapters/vault-adapter.ts';
 
 export { parseAudibleExport, type AudibleBook, type AudibleImportOptions } from './audible.ts';
@@ -16,7 +18,8 @@ export { parseAudibleExport, type AudibleBook, type AudibleImportOptions } from 
  * there before anything is written, so running an import twice adds nothing the
  * second time. Dedupe is ISBN first, then normalised title+author — the same
  * path `stacks add` uses, so an audiobook cannot land beside the print edition
- * of the same book.
+ * of the same book. Such a book can gain the export's format on the note it
+ * already has, when the run asks for that (ADR-0273).
  */
 
 export interface ImportableBook {
@@ -40,12 +43,39 @@ export interface ImportOptions extends MetadataOptions {
    * edition actually owned.
    */
   readonly get?: HttpGet;
+  /**
+   * Add the export's format to a note that is already shelved.
+   *
+   * Off by default, so an import only reports it: matching is fuzzy, and until
+   * this a wrong match cost no more than a skip. A dry run never writes.
+   */
+  readonly addFormats?: boolean;
+}
+
+/**
+ * What became of the format of a book that was already shelved.
+ *
+ * - `would-add`, `added`: `formats` are the items the note lacks, in order.
+ * - `by-hand`: the note says nothing of how the book is owned. A list naming
+ *   the export's format alone would say it is the only one, so none is started.
+ * - `wishlist`: a book not owned yet, left for the owner to change.
+ * - `refused`: the adapter would not write to the list; it has warned.
+ */
+export interface FormatNote {
+  readonly state: 'would-add' | 'added' | 'by-hand' | 'wishlist' | 'refused';
+  readonly formats: readonly Format[];
 }
 
 export type ImportOutcome =
   | { readonly kind: 'added'; readonly title: string; readonly path: string }
   | { readonly kind: 'would-add'; readonly title: string }
-  | { readonly kind: 'duplicate'; readonly title: string; readonly existing: string }
+  | {
+      readonly kind: 'duplicate';
+      readonly title: string;
+      readonly existing: string;
+      /** Absent when the shelved book already has the export's format. */
+      readonly format?: FormatNote;
+    }
   | { readonly kind: 'failed'; readonly title: string; readonly reason: string };
 
 export interface ImportResult {
@@ -73,24 +103,31 @@ export async function importBooks(
   // two copies of one book in a single run would write both, since neither is
   // on disk when the other is checked.
   const existing = await vault.listBooks();
-  const seen = existing.map((book) => ({
-    isbn: book.isbn ?? '',
-    titleAuthor: `${book.title} ${book.author ?? ''}`,
-    title: book.title,
-  }));
+  const seen: SeenBook[] = existing.map(seenBook);
 
   for (const { input, coverUrl } of books) {
     const titleAuthor = `${input.title} ${input.author ?? ''}`;
 
-    const duplicate = findDuplicate(seen, input.isbn ?? '', titleAuthor);
-    if (duplicate !== undefined) {
-      outcomes.push({ kind: 'duplicate', title: input.title, existing: duplicate });
+    const matches = findMatches(seen, input.isbn ?? '', titleAuthor);
+    const [match] = matches;
+    if (match !== undefined) {
+      try {
+        const format = await shareFormat(input.formats?.[0], match, matches, vault, options);
+        outcomes.push({
+          kind: 'duplicate',
+          title: input.title,
+          existing: match.title,
+          ...keyIfPresent('format', format),
+        });
+      } catch (error) {
+        outcomes.push({ kind: 'failed', title: input.title, reason: describe(error) });
+      }
       continue;
     }
 
     if (options.dryRun === true) {
       outcomes.push({ kind: 'would-add', title: input.title });
-      seen.push({ isbn: input.isbn ?? '', titleAuthor, title: input.title });
+      seen.push(seenBook(input));
       continue;
     }
 
@@ -102,13 +139,9 @@ export async function importBooks(
       const path = await vault.writeBook({ ...input, ...coverKeys(cover) });
 
       outcomes.push({ kind: 'added', title: input.title, path });
-      seen.push({ isbn: input.isbn ?? '', titleAuthor, title: input.title });
+      seen.push(seenBook(input));
     } catch (error) {
-      outcomes.push({
-        kind: 'failed',
-        title: input.title,
-        reason: error instanceof Error ? error.message : String(error),
-      });
+      outcomes.push({ kind: 'failed', title: input.title, reason: describe(error) });
     }
   }
 
@@ -150,14 +183,76 @@ async function coverCandidates(
   }
 }
 
+/** A shelved book, or one this run added: that has no `sourcePath`, and needs none. */
 interface SeenBook {
-  isbn: string;
-  titleAuthor: string;
-  title: string;
+  readonly isbn: string;
+  readonly titleAuthor: string;
+  readonly title: string;
+  readonly sourcePath?: string;
+  readonly status?: BookStatus;
+  readonly binding?: Binding;
+  readonly tags: readonly string[];
+  formats: readonly Format[];
+}
+
+function seenBook(book: BookInput & { sourcePath?: string; binding?: Binding }): SeenBook {
+  return {
+    isbn: book.isbn ?? '',
+    titleAuthor: `${book.title} ${book.author ?? ''}`,
+    title: book.title,
+    tags: book.tags ?? [],
+    formats: book.formats ?? [],
+    ...keyIfPresent('sourcePath', book.sourcePath),
+    ...keyIfPresent('status', book.status),
+    ...keyIfPresent('binding', book.binding),
+  };
 }
 
 /**
- * Matches against the in-memory set rather than re-reading the vault.
+ * Puts the export's format on the shelved book, or says why not.
+ *
+ * Every match is asked whether it has the format already, not only the first:
+ * print and audiobook can be two notes, and the print one may be found first.
+ */
+async function shareFormat(
+  format: Format | undefined,
+  match: SeenBook,
+  matches: readonly SeenBook[],
+  vault: VaultAdapter,
+  options: ImportOptions,
+): Promise<FormatNote | undefined> {
+  if (format === undefined || match.sourcePath === undefined) return undefined;
+  if (matches.some((book) => hasFormat(book, format))) return undefined;
+  if (match.status === 'wishlist') return { state: 'wishlist', formats: [format] };
+
+  const start = match.formats.length === 0 ? match.binding : undefined;
+  if (match.formats.length === 0 && start === undefined) {
+    return { state: 'by-hand', formats: [format] };
+  }
+
+  const formats = start === undefined ? [format] : [start, format];
+  if (options.addFormats !== true || options.dryRun === true) {
+    return { state: 'would-add', formats };
+  }
+
+  for (const item of formats) {
+    if (!(await vault.addFormat(match.sourcePath, item))) return { state: 'refused', formats };
+  }
+  match.formats = [...match.formats, ...formats];
+  return { state: 'added', formats };
+}
+
+/** By its list, or by the tag every Audible import writes. */
+function hasFormat(book: SeenBook, format: Format): boolean {
+  return book.formats.includes(format) || (format === 'audiobook' && book.tags.includes(format));
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Matches against the in-memory set rather than re-reading the vault, best first.
  *
  * Two reasons. `bookExists` re-parses every note on each call, which is a full
  * vault scan per imported book. And in a dry run nothing is written, so a book
@@ -166,16 +261,13 @@ interface SeenBook {
  *
  * Same rules as the adapter: ISBN first, then normalised title+author.
  */
-function findDuplicate(
+function findMatches(
   seen: readonly SeenBook[],
   isbn: string,
   titleAuthor: string,
-): string | undefined {
-  const wantedIsbn = normaliseIsbn(isbn);
-  if (wantedIsbn.length > 0) {
-    const hit = seen.find((book) => normaliseIsbn(book.isbn) === wantedIsbn);
-    if (hit !== undefined) return hit.title;
-  }
-
-  return seen.find((book) => isProbablySameBook(titleAuthor, book.titleAuthor))?.title;
+): readonly SeenBook[] {
+  const wanted = normaliseIsbn(isbn);
+  const byIsbn = seen.filter((book) => wanted.length > 0 && normaliseIsbn(book.isbn) === wanted);
+  const byTitle = seen.filter((book) => isProbablySameBook(titleAuthor, book.titleAuthor));
+  return [...byIsbn, ...byTitle];
 }

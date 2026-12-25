@@ -3,8 +3,10 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { stringify as stringifyYaml } from 'yaml';
 import { coverFileName } from '../covers/cover-path.ts';
 import { FRONTMATTER_BLOCK, parseNote } from '../frontmatter.ts';
+import type { Format } from '../formats.ts';
 import { isProbablySameBook, normaliseTitleAuthor, toObsidianTag } from '../identity.ts';
 import type { BookInput, BookRecord } from '../types.ts';
+import { addFormatToBlock } from './format-list.ts';
 import {
   disarmBodyText,
   extractThoughts,
@@ -131,6 +133,34 @@ export class ObsidianAdapter implements VaultAdapter {
       source.slice(match.index + match[0].length - trailingNewline(match[0]).length);
 
     await writeFile(path, updated, 'utf8');
+  }
+
+  /** Adds one item to the `formats` list, by inserting it and moving no other byte. */
+  async addFormat(sourcePath: string, format: Format): Promise<boolean> {
+    const path = join(this.#vaultPath, ...sourcePath.split('/'));
+    const source = await readFile(path, 'utf8');
+
+    const match = FRONTMATTER_BLOCK.exec(source);
+    if (match?.[1] === undefined) {
+      throw new Error(`${sourcePath} has no frontmatter block to update`);
+    }
+
+    const start = source.indexOf('\n', match.index) + 1;
+    const eol = source[start - 2] === '\r' ? '\r\n' : '\n';
+    const edit = addFormatToBlock(match[1], format, eol);
+    if (edit.kind === 'refused') {
+      console.warn(
+        `stacks: did not add ${format} to ${sourcePath} — its formats are not a plain list`,
+      );
+    }
+    if (edit.kind !== 'edited') return false;
+
+    await writeFile(
+      path,
+      source.slice(0, start) + edit.block + source.slice(start + match[1].length),
+      'utf8',
+    );
+    return true;
   }
 
   /**
@@ -320,6 +350,7 @@ function renderNote(book: BookInput): string {
   if (book.coverSource !== undefined) frontmatter['cover_source'] = book.coverSource;
   if (book.spineColor !== undefined) frontmatter['spine_color'] = book.spineColor;
   if (book.pages !== undefined) frontmatter['pages'] = book.pages;
+  if (book.formats !== undefined) frontmatter['formats'] = book.formats;
   if (book.faceOut !== undefined) frontmatter['face_out'] = book.faceOut;
   if (book.shelfOrder !== undefined) frontmatter['shelf_order'] = book.shelfOrder;
   if (book.private === true) frontmatter['private'] = true;

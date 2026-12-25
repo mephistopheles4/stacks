@@ -6,6 +6,7 @@ import { Command } from 'commander';
 import { terminalAsker } from './ask-line.ts';
 import { loadEnv } from './env.ts';
 import { enrichReport, enrichSummary, reportEntry, type EnrichEntry } from './enrich-report.ts';
+import { importReport } from './import-report.ts';
 import { metadataOptionsFromEnv } from './metadata-options.ts';
 import {
   ObsidianAdapter,
@@ -409,12 +410,21 @@ program
   .argument('<file>', 'path to the export file')
   .option('--dry-run', 'report what would be imported without writing anything')
   .option('--skip-covers', 'do not download cover art')
+  .option(
+    '--add-formats',
+    'add the format to notes already shelved (without it, only reports what it would add)',
+  )
   .option('--dates-from-added', 'use DateAdded as the finished date (the export has no real one)')
   .action(
     async (
       source: string,
       file: string,
-      options: { dryRun?: boolean; skipCovers?: boolean; datesFromAdded?: boolean },
+      options: {
+        dryRun?: boolean;
+        skipCovers?: boolean;
+        datesFromAdded?: boolean;
+        addFormats?: boolean;
+      },
     ) => {
       if (source !== 'audible') {
         fail(`unknown import source "${source}" — currently only "audible"`);
@@ -441,31 +451,12 @@ program
       const result = await importBooks(books, vault, {
         ...lookupOptions,
         ...(options.dryRun === true ? { dryRun: true } : {}),
+        ...(options.addFormats === true ? { addFormats: true } : {}),
         ...(options.skipCovers === true ? { skipCovers: true } : { get }),
       });
 
-      for (const outcome of result.outcomes) {
-        switch (outcome.kind) {
-          case 'added':
-            console.log(`  + ${outcome.title}`);
-            break;
-          case 'would-add':
-            console.log(`  + ${outcome.title}  (dry run)`);
-            break;
-          case 'duplicate':
-            console.log(`  = ${outcome.title}  — already shelved as "${outcome.existing}"`);
-            break;
-          case 'failed':
-            console.warn(`  ! ${outcome.title}  — ${outcome.reason}`);
-            break;
-        }
-      }
-
-      const verb = options.dryRun === true ? 'would add' : 'added';
-      console.log(
-        `\n${verb} ${result.added}, skipped ${result.duplicates} already shelved` +
-          (result.failed > 0 ? `, ${result.failed} failed` : ''),
-      );
+      const lines = importReport(result, { dryRun: options.dryRun === true });
+      console.log(lines.join('\n'));
     },
   );
 
