@@ -140,12 +140,14 @@
     "https://www.metmuseum.org/art/collection/search/446642": {
       "name": "Silk Animal Carpet, object 446642",
       "usedFor": "the rug",
-      "modified": "Flattened from the photograph, its worn margin painted over and its fringe and pile built here, and re-encoded as WebP."
+      "modified": "Flattened from the photograph, its worn margin painted over and its fringe and pile built here, and re-encoded as WebP.",
+      "collection": true
     },
     "https://www.metmuseum.org/art/collection/search/398344": {
       "name": "Willow, William Morris, 1874, object 398344",
       "usedFor": "the wallpaper",
-      "modified": "One tile cut from the photograph, its contrast raised, and re-encoded as WebP."
+      "modified": "One tile cut from the photograph, its contrast raised, and re-encoded as WebP.",
+      "collection": true
     }
   }
 }

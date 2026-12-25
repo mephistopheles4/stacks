@@ -30,7 +30,8 @@ keeps layout only. A text rule put in `NoticePage.astro` would change the page a
 
 The modal is an addition to two real pages. Its one click listener takes a plain left click on an
 exact `href`, and cancels the click only after the dialog has opened. If anything fails, the link
-navigates. The Ask drawer's Privacy link also keeps `target="_blank"`, because going to another page
+navigates. Inside the open modal it also takes a link to a room in the 3D credits, and moves focus
+and the scroll to that room without touching the address. The Ask drawer's Privacy link also keeps `target="_blank"`, because going to another page
 in the same tab would end the conversation, which lives in a page variable.
 [One modal](../../adr/0146-the-notices-open-in-one-modal-over-the-shelf.md) ·
 [What the page remembers](../../adr/0130-the-page-remembers-two-exchanges-and-sends-them-in-the-user-message.md)
@@ -71,7 +72,8 @@ A notice or the Ask drawer can cover the graphic for a while, and on a phone the
 whole page. That is accepted, because the graphic is still on the page and one gesture brings it back.
 Showing it only at certain times is not.
 
-The graphic and the two links sit on one dark plate, the style the hint and the Ask button wear too,
+The graphic and the two links sit on one dark plate, the style the hint, the room picker and the Ask button
+wear too,
 so a room's colours never show behind the text. On a phone, 30rem wide or less, *View on GitHub* is
 the mark alone, with its words kept for a screen reader, so the row stays clear of the Ask button. The
 graphic is the same at every width.

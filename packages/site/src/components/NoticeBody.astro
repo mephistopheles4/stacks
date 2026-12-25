@@ -21,7 +21,9 @@
     line-height: 1.6;
   }
 
-  .notice-body :global(h1) {
+  /* `.notice-title` is the 3D credits' title, which is an `h2` on `/attribution`. */
+  .notice-body :global(h1),
+  .notice-body :global(.notice-title) {
     margin: 0 0 1.25rem;
     color: #f2e8dc;
     font-family:
@@ -48,6 +50,7 @@
     color: #c9b8a4;
     font-size: 1.125rem;
     line-height: 1.6;
+    text-wrap: pretty;
   }
 
   .notice-body :global(a) {
