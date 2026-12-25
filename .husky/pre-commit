@@ -13,9 +13,8 @@
 # ⚠️ `--no-verify` skips all of it, and that is not a defect. Nothing here is a
 # guarantee, so nothing here needs to be unskippable.
 #
-# ⚠️ **`pnpm lint` is deliberately NOT here.** Its type-aware rules load the
-# whole TypeScript program whatever subset of files a run is given, so it runs
-# pre-push instead, where it blocks. See `.husky/pre-push`.
+# ⚠️ **`pnpm lint` is deliberately NOT here.** It runs pre-push, where it blocks,
+# for the reason written there.
 
 # ── 1. Prettier over the staged files. The one step that may refuse. ────────
 #

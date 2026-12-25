@@ -93,10 +93,9 @@ the house style trains people to ignore it. ⚠️ **Do not remove one of those
 reasons without removing the option it justifies**: no
 gate reads this config, and the comment is what stands in for one.
 
-**It takes about 1.5 seconds**, and it loads a TypeScript program for its
-type-aware rules whatever subset of files it is given. That is why the same call
-sits in `.husky/pre-push` and **not** in `.husky/pre-commit`: a staged subset
-does not make it cheaper.
+**It takes about a second** over the whole tree. The same call sits in
+`.husky/pre-push` and **not** in `.husky/pre-commit`: a type-aware verdict is about
+the whole tree, since a commit can break a file it does not touch.
 
 ## `pnpm format` and `pnpm format:check` — and the quarter of the site they never open
 
@@ -1387,10 +1386,9 @@ a guarantee.
 | `pre-commit` | the CRAP print, opt-in per clone | no — it exits 0 whatever happens |
 | `pre-push` | `pnpm lint` | **yes** |
 
-⚠️ **`pnpm lint` is on the push and not the commit.** Its type-aware rules load
-the whole TypeScript program, so **a staged subset does not make it cheaper**, and
-a wait on every commit is how a hook becomes the thing everyone clears with
-`--no-verify`.
+⚠️ **`pnpm lint` is on the push and not the commit.** Its type-aware rules can
+fail in a file the commit does not touch, so it reads the whole tree, and every
+wait added to a commit is a reason to clear the hook with `--no-verify`.
 
 ⚠️ **`lint-staged` names extensions rather than `*`, and that is load-bearing
 twice.** Prettier errors on a `.astro` file named explicitly (see above), so

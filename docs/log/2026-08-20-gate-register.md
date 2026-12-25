@@ -4953,7 +4953,7 @@ to cover flags it does not document.
 
 ### G46 — `lint`
 
-**Gate:** `pnpm lint` → [`eslint.lint.config.mjs`](../../eslint.lint.config.mjs), run by the `style` job in [`.github/workflows/gates.yml`](../../.github/workflows/gates.yml)
+**Gate:** `pnpm lint` → [`eslint.lint.config.mjs`](https://github.com/mephistopheles4/stacks/blob/006025e95c5d0f9a611706427a9db213bce73706/eslint.lint.config.mjs), run by the `style` job in [`.github/workflows/gates.yml`](../../.github/workflows/gates.yml)
 **Date:** 2026-08-23
 **Triaged at landing.** This row post-dates all four bands, so the bullets below
 are the same five questions asked on arrival rather than a band verdict.

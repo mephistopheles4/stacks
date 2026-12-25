@@ -150,7 +150,8 @@ const FUNCTION_KEYWORD = /^(?:async\s+)?function\b/;
  * ⚠️ **The label says `function` for an arrow and for an object literal's
  * methods**, so those two are told apart by the source: neither is written with
  * the keyword, and only the method has a name. An object's getters and setters
- * read as methods, and one with a computed name reads as an arrow. That costs the
+ * read as methods, one with a computed name reads as an arrow, and an arrow that
+ * is a property's value reads as a method. That costs the
  * print a word and no count anything: the only kinds a count turns on are the two
  * implicit ones.
  *

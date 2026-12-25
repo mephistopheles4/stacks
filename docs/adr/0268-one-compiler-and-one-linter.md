@@ -46,6 +46,7 @@ ADR-0076 accepted that, and it holds here with one change: the compiler is the o
 
 ## Checked by planting
 
+- `absoluteUrl(42, Astro.site)` in the frontmatter of `packages/site/src/pages/index.astro`: the site's `build` script exits 2 on `index.astro(16,29): error TS2345` and writes no `dist/`.
 - An unawaited promise in a `.ts` file under `scripts/lib`: `pnpm lint` exits 1 on `typescript(no-floating-promises)`.
 
 ## What it costs
