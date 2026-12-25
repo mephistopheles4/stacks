@@ -49,7 +49,17 @@ What is true of the picked-up book today, and the test that holds each claim.
 
 **C20.** The right page scrolls at rest and is still in motion. Test: [`held-page.test.ts`](../../../packages/site/src/shelf/held-page.test.ts), "scrolls the right-hand page at rest and holds it still in motion (#369)". That the pickup switches it at each rest is held by no test.
 
-**C21.** On a narrow screen the right page leads with the close control, the title and the author. Test: [`held-page.test.ts`](../../../packages/site/src/shelf/held-page.test.ts), "leads with the close control, the title and author on a phone, which frames this page alone".
+**C21.** On a narrow screen the right page leads with the close control, the title and the author. Test: [`held-page.test.ts`](../../../packages/site/src/shelf/held-page.test.ts), "leads with the close control, the title and author on a phone, which frames this page alone". The left page is then blank. Test: the same file, "is blank on a phone, which shows a strip of it and says it all on the right".
+
+**C44.** At rest the details read at 12.5px or more and every control on a page is 44px or more each way, for any book, at 1280x800 and at 390x844. The "Thoughts" label is smaller. A smaller window draws the pages smaller. That a phone's page is marked for its larger type is held by [`held-page.test.ts`](../../../packages/site/src/shelf/held-page.test.ts), "marks the right page a phone draws smaller, so the styles can lay it out larger". That the pickup calls a narrow screen a phone, and the sizes on the screen, are held by no test.
+
+**C45.** While a right page has more below, a shade lies along its foot, so a page that ends exactly between two lines still shows it goes on. It is gone at the end and on a page that fits. Held by no test.
+
+**C46.** Text on the paper has a contrast of 4.5 to 1 or more, the "Thoughts" label included. Held by no test.
+
+**C47.** A gap parts what the reader did with the book from what the book is, whichever lines are missing. Held by no test.
+
+**C48.** Opening the book from its button moves focus to the right page, which the keyboard scrolls, and Tab then reaches every link and "Close the book", each with a ring. Held by no test.
 
 **C22.** The reading line always leads with the status word, the object line goes when all five of its facts are absent, and an undeclared binding is never shown. Test: [`card.test.ts`](../../../packages/site/src/shelf/card.test.ts), "leads the reading line with the status word, even for `read`" · "drops the object line whole when all five facts are absent" · "never invents a binding for a book that declares none".
 
