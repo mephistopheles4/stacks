@@ -38,8 +38,8 @@ three and no GSAP, and reaches the page only through the effects it is given, so
 every rule in it has a unit test.
 [`pickup.ts`](../../../packages/site/src/shelf/pickup.ts) draws what it decides. It
 has no unit test. No check before a merge opens a page, and the one that runs after
-it never opens the book. A rule put in `pickup.ts` is a
-rule nothing holds, so put a decision in the state machine or in one of the small
+it only opens one book and scrolls it. A rule put in `pickup.ts` is a
+rule almost nothing holds, so put a decision in the state machine or in one of the small
 pure modules beside it.
 
 `pickup.ts` moves the shelf's own `THREE.Group`. `lift` changes the group and

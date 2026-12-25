@@ -22,8 +22,8 @@
  * painted shadows (a lost context), reads the session's console-error count and saves one
  * screenshot. A phone's first visit then puts that book back, opens the one with the longest Thoughts
  * and swipes its page with one finger, and fails unless the page scrolled (`lib/ios-swipe.ts`).
- * Every wait is on a shelf state flag with a 60-second ceiling, and a room still loading
- * gets up to three of them; the hold is the one thing measured with a clock.
+ * Every wait before the swipe is on a shelf state flag with a 60-second ceiling, and a room still
+ * loading gets up to three of them; the hold and the swipe's settling are measured with a clock.
  *
  * **It runs in CI after merge only**, in the key-holding job of `.github/workflows/devices.yml`,
  * under Node's own type stripping with no installed package. So everything it imports is a Node
@@ -192,7 +192,8 @@ interface RunOptions {
  */
 async function swipeLongPage(driver: Driver, shift: Point): Promise<SwipeVerdict> {
   const back = readClosing(await driver.runAsync(CLOSE_AND_READ_FALLBACK));
-  if (back !== 'none') fail(back ?? UNEXPECTED);
+  if (back === undefined) fail(UNEXPECTED);
+  if (back !== 'none') fail(`the first book did not go back cleanly (${back})`);
   const opened = readOpened(await driver.runAsync(FIND_AND_OPEN));
   if (opened === undefined) fail(UNEXPECTED);
   if ('error' in opened) fail(opened.error);
@@ -270,7 +271,10 @@ async function runVisit(visit: Visit, key: Key, options: RunOptions): Promise<Ve
     const png = Buffer.from(await driver.screenshot(), 'base64');
     writeFileSync(join(options.out, `${visit.slug}.png`), png);
 
-    if (visit.swipe) measured = { ...measured, swiped: await swipeLongPage(driver, shift) };
+    // After a failed hold the verdict names that failure, which a throw from the swipe would hide.
+    if (visit.swipe && after.fallback === 'none' && after.stillHeld) {
+      measured = { ...measured, swiped: await swipeLongPage(driver, shift) };
+    }
   } catch (error) {
     // A step that failed is the visit's verdict; the hub's and the page's text were scrubbed.
     const reason = scrub(error instanceof Error ? error.message : 'unknown failure', [

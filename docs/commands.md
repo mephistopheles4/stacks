@@ -1500,9 +1500,9 @@ on the Pixel and ten on the other two,
 fails if `__shelf.fallback()` is anything but `none` (a lost context), reads the console-error count
 and saves one screenshot. A phone's first visit then puts that book back, opens the one with the
 longest Thoughts and drags one finger up its page, and fails unless the page scrolled 100 px or more with
-the book still open and the context kept. Every wait is on a shelf state flag with a 60-second ceiling,
-and a room still loading gets up to three of them in a row; the hold is the one thing measured
-with a clock. A device whose console log BrowserStack does not
+the book still open and the context kept. Every wait before the swipe is on a shelf state flag with a 60-second ceiling,
+and a room still loading gets up to three of them in a row; the swipe's own waits stop at 20 and 8
+seconds. The hold and the swipe's settling are measured with a clock. A device whose console log BrowserStack does not
 return prints `console: not reported` and is not failed for it.
 
 **The Pixel's hold sits under two limits.** BrowserStack ends a session that gets no command for

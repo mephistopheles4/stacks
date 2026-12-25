@@ -10,7 +10,7 @@ BrowserStack Automate session on an iPhone (or, with `--browser chrome`, an
 Android phone), opens the book with the longest Thoughts, swipes the right page
 with a W3C pointer action, and reads whether `scrollTop` rose by 100 px or more
 and whether `scroll` events fired. **Not a `pnpm` script and not a gate**: it
-needs the owner's BrowserStack account, which no CI runner and no contributor
+needs the owner's BrowserStack account, which no pull request's CI and no contributor
 has, so it is listed as **not gated**
 ([`gates.md`](gates.md#not-gated-deliberately)), with this probe as its manual
 check. Run it before merging anything that touches `held-flat.ts`, the held

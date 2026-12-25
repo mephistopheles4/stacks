@@ -26,7 +26,7 @@
  *     --port <number>    the port the fixture build is served on, and the tunnel's one port (8766)
  *
  * **Not a `pnpm` script, and not a gate**: it needs the owner's BrowserStack
- * account, which no CI runner and no contributor has. See `docs/ios-swipe-check.md`.
+ * account, which no pull request's CI and no contributor has. See `docs/ios-swipe-check.md`.
  *
  * ⚠️ **The credential**: read from `~/.config/browserstack.env`
  * (`%USERPROFILE%\.config\browserstack.env` on Windows) into this process,
