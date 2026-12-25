@@ -204,25 +204,47 @@ describe('importBooks', () => {
     expect(result.duplicates).toBe(1);
   });
 
-  it('takes the note that matches with all its authors before one that matches with a single one', async () => {
+  it('takes the note that matches with all its authors before one that shares a single one', async () => {
     const vault = new ObsidianAdapter(dir);
     const author = 'Ada Whitlock, Marisol Vane';
     await vault.writeBook({ title: 'Salt', author });
-    await vault.writeBook({ title: 'Salt Harbour Winter', author });
+    await vault.writeBook({ title: 'Salt: Harbour Winter', author });
 
     const result = await importBooks(
-      [{ input: { title: 'Salt Harbour Winter', author: 'Ada Whitlock' } }],
+      [{ input: { title: 'Salt: Harbour Winter', author: 'Ada Whitlock' } }],
       vault,
       { skipCovers: true },
     );
 
-    expect(result.outcomes).toMatchObject([{ kind: 'duplicate', existing: 'Salt Harbour Winter' }]);
+    expect(result.outcomes).toMatchObject([
+      { kind: 'duplicate', existing: 'Salt: Harbour Winter' },
+    ]);
   });
 
   it.each([
-    ['Ada Whitlock, PhD', 'Marisol Vane, PhD'],
-    ['Vane, Marisol', 'Marisol Whitlock'],
-    ['Ada Whitlock, \u6751\u4E0A \u6625\u6A39', 'Marisol Vane'],
+    ['The Salt Road Ledger', 'The Salt Road Ledger: A History of Trade', 'duplicate'],
+    ['Dune', 'Dune Messiah', 'added'],
+    ['Team Topologies', 'Team Topologies in Practice', 'added'],
+    ['Atomic Habits', 'Atomic Habits Planner', 'added'],
+    ['Good Omens', 'Good Omens Script Book', 'added'],
+    // The known limit: two books, told apart only after the colon.
+    ['Dune', 'Dune: House Atreides', 'duplicate'],
+    ['Calculus', 'Calculus: Early Transcendentals', 'duplicate'],
+  ])('with one author shared, %s on the shelf and %s: %s', async (shelved, title, kind) => {
+    const vault = new ObsidianAdapter(dir);
+    await vault.writeBook({ title: shelved, author: 'Ada Whitlock, Marisol Vane' });
+
+    const result = await importBooks([{ input: { title, author: 'Marisol Vane' } }], vault, {
+      skipCovers: true,
+    });
+
+    expect(result.outcomes).toMatchObject([{ kind }]);
+  });
+
+  it.each([
+    ['Ada Whitlock, M.D.', 'Marisol Vane, M.D.'],
+    ['Vane, Marisol', 'Vane, Ada'],
+    ['Ada Whitlock, \u6751\u4E0A \u6625\u6A39', 'Marisol Vane, \u6771\u91CE \u572D\u543E'],
   ])('does not take part of a name for an author: %s and %s', async (shelved, author) => {
     const vault = new ObsidianAdapter(dir);
     await vault.writeBook({ title: 'Long Harbour Winter', author: shelved });

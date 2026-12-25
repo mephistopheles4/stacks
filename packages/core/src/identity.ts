@@ -123,29 +123,49 @@ export function isProbablySameBook(a: string, b: string): boolean {
   return isContainedIn(left, right) || isContainedIn(right, left);
 }
 
+interface Named {
+  readonly title: string;
+  readonly author?: string;
+}
+
 /**
- * The shelved books this "title author" string probably names.
+ * The shelved books this one probably is.
  *
- * Compared with all of a book's authors first. Only when no book matches is each author tried alone:
- * an export often names just one, and the others would count against the match.
+ * Compared with all of a book's authors first. Only when no book matches is one shared author
+ * enough, because an export often names just one of them. The titles must then be equal up to a
+ * colon: "Dune" is not "Dune Messiah", though it still passes for "Dune: House Atreides".
  */
-export function probablyShelved<T extends { readonly title: string; readonly author?: string }>(
-  titleAuthor: string,
+export function probablyShelved<T extends Named>(
+  wanted: Named,
   shelved: readonly T[],
 ): readonly T[] {
-  const matches = (book: T, names: string): boolean =>
-    isProbablySameBook(titleAuthor, `${book.title} ${names}`);
-
-  const whole = shelved.filter((book) => matches(book, book.author ?? ''));
+  const titleAuthor = `${wanted.title} ${wanted.author ?? ''}`;
+  const whole = shelved.filter((book) =>
+    isProbablySameBook(titleAuthor, `${book.title} ${book.author ?? ''}`),
+  );
   if (whole.length > 0) return whole;
-  return shelved.filter((book) =>
-    (book.author ?? '').split(',').some((name) => isFullName(name) && matches(book, name)),
+
+  const title = mainTitle(wanted);
+  const authors = fullNames(wanted);
+  return shelved.filter(
+    (book) =>
+      title.length > 0 &&
+      mainTitle(book) === title &&
+      fullNames(book).some((name) => authors.includes(name)),
   );
 }
 
-/** Two words that survive normalising, so neither "PhD" nor the surname in "Vane, Marisol" counts. */
-function isFullName(name: string): boolean {
-  return /\S\s+\S/.test(name) && normaliseTitleAuthor(name).includes(' ');
+function mainTitle({ title }: Named): string {
+  return normaliseTitleAuthor(title.split(':')[0] ?? '');
+}
+
+/** Names of two words or more, so neither "M.D." nor the surname in "Vane, Marisol" is an author. */
+function fullNames({ author }: Named): readonly string[] {
+  return (author ?? '')
+    .split(',')
+    .filter((name) => /\S\s+\S/.test(name))
+    .map(normaliseTitleAuthor)
+    .filter((name) => name.includes(' '));
 }
 
 /**

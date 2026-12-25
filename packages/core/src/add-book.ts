@@ -241,6 +241,5 @@ function findShelved(
     if (name.length > 0 && sameTitle !== undefined) return sameTitle.title;
   }
 
-  const titleAuthor = `${title} ${author ?? ''}`;
-  return probablyShelved(titleAuthor, shelved)[0]?.title;
+  return probablyShelved({ title, ...keyIfPresent('author', author) }, shelved)[0]?.title;
 }
