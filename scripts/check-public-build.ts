@@ -28,6 +28,7 @@ import sharp from '../packages/core/src/covers/sharp.ts';
 import { ObsidianAdapter } from '../packages/core/src/adapters/obsidian-adapter.ts';
 import { HELD_COVER_EDGE, MAX_COVER_EDGE } from '../packages/core/src/covers/cover-budget.ts';
 import { coverFileName } from '../packages/core/src/covers/cover-path.ts';
+import { parseNote } from '../packages/core/src/frontmatter.ts';
 import {
   inspectPublicBuild,
   NOTE_BODY_CANARY,
@@ -100,7 +101,10 @@ const wishlistPlanted = walk(VAULT)
   .filter((file) => extname(file) === '.md')
   .some((file) => {
     const text = readFileSync(file, 'utf8');
-    if (!/^status: wishlist\s*$/m.test(text) || /^private:/m.test(text)) return false;
+    const note = parseNote(text, file);
+    if (note.kind !== 'book' || note.record.status !== 'wishlist' || note.record.private === true) {
+      return false;
+    }
     const lines = text.split(/\r?\n/);
     const start = lines.findIndex((line) => line.trimEnd() === '## Thoughts');
     if (start === -1) return false;

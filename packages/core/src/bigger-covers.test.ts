@@ -508,7 +508,7 @@ describe('bigger covers', () => {
       const note = await readFile(join(dir, NOTE), 'utf8');
       await writeFile(
         join(dir, NOTE),
-        note.replace('title: The Tidal Engine', 'title: "The Tidal Engine $(x)\\e[2K"'),
+        note.replace('title: The Tidal Engine', 'title: "The Tidal Engine $(x)\\L\\e[2K"'),
       );
       serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
       const asked: string[] = [];
@@ -525,6 +525,7 @@ describe('bigger covers', () => {
       expect(output).not.toContain('$(x)');
       expect(asked).toHaveLength(1);
       expect(asked[0]).not.toContain('\u001b');
+      expect(asked[0]).not.toContain('\u2028');
       expect(await undoSwap(vault, 'tidal')).not.toContain('\u001b');
       expect(await review(replies({ apple: NOTHING, google: NOTHING }))).not.toContain('\u001b');
     });

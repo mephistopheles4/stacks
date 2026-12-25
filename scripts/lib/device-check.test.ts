@@ -26,6 +26,8 @@ import {
 
 interface Book {
   readonly y: number;
+  /** 100 when absent. */
+  readonly x?: number;
 }
 
 /** Runs the script as a hub would: the given arguments, then the callback it answers through. */
@@ -36,8 +38,8 @@ async function find(books: readonly Book[], args: readonly number[]): Promise<un
     __shelf: {
       ready: true,
       bookCount: books.length,
-      projectBook: (i: number) => ({ x: 100, y: books[i]?.y ?? 0 }),
-      bookAt: (_x: number, y: number) => `id-${String(y)}`,
+      projectBook: (i: number) => ({ x: books[i]?.x ?? 100, y: books[i]?.y ?? 0 }),
+      bookAt: (x: number, y: number) => `id-${String(x)}-${String(y)}`,
     },
     innerWidth: 402,
     innerHeight: 678,
@@ -47,7 +49,10 @@ async function find(books: readonly Book[], args: readonly number[]): Promise<un
     elementFromPoint: () => canvas,
   };
   const library = {
-    books: books.map((b) => ({ id: `id-${String(b.y)}`, title: `Book ${String(b.y)}` })),
+    books: books.map((b) => ({
+      id: `id-${String(b.x ?? 100)}-${String(b.y)}`,
+      title: `Book ${String(b.x ?? b.y)}`,
+    })),
   };
   const fetchLibrary = () => Promise.resolve({ json: () => Promise.resolve(library) });
   const script = runInNewContext(`(function () { ${READY_AND_FIND} })`, {
@@ -75,6 +80,12 @@ describe('READY_AND_FIND', () => {
     // y=650 shifted by 62 is 712, past a 678 px viewport, so the book at y=100 is the one chosen.
     const answer = await find([{ y: 650 }, { y: 100 }], [0, 62]);
     expect(answer).toMatchObject({ y: 100, title: 'Book 100' });
+  });
+
+  it('names the book under the whole pixel the driver taps, not under the exact point', async () => {
+    // the first spine stands at 99.6 across, and the pixel tapped there, 100, belongs to its neighbour
+    const spines = [99.6, 100, 99].map((x) => ({ x, y: 400 }));
+    expect(await find(spines, [0, 0])).toMatchObject({ x: 100, y: 400, title: 'Book 100' });
   });
 
   it('takes the first book in view when the shift is zero', async () => {

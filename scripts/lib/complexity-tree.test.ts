@@ -63,9 +63,9 @@ describe('the counter on the real tree', () => {
   it("agrees with the spike on frontmatter.ts, which is where the pin's numbers came from", () => {
     // ⚠️ These two are the whole reason the versions are pinned exact. `parseNote`
     // reads 12 and not the prototype's 11 because the rule counts every `?.` link;
-    // `asPrivate` reads 11 either way. A version that moves either has changed
-    // what the series mean.
+    // `asBoolean` has no such link and reads 7. A version that moves either has
+    // changed what the series mean.
     expect(frontmatter.find((entry) => entry.name === 'parseNote')?.complexity).toBe(12);
-    expect(frontmatter.find((entry) => entry.name === 'asPrivate')?.complexity).toBe(11);
+    expect(frontmatter.find((entry) => entry.name === 'asBoolean')?.complexity).toBe(7);
   });
 });
