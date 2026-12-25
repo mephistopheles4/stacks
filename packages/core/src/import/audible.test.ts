@@ -127,6 +127,36 @@ describe('importBooks', () => {
     expect(duplicate).toMatchObject({ existing: 'Staff Engineer' });
   });
 
+  it.each([
+    ['a key given twice', '---\ntype: book\ntitle: Kept\ntitle: Kept\n---\n'],
+    ['no title', '---\ntype: book\nauthor: Nobody Real\n---\n'],
+    ['no closing fence', '---\ntype: book\ntitle: Kept\n\nBody.\n'],
+  ])('stops at a note it cannot read and names it: %s', async (_, source) => {
+    await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(join(dir, 'Library', 'Broken.md'), source, 'utf8');
+    const books = parseAudibleExport(EXPORT);
+
+    for (const dryRun of [true, false]) {
+      await expect(
+        importBooks(books, new ObsidianAdapter(dir), { dryRun, skipCovers: true }),
+      ).rejects.toThrow(/Library\/Broken\.md/);
+    }
+    expect(await readdir(join(dir, 'Library'))).toEqual(['Broken.md']);
+  });
+
+  it('does not stop at a note that is not a book', async () => {
+    await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(join(dir, 'Library', 'Plain.md'), 'Prose.\n\n---\n\nMore.\n', 'utf8');
+    await writeFile(join(dir, 'Library', 'Empty.md'), '---\n---\nProse.\n', 'utf8');
+    await writeFile(join(dir, 'Library', 'Other.md'), '---\ntype: author\n---\n', 'utf8');
+
+    const result = await importBooks(parseAudibleExport(EXPORT), new ObsidianAdapter(dir), {
+      skipCovers: true,
+    });
+
+    expect(result.added).toBe(3);
+  });
+
   it('catches a book duplicated inside one export, even in a dry run', async () => {
     const vault = new ObsidianAdapter(dir);
     const books = parseAudibleExport(EXPORT);

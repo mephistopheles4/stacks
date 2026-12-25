@@ -1,5 +1,6 @@
 import { cacheCover } from '../covers/cache-cover.ts';
 import { coverKeys } from '../covers/cover-keys.ts';
+import { checkReadable } from '../check-readable.ts';
 import { coverUrls, lookup, type MetadataOptions } from '../metadata/index.ts';
 import type { HttpGet } from '../metadata/http.ts';
 import { checkedReadingLanguage } from '../metadata/language.ts';
@@ -96,6 +97,8 @@ export async function importBooks(
   // anyway. A bad option is a programming error whatever the flags, so a dry
   // run and `skipCovers` refuse it too.
   if (options.language !== undefined) checkedReadingLanguage(options.language);
+
+  await checkReadable(vault);
 
   const outcomes: ImportOutcome[] = [];
 

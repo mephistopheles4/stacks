@@ -11,6 +11,7 @@ import { importSummary, outcomeLines } from './import-report.ts';
 import { metadataOptionsFromEnv } from './metadata-options.ts';
 import {
   ObsidianAdapter,
+  UnreadableNotesError,
   addBook,
   backfillCoverSources,
   buildLibrary,
@@ -499,7 +500,7 @@ function fail(message: string): never {
 try {
   await program.parseAsync();
 } catch (error) {
-  if (error instanceof CliError) {
+  if (error instanceof CliError || error instanceof UnreadableNotesError) {
     console.error(`stacks: ${error.message}`);
     process.exitCode = 1;
   } else {

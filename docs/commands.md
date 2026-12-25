@@ -810,6 +810,9 @@ pnpm stacks import audible <file>                 # add the new books; only repo
 pnpm stacks import audible <file> --add-formats   # also add `audiobook` to notes already there
 ```
 
+The import stops at a note it can't read, a dry run too, and names it: fix the
+properties at the top of that note and run it again.
+
 A book already in the vault is never imported twice. The report names it by both
 titles, the export's and the note's, and says which format its note could gain. Check
 those pairs before `--add-formats`: the match is by title and author, and it can be

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -66,6 +66,25 @@ describe('addBook — is this the book that was asked for', () => {
   it('names the near miss, so a typo is distinguishable from an absent book', async () => {
     const result = await addBook('Learning AI-Native Software', vault, answersWithADifferentBook);
     expect(result.kind).toBe('mismatch');
+  });
+
+  it('stops at a note it cannot read, before asking a provider, unless forced', async () => {
+    const warn = spyOnWarn();
+    await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(join(dir, 'Library', 'Broken.md'), '---\ntype: book\n---\n', 'utf8');
+    let asked = 0;
+    const counting: HttpGet = (url) => {
+      asked += 1;
+      return findsThinkingInSystems(url);
+    };
+
+    await expect(addBook('Thinking in Systems', vault, counting)).rejects.toThrow(
+      /Library\/Broken\.md/,
+    );
+    expect(asked).toBe(0);
+    const forced = await addBook('Thinking in Systems', vault, counting, { force: true });
+    expect(forced.kind).toBe('added');
+    warn.restore();
   });
 
   it('--force writes it anyway', async () => {

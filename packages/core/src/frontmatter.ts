@@ -92,6 +92,11 @@ export const FRONTMATTER_CONTRACT = {
  */
 export const FRONTMATTER_BLOCK = /^﻿?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
+/** Whether a note opens a frontmatter block and never closes it, so nothing in it can be read. */
+export function isUnclosed(source: string): boolean {
+  return /^\uFEFF?---[ \t]*\r?\n/.test(source) && !/\n---[ \t]*(?:\r?\n|$)/.test(source);
+}
+
 export function parseNote(source: string, sourcePath: string): ParsedNote {
   const match = FRONTMATTER_BLOCK.exec(source);
   if (match?.[1] === undefined) {

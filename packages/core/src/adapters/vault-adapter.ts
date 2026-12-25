@@ -24,6 +24,12 @@ export interface VaultAdapter {
    */
   listBooks(): Promise<BookRecord[]>;
 
+  /**
+   * The vault-relative path of each note that `listBooks` looks at and that
+   * cannot be read: any of them could be a book already on the shelf.
+   */
+  unreadableNotes(): Promise<readonly string[]>;
+
   /** Create a note and return the path it was written to. */
   writeBook(book: BookInput): Promise<string>;
 

@@ -2,7 +2,7 @@ import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { stringify as stringifyYaml } from 'yaml';
 import { coverFileName } from '../covers/cover-path.ts';
-import { FRONTMATTER_BLOCK, parseNote } from '../frontmatter.ts';
+import { FRONTMATTER_BLOCK, isUnclosed, parseNote } from '../frontmatter.ts';
 import type { Format } from '../formats.ts';
 import { isProbablySameBook, normaliseTitleAuthor, toObsidianTag } from '../identity.ts';
 import type { BookInput, BookRecord } from '../types.ts';
@@ -78,6 +78,22 @@ export class ObsidianAdapter implements VaultAdapter {
     }
 
     return books;
+  }
+
+  async unreadableNotes(): Promise<readonly string[]> {
+    const unreadable: string[] = [];
+    for (const file of await this.#markdownFiles()) {
+      const vaultRelative = relative(this.#vaultPath, file).split(sep).join('/');
+      const source = await readFile(file, 'utf8').catch(() => undefined);
+      if (
+        source === undefined ||
+        isUnclosed(source) ||
+        parseNote(source, vaultRelative).kind === 'invalid'
+      ) {
+        unreadable.push(vaultRelative);
+      }
+    }
+    return unreadable;
   }
 
   /**
