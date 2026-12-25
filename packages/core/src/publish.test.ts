@@ -308,6 +308,7 @@ describe('publish — the notes stage', () => {
     const real = new ObsidianAdapter(vaultPath);
     const flaky: VaultAdapter = {
       listBooks: () => real.listBooks(),
+      unreadableNotes: () => real.unreadableNotes(),
       writeBook: (book) => real.writeBook(book),
       updateBook: (path, changes) => real.updateBook(path, changes),
       addFormat: (path, format, options) => real.addFormat(path, format, options),

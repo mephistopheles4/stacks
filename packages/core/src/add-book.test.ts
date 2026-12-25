@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -113,6 +113,25 @@ describe('addBook — duplicate reporting', () => {
   afterEach(async () => {
     warn.restore();
     await rm(dir, { recursive: true, force: true });
+  });
+
+  it('stops at a note it cannot read, before asking a provider, unless forced', async () => {
+    await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(join(dir, 'Library', 'Broken.md'), '---\ntype: book\n---\n', 'utf8');
+    await vault.writeBook({ title: 'Staff Engineer', author: 'Will Larson' });
+    let asked = 0;
+    const counting: HttpGet = (url) => {
+      asked += 1;
+      return findsThinkingInSystems(url);
+    };
+
+    expect((await addBook('Staff Engineer Will Larson', vault, counting)).kind).toBe('duplicate');
+    await expect(addBook('Thinking in Systems', vault, counting)).rejects.toThrow(
+      /Library\/Broken\.md/,
+    );
+    expect(asked).toBe(0);
+    const forced = await addBook('Thinking in Systems', vault, counting, { force: true });
+    expect(forced.kind).toBe('added');
   });
 
   it('says "already shelved", not "nothing found", when no provider knows the book', async () => {

@@ -73,6 +73,8 @@ export {
 
 export { isRebuildTrigger, watchVault, type Closeable, type WatchOptions } from './watch.ts';
 
+export { UnreadableNotesError } from './check-readable.ts';
+
 export { publish, type PublishOptions, type PublishResult } from './publish.ts';
 
 export {
