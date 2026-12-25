@@ -1,18 +1,16 @@
 import type { ImportOutcome, ImportResult } from '@stacks/core';
 
 /**
- * What `stacks import` prints, as lines: a value for `enrich-report.ts`'s
- * reason, so a test can hold it without loading the CLI.
+ * What `stacks import` prints, as lines: values for `enrich-report.ts`'s
+ * reason, so a test can hold them without loading the CLI.
  */
-export function importReport(result: ImportResult, options: { dryRun: boolean }): string[] {
+export function importSummary(result: ImportResult, options: { dryRun?: boolean }): string[] {
   const states = result.outcomes.map((o) => (o.kind === 'duplicate' ? o.format?.state : undefined));
   const waiting = states.filter((state) => state === 'would-add').length;
   const changed = states.filter((state) => state === 'added').length;
 
   const lines = [
-    ...result.outcomes.flatMap(outcomeLines),
-    '',
-    `${options.dryRun ? 'would add' : 'added'} ${result.added}, ` +
+    `${options.dryRun === true ? 'would add' : 'added'} ${result.added}, ` +
       `skipped ${result.duplicates} already shelved` +
       (result.failed > 0 ? `, ${result.failed} failed` : ''),
   ];
@@ -20,13 +18,13 @@ export function importReport(result: ImportResult, options: { dryRun: boolean })
   if (waiting > 0) {
     lines.push(
       `${waiting} note(s) already shelved could gain a format, and none was changed`,
-      '  check each pair of titles above, then run again with --add-formats to write them',
+      '  check each pair of titles above and back the vault up, then run again with --add-formats',
     );
   }
   return lines;
 }
 
-function outcomeLines(outcome: ImportOutcome): string[] {
+export function outcomeLines(outcome: ImportOutcome): string[] {
   switch (outcome.kind) {
     case 'added':
       return [`  + ${outcome.title}`];
@@ -49,11 +47,11 @@ function formatLine({ state, formats }: NonNullable<Duplicate['format']>): strin
     case 'added':
       return `added to its formats: ${names}`;
     case 'by-hand':
-      return `its note does not say how you own it, so add the line by hand, such as: formats: [physical, ${names}]`;
+      return `its note does not say how you own it: set its formats line by hand, such as formats: [physical, ${names}]`;
     case 'wishlist':
       return `on your wishlist, so ${names} was not added to its formats`;
     case 'refused':
-      return `could not add ${names} to its formats: add it by hand`;
+      return `${names} cannot be added to its formats: change that line by hand`;
   }
 }
 

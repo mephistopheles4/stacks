@@ -114,8 +114,8 @@ describe('the object line', () => {
 
 describe('the formats line', () => {
   it('names the formats owned, in the order of the note', () => {
-    const line = cardModel(book({ formats: ['paperback', 'audiobook', 'kindle'] })).formats;
-    expect(line).toBe('Owned as paperback · audiobook · Kindle');
+    const line = cardModel(book({ formats: ['kindle', 'audiobook', 'paperback'] })).formats;
+    expect(line).toBe('Owned as Kindle · audiobook · paperback');
   });
 
   it('is absent with no list, and on a wishlist book, which nobody owns yet', () => {

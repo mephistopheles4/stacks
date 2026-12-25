@@ -119,6 +119,8 @@ describe('addFormat', () => {
     ['a bracketed list over several lines', ['formats: [paperback,', '  kindle]']],
     ['a comment beside a one-line list', ['formats: [paperback] # the blue one']],
     ['a comment inside a block list', ['formats:', '  - paperback # the blue one']],
+    ['a trailing comma', ['formats: [paperback,]']],
+    ['a comment on a later item', ['formats:', '  - paperback', '  - kindle # new']],
     ['a repeated key', ['formats: [paperback]', 'formats: [kindle]']],
     ['a quoted key', ['"formats": [paperback]']],
     ['a map', ['formats: {paperback: true}']],
@@ -130,5 +132,14 @@ describe('addFormat', () => {
     expect(after).toBe(source);
     expect(warn.lines).toHaveLength(1);
     expect(warn.lines[0]).toContain('Library/Tidal.md');
+  });
+
+  it('refuses a note that is not UTF-8, which a rewrite would damage', async () => {
+    const path = join(dir, 'Library', 'Old.md');
+    const bytes = Buffer.concat([Buffer.from(noteWith([])), Buffer.from([0xe9, 0xff])]);
+    await writeFile(path, bytes);
+
+    expect(await vault.addFormat('Library/Old.md', 'audiobook')).toBe(false);
+    expect((await readFile(path)).equals(bytes)).toBe(true);
   });
 });

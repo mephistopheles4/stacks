@@ -146,7 +146,8 @@ describe('importBooks', () => {
 
     const shelve = async (name: string, ...keys: string[]): Promise<void> => {
       await mkdir(join(dir, 'Library'), { recursive: true });
-      const lines = ['---', 'type: book', 'title: Lantern Work', 'author: Ida Marsh', ...keys];
+      const title = keys.some((key) => key.startsWith('title:')) ? [] : ['title: Lantern Work'];
+      const lines = ['---', 'type: book', ...title, 'author: Ida Marsh', ...keys];
       await writeFile(join(dir, 'Library', name), [...lines, '---', '', 'Body.', ''].join('\n'));
     };
 
@@ -204,17 +205,52 @@ describe('importBooks', () => {
       ['by-hand', 'a note that says neither', []],
       ['wishlist', 'a wishlist book', ['status: wishlist', 'formats: [paperback]']],
       ['refused', 'a list in a shape it does not write', ['formats: [paperback] # blue']],
-    ])('reports %s for %s, and writes nothing', async (state, _name, keys) => {
+    ])('reports %s for %s, in a preview too, and writes nothing', async (state, _name, keys) => {
       await shelve('Lantern Work.md', ...keys);
       const before = await files();
 
-      expect((await run({ addFormats: true })).format).toEqual({ state, formats: ['audiobook'] });
+      for (const addFormats of [false, true]) {
+        expect((await run({ addFormats })).format).toEqual({ state, formats: ['audiobook'] });
+      }
       expect(await files()).toEqual(before);
+    });
+
+    it('writes to the note with the very title, not to a sequel found first', async () => {
+      await shelve('A.md', 'title: Lantern Work Returns', 'formats: [paperback]');
+      await shelve('B.md', 'formats: [hardback]');
+      const before = await files();
+
+      expect((await run({ addFormats: true })).existing).toBe('Lantern Work');
+      const after = await files();
+      expect(after['A.md']).toBe(before['A.md']);
+      expect(after['B.md']).toContain('formats: [hardback, audiobook]');
+    });
+
+    it('writes to the owned note, not to a wishlist one found first', async () => {
+      await shelve('A.md', 'status: wishlist');
+      await shelve('B.md', 'formats: [hardback]');
+
+      expect((await run({ addFormats: true })).format?.state).toBe('added');
+      expect((await files())['B.md']).toContain('formats: [hardback, audiobook]');
+    });
+
+    it.each([true, false])('counts a book listed twice once (adding: %s)', async (addFormats) => {
+      await shelve('Lantern Work.md', 'formats: [paperback]');
+      const result = await importBooks([...AUDIOBOOK, ...AUDIOBOOK], new ObsidianAdapter(dir), {
+        skipCovers: true,
+        addFormats,
+      });
+
+      const states = result.outcomes.map((o) =>
+        o.kind === 'duplicate' ? o.format?.state : o.kind,
+      );
+      expect(states).toEqual([addFormats ? 'added' : 'would-add', undefined]);
     });
 
     it.each([
       ['the list', 'formats: [audiobook]'],
       ['the tag', 'tags: [audiobook]'],
+      ['the tag as typed by hand', 'tags: ["#Audiobook"]'],
     ])('leaves a pair of notes alone when %s marks one of them', async (_name, mark) => {
       for (const [print, audio] of [
         ['A.md', 'B.md'],

@@ -158,6 +158,6 @@ describe('G30 — the BookRecord → library.json seam, both directions', () => 
   it('is checking something at all', () => {
     // The vacuity guard the other rows in this file learned to carry: an empty
     // record would satisfy every assertion above by construction.
-    expect(Object.keys(FULL).length).toBeGreaterThanOrEqual(24);
+    expect(Object.keys(FULL).length).toBeGreaterThanOrEqual(25);
   });
 });

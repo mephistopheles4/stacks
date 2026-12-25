@@ -48,13 +48,15 @@ export interface VaultAdapter {
    * every list alone (ADR-0011, ADR-0273). It starts the list when the key is
    * absent, and adds to a list on one line or a `- ` list in that list's own
    * style. Any other shape is refused with a warning naming the note: an empty
-   * value, a single value, brackets over several lines, a comment, a repeated
-   * key.
+   * value, a single value, brackets over several lines, a comment among the
+   * items, a repeated key. So is a note that is not UTF-8, which a rewrite
+   * would damage.
    *
    * **Returns whether it wrote**, so `false` is also the answer, with no
-   * warning, for a format already there.
+   * warning, for a format already there. With `preview` it writes nothing and
+   * returns whether it would have, warning the same.
    */
-  addFormat(sourcePath: string, format: Format): Promise<boolean>;
+  addFormat(sourcePath: string, format: Format, options?: { preview?: boolean }): Promise<boolean>;
 
   /**
    * Add a section to a note's **body**, and only when it is not already there.

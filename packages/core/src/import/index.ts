@@ -3,7 +3,7 @@ import { coverKeys } from '../covers/cover-keys.ts';
 import { coverUrls, lookup, type MetadataOptions } from '../metadata/index.ts';
 import type { HttpGet } from '../metadata/http.ts';
 import { checkedReadingLanguage } from '../metadata/language.ts';
-import { isProbablySameBook, normaliseIsbn } from '../identity.ts';
+import { isProbablySameBook, normaliseIsbn, normaliseTitleAuthor } from '../identity.ts';
 import { keyIfPresent } from '../key-if-present.ts';
 import type { Format } from '../formats.ts';
 import type { Binding, BookInput, BookStatus } from '../types.ts';
@@ -109,7 +109,8 @@ export async function importBooks(
     const titleAuthor = `${input.title} ${input.author ?? ''}`;
 
     const matches = findMatches(seen, input.isbn ?? '', titleAuthor);
-    const [match] = matches;
+    // An owned copy before a wishlist one, when both are on the shelf.
+    const match = matches.find((book) => book.status !== 'wishlist') ?? matches[0];
     if (match !== undefined) {
       try {
         const format = await shareFormat(input.formats?.[0], match, matches, vault, options);
@@ -231,20 +232,25 @@ async function shareFormat(
   }
 
   const formats = start === undefined ? [format] : [start, format];
-  if (options.addFormats !== true || options.dryRun === true) {
-    return { state: 'would-add', formats };
+  const preview = options.addFormats !== true || options.dryRun === true;
+  // A preview asks about the first item alone: once that one is in, the list is
+  // in a shape that takes the next.
+  for (const item of preview ? formats.slice(0, 1) : formats) {
+    if (!(await vault.addFormat(match.sourcePath, item, { preview }))) {
+      return { state: 'refused', formats };
+    }
   }
-
-  for (const item of formats) {
-    if (!(await vault.addFormat(match.sourcePath, item))) return { state: 'refused', formats };
-  }
+  // So a second copy in the same export finds it there, in a preview too.
   match.formats = [...match.formats, ...formats];
-  return { state: 'added', formats };
+  return { state: preview ? 'would-add' : 'added', formats };
 }
 
-/** By its list, or by the tag every Audible import writes. */
+/** By its list, or by the `audiobook` tag, in any case, as Obsidian reads tags. */
 function hasFormat(book: SeenBook, format: Format): boolean {
-  return book.formats.includes(format) || (format === 'audiobook' && book.tags.includes(format));
+  return (
+    book.formats.includes(format) ||
+    (format === 'audiobook' && book.tags.some((tag) => /^#?audiobook$/i.test(tag)))
+  );
 }
 
 function describe(error: unknown): string {
@@ -252,14 +258,17 @@ function describe(error: unknown): string {
 }
 
 /**
- * Matches against the in-memory set rather than re-reading the vault, best first.
+ * Matches against the in-memory set rather than re-reading the vault.
  *
  * Two reasons. `bookExists` re-parses every note on each call, which is a full
  * vault scan per imported book. And in a dry run nothing is written, so a book
  * duplicated *inside one export* would not be on disk for the second copy to
  * find — the run would claim it was adding both.
  *
- * Same rules as the adapter: ISBN first, then normalised title+author.
+ * Same rules as the adapter: ISBN first, then normalised title+author. Only the
+ * closest kind of match is returned, because a format is now written to one: a
+ * note with the very title outranks one that merely resembles it, which can be
+ * the sequel.
  */
 function findMatches(
   seen: readonly SeenBook[],
@@ -268,6 +277,10 @@ function findMatches(
 ): readonly SeenBook[] {
   const wanted = normaliseIsbn(isbn);
   const byIsbn = seen.filter((book) => wanted.length > 0 && normaliseIsbn(book.isbn) === wanted);
-  const byTitle = seen.filter((book) => isProbablySameBook(titleAuthor, book.titleAuthor));
-  return [...byIsbn, ...byTitle];
+  if (byIsbn.length > 0) return byIsbn;
+
+  const name = normaliseTitleAuthor(titleAuthor);
+  const exact = seen.filter((book) => normaliseTitleAuthor(book.titleAuthor) === name);
+  if (name.length > 0 && exact.length > 0) return exact;
+  return seen.filter((book) => isProbablySameBook(titleAuthor, book.titleAuthor));
 }

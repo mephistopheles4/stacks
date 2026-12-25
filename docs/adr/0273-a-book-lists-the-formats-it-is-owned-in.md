@@ -9,8 +9,8 @@
 One book is one note and one spine, and the formats it is owned in are a list on the note: `formats: [paperback, audiobook]`. The owner asked for the list, and for visitors to see it on the picked-up book. The details below were picked while building it.
 
 - **The values are a closed set**: `physical`, `hardback`, `paperback`, `audiobook`, `kindle`, `ebook`. Anything else is dropped when the note is read, because the list is published.
-- **`addFormat` is a new adapter method, and the only one that adds to an existing list.** [ADR-0011](0011-frontmatter-ordering-and-updates.md) still holds for `updateBook`, which leaves every list alone. `addFormat` inserts one item and moves no other byte. It refuses any list that is not on one line or in `- ` lines, and any list with a comment.
-- **An import only reports the formats it would add.** `--add-formats` writes them. Matching is fuzzy ([ADR-0007](0007-fuzzy-book-matching.md)), and until now a wrong match cost a skip and not a wrong line in a note.
+- **`addFormat` is a new adapter method, and the only one that adds to an existing list.** [ADR-0011](0011-frontmatter-ordering-and-updates.md) still holds for `updateBook`, which leaves every list alone. `addFormat` inserts one item and moves no other byte. It refuses any list that is not on one line or in `- ` lines, and any list with a comment among its items.
+- **An import only reports the formats it would add.** `--add-formats` writes them. Matching is fuzzy ([ADR-0007](0007-fuzzy-book-matching.md)), and until now a wrong match cost a skip and not a wrong line in a note. A note with the same title and author goes before one that only resembles them, so an import of a book does not write to its sequel.
 - **`binding` alone sets the shape on the shelf.** `formats` never does.
 
 ## Why an import does not start every list

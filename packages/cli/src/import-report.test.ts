@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FormatNote, ImportResult } from '@stacks/core';
-import { importReport } from './import-report.ts';
+import { importSummary, outcomeLines } from './import-report.ts';
 
 const shelved = (format?: FormatNote): ImportResult => ({
   outcomes: [
@@ -16,17 +16,20 @@ const shelved = (format?: FormatNote): ImportResult => ({
   failed: 0,
 });
 
-const report = (format?: FormatNote): string =>
-  importReport(shelved(format), { dryRun: false }).join('\n');
+const report = (format?: FormatNote, dryRun = false): string => {
+  const result = shelved(format);
+  return [...result.outcomes.flatMap(outcomeLines), ...importSummary(result, { dryRun })].join(
+    '\n',
+  );
+};
 
 describe('importReport', () => {
-  it('names both titles and the format, and says that no note was changed', () => {
+  it('names both titles and the format, and the flag that writes it', () => {
     const text = report({ state: 'would-add', formats: ['paperback', 'audiobook'] });
 
     expect(text).toContain('Lantern Work: A Memoir');
     expect(text).toContain('"Lantern Work"');
     expect(text).toContain('would add to its formats: paperback, audiobook');
-    expect(text).toContain('none was changed');
     expect(text).toContain('--add-formats');
   });
 
@@ -40,5 +43,15 @@ describe('importReport', () => {
     expect(written).toContain('added formats to 1 note(s)');
     expect(written).not.toContain('--add-formats');
     expect(report()).not.toContain('formats');
+  });
+
+  it.each(['wishlist', 'refused'] as const)('never says a %s note gained a format', (state) => {
+    const text = report({ state, formats: ['audiobook'] });
+    expect(text).toContain('audiobook');
+    expect(text).not.toMatch(/^ *added to|would add to|--add-formats/m);
+  });
+
+  it('says what a dry run would add', () => {
+    expect(report(undefined, true)).toContain('would add 0');
   });
 });

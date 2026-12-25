@@ -38,7 +38,7 @@ function insertItem(block: string, format: Format, eol: string): string | undefi
   // `[a, b]` on one line, with nothing after it. A `#` would be a comment.
   const flow = /^formats:[ \t]*\[[^[\]{}#\r\n]*[^[\]{}#\s](?=[ \t]*\][ \t]*\r?$)/m.exec(block);
   // `- a` lines under the key.
-  const list = /^formats:[ \t]*(?:\r?\n[ \t]*-[ \t]+[^#\r\n]+)+(?=\r?$)/m.exec(block);
+  const list = /^formats:[ \t]*(?:\r?\n[ \t]*-[ \t]+[^\s#][^#\r\n]*)+(?=\r?$)/m.exec(block);
 
   if (flow !== null) return insertAt(block, flow, `, ${format}`);
   if (list === null) return undefined;

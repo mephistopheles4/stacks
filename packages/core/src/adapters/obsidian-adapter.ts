@@ -136,24 +136,32 @@ export class ObsidianAdapter implements VaultAdapter {
   }
 
   /** Adds one item to the `formats` list, by inserting it and moving no other byte. */
-  async addFormat(sourcePath: string, format: Format): Promise<boolean> {
+  async addFormat(
+    sourcePath: string,
+    format: Format,
+    options: { preview?: boolean } = {},
+  ): Promise<boolean> {
     const path = join(this.#vaultPath, ...sourcePath.split('/'));
-    const source = await readFile(path, 'utf8');
+    const bytes = await readFile(path);
+    const source = bytes.toString('utf8');
 
     const match = FRONTMATTER_BLOCK.exec(source);
     if (match?.[1] === undefined) {
       throw new Error(`${sourcePath} has no frontmatter block to update`);
     }
 
+    const refuse = (reason: string): false => {
+      console.warn(`stacks: cannot add ${format} to ${sourcePath} — ${reason}`);
+      return false;
+    };
+    if (!Buffer.from(source, 'utf8').equals(bytes)) return refuse('the note is not UTF-8');
+
     const start = source.indexOf('\n', match.index) + 1;
     const eol = source[start - 2] === '\r' ? '\r\n' : '\n';
     const edit = addFormatToBlock(match[1], format, eol);
-    if (edit.kind === 'refused') {
-      console.warn(
-        `stacks: did not add ${format} to ${sourcePath} — its formats are not a plain list`,
-      );
-    }
-    if (edit.kind !== 'edited') return false;
+    if (edit.kind === 'refused') return refuse('its formats are not a plain list');
+    if (edit.kind === 'present') return false;
+    if (options.preview === true) return true;
 
     await writeFile(
       path,

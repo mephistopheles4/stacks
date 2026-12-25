@@ -6,7 +6,8 @@ import { Command } from 'commander';
 import { terminalAsker } from './ask-line.ts';
 import { loadEnv } from './env.ts';
 import { enrichReport, enrichSummary, reportEntry, type EnrichEntry } from './enrich-report.ts';
-import { importReport } from './import-report.ts';
+import { writeOptions } from './import-options.ts';
+import { importSummary, outcomeLines } from './import-report.ts';
 import { metadataOptionsFromEnv } from './metadata-options.ts';
 import {
   ObsidianAdapter,
@@ -450,13 +451,16 @@ program
       const lookupOptions = metadataOptions();
       const result = await importBooks(books, vault, {
         ...lookupOptions,
-        ...(options.dryRun === true ? { dryRun: true } : {}),
-        ...(options.addFormats === true ? { addFormats: true } : {}),
+        ...writeOptions(options),
         ...(options.skipCovers === true ? { skipCovers: true } : { get }),
       });
 
-      const lines = importReport(result, { dryRun: options.dryRun === true });
-      console.log(lines.join('\n'));
+      for (const outcome of result.outcomes) {
+        const text = outcomeLines(outcome).join('\n');
+        if (outcome.kind === 'failed') console.warn(text);
+        else console.log(text);
+      }
+      console.log(`\n${importSummary(result, writeOptions(options)).join('\n')}`);
     },
   );
 
