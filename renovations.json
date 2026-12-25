@@ -208,6 +208,22 @@
       "reason": "The scripts scope's exclusions changed for the signed Local binary (STACKS-3, ADR-0243): scripts/check-local-binary.ts joined the list, run by two workflows and never a Vitest spec. The download check moved out of lib/browserstack-local.ts into lib/local-binary.ts, which is in the mutated set, so the scope's inventory moved. Reasoned from the configuration diff, not from a mutation run.",
       "pr": 697,
       "preserves": false
+    },
+    {
+      "date": "2026-12-24",
+      "stamp": "fixtureHash",
+      "value": "sha256:9c902374400ffc358a161b53419e01ccb22fc4c9c58c94b08d2e1eb4dfcde535",
+      "reason": "Both complexity counters moved from ESLint to Oxlint (STACKS-49, ADR-0268). The stamp moved because Oxlint words its function labels differently and the inventory carries the labels. No count moved. Measured on one tree, old counters against new: 11,112 functions summing to 20,064 cyclomatic, and 2,272 scored functions summing to 7,397 cognitive, under both. Nine of the ten scopes' totals match; the scripts scope holds the counter's own source, which this change rewrote, and its old files count the same under both. So the window is declared preserved.",
+      "pr": 719,
+      "preserves": true
+    },
+    {
+      "date": "2026-12-24",
+      "stamp": "configHash",
+      "value": "sha256:a6ab8d2519c284e958e8a35ca197656405739b231927a8b7ffe53af5c994e072",
+      "reason": "tsconfigFile names a file that does not exist, because Stryker crashes on TypeScript 7 when it rewrites a real tsconfig (STACKS-49, ADR-0268). It feeds only that rewrite and the type checker, which is off, and no scope, glob or timeout changed. Measured on one scope, packages/core/src/import, whose files did not change: 179 of 259 mutants killed, the score the nightly of 2026-12-24 recorded. The other nine scopes were not run.",
+      "pr": 719,
+      "preserves": true
     }
   ]
 }

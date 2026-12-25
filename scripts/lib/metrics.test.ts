@@ -473,7 +473,7 @@ describe('complexityFactsOf — all four, or none of them', () => {
   });
 
   it('fails all four when the counter never ran at all', () => {
-    // An ESLint throw and an empty population reach the same destination for
+    // An Oxlint throw and an empty population reach the same destination for
     // different reasons — the caller logs which, and the record cannot tell
     // them apart because a record that could would be inviting a third state.
     const { complexity, failed } = complexityFactsOf(undefined);

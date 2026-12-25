@@ -10,6 +10,10 @@
  * [ADR-0073](../../docs/adr/0073-cognitive-complexity-is-published-beside-cyclomatic.md)
  * and [#234](https://github.com/mephistopheles4/stacks/issues/234).
  *
+ * **Oxlint has no cognitive rule of its own**, so it runs `eslint-plugin-sonarjs`
+ * as a JS plugin. That is the only thing here that still needs the package, and
+ * through it ESLint and an older TypeScript, in the lockfile (ADR-0268).
+ *
  * **The counting rule is the plugin's, not this repo's**, which is
  * `complexity.ts`'s position for the other measure and carries the same cost
  * with one addition: cognitive complexity has no published bound the way
@@ -18,7 +22,7 @@
  * roll-up, and the translation from a lint report into numbers.
  *
  * ⚠️ **This counter cannot derive its own denominator, and that is the one
- * structural difference from its twin.** ESLint's `complexity` rule at `max: 0`
+ * structural difference from its twin.** The `complexity` rule at `max: 0`
  * reports every function, so the report *is* the population. The cognitive rule
  * reports only functions scoring **above** its threshold, and at `0` a function
  * scoring zero is silently absent — so the report is a subset of unknown size.
@@ -28,27 +32,23 @@
  * 1105 against 1114, and the **gap of nine** is the invariant rather than
  * either total, which move with the tree.
  *
- * **Pure where it can be, with the disk and ESLint at the edge**, as its twin
+ * **Pure where it can be, with the disk and Oxlint at the edge**, as its twin
  * is: `cognitivePopulationOf` and `cognitiveCountsFrom` touch nothing, which is
  * what lets the spec exercise the arithmetic against synthetic functions.
  */
 
-import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
-import { ESLint } from 'eslint';
-// ⚠️ `relativeTo` and `rulesOf` are imported rather than copied. The two
-// counters keep separate ESLint *configs* on purpose — one rule per report, so
-// no count depends on a filter — and that discipline says nothing about a path
-// helper or a config reader. Two spellings of one path is G24's whole subject.
+import { resolve } from 'node:path';
+// ⚠️ `relativeTo` is imported rather than copied: two spellings of one path is
+// G24's whole subject.
 import {
   complexityOf,
   populationOf,
   relativeTo,
-  rulesOf,
   type FunctionKind,
   type PerFunction,
 } from './complexity.ts';
 import type { Scope } from './mutation-score.ts';
+import { findingsOf, optionsOf, type CountingRule, type RuleFinding } from './oxlint-report.ts';
 import { REPO_ROOT } from './repo-root.ts';
 
 /**
@@ -87,7 +87,7 @@ export const COGNITIVE_CUT = 15;
  * rather than a condition so that a spec can assert it. The rule hooks the
  * `:function` selector, which reaches `FunctionDeclaration`,
  * `FunctionExpression` and `ArrowFunctionExpression` — and never a
- * `PropertyDefinition` or a `StaticBlock`. ESLint's `complexity` rule scores
+ * `PropertyDefinition` or a `StaticBlock`. The `complexity` rule scores
  * both of those as implicit functions, so they carry cyclomatic mass and no
  * cognitive mass at all.
  *
@@ -109,9 +109,6 @@ export const UNVISITED_BY_COGNITIVE: readonly FunctionKind[] = [
   'static-block',
 ];
 
-/** Where the counter's rule lives. Explicit, because ESLint would never find it. */
-export const COGNITIVE_CONFIG = 'eslint.cognitive.mjs';
-
 /** One function, as the cognitive rule scored it. */
 export interface CognitiveScore {
   /** Repo-relative, POSIX separators — `PerFunction.file`'s spelling. */
@@ -120,10 +117,9 @@ export interface CognitiveScore {
    * Where the rule reported, 1-based.
    *
    * ⚠️ **Not the same span the `complexity` rule reports**, and a consumer
-   * joining the two has to know it. ESLint reports a function at its *head*;
-   * this rule reports at the function's **name token** where there is one. The
-   * two agree on `line` for every shape in the inventory fixture and are free
-   * to disagree on `column`, which is why nothing here joins on a column.
+   * joining the two has to know it. That rule reports the whole function; this
+   * one reports its **name token**, or an arrow's `=>`. So an arrow whose
+   * parameters run over several lines sits on a later line here than there.
    */
   line: number;
   column: number;
@@ -166,21 +162,20 @@ const MESSAGE =
   /^Refactor this function to reduce its Cognitive Complexity from (\d+) to the \d+ allowed\.$/;
 
 /** The rule this counter reads, and the only one its config enables. */
-const RULE = 'sonarjs/cognitive-complexity';
-
-/** The counter's own ESLint, pointed at its own config and never at the repo's. */
-function counter(): ESLint {
-  return new ESLint({ cwd: REPO_ROOT, overrideConfigFile: resolve(REPO_ROOT, COGNITIVE_CONFIG) });
-}
+const COGNITIVE: CountingRule = {
+  config: 'oxlint.cognitive.json',
+  name: 'sonarjs/cognitive-complexity',
+  code: 'sonarjs(cognitive-complexity)',
+};
 
 /**
  * The cognitive population, from the cyclomatic one.
  *
- * **Everything ESLint scored as a function, minus the kinds this rule never
+ * **Everything the `complexity` rule scored as a function, minus the kinds this rule never
  * visits.** Nothing is dropped for scoring zero — that is the point.
  *
  * ⚠️ **`unknown` is kept.** It is the kind assigned to a label a *future*
- * ESLint renders for a node kind that does not exist yet, and dropping it would
+ * Oxlint renders for a node kind that does not exist yet, and dropping it would
  * shrink the denominator with nothing to point at. Keeping it can at worst
  * count a function this rule scored as zero, which is what absent-at-zero
  * already means everywhere else in this file — the cheap failure, chosen over
@@ -194,99 +189,35 @@ export function cognitivePopulationOf(functions: readonly PerFunction[]): PerFun
 /**
  * Every function the cognitive rule scored above its threshold, in the given files.
  *
- * ⚠️ **Throws rather than under-counting**, which is `complexityOf`'s rule and
- * carries here with one extra edge. There, a file contributing no functions was
- * indistinguishable from a file holding none; here a *scored* file contributing
- * no messages is entirely normal — a file of flat functions reports nothing at
- * all. So the silence cannot be checked, and every other way of losing a file
- * has to be raised instead: a file that did not parse, a file ESLint declined
- * to lint, a message whose number will not read, and a used `eslint-disable`
- * directive for this rule (#244).
- *
- * **What it does not throw on is a diagnostic about code it was not asked
- * about** — an *unused* `eslint-disable` directive reports with `ruleId: null`
- * and means the file *was* linted, so it is skipped rather than raised.
- * `complexityOf`'s distinction, for `complexityOf`'s reason.
+ * ⚠️ **Throws rather than under-counting**, for `complexityOf`'s reasons, and
+ * it matters more here: a *scored* file contributing no findings is entirely
+ * normal, since a file of flat functions reports nothing at all. So the silence
+ * itself cannot be checked, and every other way of losing a file or a function
+ * has to be raised instead. A function a directive hides would stay in the
+ * population and count as a legitimate zero.
  */
 export async function cognitiveOf(files: readonly string[]): Promise<CognitiveScore[]> {
-  if (files.length === 0) return [];
+  return (await findingsOf(COGNITIVE, files)).map(scoreOf);
+}
 
-  const eslint = counter();
-
-  /**
-   * Asked before linting, and structurally rather than by reading prose — the
-   * third face of this function's one rule. It matters *more* here than it does
-   * for the cyclomatic counter: an ignored file and a file of flat functions
-   * both produce zero messages, so after the fact there is nothing at all to
-   * tell them apart.
-   */
-  const ignored = (
-    await Promise.all(files.map(async (file) => ((await eslint.isPathIgnored(file)) ? file : null)))
-  ).filter((file): file is string => file !== null);
-
-  if (ignored.length > 0) {
+/** One finding read as a score, or a throw where its message will not read. */
+export function scoreOf(finding: RuleFinding): CognitiveScore {
+  const parsed = MESSAGE.exec(finding.message);
+  if (parsed === null) {
     throw new Error(
-      `ESLint is configured to ignore ${String(ignored.length)} file(s) in this population, ` +
-        `starting with ${ignored[0] ?? ''}. An ignored file reports no cognitive scores, which ` +
-        'is exactly what a file of flat functions reports — so the population would lose it ' +
-        'silently and every absence would still count as a legitimate zero.',
+      `unreadable cognitive message on ${finding.file}:${String(finding.line)} — ` +
+        `${finding.message}. The rule's message template is an input to the count; pin a ` +
+        'different plugin version or update the parse, but do not let a function count as zero.',
     );
   }
-
-  const results = await eslint.lintFiles([...files]);
-  const found: CognitiveScore[] = [];
-
-  for (const result of results) {
-    const file = relativeTo(REPO_ROOT, result.filePath);
-
-    /**
-     * ⚠️ **A used disable directive, `complexityOf`'s fourth refusal, and
-     * quieter here.** The population is derived from the cyclomatic report, so
-     * a suppressed cognitive message does not shrink it: the function stays in
-     * the denominator and reads as a legitimate zero, which is the one absence
-     * this counter treats as a measurement. #244.
-     */
-    const suppressed = result.suppressedMessages.find((entry) => entry.ruleId === RULE);
-    if (suppressed !== undefined) {
-      throw new Error(
-        `a disable directive suppresses the cognitive score on ${file}:${String(suppressed.line)}. ` +
-          'A suppressed function stays in the population and counts as zero, which is ' +
-          'indistinguishable from a flat function. Remove the directive; the score is not a ' +
-          'lint finding to be waived.',
-      );
-    }
-
-    for (const message of result.messages) {
-      if (message.fatal === true) {
-        throw new Error(
-          `ESLint could not parse ${file}: ${message.message}. A file that does not parse ` +
-            'reports no cognitive scores, which is indistinguishable from a file of flat ' +
-            'functions.',
-        );
-      }
-      if (message.ruleId !== RULE) continue;
-
-      const parsed = MESSAGE.exec(message.message);
-      if (parsed === null) {
-        throw new Error(
-          `unreadable cognitive message on ${file}:${String(message.line ?? 0)} — ` +
-            `${message.message}. The rule's message template is an input to the count; pin a ` +
-            'different plugin version or update the parse, but do not let a function count as ' +
-            'zero.',
-        );
-      }
-
-      found.push({
-        file,
-        line: message.line ?? 0,
-        column: message.column ?? 0,
-        ...(message.endLine === undefined ? {} : { endLine: message.endLine }),
-        ...(message.endColumn === undefined ? {} : { endColumn: message.endColumn }),
-        cognitive: Number(parsed[1]),
-      });
-    }
-  }
-  return found;
+  return {
+    file: relativeTo(REPO_ROOT, resolve(REPO_ROOT, finding.file)),
+    line: finding.line,
+    column: finding.column,
+    endLine: finding.endLine,
+    endColumn: finding.endColumn,
+    cognitive: Number(parsed[1]),
+  };
 }
 
 /**
@@ -328,8 +259,8 @@ export function cognitiveCountsFrom(
 /**
  * One declared scope's four cognitive counts, or `null` for an empty population.
  *
- * **Two ESLint passes over the same files**, because the two rules live in two
- * configs on purpose — see `eslint.cognitive.mjs`. The cyclomatic pass is what
+ * **Two Oxlint passes over the same files**, because the two rules live in two
+ * configs on purpose — see `oxlint.cognitive.json`. The cyclomatic pass is what
  * produces the denominator, so it is not optional here even though its numbers
  * are thrown away: this counter has no other way to learn how many functions it
  * was silent about.
@@ -363,8 +294,8 @@ export async function countCognitivePopulation(
  * they have no row; the four `null`s are in the population and score zero.
  * `cognitive.test.ts` pins both silences separately.
  *
- * ⚠️ **Exported because the `fixtureHash` is computed from it**, alongside the
- * three installed versions and both resolved rule option sets. A record stamped
+ * ⚠️ **Exported because the `fixtureHash` is computed from it**, alongside
+ * both resolved rule option sets. A record stamped
  * under a different counting rule is refused rather than compared, and these
  * numbers are part of what "a different counting rule" means.
  */
@@ -377,37 +308,37 @@ export const COGNITIVE_INVENTORY = {
    * because anything joins on it.
    */
   functions: [
-    { label: "Function 'declaration'", cognitive: 3 },
-    { label: "Function 'loops'", cognitive: 5 },
-    { label: "Function 'switchAndCatch'", cognitive: 2 },
+    { label: 'function `declaration`', cognitive: 3 },
+    { label: 'function `loops`', cognitive: 5 },
+    { label: 'function `switchAndCatch`', cognitive: 2 },
     // Absent at zero: the three logical assignment forms are not nesting and
     // not branching to this measure.
-    { label: "Function 'logicalAssignment'", cognitive: null },
+    { label: 'function `logicalAssignment`', cognitive: null },
     // ⚠️ Absent at zero, and this is the divergence in miniature. Cyclomatic
     // scores this 4 — every `?.` link is a branch — and cognitive scores it
     // nothing at all. `resolveSettings` is the same mechanism at 17 against 0.
-    { label: "Function 'optionalChain'", cognitive: null },
-    // Absent at zero: a default is an implicit branch to ESLint and nothing here.
-    { label: "Function 'defaults'", cognitive: null },
+    { label: 'function `optionalChain`', cognitive: null },
+    // Absent at zero: a default is an implicit branch to cyclomatic and nothing here.
+    { label: 'function `defaults`', cognitive: null },
     // Twelve flat `if`s: 12. Compare `deeplyNested` below.
-    { label: "Function 'overTheCut'", cognitive: 12 },
+    { label: 'function `overTheCut`', cognitive: 12 },
     // ⚠️ Six *nested* `if`s: 1+2+3+4+5+6 = 21, against a cyclomatic 7. Half the
     // branches of `overTheCut` and nearly twice the score. The nesting penalty
     // is the construct with no cyclomatic counterpart at all.
-    { label: "Function 'deeplyNested'", cognitive: 21 },
-    { label: "Function 'namedExpression'", cognitive: 1 },
-    { label: 'Arrow function', cognitive: 1 },
-    { label: "Async function 'asyncDeclaration'", cognitive: 1 },
-    { label: "Generator function 'generatorDeclaration'", cognitive: 1 },
-    { label: 'Async arrow function', cognitive: 1 },
-    { label: "Function 'outer'", cognitive: 1 },
-    { label: 'Arrow function', cognitive: 1 },
-    { label: 'Constructor', cognitive: 1 },
-    { label: "Method 'method'", cognitive: 2 },
-    { label: "Static method 'make'", cognitive: 1 },
-    { label: "Getter 'value'", cognitive: 1 },
+    { label: 'function `deeplyNested`', cognitive: 21 },
+    { label: 'function `namedExpression`', cognitive: 1 },
+    { label: 'function', cognitive: 1 },
+    { label: 'async function `asyncDeclaration`', cognitive: 1 },
+    { label: 'generator function `generatorDeclaration`', cognitive: 1 },
+    { label: 'async function', cognitive: 1 },
+    { label: 'function `outer`', cognitive: 1 },
+    { label: 'function', cognitive: 1 },
+    { label: 'constructor `constructor`', cognitive: 1 },
+    { label: 'method `method`', cognitive: 2 },
+    { label: 'static method `make`', cognitive: 1 },
+    { label: 'getter `value`', cognitive: 1 },
     // Absent at zero: `??` is branching to one measure and nothing to the other.
-    { label: "Setter 'value'", cognitive: null },
+    { label: 'setter `value`', cognitive: null },
   ],
   /**
    * The roll-up over the list above. Written out rather than derived: two ways
@@ -424,31 +355,13 @@ export const COGNITIVE_INVENTORY = {
 /**
  * Everything that decides what a *cognitive* count means.
  *
- * `CounterInputs`' half of the stamp for the second rule. Both halves are
- * folded into the one `fixtureHash`, per
- * [#234](https://github.com/mephistopheles4/stacks/issues/234) §2 — and the
- * cost of one hash rather than two is recorded there and in ADR-0073 rather
- * than hidden: a plugin upgrade then refuses every *cyclomatic* cap comparison
- * as well, although no cyclomatic number moved. That is the fail-closed
- * direction and the refusal names the hash.
+ * `CounterInputs`' half of the stamp for the second rule. Both halves are folded
+ * into the one `fixtureHash`, per
+ * [#234](https://github.com/mephistopheles4/stacks/issues/234) §2, so a plugin
+ * that really counts differently restarts the cyclomatic caps' window as well.
+ * That is the fail-closed direction, and ADR-0073 records the cost.
  */
 export interface CognitiveInputs {
-  /**
-   * The plugin version, **as installed**.
-   *
-   * ⚠️ **NOT HASHED, since [#341](https://github.com/mephistopheles4/stacks/issues/341).**
-   * Provenance, exactly like `CounterInputs.eslintVersion` and `.parserVersion`,
-   * whose comment carries the reasoning. A plugin upgrade that really counts
-   * differently reddens the inventory assertion in this file's spec, and
-   * correcting that fixture is what moves the stamp — so nothing here may treat
-   * this string as an input to a number.
-   *
-   * ⚠️ **Still read from its `package.json`, never from `sonarjs.meta.version`**,
-   * which self-reports `0.0.0-SNAPSHOT` — a build placeholder rather than a
-   * version. That requirement outlives the hash: a provenance field that reads
-   * `0.0.0-SNAPSHOT` on every release records nothing at all.
-   */
-  sonarjsVersion: string;
   /**
    * The resolved rule's **options**, severity dropped: `[0]`.
    *
@@ -468,38 +381,5 @@ export interface CognitiveInputs {
 }
 
 export async function cognitiveInputs(): Promise<CognitiveInputs> {
-  // `calculateConfigForFile` is typed `any`, which is the shape `rulesOf` below
-  // already refuses to trust. Annotated `unknown` so the refusal starts here
-  // rather than one call later. Same annotation, same reason, as `counterInputs`.
-  const config: unknown = await counter().calculateConfigForFile(COGNITIVE_INVENTORY.file);
-  const entry = rulesOf(config)[RULE];
-
-  if (entry === undefined) {
-    throw new Error(
-      `${COGNITIVE_CONFIG} resolved no \`${RULE}\` rule for the inventory fixture. The counter ` +
-        'has no counting rule, and a hash over its absence would mean nothing.',
-    );
-  }
-
-  // `require` rather than an import, because a package's own `package.json` is
-  // what states the installed version and the plugin's `meta.version` states a
-  // placeholder. `package.json` states a fact; `meta` states an intention that
-  // was never filled in.
-  //
-  // ⚠️ **Resolved from `REPO_ROOT`, never from `import.meta.url`.** Two reasons
-  // and both are load-bearing: the dependency is declared in the root
-  // `package.json`, so the root is where "as installed" is true of — and G24
-  // (`repo-root`) sweeps `scripts/` for `import.meta.url` as a root derivation
-  // and cannot tell one use from another, which is that gate working rather
-  // than misfiring.
-  const { version } = createRequire(join(REPO_ROOT, 'package.json'))(
-    'eslint-plugin-sonarjs/package.json',
-  ) as { version: string };
-
-  return {
-    sonarjsVersion: version,
-    // `[severity, ...options]` is ESLint's normalised shape; the tail is the options.
-    ruleOptions: Array.isArray(entry) ? entry.slice(1) : [],
-    inventory: COGNITIVE_INVENTORY,
-  };
+  return { ruleOptions: await optionsOf(COGNITIVE), inventory: COGNITIVE_INVENTORY };
 }

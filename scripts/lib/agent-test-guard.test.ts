@@ -99,7 +99,7 @@ const PASSES = [
   'pnpm stacks build --public',
   'pnpm lint --fix',
   'pnpm run lint --fix',
-  'pnpm exec eslint --fix scripts/x.ts',
+  'pnpm exec oxlint --fix scripts/x.ts',
   'pnpm test -u',
   'pnpm test --update',
   'pnpm vitest -u',

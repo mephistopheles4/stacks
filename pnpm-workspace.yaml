@@ -203,12 +203,10 @@ trustPolicy: no-downgrade
 # did not mean, which is server-side request forgery in anything that fetches
 # what it parsed. Four advisories, one package, one fix.
 #
-# It arrives five ways and is **always under `ajv`**: `@stryker-mutator/core`,
-# `@stryker-mutator/vitest-runner` through it, and `@astrojs/check` >
-# `@astrojs/language-server` > `volar-service-yaml` > `yaml-language-server`.
-# Nothing here depends on it directly, and no first-party code calls it — it is
-# the JSON-schema validator inside the mutation runner and the Astro type
-# checker. That bounds the blast radius; it does not answer the gate, which reads
+# It arrives **always under `ajv`**, through `@stryker-mutator/core` and
+# `@stryker-mutator/vitest-runner`. Nothing here depends on it directly, and no
+# first-party code calls it — it is the JSON-schema validator inside the mutation
+# runner. That bounds the blast radius; it does not answer the gate, which reads
 # the tree rather than the call graph.
 #
 # ⚠️ **`ajv` asks for `^3.0.1` and its newest release still does** — 8.20.0, the
@@ -264,7 +262,7 @@ trustPolicy: no-downgrade
 # groups below 5.0.10 and 5.0.11 respectively, and go quadratic on the `{a},b}`
 # rewrite below 5.0.12 — a stack overflow or a stalled CPU for anything
 # expanding an untrusted glob. It arrives only through `minimatch`, under
-# eslint, the typescript-eslint family, sonarjs and Stryker. Every glob those
+# sonarjs, the eslint it brings, and Stryker. Every glob those
 # expand is written in this repository, so nothing untrusted reaches it; that
 # bounds the blast radius and does not answer the gate.
 #
@@ -372,13 +370,13 @@ trustPolicy: no-downgrade
 # brace-expansion block's reason; caret, for the nanoid block's. Remove it when
 # `micromark-extension-math` allows 0.19.0 or later.
 # GHSA-g3hv-75wg-m249, moderate: `minimatch` 7.0.0 up to 11.0.1 (excluded). The first fix is a major, and no 10.x
-# carries one. Dev tooling only (eslint, typescript-estree, sonarjs, Stryker), and
+# carries one. Dev tooling only (sonarjs, the eslint it brings, Stryker), and
 # only globs this repo writes reach it; measured on 11.0.3: `athanor run` test,
 # typecheck, lint and build, and `pnpm lint:md`, all pass. Caret, for the nanoid
 # block's reason. [#545](https://github.com/mephistopheles4/stacks/issues/545)
 # GHSA-ghv9-86vm-4v8m (CVE-2026-137199, critical): `cross-spawn` >=7.0.0 <7.1.0
 # allows command injection on Windows when spawning batch files. Arrives via
-# `eslint@10.13.0` and `execa@9.6.1` (`@stryker-mutator/core`,
+# `eslint` (which `eslint-plugin-sonarjs` brings) and `execa@9.6.1` (`@stryker-mutator/core`,
 # `@stryker-mutator/vitest-runner`) — dev tooling only, not shipped to visitors.
 # Scoped to the `7` major line (8.0.0 is ESM-only and drops `which`) and floored
 # at `^7.1.2` (skipping `7.1.0`/`7.1.1` Windows PATHEXT/%~dp0 regressions while

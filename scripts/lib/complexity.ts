@@ -1,12 +1,13 @@
 /**
  * Cyclomatic complexity over a declared population, as four counts.
  *
- * **The counting rule is ESLint's, not this repo's.** A hand-rolled walk was
- * written first (`prototype/complexity-walk`) and is kept as the prototype only:
- * two counters that disagree by one on `parseNote` is the drift this design
- * refuses, and ESLint's is the one somebody else maintains. What lives here is
- * the population rule, the roll-up, and the translation from a lint report into
- * numbers — no counting of its own.
+ * **The counting rule is Oxlint's `complexity`, not this repo's.** A hand-rolled
+ * walk was written first (`prototype/complexity-walk`) and is kept as the
+ * prototype only: two counters that disagree by one on `parseNote` is the drift
+ * this design refuses, and Oxlint's is one somebody else maintains. It counted
+ * every function in this tree exactly as ESLint's did when it took over (ADR-0268).
+ * What lives here is the population rule, the roll-up, and the translation from
+ * a lint report into numbers — no counting of its own.
  *
  * **Four counts, never a ratio.** The prototype put every candidate statistic
  * through two games on this repo's worst function — a mechanical three-way
@@ -16,17 +17,16 @@
  * *functions up, mass flat, max down*. So the record carries counts and the page
  * derives shares. See docs/gates.md, "Trends".
  *
- * **Pure where it can be, with the disk and ESLint at the edge.**
+ * **Pure where it can be, with the disk and Oxlint at the edge** (`oxlint-report.ts`).
  * `populationOf` and `countsFrom` take what they need and touch nothing, which
  * is what lets the spec exercise the roll-up's arithmetic against synthetic
  * functions instead of against whatever this tree happens to contain today.
  * `scope-check.ts`'s split, for `scope-check.ts`'s reason.
  */
 
-import { relative, sep } from 'node:path';
-import { ESLint } from 'eslint';
-import { version as parserVersion } from '@typescript-eslint/parser';
+import { relative, resolve, sep } from 'node:path';
 import { globToRegExp, type Scope } from './mutation-score.ts';
+import { findingsOf, optionsOf, type CountingRule, type RuleFinding } from './oxlint-report.ts';
 import { REPO_ROOT } from './repo-root.ts';
 
 /**
@@ -43,21 +43,19 @@ export const MCCABE_CUT = 10;
 /**
  * What kind of function-shaped node a count belongs to.
  *
- * ⚠️ **Derived from the message text, because ESLint no longer offers it any
- * other way.** `LintMessage` carries no `data` and, since v9, no `nodeType`
- * either — so the rule's structured `{ name, complexity, max }` is discarded
- * before any consumer sees it, and the kind survives only in the rendered
- * label. The inventory fixture holds **every label this rule can render**,
- * decorated forms included, so a wording change in ESLint goes red rather than
- * silently reclassifying.
+ * ⚠️ **Derived from the message text, because Oxlint's JSON offers it no other
+ * way.** The inventory fixture holds **every label this rule can render**,
+ * decorated forms included, so a wording change goes red rather than silently
+ * reclassifying. The label calls some kinds a plain `function`, and those
+ * are read off the source instead; see `kindOf`.
  *
  * `unknown` is the exception and cannot be fixtured: no construct produces it
- * today, because it exists for the label a *future* ESLint renders for a node
+ * today, because it exists for the label a *future* Oxlint renders for a node
  * kind that does not exist yet. It is a value and not a throw on purpose — an
  * unrecognised label costs the pre-commit print its grouping and costs the four
  * counts nothing, so failing the run over one would be the larger bug.
  *
- * `class-field-initialiser` and `static-block` are the two ESLint scores as
+ * `class-field-initialiser` and `static-block` are the two the rule scores as
  * **implicit functions** — the roll-up counts them, which is why they are named
  * here rather than folded into `unknown`. They are also the two with no
  * counterpart in an Istanbul `fnMap`, which is what the pre-commit CRAP print
@@ -74,29 +72,25 @@ export type FunctionKind =
   | 'static-block'
   | 'unknown';
 
-/** One function, as ESLint scored it. */
+/** One function, as the rule scored it. */
 export interface PerFunction {
   /** Repo-relative, POSIX separators — the same spelling `stryker.scopes.json` uses. */
   file: string;
   /**
-   * Where the rule reported, 1-based.
+   * Where the function sits, 1-based.
    *
-   * ⚠️ **Three different spans, depending on `kind`, and a consumer joining
-   * against another tool's ranges has to know which it is holding.** ESLint
-   * reports an ordinary function at its *head* (`function foo(a, b)`, not the
-   * body), a class field initialiser at the *whole* `PropertyDefinition`, and a
-   * static block at the `static` keyword *token* alone. So containment is a
-   * tiebreak between candidates sharing a start line, never a test for "is that
-   * other range inside this function".
+   * ⚠️ **The whole node, and a method's starts at its parameter list**, after its
+   * name, because that is the function node inside a method. So a consumer joining
+   * another tool's ranges joins on the start line and uses the column as a tiebreak.
    */
   line: number;
   column: number;
   endLine?: number;
   endColumn?: number;
-  /** The rendered label, verbatim: `Function 'parseNote'`, `Class static block`. */
+  /** The rendered label, verbatim: ``function `parseNote` ``, `class static block`. */
   label: string;
   kind: FunctionKind;
-  /** The identifier ESLint quoted, absent where the function is anonymous. */
+  /** The identifier the label quotes, absent where the function is anonymous. */
   name?: string;
   complexity: number;
 }
@@ -114,31 +108,34 @@ export interface Counts {
 }
 
 /**
- * The rule's message, as `meta.messages.complex` declares it:
- * `"{{name}} has a complexity of {{complexity}}. Maximum allowed is {{max}}."`
+ * The rule's message: `<label> has a complexity of <n>. Maximum allowed is <max>.`
  *
- * Anchored on the literal spans either side of the two placeholders, so the
- * label may contain anything — including the apostrophes ESLint puts around a
- * function's name — without the number moving.
+ * Anchored on the literal spans either side of the two numbers, so the label may
+ * contain anything — including the backticks around a function's name — without
+ * the number moving.
  */
 const MESSAGE = /^(.+) has a complexity of (\d+)\. Maximum allowed is \d+\.$/;
 
 /** The quoted identifier in a label, where there is one. */
-const QUOTED = /'([^']*)'/;
+const QUOTED = /`([^`]*)`/;
+
+/** The rule this counter reads, and the only one its config enables. */
+const CYCLOMATIC: CountingRule = {
+  config: 'oxlint.complexity.json',
+  name: 'complexity',
+  code: 'eslint(complexity)',
+};
 
 /**
  * Label to kind.
  *
- * **Substring tests rather than prefixes, and the order is load-bearing.**
- * ESLint prepends modifiers — `Async function 'x'`, `Static method 'y'`,
- * `Generator function 'z'` — so a prefix match would drop every decorated form
- * into `unknown`. `arrow function` is tested before `function` because an async
- * arrow renders as *Async arrow function* and matches both.
+ * **Substring tests rather than prefixes.** The
+ * rule prepends modifiers — `async function`, `static method`, `generator
+ * function` — so a prefix match would drop every decorated form into `unknown`.
  */
 const KINDS: readonly (readonly [string, FunctionKind])[] = [
   ['class field initializer', 'class-field-initialiser'],
   ['class static block', 'static-block'],
-  ['arrow function', 'arrow'],
   ['constructor', 'constructor'],
   ['getter', 'getter'],
   ['setter', 'setter'],
@@ -146,12 +143,38 @@ const KINDS: readonly (readonly [string, FunctionKind])[] = [
   ['function', 'function'],
 ];
 
-function kindOf(label: string): FunctionKind {
-  const lowered = label.toLowerCase();
-  for (const [needle, kind] of KINDS) {
-    if (lowered.includes(needle)) return kind;
-  }
-  return 'unknown';
+/** A function written with the keyword, which neither an arrow nor a method is. */
+const FUNCTION_KEYWORD = /^(?:async\s+)?function\b/;
+
+/**
+ * ⚠️ **The label says `function` for an arrow and for an object literal's
+ * methods**, so those two are told apart by the source: neither is written with
+ * the keyword, and only the method has a name. An object's getters and setters
+ * read as methods, one with a computed name reads as an arrow, and an arrow that
+ * is a property's value reads as a method. That costs the
+ * print a word and no count anything: the only kinds a count turns on are the two
+ * implicit ones.
+ *
+ * The quoted name is taken out before the test, or a function called `getterOf`
+ * would read as a getter.
+ */
+function kindOf(label: string, text: string): FunctionKind {
+  const words = label.replace(QUOTED, '');
+  const kind = KINDS.find(([needle]) => words.includes(needle))?.[1] ?? 'unknown';
+  if (kind !== 'function' || FUNCTION_KEYWORD.test(text)) return kind;
+  return QUOTED.test(label) ? 'method' : 'arrow';
+}
+
+/**
+ * An overload, an abstract method or a `declare function`: a signature with no body.
+ *
+ * ⚠️ **Oxlint scores each one 1, and ESLint never counted them.** They hold no
+ * branch and run nothing, so counting them would let a type annotation add
+ * functions to a scope. A signature's source runs to its semicolon, which
+ * Prettier makes sure is there; a body never ends in one.
+ */
+function isSignature(text: string): boolean {
+  return text.endsWith(';');
 }
 
 /**
@@ -159,7 +182,7 @@ function kindOf(label: string): FunctionKind {
  *
  * **Exported for the cognitive counter**, which spells a `file` field to the
  * same contract and would otherwise hold a byte-identical copy. The two
- * counters keep separate ESLint *configs* on purpose — one rule per report, so
+ * counters keep separate Oxlint *configs* on purpose — one rule per report, so
  * no count depends on a filter — and that discipline says nothing about a path
  * helper. Two spellings of one path is what G24 exists about, one layer down.
  */
@@ -196,125 +219,50 @@ export function populationOf(scope: Scope, files: readonly string[]): string[] {
 }
 
 /**
- * Every function in the given files, as ESLint scores them.
+ * Every function in the given files, as the rule scores them.
  *
  * **Takes an explicit file list and knows nothing about globs**, so the
  * pre-commit hook can hand it the files a commit touches and get the same
  * numbers the series are built from — one counter, one config, two callers.
  *
- * ⚠️ **Throws rather than under-counting, and there are four ways to
- * under-count.** A file that did not parse, a file ESLint declined to lint, and
- * a `complexity` message whose number will not read all produce the same thing:
- * a file contributing no functions, which is byte for byte what a file holding
- * no functions looks like. The fourth is a *used* `eslint-disable` directive,
- * which takes one function out rather than a file (#244). None of the four is
- * detectable after the fact, so each is raised where it happens. A count that
- * silently became zero is worse than a run that stopped.
- *
- * **What it does not throw on is a diagnostic about code it was not asked
- * about** — an *unused* `eslint-disable` directive reports with `ruleId: null`
- * and means the file *was* linted, so it is skipped rather than raised. The
- * used case is the opposite: it arrives in `suppressedMessages` carrying
- * `ruleId: 'complexity'`, and it is the fourth refusal above. The unused case
- * stays a skip because turning one into a hard failure of the whole metrics run
- * would be a worse bug than the one being guarded.
+ * ⚠️ **Throws rather than under-counting.** `findingsOf` refuses a file that did
+ * not parse, a file Oxlint did not lint, and a function a disable directive hides
+ * (#244); this refuses a message whose number will not read. Each would otherwise
+ * look like a file with fewer functions, and none is detectable after the fact. An
+ * *unused* directive hides nothing and is not a refusal.
  *
  * The caller decides what a broken step means; for the emitter that is
  * `RunFacts.failed`, and for the pre-commit print a diagnostic and exit 0.
  */
 export async function complexityOf(files: readonly string[]): Promise<PerFunction[]> {
-  if (files.length === 0) return [];
+  const findings = await findingsOf(CYCLOMATIC, files);
+  return findings.filter(({ text }) => !isSignature(text)).map(functionOf);
+}
 
-  const eslint = new ESLint({ cwd: REPO_ROOT });
-
-  /**
-   * ⚠️ **Asked before linting, and structurally rather than by reading a
-   * warning's prose.** A file ESLint declines to lint comes back as a result
-   * carrying a `ruleId: null` warning and *no* complexity messages — which is
-   * byte for byte what a file holding no functions looks like, so the loop
-   * below cannot tell them apart. `isPathIgnored` is the only reading that
-   * separates them, and it is the third face of this function's one rule:
-   * never let a file leave the population quietly.
-   *
-   * Nothing is ignored today — `eslint.config.mjs` declares no `ignores` and
-   * ESLint's defaults reach only `node_modules`, which no scope glob touches.
-   * It is checked anyway because the failure it guards is invisible: an
-   * `ignores` entry added later for an unrelated reason would shrink a
-   * population and move a series with no diff to point at.
-   */
-  const ignored = (
-    await Promise.all(files.map(async (file) => ((await eslint.isPathIgnored(file)) ? file : null)))
-  ).filter((file): file is string => file !== null);
-
-  if (ignored.length > 0) {
+/** One finding read as a function, or a throw where its message will not read. */
+export function functionOf(finding: RuleFinding): PerFunction {
+  const parsed = MESSAGE.exec(finding.message);
+  if (parsed === null) {
     throw new Error(
-      `ESLint is configured to ignore ${ignored.length} file(s) in this population, starting ` +
-        `with ${ignored[0]}. An ignored file reports no functions, which is indistinguishable ` +
-        'from a file that has none — so the population would shrink silently.',
+      `unreadable complexity message on ${finding.file}:${String(finding.line)} — ` +
+        `${finding.message}. The rule's message template is an input to the count; pin a ` +
+        'different Oxlint version or update the parse, but do not let a function count as zero.',
     );
   }
 
-  const results = await eslint.lintFiles([...files]);
-  const found: PerFunction[] = [];
-
-  for (const result of results) {
-    const file = relativeTo(REPO_ROOT, result.filePath);
-
-    /**
-     * ⚠️ **A used disable directive, which is the fourth way to under-count and
-     * the only one that moves the numerator and the denominator together.**
-     * ESLint moves a suppressed message out of `messages` into
-     * `suppressedMessages`, so the loop below never sees the function: it leaves
-     * all four series, every derived share stays plausible, and one comment on
-     * the function breaching a cap clears the breach. Measured on #244 —
-     * `complexity-mass-over-10` 13 → 0 and `complexity-max` 13 → 7 on the
-     * inventory fixture, with nothing thrown. `ruleId` is read rather than the
-     * directive's text, so a bare `eslint-disable` is caught too.
-     */
-    const suppressed = result.suppressedMessages.find((entry) => entry.ruleId === 'complexity');
-    if (suppressed !== undefined) {
-      throw new Error(
-        `a disable directive suppresses the complexity count on ${file}:${suppressed.line}. ` +
-          'A suppressed function leaves the population entirely — numerator and denominator ' +
-          'together — so every series stays plausible while no longer counting it. Remove the ' +
-          'directive; the count is not a lint finding to be waived.',
-      );
-    }
-
-    for (const message of result.messages) {
-      if (message.fatal === true) {
-        throw new Error(
-          `ESLint could not parse ${file}: ${message.message}. A file that does not parse ` +
-            'reports no functions, which is indistinguishable from a file that has none.',
-        );
-      }
-      if (message.ruleId !== 'complexity') continue;
-
-      const parsed = MESSAGE.exec(message.message);
-      if (parsed === null) {
-        throw new Error(
-          `unreadable complexity message on ${file}:${message.line ?? 0} — ${message.message}. ` +
-            "The rule's message template is an input to the count; pin a different ESLint " +
-            'version or update the parse, but do not let a function count as zero.',
-        );
-      }
-
-      const label = parsed[1] ?? '';
-      const name = QUOTED.exec(label)?.[1];
-      found.push({
-        file,
-        line: message.line ?? 0,
-        column: message.column ?? 0,
-        ...(message.endLine === undefined ? {} : { endLine: message.endLine }),
-        ...(message.endColumn === undefined ? {} : { endColumn: message.endColumn }),
-        label,
-        kind: kindOf(label),
-        ...(name === undefined ? {} : { name }),
-        complexity: Number(parsed[2]),
-      });
-    }
-  }
-  return found;
+  const label = parsed[1] ?? '';
+  const name = QUOTED.exec(label)?.[1];
+  return {
+    file: relativeTo(REPO_ROOT, resolve(REPO_ROOT, finding.file)),
+    line: finding.line,
+    column: finding.column,
+    endLine: finding.endLine,
+    endColumn: finding.endColumn,
+    label,
+    kind: kindOf(label, finding.text),
+    ...(name === undefined ? {} : { name }),
+    complexity: Number(parsed[2]),
+  };
 }
 
 /**
@@ -368,80 +316,60 @@ export async function countPopulation(
  * is precisely the change that would otherwise move every series at once and
  * read as a code change.
  *
- * ⚠️ **Exported because the cap's fixture hash will be computed from it**,
- * alongside the two installed versions and the resolved rule options. Nothing
- * computes that hash yet — the cap is a later step, and until it lands this is
- * an export with one consumer, its own spec. When it does land, a record stamped
- * under a different counting rule is to be refused rather than compared, and
- * these numbers are what "a different counting rule" will mean.
+ * ⚠️ **Exported because `fixtureHashOf` digests it**, labels included, alongside the
+ * resolved rule options: these numbers are what "a different counting rule" means.
  */
 export const INVENTORY = {
   file: 'fixtures/complexity/inventory.ts',
   /** Label and expected complexity, one per function-shaped node in the fixture. */
   functions: [
-    { label: "Function 'declaration'", kind: 'function', complexity: 6 },
-    { label: "Function 'loops'", kind: 'function', complexity: 6 },
-    { label: "Function 'switchAndCatch'", kind: 'function', complexity: 4 },
-    { label: "Function 'logicalAssignment'", kind: 'function', complexity: 4 },
-    { label: "Function 'optionalChain'", kind: 'function', complexity: 4 },
-    { label: "Function 'defaults'", kind: 'function', complexity: 3 },
-    { label: "Function 'overTheCut'", kind: 'function', complexity: 13 },
+    { label: 'function `declaration`', kind: 'function', complexity: 6 },
+    { label: 'function `loops`', kind: 'function', complexity: 6 },
+    { label: 'function `switchAndCatch`', kind: 'function', complexity: 4 },
+    { label: 'function `logicalAssignment`', kind: 'function', complexity: 4 },
+    { label: 'function `optionalChain`', kind: 'function', complexity: 4 },
+    { label: 'function `defaults`', kind: 'function', complexity: 3 },
+    { label: 'function `overTheCut`', kind: 'function', complexity: 13 },
     // ⚠️ Added for the *cognitive* counter and counted here because it is a
     // function in the same fixture. Six nested `if`s: cyclomatic 7 against a
     // cognitive 21, which is the divergence both series exist to carry. See
     // `COGNITIVE_INVENTORY`.
-    { label: "Function 'deeplyNested'", kind: 'function', complexity: 7 },
-    { label: "Function 'namedExpression'", kind: 'function', complexity: 2 },
-    { label: 'Arrow function', kind: 'arrow', complexity: 2 },
-    { label: "Async function 'asyncDeclaration'", kind: 'function', complexity: 2 },
-    { label: "Generator function 'generatorDeclaration'", kind: 'function', complexity: 2 },
-    { label: 'Async arrow function', kind: 'arrow', complexity: 2 },
-    { label: "Function 'outer'", kind: 'function', complexity: 2 },
-    { label: 'Arrow function', kind: 'arrow', complexity: 2 },
-    { label: 'Class field initializer', kind: 'class-field-initialiser', complexity: 2 },
-    { label: 'Class static block', kind: 'static-block', complexity: 1 },
-    { label: 'Constructor', kind: 'constructor', complexity: 2 },
-    { label: "Method 'method'", kind: 'method', complexity: 3 },
-    { label: "Static method 'make'", kind: 'method', complexity: 2 },
-    { label: "Getter 'value'", kind: 'getter', complexity: 2 },
-    { label: "Setter 'value'", kind: 'setter', complexity: 2 },
+    { label: 'function `deeplyNested`', kind: 'function', complexity: 7 },
+    { label: 'function `namedExpression`', kind: 'function', complexity: 2 },
+    { label: 'function', kind: 'arrow', complexity: 2 },
+    { label: 'async function `asyncDeclaration`', kind: 'function', complexity: 2 },
+    { label: 'generator function `generatorDeclaration`', kind: 'function', complexity: 2 },
+    { label: 'async function', kind: 'arrow', complexity: 2 },
+    { label: 'function `outer`', kind: 'function', complexity: 2 },
+    { label: 'function', kind: 'arrow', complexity: 2 },
+    { label: 'class field initializer', kind: 'class-field-initialiser', complexity: 2 },
+    { label: 'class static block', kind: 'static-block', complexity: 1 },
+    { label: 'constructor `constructor`', kind: 'constructor', complexity: 2 },
+    { label: 'method `method`', kind: 'method', complexity: 3 },
+    { label: 'static method `make`', kind: 'method', complexity: 2 },
+    { label: 'getter `value`', kind: 'getter', complexity: 2 },
+    { label: 'setter `value`', kind: 'setter', complexity: 2 },
   ],
   /** The roll-up over the list above. Written out rather than derived: two ways of saying it. */
   counts: { functions: 22, mass: 75, massOver10: 13, max: 13 },
 } as const;
 
 /**
- * Everything that decides what a count *means*, in the order the cap hashes it.
+ * Everything that decides what a count *means*, as the cap hashes it.
  *
- * ⚠️ **The rule options are read back off the config ESLint actually resolved,
+ * ⚠️ **The rule options are read back off the config Oxlint actually resolved,
  * never kept as a second literal here.** A copy in TypeScript is the one input
- * the hash cannot see: edit `eslint.config.mjs` to `max: 5` and a constant would
- * go on hashing the old value, so every cap would be compared across two
+ * the hash cannot see: edit `oxlint.complexity.json` to `max: 5` and a constant
+ * would go on hashing the old value, so every cap would be compared across two
  * different counting rules and nothing would say so. It is `RunFacts.configHash`'s
  * rule one layer over — stamp the configuration you loaded, not the one you were
  * handed.
  *
- * The two versions are read *as installed* for the same reason: `package.json`
- * states an intention and `node_modules` states a fact, and only one of them is
- * an input to the number.
+ * **No tool version is an input**, since
+ * [#341](https://github.com/mephistopheles4/stacks/issues/341): a version is not a
+ * behaviour, and the `inventory` is what stands for behaviour.
  */
 export interface CounterInputs {
-  /**
-   * ⚠️ **NOT HASHED, since [#341](https://github.com/mephistopheles4/stacks/issues/341).**
-   * These two and `CognitiveInputs.sonarjsVersion` were inputs to
-   * `fixtureHashOf` until then, which restarted every window on a Dependabot
-   * bump that moved no number — measured, one such release every 6.8 days
-   * against a twenty-run window needing about twenty. `fixtureHashOf` carries the
-   * reasoning and the measurement.
-   *
-   * They are kept, and the reason is narrow: they are **provenance**, read back
-   * off the installed package rather than off `package.json`, so a person
-   * reading a record can ask what it ran under. They are not an input to the
-   * number and nothing downstream may treat them as one. The `inventory` below
-   * is what now stands for behaviour.
-   */
-  eslintVersion: string;
-  parserVersion: string;
   /**
    * The resolved rule's **options**, severity dropped: `[{ max: 0, variant: 'classic' }]`.
    *
@@ -452,47 +380,11 @@ export interface CounterInputs {
    * the numbers either side were identical. That is `configHashOf`'s
    * `SCORE_NEUTRAL_OPTIONS` applied to a different config: hash what changes the
    * number, and nothing else. It is also what ADR-0067 asks for.
-   *
-   * A rule configured with no options at all hashes as `[]`, which is a
-   * different counting rule (ESLint's defaults are `max: 20`) and reads as one.
    */
   ruleOptions: readonly unknown[];
   inventory: typeof INVENTORY;
 }
 
-/**
- * The `rules` map off a resolved config, without asserting what is in it.
- *
- * **Exported for the cognitive counter**, which reads its own resolved config
- * the same way. See `relativeTo` for why the two-configs discipline does not
- * argue for a second copy of this.
- */
-export function rulesOf(config: unknown): Record<string, unknown> {
-  if (typeof config !== 'object' || config === null) return {};
-  const { rules } = config as { rules?: unknown };
-  return typeof rules === 'object' && rules !== null ? (rules as Record<string, unknown>) : {};
-}
-
 export async function counterInputs(): Promise<CounterInputs> {
-  // `calculateConfigForFile` is typed `any`, which is the shape `rulesOf` below
-  // already refuses to trust. Annotated `unknown` so the refusal starts here
-  // rather than one call later.
-  const config: unknown = await new ESLint({ cwd: REPO_ROOT }).calculateConfigForFile(
-    INVENTORY.file,
-  );
-  const entry = rulesOf(config)['complexity'];
-
-  if (entry === undefined) {
-    throw new Error(
-      'eslint.config.mjs resolved no `complexity` rule for the inventory fixture. The counter ' +
-        'has no counting rule, and a hash over its absence would mean nothing.',
-    );
-  }
-  return {
-    eslintVersion: ESLint.version,
-    parserVersion,
-    // `[severity, ...options]` is ESLint's normalised shape; the tail is the options.
-    ruleOptions: Array.isArray(entry) ? entry.slice(1) : [],
-    inventory: INVENTORY,
-  };
+  return { ruleOptions: await optionsOf(CYCLOMATIC), inventory: INVENTORY };
 }

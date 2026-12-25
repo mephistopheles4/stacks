@@ -1,0 +1,13 @@
+{
+  // What the site's build type-checks with (G50, `astro-types`): `tsconfig.json` plus the mapper that lets TypeScript read a
+  // `.astro` file.
+  //
+  // ⚠️ **The mapper is code from a package, and TypeScript runs it during the
+  // check.** It does so only under `--runExternalCode`, which `package.json`'s
+  // `build` passes and nothing else does. See ADR-0268.
+  //
+  // ⚠️ **Not in `tsconfig.json`**, because Oxlint reads that file for the site's
+  // `.ts` and refuses a config with a content mapper in it.
+  "extends": "./tsconfig.json",
+  "contentMappers": [{ "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] }]
+}

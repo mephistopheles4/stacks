@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build",
+    "build": "astro sync && tsc -p tsconfig.astro.json --noEmit --runExternalCode && astro build",
     "preview": "astro preview"
   },
   "dependencies": {
@@ -18,7 +18,7 @@
     "tweakpane": "4.0.5"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.12",
+    "@astrojs/ts-content-mapper": "0.2.1",
     "@types/three": "^0.185.4"
   }
 }

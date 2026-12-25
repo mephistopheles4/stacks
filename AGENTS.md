@@ -161,7 +161,7 @@ it with no provenance at all. ⚠️ **No provider writes it any more**: O'Reill
   `@stacks/core/shelf-order` — that imports nothing.
 - **Site code layout: no logic in `.astro` files.** They hold markup, styles, and
   a `<script>` that imports and calls a `.ts` module — nothing more. `.astro`
-  frontmatter **is** typechecked, by `astro check` inside `pnpm build` (G50,
+  frontmatter **is** typechecked, by TypeScript inside `pnpm build` (G50,
   `astro-types`); the rule stands on a different footing. **Logic in an `.astro`
   file is counted by nothing**: all ten globs in `stryker.scopes.json` end
   `*.ts` and the complexity populations are those same globs, so a function
@@ -210,7 +210,7 @@ pnpm lint                # G46: the tuned type-checked rule set over every .ts
 pnpm test                # vitest: packages/**/src and gates/
 pnpm format              # Prettier over code — Markdown and fixtures/ excluded
 pnpm format:check        # the same check, reporting instead of writing (.astro reaches neither)
-pnpm build               # typecheck, then astro check (G50), then astro build
+pnpm build               # typecheck, then the .astro check (G50), then astro build
 pnpm dev                 # site dev server
 pnpm dev:watch           # site + rebuild on every vault change
 pnpm lint:md             # the Markdown gate: the narrow rule set over tracked docs

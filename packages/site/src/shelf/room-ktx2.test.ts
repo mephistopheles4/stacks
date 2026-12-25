@@ -119,19 +119,21 @@ describe('the KTX2 worker is a file of its own', () => {
     const second = h.startWorker() as FakeWorker;
 
     expect(h.makeWorker.mock.calls).toEqual([[KTX2_WORKER_URL], [KTX2_WORKER_URL]]);
+    const binaryOf = (init: FakeWorker['posted'][number] | undefined): unknown =>
+      (init?.message as { transcoderBinary?: ArrayBuffer } | undefined)?.transcoderBinary;
     for (const worker of [first, second]) {
       const [init] = worker.posted;
       expect(init?.message).toMatchObject({
         type: 'init',
         config: { astcSupported: true },
       });
-      const bytes = (init?.message as { transcoderBinary: ArrayBuffer }).transcoderBinary;
-      expect([...new Uint8Array(bytes)]).toEqual([0, 97, 115, 109]);
+      const bytes = binaryOf(init);
+      expect([...new Uint8Array(bytes as ArrayBuffer)]).toEqual([0, 97, 115, 109]);
       expect(init?.transfer).toEqual([bytes]);
     }
     // Each worker gets a copy of its own: transferring one buffer would empty it for the next.
-    const a = (first.posted[0]?.message as { transcoderBinary: ArrayBuffer }).transcoderBinary;
-    const b = (second.posted[0]?.message as { transcoderBinary: ArrayBuffer }).transcoderBinary;
+    const a = binaryOf(first.posted[0]);
+    const b = binaryOf(second.posted[0]);
     expect(a).not.toBe(b);
   });
 });

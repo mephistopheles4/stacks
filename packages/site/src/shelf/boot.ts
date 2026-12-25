@@ -62,9 +62,8 @@ import {
  * logic in an .astro file is counted by nothing: every mutation scope and every
  * complexity population globs `*.ts`. See "Site code layout" in AGENTS.md.
  *
- * It is no longer true that .astro is untypechecked -- G50 (`astro-types`) runs
- * `astro check` inside `pnpm build` -- and that is exactly why the rule now
- * rests on coverage rather than on the compiler.
+ * The rule rests on coverage and not on the compiler: TypeScript reads .astro files
+ * too, inside `pnpm build` (G50, `astro-types`).
  */
 
 declare global {
@@ -79,7 +78,7 @@ declare global {
    * ⚠️ **Every part of this shape is load-bearing, because it has to merge
    * with vite's own declaration member for member.** The root config excludes
    * the generated `.astro` type directory and the site's config includes it,
-   * so under `astro check` this block meets `vite/types/importMeta.d.ts` and
+   * so under the site's own check this block meets `vite/types/importMeta.d.ts` and
    * `astro/client.d.ts`, while under `pnpm typecheck` it stands alone.
    * Describing the same slice is not enough: an inline
    * `{ readonly DEV: boolean }` here was TS2717 against astro's

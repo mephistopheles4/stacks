@@ -1,9 +1,9 @@
 /**
- * The inventory spec: what ESLint's `complexity` rule counts, pinned construct
+ * The inventory spec: what Oxlint's `complexity` rule counts, pinned construct
  * by construct.
  *
  * **This is the counter's only defence against a silent re-numbering.** The four
- * series are read as trends, so an ESLint upgrade that counts one more
+ * series are read as trends, so an Oxlint upgrade that counts one more
  * construct moves every one of them at once, in the same direction, at a commit
  * that changed no code — which is indistinguishable from the repository
  * genuinely getting more complex, and would breach every cap in
@@ -16,7 +16,7 @@
  * exists to catch.
  *
  * The real-tree assertions at the bottom sweep two whole populations through
- * ESLint, so they run **once** in a `beforeAll` rather than per assertion —
+ * Oxlint, so they run **once** in a `beforeAll` rather than per assertion —
  * this spec is inside the `scripts` mutation scope and is re-run for every
  * mutant in `complexity.ts`.
  */
@@ -27,6 +27,7 @@ import {
   complexityOf,
   counterInputs,
   countsFrom,
+  functionOf,
   INVENTORY,
   MCCABE_CUT,
   populationOf,
@@ -39,7 +40,7 @@ import { sourceFiles } from './scope-check.ts';
 const SUPPRESSED = 'fixtures/complexity/suppressed.ts';
 
 /**
- * The line `hidden` sits on, read from the copy ESLint is about to lint.
+ * The line `hidden` sits on, read from the copy Oxlint is about to lint.
  *
  * ⚠️ **Never a literal.** Stryker's sandbox inserts `// @ts-nocheck` and a
  * blank line into its copy of this fixture, which moves `hidden` two lines
@@ -91,8 +92,8 @@ describe('the inventory fixture', () => {
     expect(countsFrom(counted)).toEqual(INVENTORY.counts);
   });
 
-  it('counts the two implicit functions ESLint invents, and no more', () => {
-    // Class field initialisers and static blocks are not function nodes; ESLint
+  it('counts the two implicit functions the rule invents, and no more', () => {
+    // Class field initialisers and static blocks are not function nodes; the rule
     // scores them as functions anyway, so they are in the denominator. The
     // fixture holds one of each and a third field with no initialiser, which
     // must produce nothing.
@@ -102,18 +103,16 @@ describe('the inventory fixture', () => {
     expect(implicit).toHaveLength(2);
   });
 
-  it('reads a decorated label as its undecorated kind', () => {
-    // ⚠️ The hazard the kind lookup is ordered for. `Async arrow function`
-    // contains both `arrow function` and `function`, so a lookup testing
-    // `function` first would call it a plain function — and a prefix match would
-    // call all four of these `unknown`.
-    const kindOf = (label: string): string | undefined =>
-      counted.find((entry) => entry.label === label)?.kind;
-
-    expect(kindOf('Async arrow function')).toBe('arrow');
-    expect(kindOf("Async function 'asyncDeclaration'")).toBe('function');
-    expect(kindOf("Generator function 'generatorDeclaration'")).toBe('function');
-    expect(kindOf("Static method 'make'")).toBe('method');
+  it('leaves out a signature with no body, which Oxlint scores 1', () => {
+    const source = readFileSync(INVENTORY.file, 'utf8');
+    for (const signature of ['declare function ambient', 'abstract unwritten(']) {
+      expect(source).toContain(signature);
+    }
+    const names = counted.map((entry) => entry.name);
+    expect(names).not.toContain('ambient');
+    expect(names).not.toContain('unwritten');
+    // The overloaded one's body, and not its signature.
+    expect(names.filter((name) => name === 'defaults')).toHaveLength(1);
   });
 
   it('reports a position for every function, with an end', () => {
@@ -128,8 +127,8 @@ describe('the inventory fixture', () => {
     }
   });
 
-  it('names the functions ESLint names, and leaves the anonymous ones unnamed', () => {
-    expect(counted.find((entry) => entry.label === "Function 'declaration'")?.name).toBe(
+  it('names the functions the rule names, and leaves the anonymous ones unnamed', () => {
+    expect(counted.find((entry) => entry.label === 'function `declaration`')?.name).toBe(
       'declaration',
     );
     expect(
@@ -139,19 +138,19 @@ describe('the inventory fixture', () => {
 });
 
 describe('the counter refuses to under-count', () => {
-  it('raises on a file ESLint would ignore, rather than counting it as functionless', async () => {
-    // ⚠️ The failure this guards is invisible by construction: an ignored file
-    // returns no complexity messages, which is byte for byte a file with no
-    // functions. `node_modules` is ESLint's own default ignore and stands in
-    // for an `ignores` entry someone adds later — the population would shrink
-    // and a series would move with no diff to point at.
-    await expect(complexityOf(['node_modules/pretend/thing.ts'])).rejects.toThrow(/ignore/);
+  it('raises on a file Oxlint did not lint, rather than counting it as functionless', async () => {
+    // ⚠️ The failure this guards is invisible by construction: such a file
+    // returns no complexity findings, which is byte for byte a file with no
+    // functions. `oxlint-report.test.ts` holds the ignored-file half.
+    await expect(complexityOf(['node_modules/pretend/thing.ts'])).rejects.toThrow(
+      /the first it left out is node_modules\/pretend\/thing\.ts/,
+    );
   });
 
   it('raises on a used disable directive, naming the file and the line', async () => {
-    // ⚠️ #244. ESLint moves a suppressed message out of `messages` and into
-    // `suppressedMessages`, so one comment took `overTheCut` out of all four
-    // series — mass-over-10 went 13 → 0 and max 13 → 7 — and nothing threw.
+    // ⚠️ #244. A suppressed finding is not in the report at all, so one comment
+    // took `overTheCut` out of all four series — mass-over-10 went 13 → 0 and
+    // max 13 → 7 — and nothing threw.
     // Asserted as a throw and never as counts: counts are what failed to notice.
     expect(HIDDEN_LINE).toBeGreaterThan(0);
     await expect(complexityOf([SUPPRESSED])).rejects.toThrow(
@@ -161,7 +160,7 @@ describe('the counter refuses to under-count', () => {
     );
   });
 
-  it('counts nothing for an empty file list without calling ESLint', async () => {
+  it('counts nothing for an empty file list without calling Oxlint', async () => {
     await expect(complexityOf([])).resolves.toEqual([]);
   });
 });
@@ -255,13 +254,13 @@ describe('the population rule', () => {
 
 // ⚠️ The assertions about this repository's own source live in
 // `complexity-tree.test.ts`, not here. Inside Stryker's sandbox every mutated
-// file is rewritten into `stryMutAct(...)` conditionals, so ESLint reads a far
+// file is rewritten into `stryMutAct(...)` conditionals, so Oxlint reads a far
 // more complex file than the repository holds — `parseNote` measured 104 there
 // against 12 here, and it killed the dry run. Everything in *this* file either
 // is pure or reads only the fixture, which no `mutate` glob matches.
 
 describe('the counter inputs the cap hashes', () => {
-  it('reads the rule options back off the config ESLint resolved', async () => {
+  it('reads the rule options back off the config Oxlint resolved', async () => {
     // Never a second literal in TypeScript: that is the one input a fixture
     // hash could not see moving.
     const inputs = await counterInputs();
@@ -276,13 +275,22 @@ describe('the counter inputs the cap hashes', () => {
     expect((await counterInputs()).ruleOptions).toHaveLength(1);
   });
 
-  it('reports the versions as installed, not as declared', async () => {
-    const inputs = await counterInputs();
-    expect(inputs.eslintVersion).toMatch(/^\d+\.\d+\.\d+/);
-    expect(inputs.parserVersion).toMatch(/^\d+\.\d+\.\d+/);
-  });
-
   it('carries the fixture expectations, so the hash covers the counting rule', async () => {
     expect((await counterInputs()).inventory.counts).toEqual(INVENTORY.counts);
+  });
+});
+
+describe('a message that will not read', () => {
+  it('is refused rather than counted as zero', () => {
+    const finding = {
+      file: 'a.ts',
+      message: 'words the pattern does not know',
+      line: 1,
+      column: 1,
+      endLine: 1,
+      endColumn: 2,
+      text: 'f',
+    };
+    expect(() => functionOf(finding)).toThrow('unreadable complexity message on a.ts:1');
   });
 });
