@@ -1,10 +1,8 @@
 /**
  * G7 — no logic in `.astro` files.
  *
- * ⚠️ **Not because `.astro` goes untypechecked.** That was the reason once, and
- * G50 (`astro-types`) ended it: TypeScript reads these files inside `pnpm build`.
- *
- * **The reason is coverage.** `.astro` sits outside
+ * **The reason is coverage, not types**: TypeScript reads these files inside
+ * `pnpm build` (G50, `astro-types`). `.astro` sits outside
  * **one** scope list, which both counters read: all ten globs in
  * `stryker.scopes.json` end `*.ts`, and `scripts/lib/complexity.ts`'s
  * `populationOf` takes its population from those same globs minus

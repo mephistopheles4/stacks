@@ -60,8 +60,8 @@ restated here, because a rule with two homes is a rule that drifts
 
 ## `pnpm lint` — the rule set, the fix flag, and the file it is not in
 
-**G46.** Oxlint, with ESLint's recommended rules, typescript-eslint's type-checked
-recommended rules and `switch-exhaustiveness-check`, over every `.ts` file
+**G46.** Oxlint, with ESLint's recommended rules and typescript-eslint's type-checked
+ones, less the few `.oxlintrc.json` names, and `switch-exhaustiveness-check`, over every `.ts` file
 in the repository — **tests included, no split, no allowlist**. Over the site
 package alone it adds `no-restricted-imports` and `no-import-type-side-effects`,
 the pair that checks G6's rule a second way; see G6's row in `docs/gates.md`. It exits

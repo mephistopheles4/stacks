@@ -42,6 +42,7 @@ import {
   cognitiveOf,
   cognitivePopulationOf,
   countCognitivePopulation,
+  scoreOf,
   type CognitiveScore,
 } from './cognitive.ts';
 import { complexityOf, populationOf, type PerFunction } from './complexity.ts';
@@ -333,17 +334,24 @@ describe('the counter against the real tree', () => {
     // while `functions` excluded it — the one inconsistency this test exists to
     // rule out, and the wider set could not see it.
     //
-    // On the function's own line, or inside an arrow: this rule reports an arrow
-    // at its `=>`, which a parameter list over several lines puts further down.
+    // On the function's own line, or at an arrow's `=>`: that is where this rule
+    // reports one, and a parameter list over several lines puts it further down.
     const known = cognitivePopulationOf(counted);
+    const sourceAt = (file: string, line: number, column: number): string => {
+      const lines = readFileSync(file, 'utf8').split('\n');
+      return lines[line - 1]?.slice(column - 1) ?? '';
+    };
     const orphans = scored
       .filter(
-        ({ file, line }) =>
+        ({ file, line, column }) =>
           !known.some(
             (fn) =>
               fn.file === file &&
               (fn.line === line ||
-                (fn.kind === 'arrow' && fn.line < line && line <= (fn.endLine ?? 0))),
+                (fn.kind === 'arrow' &&
+                  fn.line < line &&
+                  line <= (fn.endLine ?? 0) &&
+                  sourceAt(file, line, column).startsWith('=>'))),
           ),
       )
       .map((entry) => `${entry.file}:${String(entry.line)}`);
@@ -404,5 +412,20 @@ describe('the counting rule this run counted under', () => {
   it('carries the inventory, so the hash covers what the rule is expected to say', async () => {
     const inputs = await cognitiveInputs();
     expect(inputs.inventory).toBe(COGNITIVE_INVENTORY);
+  });
+});
+
+describe('a message that will not read', () => {
+  it('is refused rather than counted as zero', () => {
+    const finding = {
+      file: 'a.ts',
+      message: 'words the pattern does not know',
+      line: 1,
+      column: 1,
+      endLine: 1,
+      endColumn: 2,
+      text: 'f',
+    };
+    expect(() => scoreOf(finding)).toThrow('unreadable cognitive message on a.ts:1');
   });
 });

@@ -3,7 +3,7 @@
  *
  * Both complexity counters stand on this file. Oxlint has a command line and no
  * library, so the counters run it once per rule and read its JSON
- * ([ADR-0259](../../docs/adr/0268-one-compiler-and-one-linter.md)).
+ * ([ADR-0268](../../docs/adr/0268-one-compiler-and-one-linter.md)).
  *
  * ⚠️ **It throws rather than under-count, and JSON makes that harder than a
  * library did.** Oxlint says nothing about a finding a disable comment hides, and
@@ -211,9 +211,12 @@ export async function findingsOf(
  *
  * Read back off `--print-config` rather than kept as a second literal here, so an
  * edit to the config cannot leave a stamp describing the old one.
+ *
+ * `--no-ignore`, because Oxlint prints a config only where it finds a file to lint,
+ * and Stryker's sandbox is a folder `.gitignore` names.
  */
 export async function optionsOf(rule: CountingRule): Promise<readonly unknown[]> {
-  const config = parsed(rule, await oxlint(rule, ['--print-config'])) as {
+  const config = parsed(rule, await oxlint(rule, ['--print-config', '--no-ignore'])) as {
     rules?: Record<string, unknown>;
     overrides?: unknown[];
   };

@@ -27,6 +27,7 @@ import {
   complexityOf,
   counterInputs,
   countsFrom,
+  functionOf,
   INVENTORY,
   MCCABE_CUT,
   populationOf,
@@ -102,21 +103,16 @@ describe('the inventory fixture', () => {
     expect(implicit).toHaveLength(2);
   });
 
-  it('reads a decorated label as its undecorated kind', () => {
-    // The label says `async function` for an async arrow too, so the arrow is told
-    // apart by its source and the declaration by its keyword.
-    const kindsOf = (label: string): string[] =>
-      counted.filter((entry) => entry.label === label).map((entry) => entry.kind);
-
-    expect(kindsOf('async function')).toEqual(['arrow']);
-    expect(kindsOf('async function `asyncDeclaration`')).toEqual(['function']);
-    expect(kindsOf('generator function `generatorDeclaration`')).toEqual(['function']);
-    expect(kindsOf('static method `make`')).toEqual(['method']);
-  });
-
   it('leaves out a signature with no body, which Oxlint scores 1', () => {
-    expect(readFileSync(INVENTORY.file, 'utf8')).toContain('declare function ambient');
-    expect(counted.map((entry) => entry.name)).not.toContain('ambient');
+    const source = readFileSync(INVENTORY.file, 'utf8');
+    for (const signature of ['declare function ambient', 'abstract unwritten(']) {
+      expect(source).toContain(signature);
+    }
+    const names = counted.map((entry) => entry.name);
+    expect(names).not.toContain('ambient');
+    expect(names).not.toContain('unwritten');
+    // The overloaded one's body, and not its signature.
+    expect(names.filter((name) => name === 'defaults')).toHaveLength(1);
   });
 
   it('reports a position for every function, with an end', () => {
@@ -281,5 +277,20 @@ describe('the counter inputs the cap hashes', () => {
 
   it('carries the fixture expectations, so the hash covers the counting rule', async () => {
     expect((await counterInputs()).inventory.counts).toEqual(INVENTORY.counts);
+  });
+});
+
+describe('a message that will not read', () => {
+  it('is refused rather than counted as zero', () => {
+    const finding = {
+      file: 'a.ts',
+      message: 'words the pattern does not know',
+      line: 1,
+      column: 1,
+      endLine: 1,
+      endColumn: 2,
+      text: 'f',
+    };
+    expect(() => functionOf(finding)).toThrow('unreadable complexity message on a.ts:1');
   });
 });

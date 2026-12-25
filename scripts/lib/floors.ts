@@ -19,9 +19,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-// Type-only, deliberately: `complexity.ts` imports Oxlint at its top level, and
-// a value import here would drag the linter into every module that reads a
-// floor — including the deploy, which computes no count and only compares two
+// Type-only, deliberately: `complexity.ts` runs Oxlint in a subprocess, and a
+// value import here would drag that into every module that reads a floor —
+// including the deploy, which computes no count and only compares two
 // strings.
 import type { CognitiveInputs } from './cognitive.ts';
 import type { CounterInputs } from './complexity.ts';
@@ -633,10 +633,9 @@ export function fixtureHashOf(inputs: CounterInputs, cognitive: CognitiveInputs)
  * nobody re-reads.
  *
  * ⚠️ **A third hash rather than an ingredient in the second, and the cost of
- * folding them is measured in both directions.** jscpd reads no Oxlint version,
- * no parser version, no `complexity` rule options and no inventory; Oxlint
- * reads no token threshold. One hash over both would make an Oxlint upgrade
- * refuse every duplication record and a jscpd upgrade refuse every complexity
+ * folding them is measured in both directions.** jscpd reads no counting
+ * rule's options and no inventory; Oxlint reads no token threshold. One hash
+ * over both would make a new counting rule refuse every duplication record and a jscpd upgrade refuse every complexity
  * record — in each case over a number that did not move, which is the exact
  * false refusal `SCORE_NEUTRAL_OPTIONS` exists to keep out of the other two.
  *

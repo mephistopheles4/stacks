@@ -27,10 +27,15 @@
 // ── Branch constructs ───────────────────────────────────────────────────────
 
 /**
- * A signature with no body, which must not be counted: Oxlint scores it 1, and
- * the counter drops it. It has no row in either table.
+ * Signatures with no body, which must not be counted: Oxlint scores each 1, and
+ * the counter drops it. None has a row in either table. The third kind is the
+ * overload of `defaults` below.
  */
 export declare function ambient(a: string): { x: number };
+
+export abstract class Unwritten {
+  abstract unwritten(a: string): number;
+}
 
 /** `if`, `?:`, `&&`, `||`, `??`. 1 + 5 = 6. */
 export function declaration(a: number, b: number): number {
@@ -104,6 +109,7 @@ export function optionalChain(input?: { a?: { b?: () => number } }): number | un
  * A default is an implicit branch (ESLint PR #18152, in v9.0.0). Both shapes
  * are `AssignmentPattern` to the rule, which is why one of each is here.
  */
+export function defaults(first: number | undefined, options: { second?: number }): number;
 export function defaults(first = 1, { second = 2 }: { second?: number }): number {
   return first + second; // +1 parameter default, +1 destructuring default
 }
@@ -186,10 +192,9 @@ export const arrow = (flag: boolean): number => (flag ? 1 : 2); // +1
  * The decorated labels, which are why the kind lookup matches substrings.
  *
  * Oxlint prepends modifiers to a function's rendered name — `async function`,
- * `Generator function`, `Async arrow function`, `Static method`. A prefix match
- * would drop all four into `unknown`, and `arrow function` has to be tested
- * before `function` because an async arrow contains both. Nothing here is about
- * counting; these exist so that lookup is exercised rather than asserted.
+ * `generator function`, `static method` — and a prefix match would drop them into
+ * `unknown`. An arrow is labelled `function` too, and the counter tells it apart
+ * by its source. Nothing here is about counting; these exist so that lookup is exercised rather than asserted.
  */
 export async function asyncDeclaration(flag: boolean): Promise<number> {
   return flag ? 1 : 2; // +1

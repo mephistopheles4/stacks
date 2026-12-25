@@ -1,6 +1,6 @@
 # ADR-0268 — One compiler and one linter: TypeScript 7.1 and Oxlint
 
-**Date:** 2026-12-25
+**Date:** 2026-12-24
 **Status:** accepted. Supersedes [ADR-0066](0066-typescript-6-until-7-1.md) and [ADR-0077](0077-astro-check-is-the-checker-for-astro-files.md); updates [ADR-0067](0067-the-counters-inputs-are-pinned-exact.md) and [ADR-0076](0076-the-linter-is-type-aware-and-pinned.md).
 **Issue:** STACKS-49
 
@@ -13,11 +13,11 @@
 
 ## TypeScript runs a package's code during the check
 
-A content mapper is a program that TypeScript starts and asks to turn an `.astro` file into something it can read. TypeScript starts one only under `--runExternalCode`, and `packages/site`'s `build` script passes that flag. So `pnpm build`, on a contributor's machine and in CI, runs the mapper's code with the reach of whoever ran it: their files, their environment, their network.
+A content mapper is a program that TypeScript starts and asks to turn an `.astro` file into something it can read. TypeScript starts one only under `--runExternalCode`, and `packages/site`'s `build` script passes that flag. `pnpm build`, `pnpm gate:public` and `pnpm deploy:site` all run that script, so on a contributor's machine and in CI the mapper's code runs with the reach of whoever ran it: their files, their environment, their network. In a deploy, that environment holds what `.env` holds.
 
 `astro check` was a package's code too, and so are Astro and Vite in the same script, so the build gives no new kind of reach. What is new is that `tsc`, which only ever read files, now starts a program that a config file names. What limits it:
 
-- The mapper is pinned to one exact version, and the install rules every package meets apply to it: seven days old, no trust downgrade, an integrity hash in the lockfile.
+- The mapper is pinned to one exact version, and the install rules every package meets apply to it: seven days old, no trust downgrade, an integrity hash in the lockfile. The mapper hands the conversion to `@astrojs/astro2tsx`, and only the lockfile holds that version.
 - One file names it, `packages/site/tsconfig.astro.json`, and one script passes the flag. `pnpm typecheck` and `pnpm lint` do neither. Oxlint refuses a config with a mapper in it, which is why the mapper is not in `tsconfig.json`.
 
 ## The counters
@@ -38,7 +38,7 @@ ADR-0067's rule stands: exact pins, and options read back from the tool rather t
 
 ## The lint verdict still moves with the compiler
 
-ADR-0076 accepted that, and it holds here with one change: the compiler is the one inside `oxlint-tsgolint`, not the `typescript` package. The two are at the same version and Dependabot raises them in one group. `no-undef` and `no-useless-assignment` did not come over, because Oxlint still calls them unfinished; the compiler reports an undefined name anyway.
+ADR-0076 accepted that, and it holds here with one change: the compiler is the one inside `oxlint-tsgolint`, not the `typescript` package. The two are at the same version and Dependabot raises them in one group. Four rules did not come over. Oxlint still calls `no-undef` and `no-useless-assignment` unfinished, and the compiler reports an undefined name anyway. `no-dupe-args` and `no-octal` are errors in strict mode without a linter.
 
 ## Stryker
 

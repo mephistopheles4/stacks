@@ -4,7 +4,8 @@
   //
   // The rules are ESLint's `recommended` and typescript-eslint's `recommendedTypeChecked`
   // as `@oxlint/migrate` carried them over in STACKS-49, with the tuned options and the
-  // opt-ins below. Four of those rules are not here. `no-undef` and `no-useless-assignment`
+  // opt-ins below. Five of those rules are not here. `require-await` is
+  // tuned option 1 below. `no-undef` and `no-useless-assignment`
   // are still "nursery" in Oxlint; `no-dupe-args` and `no-octal` are errors in strict mode
   // anyway. The rules typescript-eslint turns off because the compiler makes the same check
   // are left out rather than listed as off.

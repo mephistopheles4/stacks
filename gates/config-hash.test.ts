@@ -28,10 +28,8 @@
  *
  * ⚠️ **The hole beside this one is the same shape and the cost is not.**
  * `fixtureHash` digests both counting rules' options and both inventories, so
- * re-deriving it needs the counters to run, which this check will not do. The
- * reason first recorded, that it held installed versions and a bot could not
- * re-derive it, ended with
- * [ADR-0084](../docs/adr/0084-the-counting-stamp-is-behaviour-not-a-version.md).
+ * re-deriving it needs the counters to run, which this check will not do
+ * ([ADR-0084](../docs/adr/0084-the-counting-stamp-is-behaviour-not-a-version.md)).
  * Declined in
  * [ADR-0079](../docs/adr/0079-the-floors-stamp-is-compared-at-merge.md), and
  * named here for G47's reason: a gate that quietly covers one of two stamps

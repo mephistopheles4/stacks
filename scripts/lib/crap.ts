@@ -224,10 +224,8 @@ function columnDistance(fn: PerFunction, declaration: IstanbulRange): number {
 /**
  * The functions of one file, joined to that file's coverage and scored.
  *
- * **Joined on start line, with the column only as a tiebreak.** Oxlint's
- * reported range means three different things depending on the kind — the head
- * of an ordinary function, the whole `PropertyDefinition` of a field
- * initialiser, the bare `static` token of a static block — so containment is
+ * **Joined on start line, with the column only as a tiebreak.** The two tools
+ * start some functions in different places (`PerFunction.line`), so containment is
  * how two candidates *sharing* a line are told apart, never a test for whether
  * one range sits inside the other.
  *

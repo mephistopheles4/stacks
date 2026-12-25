@@ -727,15 +727,14 @@ export function countAllPopulations(
  * Everything that decides what a duplication count *means*, in hash order.
  *
  * ⚠️ **Kept apart from `CounterInputs`, and folding the two together is the
- * mistake this separation exists to prevent.** `fixtureHash` covers the Oxlint
- * version, the parser version, the `complexity` rule's options and the
- * inventory totals. jscpd reads none of them — so one hash over both would make
- * an Oxlint upgrade refuse every duplication record, and a jscpd upgrade refuse
+ * mistake this separation exists to prevent.** `fixtureHash` covers both
+ * counting rules' options and both inventories. jscpd reads none of them — so one
+ * hash over both would make a new counting rule refuse every duplication record, and a jscpd upgrade refuse
  * every complexity record, in each case over a number that did not move.
  *
- * The version is read **as installed**, never from `package.json`, which is
- * `counterInputs()`'s rule verbatim: *`package.json` states an intention and
- * `node_modules` states a fact, and only one of them is an input to the number.*
+ * The version is read **as installed**, never from `package.json`: *`package.json`
+ * states an intention and `node_modules` states a fact, and only one of them is an
+ * input to the number.*
  */
 export interface DuplicationInputs {
   jscpdVersion: string;

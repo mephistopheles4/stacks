@@ -1,6 +1,5 @@
 {
-  // What the site's build type-checks with, in place of `astro check` (G50,
-  // `astro-types`): `tsconfig.json` plus the mapper that lets TypeScript read a
+  // What the site's build type-checks with (G50, `astro-types`): `tsconfig.json` plus the mapper that lets TypeScript read a
   // `.astro` file.
   //
   // ⚠️ **The mapper is code from a package, and TypeScript runs it during the

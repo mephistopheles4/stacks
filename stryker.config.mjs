@@ -49,11 +49,6 @@ export default {
   mutate,
 
   /**
-   * ⚠️ **Off by decision now, not by impossibility.** This said the checker was
-   * *"dead here and cannot be revived"*, which was a fact about
-   * `typescript@7.0.2`; on `6.0.3` it starts and works — see
-   * [ADR-0066](docs/adr/0066-typescript-6-until-7-1.md).
-   *
    * **It stays `[]` until the `typescript` version is a hashed ingredient of the
    * score** — decided, with the reasoning, in
    * [ADR-0070](docs/adr/0070-the-type-checker-stays-off-until-the-compiler-is-hashed.md).

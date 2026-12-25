@@ -26,7 +26,7 @@
 
 import { relative, resolve, sep } from 'node:path';
 import { globToRegExp, type Scope } from './mutation-score.ts';
-import { findingsOf, optionsOf, type CountingRule } from './oxlint-report.ts';
+import { findingsOf, optionsOf, type CountingRule, type RuleFinding } from './oxlint-report.ts';
 import { REPO_ROOT } from './repo-root.ts';
 
 /**
@@ -129,7 +129,7 @@ const CYCLOMATIC: CountingRule = {
 /**
  * Label to kind.
  *
- * **Substring tests rather than prefixes, and the order is load-bearing.** The
+ * **Substring tests rather than prefixes.** The
  * rule prepends modifiers — `async function`, `static method`, `generator
  * function` — so a prefix match would drop every decorated form into `unknown`.
  */
@@ -235,32 +235,33 @@ export function populationOf(scope: Scope, files: readonly string[]): string[] {
  */
 export async function complexityOf(files: readonly string[]): Promise<PerFunction[]> {
   const findings = await findingsOf(CYCLOMATIC, files);
-  return findings
-    .filter(({ text }) => !isSignature(text))
-    .map((finding) => {
-      const parsed = MESSAGE.exec(finding.message);
-      if (parsed === null) {
-        throw new Error(
-          `unreadable complexity message on ${finding.file}:${String(finding.line)} — ` +
-            `${finding.message}. The rule's message template is an input to the count; pin a ` +
-            'different Oxlint version or update the parse, but do not let a function count as zero.',
-        );
-      }
+  return findings.filter(({ text }) => !isSignature(text)).map(functionOf);
+}
 
-      const label = parsed[1] ?? '';
-      const name = QUOTED.exec(label)?.[1];
-      return {
-        file: relativeTo(REPO_ROOT, resolve(REPO_ROOT, finding.file)),
-        line: finding.line,
-        column: finding.column,
-        endLine: finding.endLine,
-        endColumn: finding.endColumn,
-        label,
-        kind: kindOf(label, finding.text),
-        ...(name === undefined ? {} : { name }),
-        complexity: Number(parsed[2]),
-      };
-    });
+/** One finding read as a function, or a throw where its message will not read. */
+export function functionOf(finding: RuleFinding): PerFunction {
+  const parsed = MESSAGE.exec(finding.message);
+  if (parsed === null) {
+    throw new Error(
+      `unreadable complexity message on ${finding.file}:${String(finding.line)} — ` +
+        `${finding.message}. The rule's message template is an input to the count; pin a ` +
+        'different Oxlint version or update the parse, but do not let a function count as zero.',
+    );
+  }
+
+  const label = parsed[1] ?? '';
+  const name = QUOTED.exec(label)?.[1];
+  return {
+    file: relativeTo(REPO_ROOT, resolve(REPO_ROOT, finding.file)),
+    line: finding.line,
+    column: finding.column,
+    endLine: finding.endLine,
+    endColumn: finding.endColumn,
+    label,
+    kind: kindOf(label, finding.text),
+    ...(name === undefined ? {} : { name }),
+    complexity: Number(parsed[2]),
+  };
 }
 
 /**

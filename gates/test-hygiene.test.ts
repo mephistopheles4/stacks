@@ -261,6 +261,10 @@ describe('G77 — test-hygiene', () => {
     expect(found[0]).toContain(rule);
   });
 
+  it('names the line, counted in characters', () => {
+    expect(findings('planted.test.ts', "const é = '→';\nrun(Date.now);")[0]).toMatch(/^2: /);
+  });
+
   it.each([
     ['a made-up clock', 'const clock = { setTimeout: (run) => run() };'],
     ['a fake clock read', 'vi.setSystemTime(0); const at = Date.now();'],

@@ -48,7 +48,7 @@ import {
   type PerFunction,
 } from './complexity.ts';
 import type { Scope } from './mutation-score.ts';
-import { findingsOf, optionsOf, type CountingRule } from './oxlint-report.ts';
+import { findingsOf, optionsOf, type CountingRule, type RuleFinding } from './oxlint-report.ts';
 import { REPO_ROOT } from './repo-root.ts';
 
 /**
@@ -189,7 +189,7 @@ export function cognitivePopulationOf(functions: readonly PerFunction[]): PerFun
 /**
  * Every function the cognitive rule scored above its threshold, in the given files.
  *
- * ⚠️ **Throws rather than under-counting**, on `complexityOf`'s four terms, and
+ * ⚠️ **Throws rather than under-counting**, for `complexityOf`'s reasons, and
  * it matters more here: a *scored* file contributing no findings is entirely
  * normal, since a file of flat functions reports nothing at all. So the silence
  * itself cannot be checked, and every other way of losing a file or a function
@@ -197,24 +197,27 @@ export function cognitivePopulationOf(functions: readonly PerFunction[]): PerFun
  * population and count as a legitimate zero.
  */
 export async function cognitiveOf(files: readonly string[]): Promise<CognitiveScore[]> {
-  return (await findingsOf(COGNITIVE, files)).map((finding) => {
-    const parsed = MESSAGE.exec(finding.message);
-    if (parsed === null) {
-      throw new Error(
-        `unreadable cognitive message on ${finding.file}:${String(finding.line)} — ` +
-          `${finding.message}. The rule's message template is an input to the count; pin a ` +
-          'different plugin version or update the parse, but do not let a function count as zero.',
-      );
-    }
-    return {
-      file: relativeTo(REPO_ROOT, resolve(REPO_ROOT, finding.file)),
-      line: finding.line,
-      column: finding.column,
-      endLine: finding.endLine,
-      endColumn: finding.endColumn,
-      cognitive: Number(parsed[1]),
-    };
-  });
+  return (await findingsOf(COGNITIVE, files)).map(scoreOf);
+}
+
+/** One finding read as a score, or a throw where its message will not read. */
+export function scoreOf(finding: RuleFinding): CognitiveScore {
+  const parsed = MESSAGE.exec(finding.message);
+  if (parsed === null) {
+    throw new Error(
+      `unreadable cognitive message on ${finding.file}:${String(finding.line)} — ` +
+        `${finding.message}. The rule's message template is an input to the count; pin a ` +
+        'different plugin version or update the parse, but do not let a function count as zero.',
+    );
+  }
+  return {
+    file: relativeTo(REPO_ROOT, resolve(REPO_ROOT, finding.file)),
+    line: finding.line,
+    column: finding.column,
+    endLine: finding.endLine,
+    endColumn: finding.endColumn,
+    cognitive: Number(parsed[1]),
+  };
 }
 
 /**

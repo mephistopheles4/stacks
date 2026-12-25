@@ -257,10 +257,12 @@ build telemetry from CI, which the owner's machine switches off.
   must be seven days old, trust downgrades are refused, each lockfile entry is
   integrity-pinned, and each exception names one exact version (G67). Dependabot's
   own seven-day cooldown does not apply to security updates.
-- *Repo.* `pnpm build` passes TypeScript `--runExternalCode`, so it starts
-  `@astrojs/ts-content-mapper` and that package's code runs with the build's full
-  reach. It is pinned to one version, and only `packages/site/tsconfig.astro.json`
-  names it. Nothing sandboxes it, as nothing sandboxes any other dev dependency
+- *Repo.* The site's build script, which `pnpm build`, `gate:public` and
+  `deploy:site` all run (the deploy with `.env` loaded), passes TypeScript
+  `--runExternalCode`. So `tsc` starts `@astrojs/ts-content-mapper`, and that
+  package's code runs with the build's full reach. The mapper is pinned to one
+  version, the lockfile holds the packages it uses, and only
+  `packages/site/tsconfig.astro.json` names it. Nothing sandboxes it, as nothing sandboxes any other dev dependency
   ([ADR-0268](adr/0268-one-compiler-and-one-linter.md)).
 - *Repo.* Every `uses:` line pins a 40-character commit SHA with a version
   comment (G40). The comment's truth is not checked: actions have no lockfile.

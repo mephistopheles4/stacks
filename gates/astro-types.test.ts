@@ -75,7 +75,7 @@ function manifest(path: string): Manifest {
 }
 
 /** A tsconfig as an object. It carries comments, so `JSON.parse` will not do. */
-function parseConfig(path: string): { config?: { contentMappers?: unknown }; error?: unknown } {
+function parseConfig(path: string) {
   const parser = new API();
   try {
     return parser.parseConfigFileTextToJson(path, readRepoFile(path));
@@ -106,11 +106,12 @@ function commands(script: string): string[] {
     .filter((part) => part.length > 0);
 }
 
-/** The index of the first command that is `name`, run as a command. */
-function indexOfCommand(script: string, name: string): number {
-  return commands(script).findIndex((command) =>
-    new RegExp(`^${name.replace(/ /g, '\\s+')}(\\s|$)`).test(command),
-  );
+/**
+ * Where a command sits in the script, matched whole: `tsc … || true` starts with
+ * the right words and lets the build go on after an error.
+ */
+function indexOfCommand(script: string, command: string): number {
+  return commands(script).indexOf(command);
 }
 
 describe('G50 — the check is wired into the build', () => {
@@ -179,13 +180,16 @@ describe('G50 — the check can read `.astro`', () => {
     ).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
-  it('maps `.astro` through it in the config the build checks with', () => {
-    const { config, error } = parseConfig(ASTRO_CONFIG);
-
-    expect(error).toBeUndefined();
+  it('maps `.astro` through it, and changes nothing else about the check', () => {
     expect(
-      config?.contentMappers,
-      `${ASTRO_CONFIG} must map .astro through ${MAPPER}, or \`tsc\` passes having read no .astro file.`,
-    ).toContainEqual({ package: MAPPER, extensions: ['.astro'] });
+      parseConfig(ASTRO_CONFIG),
+      `${ASTRO_CONFIG} must map .astro through ${MAPPER}, or \`tsc\` passes having read no .astro ` +
+        'file. A second key is refused because an `include` or a `noCheck` would do the same.',
+    ).toEqual({
+      config: {
+        extends: './tsconfig.json',
+        contentMappers: [{ package: MAPPER, extensions: ['.astro'] }],
+      },
+    });
   });
 });
