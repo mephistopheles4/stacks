@@ -6,7 +6,6 @@ import { NOT_A_COVER_FORMAT, UNREADABLE_STRUCTURE, unlistedContent } from './cov
 import { coverFileName, resolveCoverPath } from './covers/cover-path.ts';
 import { buildLibrary, idFor, type Library } from './library.ts';
 import type { BookRecord } from './types.ts';
-import type { NewWishlistEntry } from './wishlist-report.ts';
 import type { VaultAdapter } from './adapters/vault-adapter.ts';
 
 /**
@@ -257,40 +256,6 @@ async function stageNotes(
   }
 
   return written;
-}
-
-/**
- * Each wishlist book in the folder a build staged, by title, with whether a notes file and a cover or
- * held cover were staged for it: what `stacks build --public --list-new-wishlist` prints (#603,
- * ADR-0170).
- *
- * **Read back from the staged folder, never from a second filter**: it reads that folder's
- * `library.json` and looks for the files the same run wrote beside it, so it cannot disagree with what
- * a deploy would ship. It writes nothing, and it is here because this is the module that owns that
- * folder.
- */
-export async function listNewWishlist(assetsDir: string): Promise<NewWishlistEntry[]> {
-  const raw = await readFile(join(assetsDir, 'library.json'), 'utf8');
-  const books = (JSON.parse(raw) as { books?: readonly Record<string, unknown>[] }).books ?? [];
-
-  const stagedFile = async (folder: string, value: unknown): Promise<boolean> => {
-    if (typeof value !== 'string') return false;
-    const name = coverFileName(value);
-    return name !== '' && (await exists(join(assetsDir, folder, name)));
-  };
-
-  const entries: NewWishlistEntry[] = [];
-  for (const book of books) {
-    if (book['status'] !== 'wishlist' || typeof book['title'] !== 'string') continue;
-    const notes =
-      typeof book['id'] === 'string' &&
-      (await exists(join(assetsDir, NOTES_DIR, `${book['id']}.json`)));
-    const cover =
-      (await stagedFile('covers', book['cover'])) ||
-      (await stagedFile(HELD_DIR, book['heldCover']));
-    entries.push({ title: book['title'], notes, cover });
-  }
-  return entries.sort((a, b) => a.title.localeCompare(b.title));
 }
 
 /**

@@ -149,8 +149,9 @@ after merge. `scripts/ios-swipe-check.ts` is the same swipe, run by hand.
 page has the title and author. The right page has the Thoughts, then what the reader
 did with the book, then what the book is, then the links out. A screen narrower than
 0.9 of its height frames the right page alone, so that page then leads with the title
-and author, and the left page is blank. That is settled when the book is picked up: a
-phone turned sideways with a book open keeps the blank page until the book is put back.
+and author, and the left page is blank. When the window changes between the two shapes
+with a book in hand, both pages are laid out again: the line being read stays at the top
+of the right page, and focus stays on its control.
 
 The pages are laid out 460px wide and drawn smaller, by an amount that depends on the
 window. So the type and the targets in

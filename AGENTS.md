@@ -102,7 +102,7 @@ key there and not here is exactly the drift that gate exists to catch.
 
 `private: true` keeps a book out of every public build. It still appears in a local build and on your own machine — private means "not published", not "hidden from you". **It is the only control**: a wishlist book not private publishes ([ADR-0170](docs/adr/0170-private-is-the-only-control-on-a-wishlist-book.md)). ⚠️ **Marking a book private after it was published takes it off the next deployment only**: every earlier site Worker version and Pages deployment keeps its cover and held copy at its own address until it is taken down, and the Pages project's production deployment, frozen at the last Pages deploy, can only go with the project (`docs/commands.md`).
 
-**It fails closed, unlike every other key.** Anything present that is not clearly a "no" means private, because `private: yes` is a *string* under YAML 1.2 and a strict boolean check would drop it and publish the book. Wrongly private is a missing spine you notice in a second; wrongly public is someone's reading on a URL that may already have been shared or crawled. Only one of those is undoable.
+**It fails closed, unlike every other key.** Anything present that is not clearly a "no", an empty value included, means private, because `private: yes` is a *string* under YAML 1.2 and a strict boolean check would drop it and publish the book. Wrongly private is a missing spine you notice in a second; wrongly public is someone's reading on a URL that may already have been shared or crawled. Only one of those is undoable.
 
 `binding` is the one thing about a book's shape **no provider knows**: no cached
 response carries it, and Google and Apple have no field for it at all. So it is

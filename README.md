@@ -82,7 +82,7 @@ A public build publishes only plain prose under `## Thoughts`. Everything else i
 | Re-hosted cover images (512px on shelf, up to 1200px when held) | Books marked `private: true` (including wishlist books) |
 | Plain text from `## Thoughts`, plus non-private wishlist books | Covers and `## Thoughts` of any `private: true` book |
 
-`private` fails closed: any value other than a clear "no" (including `private: yes`) keeps the book out of public builds. Covers are re-hosted from the provider that supplied them as documented in [ADR-0013](docs/adr/0013-cover-provenance-and-rehosting.md), and takedown requests are honoured.
+`private` fails closed: any value other than a clear "no" (including `private: yes` and an empty `private:`) keeps the book out of public builds. Covers are re-hosted from the provider that supplied them as documented in [ADR-0013](docs/adr/0013-cover-provenance-and-rehosting.md), and takedown requests are honoured.
 
 ## Using your own vault
 

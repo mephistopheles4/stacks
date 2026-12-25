@@ -16,12 +16,26 @@ class FakeElement {
   className = '';
   hidden = false;
   type = '';
+  offsetTop = 0;
+  offsetHeight = 0;
+  clientHeight = 0;
   #text = '';
+  #scrollTop = 0;
+  /** How far a browser lets the node scroll. */
+  scrollMax = Infinity;
 
   constructor(
     readonly tagName: string,
     private readonly markupWrites: string[],
   ) {}
+
+  get scrollTop(): number {
+    return this.#scrollTop;
+  }
+
+  set scrollTop(value: number) {
+    this.#scrollTop = Math.min(value, this.scrollMax);
+  }
 
   get textContent(): string {
     return this.#text + this.children.map((child) => child.textContent).join('');
@@ -51,9 +65,25 @@ class FakeElement {
     }
   }
 
+  /** Stands in for the browser's layout, which runs after the children change. */
+  laidOut?: () => void;
+
   replaceChildren(...nodes: FakeElement[]): void {
+    // A browser drops the focus of a node that is taken out, even to go back in.
+    const page = document as unknown as { activeElement?: FakeElement | null };
+    const at = page.activeElement;
+    if (at && this.children.some((node) => node.contains(at))) page.activeElement = null;
     this.children.length = 0;
     this.append(...nodes);
+    this.laidOut?.();
+  }
+
+  contains(node: FakeElement): boolean {
+    return all(this).includes(node);
+  }
+
+  focus(): void {
+    (document as unknown as { activeElement: FakeElement }).activeElement = this;
   }
 
   readonly attributes: Record<string, string> = {};
@@ -189,6 +219,7 @@ describe('the pages as built', () => {
       readonly right: FakeElement;
       showThoughts(paragraphs: readonly string[], fade: boolean): void;
       setScrollable(scrollable: boolean): void;
+      setNarrow(narrow: boolean): void;
     };
 
   it('lands a markup-shaped title and author as text, on the left-hand page', () => {
@@ -273,5 +304,144 @@ describe('the pages as built', () => {
     expect(pages.right.style.overflowY).toBe('hidden');
     // The left-hand page carries two lines and never scrolls.
     expect(pages.left.style.overflowY).toBeUndefined();
+  });
+
+  describe('when the window changes shape with the book open (STACKS-54)', () => {
+    /**
+     * Lays the right page's lines one under another, `height` px each. The arrow
+     * is sticky, so it is wherever the page is scrolled to.
+     */
+    const place = (pages: ReturnType<typeof build>, height: number): void => {
+      let top = 0;
+      for (const node of pages.right.children) {
+        if (node.className === 'held-close') {
+          node.offsetTop = pages.right.scrollTop;
+          node.offsetHeight = height;
+          continue;
+        }
+        for (const line of node.className === 'held-thoughts' ? node.children : [node]) {
+          line.offsetTop = top;
+          line.offsetHeight = height;
+          top += height;
+        }
+      }
+    };
+
+    /** A built book with Thoughts, its lines 100px high on a phone and 60px on a wide page. */
+    const open = (narrow: boolean) => {
+      const pages = build(narrow);
+      pages.showThoughts([THOUGHT, 'A second, plain one.'], false);
+      const layOut = (): void => {
+        const phone = pages.right.className.split(' ').includes('held-page-narrow');
+        place(pages, phone ? 100 : 60);
+      };
+      layOut();
+      pages.right.laidOut = layOut;
+      const line = (className: string): FakeElement => {
+        const [node] = byClass(pages.right, className);
+        if (node === undefined) throw new Error(`no ${className} on the right page`);
+        return node;
+      };
+      return { pages, line };
+    };
+
+    beforeEach(() => {
+      vi.stubGlobal('HTMLElement', FakeElement);
+    });
+
+    it('lays both pages out as if the book had been picked up in the new shape, and back', () => {
+      const shape = ({ left, right }: ReturnType<typeof build>): unknown =>
+        [left, right].map((page) => [
+          page.className,
+          page.children.map((node) => [node.className, node.textContent]),
+        ]);
+
+      const pages = build(true);
+      pages.setNarrow(false);
+      expect(shape(pages)).toEqual(shape(build(false)));
+      pages.setNarrow(true);
+      expect(shape(pages)).toEqual(shape(build(true)));
+    });
+
+    it('leaves the pages alone while the shape stays the same, since every frame asks', () => {
+      const pages = build(true);
+      const laidOut = vi.fn();
+      pages.right.laidOut = laidOut;
+      pages.setNarrow(true);
+      expect(laidOut).not.toHaveBeenCalled();
+    });
+
+    it('keeps the line being read at the top of the page, and the place in it on turning back', () => {
+      const { pages, line } = open(true);
+      const second = line('held-thoughts').children[2];
+      for (const reading of [second, line('reading')]) {
+        const start = (reading?.offsetTop ?? 0) + 50;
+        pages.right.scrollTop = start;
+        pages.right.laidOut?.(); // The arrow sticks to the scrolled page.
+        pages.setNarrow(false);
+        expect(line('held-thoughts').hidden).toBe(false);
+        expect(pages.right.scrollTop).toBe((reading?.offsetTop ?? 0) + 30);
+        pages.setNarrow(true);
+        expect(pages.right.scrollTop).toBe(start);
+      }
+    });
+
+    it('returns to the same place from a page too short to hold it, until the reader scrolls', () => {
+      for (const [scrolledTo, returns] of [
+        [undefined, true],
+        [10, false],
+      ] as const) {
+        const { pages } = open(true);
+        const layOut = pages.right.laidOut;
+        pages.right.scrollTop = 850;
+        pages.right.laidOut = () => {
+          layOut?.();
+          pages.right.scrollMax = pages.right.className.includes('narrow') ? 850 : 40;
+        };
+        pages.setNarrow(false);
+        expect(pages.right.scrollTop).toBe(40);
+        if (scrolledTo !== undefined) pages.right.scrollTop = scrolledTo;
+        pages.setNarrow(true);
+        expect(pages.right.scrollTop === 850).toBe(returns);
+      }
+    });
+
+    it('starts at the top when the title being read moves to the left page', () => {
+      const { pages } = open(true);
+      pages.right.scrollTop = 50;
+      pages.setNarrow(false);
+      expect(pages.right.scrollTop).toBe(0);
+    });
+
+    it('gives focus back to the control that had it, on either page', () => {
+      for (const find of [
+        (pages: ReturnType<typeof build>) => byClass(pages.right, 'held-close')[0],
+        (pages: ReturnType<typeof build>) => all(pages.right).find((node) => node.tagName === 'a'),
+      ]) {
+        const { pages } = open(true);
+        const control = find(pages);
+        if (control === undefined) throw new Error('no control to focus');
+        control.focus();
+        pages.setNarrow(false);
+        expect(pages.left.contains(control) || pages.right.contains(control)).toBe(true);
+        expect(document.activeElement).toBe(control);
+      }
+    });
+
+    it('keeps a focused control in view when the lines grow, and only one that was', () => {
+      for (const [scrollTop, shows] of [
+        [120, true],
+        [0, false],
+      ] as const) {
+        const { pages, line } = open(false);
+        const foot = line('held-close-foot');
+        pages.right.clientHeight = foot.offsetTop + foot.offsetHeight - 120;
+        foot.focus();
+        pages.right.scrollTop = scrollTop;
+        pages.setNarrow(true);
+        const bottom = pages.right.scrollTop + pages.right.clientHeight;
+        expect(foot.offsetTop + foot.offsetHeight <= bottom).toBe(shows);
+      }
+    });
   });
 });

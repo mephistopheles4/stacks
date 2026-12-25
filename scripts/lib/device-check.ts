@@ -154,6 +154,8 @@ var shiftY = arguments[1];
     for (var i = 0; i < shelf.bookCount; i += 1) {
       var at = shelf.projectBook(i);
       if (at === undefined) continue;
+      // The driver taps whole pixels, and beside a thin spine the rounded point can be the next book's.
+      at = { x: Math.round(at.x), y: Math.round(at.y) };
       if (at.x < 0 || at.y < 0 || at.x > window.innerWidth || at.y > window.innerHeight) continue;
       var tapX = at.x + shiftX;
       var tapY = at.y + shiftY;
