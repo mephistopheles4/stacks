@@ -207,7 +207,7 @@ describe('importBooks', () => {
   it('takes the note that matches with all its authors before one that shares a single one', async () => {
     const vault = new ObsidianAdapter(dir);
     const author = 'Ada Whitlock, Marisol Vane';
-    await vault.writeBook({ title: 'Salt', author });
+    await vault.writeBook({ title: 'Salt: Autumn', author });
     await vault.writeBook({ title: 'Salt: Harbour Winter', author });
 
     const result = await importBooks(
