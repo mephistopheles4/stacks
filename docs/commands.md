@@ -1495,9 +1495,10 @@ floor, no threshold, no series, no badge. See
 
 **The Phase 2 gate, after merge.** It replaced `pnpm smoke:render`, a headless Chrome on a CI software
 renderer, with a real Pixel in Chrome, a real iPhone in Safari and Chrome on Windows, in BrowserStack,
-in parallel ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
-Each device opens the fixture build through BrowserStack Local, waits until `__shelf.room()` has
-finished loading and **fails unless the room drawn is the default one** (a room that fails to load
+the three in parallel ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
+Each device opens the fixture build at `/` through BrowserStack Local, and the two phones then open
+`/?room=scriptorium` in a session of their own. A visit waits until `__shelf.room()` has
+finished loading and **fails unless the room drawn is the one that address asks for** (a room that fails to load
 turns into the plain shelf, whose books can still be picked up), waits until `__shelf.ready`, taps a
 book and waits until `__shelf.held()` names it with `location.href` unchanged, holds it 60 seconds
 on the Pixel and ten on the other two,
@@ -1517,7 +1518,7 @@ the `build` job (no secret) builds and judges `fixtures/vault-50` and uploads `d
 job, in the `browserstack` environment (branch policy `main` alone, the user and key as environment
 secrets), installs no package and runs `node scripts/check-devices.ts` with the key in that one step's
 `env:`. It is no required check and in no `needs`: a broken boot is red on `main` right after the
-merge, and GitHub's failure notice is the alarm. The three screenshots are the `device-screenshots`
+merge, and GitHub's failure notice is the alarm. The five screenshots are the `device-screenshots`
 artifact, kept seven days.
 
 **By hand, for the owner** (it needs the owner's BrowserStack account):
@@ -1539,7 +1540,7 @@ one"* means BrowserStack changed its key: compare the new fingerprint with
 `scripts/lib/local-binary.ts`. It runs nothing and needs no key: `devices.yml` runs it before the step
 that holds the key, and `local-binary.yml` on a pull request that touches these files. The fixture build is judged before it is kept, never the real
 vault. Each run names its own tunnel (`device-check-<run id>`), so two runs on one key cannot cross.
-`--device pixel|iphone|desktop` runs that one device, to diagnose it. Each device's verdict is
+`--device pixel|iphone|desktop` runs that one device, both its rooms on a phone, to diagnose it. Each visit's verdict is
 also set as its BrowserStack session status, and the line ends `[BrowserStack status: set]` or
 `not set`. **Before every real tap the check taps once where nothing listens and reads where it
 landed**: iOS Safari takes tap coordinates from the screen, so its top bar shifted a tap 62 px up
@@ -1547,7 +1548,7 @@ and the iPhone never picked a book up (the first run on `main`); a device that n
 correction reads zero. **If the page reloaded between the probe and its read** — the first run on
 `main` after the room picker landed read `window.__probeStop` of a page that was gone — the
 calibration arms once more, and a second reload is the verdict `the page reloaded during the
-calibration tap, twice`. A step that fails leaves `<device>-failed.png` beside the device's
+calibration tap, twice`. A step that fails leaves `<device>-failed.png`, or `<device>-scriptorium-failed.png`, beside the
 screenshots: what the page looked like when it did.
 
 **What it cannot see**, and the owner chose it: the 50-book render, the open-spread layout, the

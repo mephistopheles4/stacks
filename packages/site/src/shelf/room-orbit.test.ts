@@ -184,9 +184,9 @@ describe('the camera in a room (#637)', () => {
         aspect: 1.6,
         height: 6,
         span: 12,
+        fov: FOV,
       },
       box,
-      FOV,
     );
     const r = room([position.x, position.y, position.z], [target.x, target.y, target.z], {
       hit: 5,

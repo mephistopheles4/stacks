@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 //
 // The visible picker (ADR-0180): a visitor chooses a room, the choice is remembered, and while
-// the list holds one room nothing is built at all. Proved with a test room that is only ever on a
-// catalogue handed in here; the page's own list holds one.
+// a list holds one room nothing is built at all. Proved mostly with a test room that is only ever on
+// a catalogue handed in here.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountRoomPicker } from './room-picker.ts';
 import {
@@ -55,6 +55,20 @@ describe('the picker', () => {
     });
     expect(picker).toBeUndefined();
     expect(host.childElementCount).toBe(0);
+  });
+
+  it('offers both rooms of the list the page ships', () => {
+    mountRoomPicker({
+      host,
+      current: DEFAULT_ROOM_ID,
+      store: memoryStore(),
+      search: () => '',
+      open: vi.fn(),
+    });
+    expect([...host.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
+      'Reading corner',
+      'Scriptorium',
+    ]);
   });
 
   it('lists every room by its label, as text, with the current one chosen', () => {

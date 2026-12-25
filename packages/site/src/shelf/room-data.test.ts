@@ -52,6 +52,7 @@ const view: RoomView = {
   span: 11,
   height: 8,
   aspect: 0.99,
+  fov: FOV,
 };
 /** The camera box before #620: open at the front (z 18) and 0.8 short of the back wall. */
 const box = { min: [-7.4, 0.5, 0.8] as Vec3, max: [9.4, 10.5, 18] as Vec3 };
@@ -69,6 +70,15 @@ interface RoomDataFile {
   lights: Record<string, { position?: Vec3; [value: string]: unknown }>;
 }
 
+const numbered = (prefix: string, count: number): string[] =>
+  Array.from({ length: count }, (_, i) => `${prefix}${i}`);
+
+/** How many wishlist stacks and flames each room was built with. */
+const MARKERS: Record<string, { slots: string[]; flames: string[] }> = {
+  'reading-corner': { slots: numbered('slot_wishlist_', 2), flames: numbered('flame_', 3) },
+  scriptorium: { slots: numbered('slot_wishlist_', 3), flames: numbered('flame_', 8) },
+};
+
 describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
   const empties = committedEmpties(id);
   const file = JSON.parse(
@@ -77,7 +87,7 @@ describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
 
   it('opens at its own camera, in its own box, under its own lights and no other room’s', () => {
     const data = readRoomData(empties);
-    expect(data.view).toEqual(file.view_open);
+    expect(data.view).toEqual({ fov: FOV, ...file.view_open });
     expect([data.bounds.min, data.bounds.max]).toEqual([file.bounds_min, file.bounds_max]);
     const live = empties.filter((e) => e.name.startsWith('live_'));
     expect(
@@ -89,10 +99,15 @@ describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
     );
   });
 
-  it('has a place for both bookcases and for a wishlist stack', () => {
+  it('has a place for both bookcases, each wishlist stack and each flame', () => {
+    const { slots, flames } = MARKERS[id]!;
+    const named = (prefix: string): string[] =>
+      empties.filter((e) => e.name.startsWith(prefix)).map((e) => e.name);
     expect(Object.keys(readRoomData(empties).slots)).toEqual(
-      expect.arrayContaining(['slot_bookcase', 'slot_abandoned', 'slot_wishlist_0']),
+      expect.arrayContaining(['slot_bookcase', 'slot_abandoned']),
     );
+    expect(named('slot_wishlist_').sort()).toEqual(slots);
+    expect(named('flame_').sort()).toEqual(flames);
   });
 });
 
@@ -110,8 +125,16 @@ describe('the committed room', () => {
   });
 
   it('opens the camera inside the box that holds it', () => {
-    const framing = frameRoom(16 / 9, data.view, data.bounds, FOV);
+    const framing = frameRoom(16 / 9, data.view, data.bounds);
     expect(clampInto(data.bounds, vec(framing.position))).toEqual(vec(framing.position));
+  });
+
+  it("opens through the shelf's own lens when it names none, and through its own when it does", () => {
+    expect(data.view.fov).toBe(FOV);
+    const named = committedEmpties().map((e) =>
+      e.name === 'view_open' ? { ...e, userData: { ...e.userData, fov: 47 } } : e,
+    );
+    expect(readRoomData(named).view.fov).toBe(47);
   });
 
   it('places the bookcase at its slot', () => {
@@ -156,6 +179,13 @@ describe('readRoomData refuses a room that is missing what the page needs', () =
       e.name === 'view_open' ? { ...e, position: [30, 4, 14] as Vec3 } : e,
     );
     expect(() => readRoomData(out)).toThrow("outside the room's box");
+  });
+
+  it.each([0, -40, 180, '47'])('with a lens of %j degrees, which no camera has', (fov) => {
+    const bad = empties.map((e) =>
+      e.name === 'view_open' ? { ...e, userData: { ...e.userData, fov } } : e,
+    );
+    expect(() => readRoomData(bad)).toThrow('fov');
   });
 
   it('with a camera that stands on its own target, which no framing can use', () => {
@@ -284,7 +314,7 @@ describe('pullIn (#620)', () => {
 
 describe('frameRoom', () => {
   it('stands on the owner’s line of sight, at the distance the window needs', () => {
-    const wide = frameRoom(16 / 9, view, box, FOV);
+    const wide = frameRoom(16 / 9, view, box);
     const [tx, ty, tz] = view.target;
     const [px, py, pz] = view.position;
     const base = Math.hypot(px - tx, py - ty, pz - tz);
@@ -294,22 +324,32 @@ describe('frameRoom', () => {
     expect(vec(wide.target)).toEqual(view.target);
   });
 
+  it('stands nearer through a wider lens, and shows the same height of room', () => {
+    const wide: RoomView = { ...view, fov: 60 };
+    const shown = (v: RoomView): number =>
+      2 * frameRoom(16 / 9, v, box).distance * Math.tan((v.fov / 2) * (Math.PI / 180));
+    expect(frameRoom(16 / 9, wide, box).distance).toBeLessThan(
+      frameRoom(16 / 9, view, box).distance,
+    );
+    expect(shown(wide)).toBeCloseTo(shown(view), 9);
+  });
+
   it('comes in on a wide window, until the room fills its height', () => {
-    const square = frameRoom(0.99, view, box, FOV);
-    const wide = frameRoom(16 / 9, view, box, FOV);
+    const square = frameRoom(0.99, view, box);
+    const wide = frameRoom(16 / 9, view, box);
     expect(wide.distance).toBeLessThan(square.distance);
   });
 
   it('opens an upright window as the one the view was framed in: no backing off', () => {
-    const framed = frameRoom(view.aspect, view, box, FOV);
-    const phone = frameRoom(0.46, view, box, FOV);
+    const framed = frameRoom(view.aspect, view, box);
+    const phone = frameRoom(0.46, view, box);
     expect(phone.distance).toBe(framed.distance);
     expect(phone.position).toEqual(framed.position);
   });
 
   it('keeps the camera inside the box at every window', () => {
     for (const aspect of [0.3, 0.46, 0.99, 1.5, 16 / 9, 3]) {
-      const position = vec(frameRoom(aspect, view, closed, FOV).position);
+      const position = vec(frameRoom(aspect, view, closed).position);
       expect(clampInto(closed, position)).toEqual(position);
     }
   });
@@ -318,7 +358,7 @@ describe('frameRoom', () => {
     const [tx, ty, tz] = view.target;
     const [dx, dy, dz] = [view.position[0] - tx, view.position[1] - ty, view.position[2] - tz];
     for (const aspect of [0.3, 0.46, 0.99]) {
-      const [x, y, z] = vec(frameRoom(aspect, view, closed, FOV).position);
+      const [x, y, z] = vec(frameRoom(aspect, view, closed).position);
       const k = (z - tz) / dz;
       expect(z).toBeLessThanOrEqual(12.452);
       expect(x - tx).toBeCloseTo(dx * k, 9);
@@ -327,7 +367,7 @@ describe('frameRoom', () => {
   });
 
   it('lets zoom out as far as the farthest corner of the box', () => {
-    const { maxDistance } = frameRoom(16 / 9, view, box, FOV);
+    const { maxDistance } = frameRoom(16 / 9, view, box);
     expect(maxDistance).toBeCloseTo(Math.hypot(-7.4 - 2.334, 10.5 - 1.504, 18 - 1.335), 5);
   });
 });

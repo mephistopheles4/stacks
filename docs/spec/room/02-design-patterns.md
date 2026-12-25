@@ -31,9 +31,9 @@ How the default page draws a bookcase in a room, and the reasons a person changi
 
 ## A theme is a room
 
-Adding a theme is one entry in `ROOMS`, one GLB folder under `public/rooms/`, its build folder under `packages/site/rooms/` and its credits in [`room-credits.ts`](../../../packages/site/src/notice/room-credits.ts), which does not typecheck without them. `ROOMS` holds one room today, so [`room-picker.ts`](../../../packages/site/src/shelf/room-picker.ts) builds nothing; it appears with the second entry. A pick reloads the page at a new address instead of swapping the scene. Lighting and fog belong to the room, so the debug link records them as differences from that room and drops them when the room changes.
+Adding a theme is one entry in `ROOMS`, one GLB folder under `public/rooms/`, its build folder under `packages/site/rooms/` and its credits in [`room-credits.ts`](../../../packages/site/src/notice/room-credits.ts), which does not typecheck without them. `ROOMS` holds two rooms, the reading corner (the default) and the scriptorium. [`room-picker.ts`](../../../packages/site/src/shelf/room-picker.ts) builds the picker from the list, and builds nothing for a list of one. A pick reloads the page at a new address instead of swapping the scene. Lighting and fog belong to the room, so the debug link records them as differences from that room and drops them when the room changes.
 
-[ADR-0180](../../adr/0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md)
+[ADR-0180](../../adr/0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md) · [ADR-0262](../../adr/0262-the-scriptorium-is-the-second-room.md)
 
 ## How a room loads, and how it fails
 
@@ -45,7 +45,7 @@ The plain shelf must be rebuilt in that case and not only uncovered. The main bo
 
 ## The GLB carries the room's data
 
-The opening camera, the room's box, the live lights and the slots are named empties in the GLB, read by [`room-data.ts`](../../../packages/site/src/shelf/room-data.ts). `rooms/<id>/room-data.json` is where they are written, and `add_room_data.mjs` puts them in the GLB, also as the last step of a bake. Change the JSON and run the script; a number typed into the page would be wrong for the next room. A room missing the camera, the box, the ambient, key or fill light, or `slot_abandoned` has failed. Nothing notices a missing `slot_bookcase` or `slot_wishlist_*`: the camera then has no bookcase to stop at, or that stack is not drawn. The lamp is optional: without `live_lamp` the shelf's own lamp is put out. ADR-0164 counted the lamp as required, and the code no longer does.
+The opening camera, the room's box, the live lights and the slots are named empties in the GLB, read by [`room-data.ts`](../../../packages/site/src/shelf/room-data.ts). `rooms/<id>/room-data.json` is where they are written, and `add_room_data.mjs` puts them in the GLB, also as the last step of a bake. Change the JSON and run the script; a number typed into the page would be wrong for the next room. A room missing the camera, the box, the ambient, key or fill light, or `slot_abandoned` has failed. Nothing notices a missing `slot_bookcase` or `slot_wishlist_*`: the camera then has no bookcase to stop at, or that stack is not drawn. The camera's empty may also carry the lens, `fov`; without one the room opens at the page's own 40 degrees. The lamp is optional: without `live_lamp` the shelf's own lamp is put out. ADR-0164 counted the lamp as required, and the code no longer does.
 
 The bookcase does not move to `slot_bookcase`. The room is built round the bookcase at the origin, and the slot says where the baked one stood. That baked bookcase has four rows, and its shadow is in the walls, so in a room the live one never stands lower than that.
 
@@ -63,13 +63,15 @@ The room is dark, so a book in the hand would be dark too. [`pickup.ts`](../../.
 
 Each room ships its textures twice: KTX2 (ETC1S), which is the default because it takes far less GPU memory, and WebP, which every browser can draw. `DEFAULT_ROOM_CODEC` in [`room-codec.ts`](../../../packages/site/src/shelf/room-codec.ts) is the switch, and `?tex=webp` or `?tex=etc1s` picks one for a single load. The first KTX2 failure moves the whole page load to WebP and warns once.
 
+A mesh's node names its texture in one of two ways: `albedo` and `lightmap`, a colour texture and a light texture apart, or `baked`, one texture with the light already in the colour. The reading corner uses both, the scriptorium only `baked`. Two nodes that name the same `baked` file share one texture.
+
 The transcoder builds functions with `new Function`, which the page's policy refuses. So it runs in a worker served from its own file, under a policy that lets it evaluate code and reach nothing. Two things follow. The page fetches the wasm and posts the bytes in, because the worker may fetch nothing. And the worker must never start from a `blob:` URL, which would give it the page's policy and draw the room white. For the same reason no texture may be packed inside the GLB: three would load it through a `blob:` image. After a three upgrade, run `packages/site/rooms/basis/make_ktx2_worker.mjs` and commit what it writes.
 
 [ADR-0163](../../adr/0163-wasm-is-allowed-on-the-page-and-eval-is-confined-to-the-ktx2-worker.md) · [ADR-0165](../../adr/0165-the-fixture-preview-and-the-tunnel-launcher-carry-a-fixture-build-only.md)
 
 ## The bake is committed with its record
 
-The files under `public/rooms/<id>/` are baked by Blender on one machine and committed. `build.json` records the command, the tool versions and the hash of every input and served file; `inputs.json` names each input that lives outside git, with its page, licence and hash; `credits.json` adds what the credits modal says of each. To change a texture, rebake and refresh the record. The served files are bake 12, and the record's check from clean inputs covers bake 10 only. G73 (`room-build-record`), G74 (`room-budget`) and G75 (`room-inputs`) hold the three, and none of them proves that the bake would make the same files again.
+The files under `public/rooms/<id>/` are baked by Blender on one machine and committed. `build.json` records the command, the tool versions and the hash of every input and served file; `inputs.json` names each input that lives outside git, with its page, licence and hash; `credits.json` adds what the credits modal says of each. To change a texture, rebake and refresh the record. The reading corner's served files are its bake 12, and its record's check from clean inputs covers bake 10 only. The scriptorium is baked in parts by [`bake_room.py`](../../../packages/site/rooms/scriptorium/bake_room.py), one Blender run a part, and joined by [`pack_room.py`](../../../packages/site/rooms/scriptorium/pack_room.py). G73 (`room-build-record`), G74 (`room-budget`) and G75 (`room-inputs`) hold the three, and none of them proves that the bake would make the same files again.
 
 [ADR-0161](../../adr/0161-the-room-is-committed-baked-with-a-record-and-fetchable-inputs.md) · [ADR-0160](../../adr/0160-gltfpack-is-a-pinned-root-devdependency-run-through-node.md) · [ADR-0162](../../adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)
 
@@ -85,7 +87,7 @@ Finding what is ahead is a raycast against the whole room. It runs once when a g
 
 ## The room is a cutaway
 
-The camera may stand outside the room, and the near walls must not hide it. [`room-cutaway.ts`](../../../packages/site/src/shelf/room-cutaway.ts) drops the outward faces of the walls, the ceiling and the floor when the room loads, so each is drawn from inside only. The meshes are chosen by name through `CUTAWAY_NAMES`: a new room's shell must use those names, or its walls block the view. The name is read off the mesh's parent, since the packer names the node and not the mesh.
+The camera may stand outside the room, and the near walls must not hide it. [`room-cutaway.ts`](../../../packages/site/src/shelf/room-cutaway.ts) drops the outward faces of the walls, the ceiling and the floor when the room loads, so each is drawn from inside only. The meshes are chosen by name through `CUTAWAY_NAMES`: a new room's shell must use those names, or its walls block the view. One-sided stonework that faces into the room must carry another name: it needs no cut, and the cut would take the parts of it that turn away from the room's centre, such as the near side of a window's recess. The name is read off the mesh's parent, since the packer names the node and not the mesh.
 
 Fog is measured from the room, so `fogOutside` pushes it and the far plane back by as far as the camera stands outside.
 

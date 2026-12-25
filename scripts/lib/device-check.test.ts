@@ -2,9 +2,14 @@
  * `READY_AND_FIND`'s tap guard (#618): the page script is a string a hub runs, so the test runs
  * that string the way a hub does, against a fake page, and reads what it answers.
  */
+import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROOM_ID } from '../../packages/site/src/shelf/room-mode.ts';
+import {
+  DEFAULT_ROOM_ID,
+  roomIdFrom,
+  roomsListed,
+} from '../../packages/site/src/shelf/room-mode.ts';
 import {
   DEVICES,
   EXPECTED_ROOM,
@@ -12,9 +17,10 @@ import {
   READY_AND_FIND,
   READ_ROOM,
   brokenOff,
-  judgeDevice,
+  judgeVisit,
   probeLost,
   readRoom,
+  visitsOf,
   type Measured,
 } from './device-check.ts';
 
@@ -110,6 +116,8 @@ describe('PROBE_READ', () => {
 describe('the room a device draws', () => {
   const device = DEVICES[0];
   if (device === undefined) throw new Error('no device');
+  const [visit, second] = visitsOf(device);
+  if (visit === undefined || second === undefined) throw new Error('a phone opens two rooms');
   const passing: Measured = {
     room: { id: EXPECTED_ROOM, state: 'dressed' },
     held: { held: true, sameAddress: true },
@@ -132,12 +140,46 @@ describe('the room a device draws', () => {
     });
   };
 
-  it('is the room the page opens with by default', () => {
+  it('is the one the page would choose for the address opened', () => {
+    for (const { path, room } of DEVICES.flatMap(visitsOf)) {
+      expect(roomIdFrom(new URL(path, 'http://localhost').search)).toBe(room);
+    }
     expect(EXPECTED_ROOM).toBe(DEFAULT_ROOM_ID);
   });
 
+  it('is every listed room on a phone, and the default one on the desktop', () => {
+    const all = roomsListed().map((r) => r.id);
+    expect(DEVICES.map((d) => [d.slug, visitsOf(d).map((v) => v.room)])).toEqual([
+      ['pixel', all],
+      ['iphone', all],
+      ['desktop', [DEFAULT_ROOM_ID]],
+    ]);
+  });
+
+  it('gives every visit a screenshot of its own, on the list the workflow uploads', () => {
+    const workflow = readFileSync(
+      new URL('../../.github/workflows/devices.yml', import.meta.url),
+      'utf8',
+    );
+    const uploaded = [...workflow.matchAll(/device-screenshots\/([a-z-]+)\.png/g)].map((m) => m[1]);
+    expect(uploaded).toHaveLength(5);
+    expect(
+      DEVICES.flatMap(visitsOf)
+        .map((v) => v.slug)
+        .sort(),
+    ).toEqual([...uploaded].sort());
+  });
+
+  it('fails at the second address when the default room is drawn', () => {
+    expect(judgeVisit(second, passing).line).toBe(
+      `FAIL ${second.label}: another room is drawn; console errors: 0`,
+    );
+    const drawn = { ...passing, room: { id: second.room, state: 'dressed' } } as const;
+    expect(judgeVisit(second, drawn).ok).toBe(true);
+  });
+
   it('passes when the room asked for is dressed', () => {
-    expect(judgeDevice(device, passing).ok).toBe(true);
+    expect(judgeVisit(visit, passing).ok).toBe(true);
   });
 
   it.each([
@@ -147,23 +189,23 @@ describe('the room a device draws', () => {
     ['failed', 'the room failed to load'],
     ['unreadable', 'the room’s state could not be read'],
   ] as const)('fails when the room is %s, and says so', (state, said) => {
-    const verdict = judgeDevice(device, { ...passing, room: { id: EXPECTED_ROOM, state } });
+    const verdict = judgeVisit(visit, { ...passing, room: { id: EXPECTED_ROOM, state } });
     expect(verdict.ok).toBe(false);
     expect(verdict.line).toContain(said);
   });
 
   it('is still named when a later step throws', () => {
     const failed = { room: { id: EXPECTED_ROOM, state: 'failed' } } as const;
-    expect(brokenOff(device, failed, 'no book stands in view').line).toBe(
+    expect(brokenOff(visit, failed, 'no book stands in view').line).toBe(
       `FAIL ${device.label}: the room failed to load; no book stands in view`,
     );
-    expect(brokenOff(device, {}, 'the session ended').line).toBe(
+    expect(brokenOff(visit, {}, 'the session ended').line).toBe(
       `FAIL ${device.label}: the session ended`,
     );
   });
 
   it('fails when another room is drawn', () => {
-    const verdict = judgeDevice(device, { ...passing, room: { id: 'attic', state: 'dressed' } });
+    const verdict = judgeVisit(visit, { ...passing, room: { id: 'attic', state: 'dressed' } });
     expect(verdict.ok).toBe(false);
     expect(verdict.line).toContain('another room is drawn');
     // a page's own text is never printed
@@ -172,7 +214,7 @@ describe('the room a device draws', () => {
 
   it('fails when the room was never read', () => {
     const { room: _, ...unread } = passing;
-    expect(judgeDevice(device, unread).line).toContain('the room was never read');
+    expect(judgeVisit(visit, unread).line).toContain('the room was never read');
   });
 
   it('waits for a room that is still loading, then answers what it became', async () => {

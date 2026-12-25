@@ -259,8 +259,8 @@ the last build ship again.
 ## What no check covers
 
 `pnpm check:devices` runs after merge and never before it. It checks on three devices
-that the default room is drawn, taps a book, and checks that the address is unchanged
-and that the context survives the
+that the default room is drawn, and on the two phones the scriptorium too. In each it
+taps a book, and checks that the address is unchanged and that the context survives the
 hold: 60 seconds on the Pixel, ten on the other two. It never opens the book.
 [`gates.md`](../../gates.md), row G35 (`enhanced-card`), lists what lost its check with the smoke gate. The
 open spread, focus, the controls, the flat layer, the held cover and the veil are

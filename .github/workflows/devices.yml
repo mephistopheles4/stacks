@@ -101,7 +101,7 @@ jobs:
           NODE_OPTIONS: ''
         run: node scripts/check-devices.ts --dist "$RUNNER_TEMP/site-dist" --out "$RUNNER_TEMP/device-screenshots" --binary "$RUNNER_TEMP/BrowserStackLocal"
 
-      # Exact paths: the three screenshots a human looks at, and nothing else.
+      # Exact paths: the five screenshots a human looks at, and nothing else.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -110,5 +110,7 @@ jobs:
             ${{ runner.temp }}/device-screenshots/pixel.png
             ${{ runner.temp }}/device-screenshots/iphone.png
             ${{ runner.temp }}/device-screenshots/desktop.png
+            ${{ runner.temp }}/device-screenshots/pixel-scriptorium.png
+            ${{ runner.temp }}/device-screenshots/iphone-scriptorium.png
           if-no-files-found: warn
           retention-days: 7

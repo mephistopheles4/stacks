@@ -49,6 +49,7 @@ export type RoomId = string & { readonly [roomIdBrand]: true };
  */
 export const ROOMS = {
   'reading-corner': { label: 'Reading corner', glb: 'room-audition.glb', background: 0x0d0b09 },
+  scriptorium: { label: 'Scriptorium', glb: 'room.glb', background: 0x0b0908 },
 } as const satisfies Catalogue;
 
 export const DEFAULT_ROOM_ID = 'reading-corner' as RoomId;

@@ -7,6 +7,8 @@ It draws only what the page will: the pieces in `groups.GROUPS`, each face from 
 the page's cut of the walls. It fails when
 
 - one of the six views shows the magenta behind the room, which is a hole;
+- the back of a face is the first thing met from somewhere inside the room. The page doesn't draw a
+  back, so the visitor would look through it at whatever lies behind, which baked black;
 - a line to the desk, from eight places outside and above the room, meets the front of a wall, the
   vault or a rib;
 - a piece stands inside a live bookcase by more than 4 mm, or runs through it: the main one at every
@@ -41,6 +43,9 @@ VIEWS = {
     "P5": ((0.35, -2.4, 1.6), (0.1, -6.6, 1.1), 60), "P6": ((-0.4, -3.4, 0.5), (-0.4, -3.2, 4.0), 75),
 }
 CUT = re.compile("room_(shell|walls|ceiling|wallpaper|floor$)")  # the page's `CUTAWAY_NAMES`; of this room, only the walls
+RAYS = 3000  # looks from each place in `backs`
+PLACES = 150  # of the grid's 270 in `backs`; a room turned inside out would lose them all as shut-in ones
+SLITS = 10  # looks that may slip into one 25 cm spot, through a scan's cracks or the joints of the ribs
 SHELL = ("left_wall", "right_wall", "front_wall", "back_wall", "floor", "fill_floor", "vault_ceiling", "vault_ribs")
 ROOF = [n for n in SHELL if "floor" not in n]
 
@@ -100,6 +105,44 @@ def outside():
                         faults.append(f"from ({x:.1f}, {y:.1f}) the desk is behind {name}, at {tuple(round(q, 2) for q in hit[0])}")
                         break
                     at = hit[0] + way * 1e-3
+
+
+def backs():
+    """Every piece's faces as seen from standing and floating places all over the room."""
+    from_piece, corners, faces = [], [], []
+    for n in pieces:
+        o, first = bpy.data.objects[n], len(corners)
+        corners += [o.matrix_world @ v.co for v in o.data.vertices]
+        faces += [tuple(first + i for i in q.vertices) for q in o.data.polygons]
+        from_piece += [n] * len(o.data.polygons)
+    whole = BVHTree.FromPolygons(corners, faces)
+    turn = math.pi * (3 - math.sqrt(5))
+    ways = [Vector((math.cos(turn * i) * math.sqrt(1 - z * z), math.sin(turn * i) * math.sqrt(1 - z * z), z))
+            for i in range(RAYS) for z in (1 - (2 * i + 1) / RAYS,)]
+    seen, places = {}, 0
+    for x in np.arange(-2.9, 2.4, 0.65):
+        for y in np.arange(-6.2, 0, 0.65):
+            for z in (0.7, 1.5, 2.3):
+                eye = Vector((x, y, z))
+                if whole.find_nearest(eye, 0.2)[0] is not None:
+                    continue  # inside a thing, or against it
+                hits = [h for w in ways if (h := whole.ray_cast(eye, w))[0] is not None and (h[1].dot(w) > 0.02)]
+                if len(hits) > RAYS / 4:
+                    continue  # shut inside a cabinet
+                places += 1
+                for at, _, face, _ in hits:
+                    seen.setdefault(from_piece[face], []).append((at, eye))
+    print(f"[check] looked round from {places} places")
+    if places < PLACES:
+        faults.append(f"only {places} places to look round from: too much of the room shows its back, or is in the way")
+    for n, met in seen.items():
+        spots = {}
+        for at, eye in met:
+            spots.setdefault(tuple(round(q * 4) for q in at), []).append((at, eye))
+        most = max(spots.values(), key=len)
+        if len(most) > SLITS:
+            at, eye = most[0]
+            faults.append(f"{n} shows its back {len(met)} times, {len(most)} of them round {tuple(round(q, 2) for q in at)}, as from {tuple(round(q, 2) for q in eye)}")
 
 
 def bookcases():
@@ -174,6 +217,7 @@ faults += [f"{n} would bake" for n in pieces if n.startswith("shadow_")]
 bookcases()
 as_the_page_cuts()
 outside()
+backs()
 holes()
 print(f"[check] {len(pieces)} pieces, {sum(len(q.vertices) - 2 for n in pieces for q in bpy.data.objects[n].data.polygons)} triangles, "
       f"{sum(n.startswith('flame_') for n in slots)} flames")

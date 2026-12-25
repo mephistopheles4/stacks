@@ -88,14 +88,18 @@ def _darken(o, colour):
         t.links.new(x.outputs[0], p.inputs["Base Color"])
 
 
-def _dull(o):
-    """Take the polish off: the window's glare, baked in, would stay put as the visitor moves."""
+def _dull(o, polish=0.12):
+    """Take the polish off: the window's glare, baked in, would stay put as the visitor moves. Real metal keeps its own."""
     for m in o.data.materials:
         p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        p.inputs["Specular IOR Level"].default_value = 0.12
-        for l in p.inputs["Metallic"].links:
+        metal = p.inputs["Metallic"]
+        if not metal.links and metal.default_value > 0.5:
+            continue
+        p.inputs["Specular IOR Level"].default_value = polish
+        p.inputs["Coat Weight"].default_value = 0.0
+        for l in metal.links:
             m.node_tree.links.remove(l)
-        p.inputs["Metallic"].default_value = 0.0
+        metal.default_value = 0.0
 
 
 def _capital():
@@ -119,7 +123,7 @@ def scans(desk_top):
     for s in glass.material_slots:  # the scan's own glass bakes black
         if "Surface2" in s.material.name:
             s.material = mat("glass", "#f4ead2")
-    _dull(put(sketchfab("celestial_globe"), "globe", (-0.72, -0.74, 0.002), 0.5, height=0.88, ratio=0.35))
+    _dull(put(sketchfab("celestial_globe"), "globe", (-0.72, -0.74, 0.002), 0.5, height=0.88, ratio=0.35), 0.0)
     put(sketchfab("medieval_glazed_jug_of_clay"), "jug", (-0.98, -1.42, 0.002), 0.8, height=0.34, ratio=0.015)
     _capital()
     chained = sketchfab("chained_medieval_library_book")
@@ -129,7 +133,7 @@ def scans(desk_top):
     put(chained, "chained_book", (1.12, -2.20, desk_top), 1.57, height=0.27, ratio=0.12)
     stool = put(polyhaven("wooden_stool_02"), "stool", (-0.30, -1.72, 0.014), 0.5, width=0.52)
     _darken(stool, (0.34, 0.24, 0.17))  # a dark oak, not bleached pine
-    _dull(stool)
+    _dull(stool, 0.0)  # its flat top mirrors the window even at a trace of polish
     a, b, spare = polyhaven("brass_goblets")
     drop(spare)
     put([a], "goblet_a", (-0.34, -1.73, box(stool)[1].z - 0.012), height=0.19)
@@ -301,6 +305,7 @@ def pages():
 
 def dress():
     """Everything in this file, in order. Returns the floor stacks' tops, as `volumes` does."""
+    _dull(OBJ["desk"], 0.04)
     scans(box(OBJ["desk"])[1].z)
     tops = volumes()
     pages()

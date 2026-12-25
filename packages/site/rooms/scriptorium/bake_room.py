@@ -26,6 +26,7 @@ To add a piece to the room:
    differ, but a piece in neither is only a shadow, and nothing warns.
 4. Look at it with `render.py`. Save the room with `save_room.py`, and run `check_room.py` on the file it
    wrote. Then bake its group.
+5. Put it in the served room with `pack_room.py`, whose first lines name the two steps after it.
 """
 import argparse
 import ctypes
@@ -51,7 +52,7 @@ GB = 1 << 30
 SPARE = 8 * GB
 LIMIT = 40 * GB
 LEAST = 1 * GB  # every step holds more; less means the process measured was only a launcher
-NOT_THE_ROOM = ("bake_room.py", "bake_group.py", "check_room.py", "render.py")
+NOT_THE_ROOM = ("bake_room.py", "bake_group.py", "check_room.py", "render.py", "pack_room.py")
 ROOM_FILES = [os.path.join(HERE, n) for n in sorted(os.listdir(HERE)) if n.endswith(".py") and n not in NOT_THE_ROOM] \
     + [os.path.join(HERE, n) for n in ("drawn.glb", "inputs.json")] \
     + [os.path.join(SHARED, n) for n in ("rug.py", "lightmaps.py", "room_paths.py")]
