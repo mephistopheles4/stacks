@@ -186,6 +186,24 @@ describe('importBooks', () => {
     expect(result.added).toBe(3);
   });
 
+  it.each([
+    '[Will Larson, Someone Else]',
+    '\n  - Someone Else\n  - Will Larson',
+    '[[Will Larson]]',
+  ])('finds a shelved book whose authors are a list: %j', async (authors) => {
+    await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(
+      join(dir, 'Library', 'Shelved.md'),
+      `---\ntype: book\ntitle: Staff Engineer\nauthor: ${authors}\n---\n`,
+    );
+
+    const result = await importBooks(parseAudibleExport(EXPORT), new ObsidianAdapter(dir), {
+      skipCovers: true,
+    });
+
+    expect(result.duplicates).toBe(1);
+  });
+
   it('catches a book duplicated inside one export, even in a dry run', async () => {
     const vault = new ObsidianAdapter(dir);
     const books = parseAudibleExport(EXPORT);

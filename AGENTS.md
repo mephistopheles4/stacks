@@ -98,6 +98,8 @@ This list is the contract, and `gates/frontmatter-contract.test.ts` holds it to
 the parser in both directions. The paragraphs below are commentary — adding a
 key there and not here is exactly the drift that gate exists to catch.
 
+`author` may be a list, which reads as one line with commas between the names.
+
 `face_out` forces the book cover-forward on the shelf, or forces it not to. Unset means decide from `status` — a book you're reading stands face-out on its own.
 
 `shelf_order` places a book by hand, lowest first. Books carrying one come before every book without one, so a few favourites can be pinned without numbering the whole shelf. Unset means the default order: newest finished first.
