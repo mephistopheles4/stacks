@@ -98,11 +98,7 @@ const FRONTMATTER_OPENING = /^\uFEFF?---[ \t]*\r?\n(?!---[ \t]*(?:\r?\n|$))/;
 export function parseNote(source: string, sourcePath: string): ParsedNote {
   const match = FRONTMATTER_BLOCK.exec(source);
   if (match?.[1] === undefined) {
-    // A note with no frontmatter is ordinary. One that opens it, says it is a book and never closes
-    // it is a book missing from the shelf.
-    return FRONTMATTER_OPENING.test(source) && saysTypeBook(source)
-      ? { kind: 'invalid', reason: 'its frontmatter has no closing `---`' }
-      : { kind: 'not-a-book' };
+    return withoutFrontmatter(source);
   }
 
   let data: unknown;
@@ -166,6 +162,16 @@ export function parseNote(source: string, sourcePath: string): ParsedNote {
       ...readContributorIds(fields),
     },
   };
+}
+
+/**
+ * A note with no frontmatter is ordinary. One that opens it, says it is a book and never closes it is
+ * a book missing from the shelf.
+ */
+function withoutFrontmatter(source: string): ParsedNote {
+  return FRONTMATTER_OPENING.test(source) && saysTypeBook(source)
+    ? { kind: 'invalid', reason: 'its frontmatter has no closing `---`' }
+    : { kind: 'not-a-book' };
 }
 
 /** How many lines count as the top of a note, where its properties are. */
