@@ -78,15 +78,16 @@
   }
 
   /*
-   * Every page is laid out 460px wide and then drawn smaller: about 0.8 of that in a 1280x800
-   * window and 0.68 on a 390px phone. So these three are larger than what lands on the screen,
-   * and a phone's page, which `held-page.ts` marks, has its own: details of 13px or more there,
-   * and targets of 44px.
+   * Every page is laid out 460px wide and then drawn smaller: 0.72 to 0.93 of that in a 1280x800
+   * window, least for a tall hardback, and 0.68 on a 390x844 phone, or 0.6 with the browser's
+   * bars showing. So these three are larger than what lands on the screen, and a phone's page,
+   * which `held-page.ts` marks, has its own. They are set for the smallest scale: details of
+   * 12.5px or more and targets of 44px.
    */
   .shelf :global(.held-page) {
     --held-text: 18px;
-    --held-small: 16px;
-    --held-target: 60px;
+    --held-small: 18px;
+    --held-target: 63px;
 
     box-sizing: border-box;
     padding: 44px 40px;
@@ -99,17 +100,19 @@
   .shelf :global(.held-page-narrow) {
     --held-text: 22px;
     --held-small: 20px;
-    --held-target: 66px;
+    --held-target: 73px;
   }
 
   /*
    * More to read below: a shade along the foot of a page that scrolls. The first layer is paper, and
-   * scrolls with the text, so it covers the shade at the end, and always on a page that fits.
+   * scrolls with the text, so it covers the shade at the end, and always on a page that fits. Both
+   * start clear of the fold, whose shading the paper would show against.
    */
   .shelf :global(.held-page-right) {
     background:
-      linear-gradient(#ece2cf, #ece2cf) bottom / calc(100% - 80px) 24px no-repeat local,
-      linear-gradient(transparent, rgba(43, 37, 32, 0.22)) bottom / calc(100% - 80px) 24px no-repeat;
+      linear-gradient(#ece2cf, #ece2cf) right 40px bottom / calc(100% - 110px) 24px no-repeat local,
+      linear-gradient(transparent, rgba(43, 37, 32, 0.14)) right 40px bottom / calc(100% - 110px) 24px
+        no-repeat;
   }
 
   /* Focused by script when the book is opened from its button: no ring on a 3D page. */

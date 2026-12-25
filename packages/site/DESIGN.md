@@ -220,8 +220,8 @@ The signature piece: a real page of paper, placed in the 3D scene, with its own 
 buttons. It arrives closed and the visitor opens it.
 
 A page is laid out 460px wide and drawn smaller, so its sizes are larger than what shows: 18px for
-reading, 16px for details and 60px for a target, and 22px, 20px and 66px on a phone. Judge them on
-the screen, where details should be about 13px and a target 44px. Secondary ink is `#5d5347`. A mark
+reading, 18px for details and 63px for a target, and 22px, 20px and 73px on a phone. Judge them on
+the screen, where details should be 12.5px or more and a target 44px, for the tallest book too. Secondary ink is `#5d5347`. A mark
 is a round target whose edge shows when it is pointed at. A link in words is underlined.
 
 ## Do's and Don'ts
