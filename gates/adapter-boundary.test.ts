@@ -150,6 +150,10 @@ const ALLOWED = [
   // climb out of them, and writes nothing. The library it may serve was
   // published from a fixture vault by the CLI; it never opens a note.
   'scripts/lib/serve-dist.ts',
+  // Empties the one folder its caller names, where the phone view's builds go,
+  // and watches the site's and core's source folders for file names. It opens
+  // no file and never sees the vault's path; the bytes go through `serve-dist`.
+  'scripts/lib/phone-view.ts',
   // Writes one probe document per Markdown rule into a fresh temp directory and
   // deletes it again, to measure what the installed markdownlint can actually
   // rewrite. Its only read of the tree is `.markdownlint.jsonc`, a fixed

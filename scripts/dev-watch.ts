@@ -6,6 +6,10 @@
  * serving the result. Edit a note in Obsidian and the shelf follows a second
  * later; the page reloads itself because `boot.ts` polls `library.json` in dev.
  *
+ * With STACKS_DEV_HOST on, a phone on the same network gets the built site from
+ * a static server of its own, rebuilt on every change. The dev server stays on
+ * this machine.
+ *
  * Spawned by hand rather than with a runner dependency: two children, piped
  * output and a shared shutdown is not worth another package.
  *
@@ -15,9 +19,12 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
+import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
+import { SWITCH_VARIABLE } from '../packages/site/src/analytics/switch.ts';
+import { startPhoneView, watchFolders } from './lib/phone-view.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
-import { shellCommand } from './lib/run.ts';
+import { runShell, shellCommand } from './lib/run.ts';
 
 // Before anything below reads a setting. This script used to carry its own
 // one-key `.env` reader, which meant `PORT` — documented in `.env.example` —
@@ -27,9 +34,10 @@ import { shellCommand } from './lib/run.ts';
 loadEnv();
 
 const PORT = Number(process.env['PORT'] ?? 4322);
+const PHONE_PORT = PORT + 1;
 
 /**
- * Whether the dev server listens on the network as well as on this machine.
+ * Whether the built site is served to the network.
  *
  * Opt-in, and off by default, because it is the one setting here with a
  * consequence outside this computer: bound to the network, anything on the same
@@ -68,7 +76,7 @@ const vault = vaultPath();
 console.log(`vault  ${vault}`);
 console.log(`site   http://localhost:${PORT}`);
 if (ON_NETWORK) {
-  for (const address of lanAddresses()) console.log(`phone  http://${address}:${PORT}`);
+  for (const address of lanAddresses()) console.log(`phone  http://${address}:${PHONE_PORT}`);
 }
 console.log('');
 
@@ -108,23 +116,72 @@ function shutdown(): void {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-start('vault', 'pnpm', [
+const VAULT_BUILD = [
   'stacks',
   'build',
   '--public',
-  '--watch',
   '--vault',
   `"${vault}"`,
   '--assets',
   'packages/site/public',
-]);
+];
 
-start('site', 'pnpm', [
-  '--filter',
-  '@stacks/site',
-  'run',
-  'dev',
-  '--port',
-  String(PORT),
-  ...(ON_NETWORK ? ['--host'] : []),
-]);
+// The phone's first page must hold this vault's books, not what the last run left
+// in `public/`, so that build finishes before anything is served.
+if (ON_NETWORK) runShell('pnpm', VAULT_BUILD);
+
+start('vault', 'pnpm', [...VAULT_BUILD, '--watch']);
+
+start('site', 'pnpm', ['--filter', '@stacks/site', 'run', 'dev', '--port', String(PORT)]);
+
+/** One build of the site, with analytics off so a phone at home is never counted. */
+function buildSite(outDir: string): Promise<void> {
+  const command = shellCommand('pnpm', [
+    '--filter',
+    '@stacks/site',
+    'exec',
+    'astro',
+    'build',
+    '--outDir',
+    `"${outDir}"`,
+  ]);
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, {
+      cwd: REPO_ROOT,
+      shell: true,
+      stdio: ['ignore', 'ignore', 'pipe'],
+      env: { ...process.env, [SWITCH_VARIABLE]: '' },
+    });
+    let errors = '';
+    child.stderr.on('data', (chunk: Buffer) => (errors += chunk.toString()));
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(errors.trim() || `astro build exited ${String(code)}`));
+    });
+  });
+}
+
+if (ON_NETWORK) {
+  const site = join(REPO_ROOT, 'packages', 'site');
+  try {
+    const phone = await startPhoneView({
+      folder: join(REPO_ROOT, 'artifacts', 'phone-view'),
+      host: '0.0.0.0',
+      port: PHONE_PORT,
+      build: buildSite,
+      log: (line) => {
+        console.log(`[phone] ${line}`);
+      },
+    });
+    // `public/` is where the vault's build lands; core is imported by the page.
+    watchFolders(
+      [join(site, 'src'), join(site, 'public'), join(REPO_ROOT, 'packages', 'core', 'src')],
+      () => void phone.rebuild(),
+    );
+    await phone.rebuild();
+  } catch (error) {
+    console.error(`[phone] could not start: ${String(error)}`);
+    shutdown();
+  }
+}
