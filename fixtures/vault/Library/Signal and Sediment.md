@@ -7,6 +7,7 @@ status: abandoned
 started: 2025-01-05
 cover: covers/signal-and-sediment.png
 pages: 244
+formats: [paperback, audiobook]
 tags: [ecology, nonfiction]
 ---
 

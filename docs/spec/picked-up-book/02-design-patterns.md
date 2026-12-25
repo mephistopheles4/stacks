@@ -38,8 +38,8 @@ three and no GSAP, and reaches the page only through the effects it is given, so
 every rule in it has a unit test.
 [`pickup.ts`](../../../packages/site/src/shelf/pickup.ts) draws what it decides. It
 has no unit test. No check before a merge opens a page, and the one that runs after
-it never opens the book. A rule put in `pickup.ts` is a
-rule nothing holds, so put a decision in the state machine or in one of the small
+it only opens one book and scrolls it. A rule put in `pickup.ts` is a
+rule almost nothing holds, so put a decision in the state machine or in one of the small
 pure modules beside it.
 
 `pickup.ts` moves the shelf's own `THREE.Group`. `lift` changes the group and
@@ -139,8 +139,8 @@ opens the book.
 A page moves to the flat layer only when its four corners fit a flat rectangle. A
 refused move is retried on every frame, and warns once.
 
-`scripts/ios-swipe-check.ts` drives the one check of this on an iPhone. It is run by
-hand.
+`pnpm check:devices` scrolls the page with a finger on a real iPhone and a real Pixel,
+after merge. `scripts/ios-swipe-check.ts` is the same swipe, run by hand.
 
 ## What the pages carry
 
@@ -149,14 +149,24 @@ hand.
 page has the title and author. The right page has the Thoughts, then what the reader
 did with the book, then what the book is, then the links out. A screen narrower than
 0.9 of its height frames the right page alone, so that page then leads with the title
-and author.
+and author, and the left page is blank. That is settled when the book is picked up: a
+phone turned sideways with a book open keeps the blank page until the book is put back.
 
-Three lines never invent a fact or vanish by accident:
+The pages are laid out 460px wide and drawn smaller, by an amount that depends on the
+window. So the type and the targets in
+[`Shelf.astro`](../../../packages/site/src/components/Shelf.astro) are larger than what
+lands on the screen, and a phone's page, marked `held-page-narrow`, is larger again. A
+gap parts what the reader did with the book from what the book is.
+
+Four lines never invent a fact or vanish by accident:
 
 - The reading line always leads with the status word, `read` included. Many books
   have no dates and no rating, and their line would otherwise be empty.
 - The binding shows only when the note declares it. The shelf draws an undeclared
   one from a hash, and that guess must not read as a fact.
+- The formats owned show only when the note lists them, and never on a wishlist
+  book. A tag or a binding does not stand in for the list
+  ([ADR-0273](../../adr/0273-a-book-lists-the-formats-it-is-owned-in.md)).
 - `published` shows its first four-digit run, and the whole string when it has none.
 
 Every string reaches the page through `textContent`. Icons are built as elements.
@@ -239,7 +249,9 @@ a quote withholds it.
 
 One case stays open. A description written before the quote was added is plain text,
 and if its heading line is deleted it ships as the owner's own words. A lone `About`
-line or heading in the section still withholds it.
+line or heading in the section still withholds it. The owner's old sections were
+quoted on 25 December 2026 and none was left plain, so this holds only for a plain
+description in another vault.
 
 ## One predicate and two switches
 
@@ -261,7 +273,8 @@ the last build ship again.
 `pnpm check:devices` runs after merge and never before it. It checks on three devices
 that the default room is drawn, and on the two phones the scriptorium too. In each it
 taps a book, and checks that the address is unchanged and that the context survives the
-hold: 60 seconds on the Pixel, ten on the other two. It never opens the book.
+hold: 60 seconds on the Pixel, ten on the other two. On the two phones it then opens the
+book with the longest Thoughts and scrolls its page with a finger.
 [`gates.md`](../../gates.md), row G35 (`enhanced-card`), lists what lost its check with the smoke gate. The
 open spread, focus, the controls, the flat layer, the held cover and the veil are
 checked by opening the page.

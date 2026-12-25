@@ -41,8 +41,9 @@
  *
  * See docs/gates.md, row G77 (test-hygiene).
  */
-import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import * as ts from 'typescript/ast';
+import { API } from 'typescript/sync';
+import { afterAll, describe, expect, it } from 'vitest';
 import { readRepoFile, trackedFiles } from './repo.ts';
 
 const KIT = 'gates/test-kit.ts';
@@ -95,7 +96,7 @@ function isDeclaredName(node: ts.Identifier): boolean {
     (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
     (ts.isPropertyAssignment(parent) && parent.name === node) ||
     (ts.isMethodDeclaration(parent) && parent.name === node) ||
-    (ts.isPropertySignature(parent) && parent.name === node) ||
+    (ts.isPropertySignatureDeclaration(parent) && parent.name === node) ||
     (ts.isPropertyDeclaration(parent) && parent.name === node)
   );
 }
@@ -109,9 +110,16 @@ function numeric(node: ts.Node | undefined): number | undefined {
     : undefined;
 }
 
+/** One TypeScript process for the whole file: TypeScript 7 parses in a child, not in here. */
+const parser = new API();
+afterAll(() => {
+  parser.close();
+});
+
 /** Every rule this file breaks, as `<line>: <rule>`. */
 function findings(path: string, source: string): string[] {
-  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  using parsed = parser.createSourceFile(path, source);
+  const file = parsed.sourceFile;
   const found: string[] = [];
   const at = (node: ts.Node, rule: string): void => {
     const { line } = file.getLineAndCharacterOfPosition(node.getStart(file));
@@ -212,7 +220,7 @@ function findings(path: string, source: string): string[] {
       at(node, `a copy of the kit (${node.name.text})`);
     }
 
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(file);
   return found;
@@ -251,6 +259,10 @@ describe('G77 — test-hygiene', () => {
     const found = findings('planted.test.ts', code);
     expect(found).toHaveLength(1);
     expect(found[0]).toContain(rule);
+  });
+
+  it('names the line, counted in characters', () => {
+    expect(findings('planted.test.ts', "const é = '→';\nrun(Date.now);")[0]).toMatch(/^2: /);
   });
 
   it.each([

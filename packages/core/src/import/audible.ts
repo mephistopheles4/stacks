@@ -76,6 +76,7 @@ function toAudibleBook(record: unknown, options: AudibleImportOptions): AudibleB
   const input: BookInput = {
     title,
     status: finished ? 'read' : 'reading',
+    formats: ['audiobook'],
     tags: tagsFrom(fields['CategoriesNames']),
     extra,
     ...keyIfPresent('author', text(fields['AuthorNames'])),
@@ -93,7 +94,7 @@ function toAudibleBook(record: unknown, options: AudibleImportOptions): AudibleB
   };
 }
 
-/** Always tagged `audiobook`, so the shelf can tell them apart later. */
+/** Always tagged `audiobook`: the tag marks notes imported before `formats` existed. */
 function tagsFrom(value: unknown): string[] {
   const raw = text(value);
   const categories =

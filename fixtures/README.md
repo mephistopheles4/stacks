@@ -171,11 +171,11 @@ place. It does not exist yet; it arrives with Phase 2.
 ## The complexity inventory
 
 `complexity/inventory.ts` is not part of the vault and no note reads it. It is
-the **total inventory** for the complexity counter: every construct ESLint's
+the **total inventory** for the complexity counter: every construct Oxlint's
 `complexity` rule counts, and every function-shaped node the roll-up must see as
 a function, each present at least once. `scripts/lib/complexity.test.ts` runs the
 rule over it and holds the result to the expected per-function totals in
-`INVENTORY`, so an ESLint upgrade that changes the count goes **red** instead of
+`INVENTORY`, so an Oxlint upgrade that changes the count goes **red** instead of
 moving all four complexity series at once with no code change to point at.
 
 Invented like everything else here, and for once that is trivially true — it is

@@ -112,6 +112,18 @@ describe('the object line', () => {
   });
 });
 
+describe('the formats line', () => {
+  it('names the formats owned, in the order of the note', () => {
+    const line = cardModel(book({ formats: ['kindle', 'audiobook', 'paperback'] })).formats;
+    expect(line).toBe('Owned as Kindle · audiobook · paperback');
+  });
+
+  it('is absent with no list, and on a wishlist book, which nobody owns yet', () => {
+    expect(cardModel(book({ tags: ['audiobook'], binding: 'paperback' })).formats).toBeUndefined();
+    expect(cardModel(book({ status: 'wishlist', formats: ['kindle'] })).formats).toBeUndefined();
+  });
+});
+
 describe('published is stored verbatim and rendered as a year', () => {
   it('takes the first four-digit run out of a timestamp', () => {
     expect(publicationYear('2019-03-05T07:00:00Z')).toBe('2019');

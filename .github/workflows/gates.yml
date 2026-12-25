@@ -81,8 +81,8 @@ jobs:
       # not ceremony. The default leaves the workflow token in `.git/config`,
       # readable by anything that runs afterwards — and every job here runs code
       # the pull request controls: `pnpm install` executes install scripts, and
-      # the `style` job loads `eslint.lint.config.mjs` **from the branch under
-      # test**. Nothing in these jobs pushes, so the credential buys nothing and
+      # `pnpm build` runs the branch's own scripts, the `.astro` content mapper
+      # among them (ADR-0268). Nothing in these jobs pushes, so the credential buys nothing and
       # costs a token sitting on disk beside arbitrary code. `contents: read`
       # and `pull_request` (never `pull_request_target`) already bound the blast
       # radius; this closes what they leave. Flagged by zizmor as `artipacked`.

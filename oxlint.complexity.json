@@ -1,0 +1,17 @@
+{
+  // The complexity counter's config. **This is not the linter**: `.oxlintrc.json` is.
+  //
+  // One rule at a threshold nothing can satisfy, so its report is a population and
+  // not a verdict. `scripts/lib/complexity.ts` loads it by name and nothing else does.
+  //
+  // ⚠️ This file is an input to the number. The options below are read back off the
+  // resolved config and hashed into `fixtureHash` with the inventory, so editing one
+  // restarts every cap's window. `variant` is stated although it is the default, so an
+  // upgrade that changes the default changes nothing here.
+  //
+  // ⚠️ Every category is off and no plugin is on, because the counter throws on any
+  // finding that is not this rule's. No `overrides` either: the counter refuses them.
+  "plugins": [],
+  "categories": { "correctness": "off" },
+  "rules": { "complexity": ["warn", { "max": 0, "variant": "classic" }] }
+}

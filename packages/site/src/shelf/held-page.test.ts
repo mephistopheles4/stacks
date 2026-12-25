@@ -93,6 +93,11 @@ describe('the left-hand page', () => {
       'title',
     ]);
   });
+
+  it('is blank on a phone, which shows a strip of it and says it all on the right', () => {
+    expect(leftPageBlocks(book(), { narrow: true })).toEqual([]);
+    expect(leftPageBlocks(book({ author: undefined }), { narrow: true })).toEqual([]);
+  });
 });
 
 describe('the right-hand page', () => {
@@ -131,6 +136,7 @@ describe('the right-hand page', () => {
     const full = book({
       tags: ['autumn'],
       publisher: 'Fieldfare Press',
+      formats: ['paperback'],
       subjects: 'Fiction; Gardens',
       cover: 'covers/a.jpg',
     });
@@ -139,6 +145,7 @@ describe('the right-hand page', () => {
       'reading',
       'tags',
       'object',
+      'formats',
       'subjects',
       'links',
       'close-foot',
@@ -174,7 +181,7 @@ describe('the pages as built', () => {
 
   const build = (narrow: boolean) =>
     buildPages(
-      book({ title: TITLE, author: AUTHOR }),
+      book({ title: TITLE, author: AUTHOR, formats: ['ebook'] }),
       { width: 1, height: 1.5 },
       { narrow, thoughts: true },
     ) as unknown as {
@@ -194,6 +201,17 @@ describe('the pages as built', () => {
     expect(title?.children).toEqual([]);
     expect(author?.textContent).toBe(AUTHOR);
     expect(markupWrites).toEqual([]);
+  });
+
+  it('marks the right page a phone draws smaller, so the styles can lay it out larger', () => {
+    const classes = (narrow: boolean): string[] => build(narrow).right.className.split(' ');
+    expect(classes(true)).toContain('held-page-narrow');
+    expect(classes(false)).not.toContain('held-page-narrow');
+  });
+
+  it('draws the formats line on the right-hand page', () => {
+    const [line] = byClass(build(false).right, 'formats');
+    expect(line?.textContent).toBe('Owned as ebook');
   });
 
   it('lands them as text on a phone too, where the right-hand page leads with them', () => {

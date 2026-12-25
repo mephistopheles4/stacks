@@ -43,25 +43,22 @@ export type RightBlock =
   | 'reading'
   | 'tags'
   | 'object'
+  | 'formats'
   | 'subjects'
   | 'links'
   | 'close-foot';
 
 /**
  * The left page: the close control by the title, then the title and author. On
- * a phone the left page is off screen and carries no control, so Tab never
- * reaches a button nobody can see.
+ * a phone it is blank: only a strip of it is on screen, where a long line's last
+ * letters would show, and the right page already says all three.
  */
 export function leftPageBlocks(
   book: LibraryBook,
   options: { readonly narrow: boolean },
 ): LeftBlock[] {
-  const blocks: (LeftBlock | false)[] = [
-    !options.narrow && 'close',
-    'title',
-    book.author !== undefined && 'author',
-  ];
-  return blocks.filter((block): block is LeftBlock => block !== false);
+  if (options.narrow) return [];
+  return book.author === undefined ? ['close', 'title'] : ['close', 'title', 'author'];
 }
 
 export interface RightPageOptions {
@@ -81,6 +78,7 @@ export function rightPageBlocks(book: LibraryBook, options: RightPageOptions): R
     'reading',
     model.tags !== undefined && 'tags',
     model.object !== undefined && 'object',
+    model.formats !== undefined && 'formats',
     model.subjects !== undefined && 'subjects',
     'links',
     // Every book, covered or not: every open book can be closed (#418).
@@ -127,7 +125,9 @@ export function buildPages(
   const heightPx = (PAGE_PX * size.height) / size.width;
 
   const closeArrow = closeArrowButton();
-  const left = page('held-page held-page-left', heightPx);
+  // A phone draws the page smaller, so its type and targets are laid out larger.
+  const base = options.narrow ? 'held-page held-page-narrow' : 'held-page';
+  const left = page(`${base} held-page-left`, heightPx);
   for (const block of leftPageBlocks(book, options)) {
     left.append(
       block === 'close'
@@ -138,7 +138,7 @@ export function buildPages(
     );
   }
 
-  const right = page('held-page held-page-right', heightPx);
+  const right = page(`${base} held-page-right`, heightPx);
   // Focusable by script and never by Tab: where focus goes when a screen reader
   // opens the book, so the Thoughts are read next.
   right.tabIndex = -1;
@@ -199,6 +199,8 @@ function rightBlock(
       return text('p', model.tags ?? '', 'tags');
     case 'object':
       return text('p', model.object ?? '', 'object');
+    case 'formats':
+      return text('p', model.formats ?? '', 'formats');
     case 'subjects':
       return text('p', model.subjects ?? '', 'subjects');
     case 'links':

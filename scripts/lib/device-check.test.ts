@@ -122,6 +122,7 @@ describe('the room a device draws', () => {
     room: { id: EXPECTED_ROOM, state: 'dressed' },
     held: { held: true, sameAddress: true },
     after: { fallback: 'none', stillHeld: true, sameAddress: true },
+    swiped: { scrolled: true, line: 'scrolled: yes' },
     consoleErrors: 0,
   };
 
@@ -210,6 +211,22 @@ describe('the room a device draws', () => {
     expect(verdict.line).toContain('another room is drawn');
     // a page's own text is never printed
     expect(verdict.line).not.toContain('attic');
+  });
+
+  it('fails a phone’s first visit when a finger does not scroll the page, and asks no other visit', () => {
+    const { swiped: _, ...unswiped } = passing;
+    const still = { ...passing, swiped: { scrolled: false, line: 'scrolled: no' } };
+    expect(judgeVisit(visit, still).line).toBe(
+      `FAIL ${device.label}: a finger did not scroll the page (scrolled: no); console errors: 0`,
+    );
+    expect(judgeVisit(visit, unswiped).ok).toBe(false);
+    expect(
+      DEVICES.flatMap(visitsOf)
+        .filter((v) => v.swipe)
+        .map((v) => v.slug),
+    ).toEqual(['pixel', 'iphone']);
+    const drawn = { ...unswiped, room: { id: second.room, state: 'dressed' } } as const;
+    expect(judgeVisit(second, drawn).ok).toBe(true);
   });
 
   it('fails when the room was never read', () => {

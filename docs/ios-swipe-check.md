@@ -1,5 +1,7 @@
 # `scripts/ios-swipe-check.ts` — does a finger scroll the open book
 
+`pnpm check:devices` makes the same swipe on an iPhone and a Pixel after every merge. This is the same check run by hand, before one.
+
 The check only a real iPhone can run (#599, [ADR-0151](adr/0151-the-open-book-reads-in-a-flat-layer.md)).
 iOS WebKit will not start a native overflow scroll inside `CSS3DRenderer`'s
 layer, and no desktop engine shows it: G35's held-at-rest check sets `scrollTop`
@@ -8,8 +10,8 @@ BrowserStack Automate session on an iPhone (or, with `--browser chrome`, an
 Android phone), opens the book with the longest Thoughts, swipes the right page
 with a W3C pointer action, and reads whether `scrollTop` rose by 100 px or more
 and whether `scroll` events fired. **Not a `pnpm` script and not a gate**: it
-needs the owner's BrowserStack account, which no CI runner and no contributor
-has, so it is listed beside G35 as **not gated**
+needs the owner's BrowserStack account, which no pull request's CI and no contributor
+has, so it is listed as **not gated**
 ([`gates.md`](gates.md#not-gated-deliberately)), with this probe as its manual
 check. Run it before merging anything that touches `held-flat.ts`, the held
 pages' stacking, or `CSS3DRenderer`'s layer.

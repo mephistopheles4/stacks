@@ -10,7 +10,7 @@
   "scripts": {
     "prepare": "husky",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint --config eslint.lint.config.mjs .",
+    "lint": "oxlint",
     "build": "pnpm run typecheck && pnpm --filter @stacks/site run build",
     "test": "vitest run",
     "format": "prettier --write .",
@@ -77,15 +77,12 @@
     "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc,yml,yaml}": "prettier --write"
   },
   "devDependencies": {
-    "@eslint/js": "10.0.1",
     "@stryker-mutator/core": "9.6.1",
     "@stryker-mutator/vitest-runner": "9.6.1",
     "@types/node": "^26.6.12",
-    "@typescript-eslint/parser": "8.76.0",
     "@vitest/coverage-v8": "4.1.12",
-    "cf": "1.0.0",
+    "cf": "1.1.0",
     "doctoc": "2.5.0",
-    "eslint": "10.16.0",
     "eslint-plugin-sonarjs": "4.2.2",
     "github-slugger": "2.0.0",
     "gltfpack": "1.3.0",
@@ -94,11 +91,12 @@
     "jscpd": "5.4.3",
     "lint-staged": "17.7.0",
     "markdownlint-cli2": "0.24.2",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
     "prettier": "3.10.3",
     "sharp": "^0.35.6",
     "tsx": "^4.23.16",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0",
+    "typescript": "7.1.2",
     "vitest": "4.1.12"
   }
 }

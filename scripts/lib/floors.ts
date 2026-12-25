@@ -19,9 +19,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-// Type-only, deliberately: `complexity.ts` imports ESLint at its top level, and
-// a value import here would drag the linter into every module that reads a
-// floor — including the deploy, which computes no count and only compares two
+// Type-only, deliberately: `complexity.ts` runs Oxlint in a subprocess, and a
+// value import here would drag that into every module that reads a floor —
+// including the deploy, which computes no count and only compares two
 // strings.
 import type { CognitiveInputs } from './cognitive.ts';
 import type { CounterInputs } from './complexity.ts';
@@ -53,7 +53,7 @@ export const UNARMED = 'unarmed';
  *
  * **`cognitive-max` is the only cognitive member and always will be**
  * ([#269](https://github.com/mephistopheles4/stacks/issues/269)). It is
- * per-scope and an ESLint-rule measure, so `fixtureHash` already covers its
+ * per-scope and an Oxlint-rule measure, so `fixtureHash` already covers its
  * counting rule. `cognitive-mass-over-15` may never join: nothing may refuse on
  * a cut nobody derived.
  *
@@ -127,7 +127,7 @@ export interface Floors {
    * The counting rule these caps were derived under.
    *
    * `configHash`'s role for the other half of this file, and required for the
-   * same reason: an ESLint upgrade that counted one more construct would breach
+   * same reason: an Oxlint upgrade that counted one more construct would breach
    * every cap at once and read as a regression. See `fixtureHashOf`.
    */
   fixtureHash: string;
@@ -524,7 +524,7 @@ function digest(value: unknown): string {
  * What the complexity counts *mean*, as one string.
  *
  * `configHashOf`'s job for the other half of this file. A cap is a number about
- * a counting rule, and an ESLint upgrade that counts one more construct would
+ * a counting rule, and an Oxlint upgrade that counts one more construct would
  * breach every cap at once and read as a regression — so a record stamped under
  * a different rule is **refused rather than compared**.
  *
@@ -633,10 +633,9 @@ export function fixtureHashOf(inputs: CounterInputs, cognitive: CognitiveInputs)
  * nobody re-reads.
  *
  * ⚠️ **A third hash rather than an ingredient in the second, and the cost of
- * folding them is measured in both directions.** jscpd reads no ESLint version,
- * no parser version, no `complexity` rule options and no inventory; ESLint
- * reads no token threshold. One hash over both would make an ESLint upgrade
- * refuse every duplication record and a jscpd upgrade refuse every complexity
+ * folding them is measured in both directions.** jscpd reads no counting
+ * rule's options and no inventory; Oxlint reads no token threshold. One hash
+ * over both would make a new counting rule refuse every duplication record and a jscpd upgrade refuse every complexity
  * record — in each case over a number that did not move, which is the exact
  * false refusal `SCORE_NEUTRAL_OPTIONS` exists to keep out of the other two.
  *
@@ -2390,7 +2389,7 @@ function countingRuleRefusal(input: RefusalInput): string | undefined {
     'these caps were derived under a different counting rule; re-derive them\n\n' +
     `  floors:  ${input.floors.fixtureHash}\n` +
     `  the run: ${counted ?? 'no hash — a record from before the stamp existed'}\n\n` +
-    '  An ESLint upgrade that counts one more construct raises every count with no\n' +
+    '  An Oxlint upgrade that counts one more construct raises every count with no\n' +
     '  branch written, so a count produced under one rule is not a number about a cap\n' +
     '  derived under another — it would breach every cap at once and read as a\n' +
     '  regression nobody caused. Nothing else is compared until these agree.\n' +
@@ -2430,7 +2429,7 @@ function breachRefusals(input: RefusalInput): string[] {
         '  calibration window. A count over it means a function got harder to test than\n' +
         '  anything this scope had held before.\n' +
         '    - Bring the function back under the cap. `pnpm mutation:run` is not the tool\n' +
-        '      here; the count is ESLint’s complexity rule, and the remedy is fewer\n' +
+        '      here; the count is Oxlint’s complexity rule, and the remedy is fewer\n' +
         '      branches in one function rather than more tests around it.\n' +
         `    - Or raise the cap, which is a one-line diff in ${FLOORS_FILE} plus a notes\n` +
         '      line saying why — in a pull request, through gates, because deploy runs\n' +

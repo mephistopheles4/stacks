@@ -10,6 +10,8 @@ export {
   type BookStatus,
 } from './types.ts';
 
+export type { Format } from './formats.ts';
+
 export type { FrontmatterChanges, VaultAdapter } from './adapters/vault-adapter.ts';
 export { ObsidianAdapter } from './adapters/obsidian-adapter.ts';
 
@@ -62,6 +64,7 @@ export {
   parseAudibleExport,
   type AudibleBook,
   type AudibleImportOptions,
+  type FormatNote,
   type ImportableBook,
   type ImportOptions,
   type ImportOutcome,

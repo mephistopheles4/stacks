@@ -167,7 +167,7 @@ describe('rowsFor', () => {
     s: { '0': 4, '1': 0 },
   };
 
-  it('joins ESLint’s report position to Istanbul’s declaration line', () => {
+  it('joins Oxlint’s report position to Istanbul’s declaration line', () => {
     const row = only(rowsFor([fn({ line: 11, complexity: 12, name: 'uncovered' })], file));
 
     expect(row.coverage).toEqual({ hit: 0, total: 1, fraction: 0 });
@@ -175,7 +175,7 @@ describe('rowsFor', () => {
   });
 
   it('breaks a same-line tie by column', () => {
-    // `const a = () => x, b = () => y` — two arrows, one line. ESLint reports
+    // `const a = () => x, b = () => y` — two arrows, one line. Oxlint reports
     // each at its own column; Istanbul declares each at its own column.
     const span = (column: number, endColumn: number) => ({
       start: { line: 5, column },
@@ -222,7 +222,7 @@ describe('rowsFor', () => {
   });
 
   it('prints no coverage grain for the two implicit kinds', () => {
-    // ESLint scores a class field initialiser and a static block as functions;
+    // Oxlint scores a class field initialiser and a static block as functions;
     // Istanbul's `fnMap` has no counterpart for either. Branching on `kind`
     // rather than on a failed join is what keeps a *coincidental* same-line
     // match from attaching another function's coverage to them.

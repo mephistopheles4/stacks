@@ -28,6 +28,7 @@ restated here, because a rule with two homes is a rule that drifts
 - [`pnpm preview:fixture` and `scripts/browserstack-local.ts` — the room on a real device](#pnpm-previewfixture-and-scriptsbrowserstack-localts--the-room-on-a-real-device)
 - [`pnpm worktree <branch>`](#pnpm-worktree-branch)
 - [`pnpm stacks covers --bigger` — swapping small covers](#pnpm-stacks-covers---bigger--swapping-small-covers)
+- [`pnpm stacks import audible` — a book already on the shelf](#pnpm-stacks-import-audible--a-book-already-on-the-shelf)
 - [`pnpm mutation:run` and `pnpm mutation:score`](#pnpm-mutationrun-and-pnpm-mutationscore)
   - [A scoped run through athanor — the only mutation run for an agent](#a-scoped-run-through-athanor--the-only-mutation-run-for-an-agent)
   - [A red dry run on a pull request (G70)](#a-red-dry-run-on-a-pull-request-g70)
@@ -60,24 +61,24 @@ restated here, because a rule with two homes is a rule that drifts
 
 ## `pnpm lint` — the rule set, the fix flag, and the file it is not in
 
-**G46.** The type-checked recommended set from `typescript-eslint`, plus
-`eslint:recommended`, plus `switch-exhaustiveness-check`, over every `.ts` file
+**G46.** Oxlint, with ESLint's recommended rules and typescript-eslint's type-checked
+ones, less the few `.oxlintrc.json` names, and `switch-exhaustiveness-check`, over every `.ts` file
 in the repository — **tests included, no split, no allowlist**. Over the site
 package alone it adds `no-restricted-imports` and `no-import-type-side-effects`,
 the pair that checks G6's rule a second way; see G6's row in `docs/gates.md`. It exits
 non-zero on a single finding, and the `style` job in `gates.yml` runs it on every
 pull request.
 
-⚠️ **It is not `eslint.config.mjs`, and running the two together is the mistake
-this arrangement exists to prevent.** That file is the complexity counter: one
-rule, at a threshold nothing can satisfy, whose resolved options are hashed onto
-the trend record. The linter lives in `eslint.lint.config.mjs` and `pnpm lint`
-loads it with `--config`, which *replaces* the config lookup rather than adding
-to it. Flat config merges every config object whose `files` glob matches, so a
-single file would put the linter's `projectService` on the counter's run — and
-the counter cannot opt out, because `scripts/lib/complexity.ts` constructs
-`new ESLint({ cwd })` with no `overrideConfigFile`. The one option, `projectService`,
-is what costs: it makes the counter about five times slower while changing no count.
+⚠️ **It is not `oxlint.complexity.json` or `oxlint.cognitive.json`.** Those are the
+two complexity counters: one rule each, at a threshold nothing can satisfy, whose
+options are hashed onto the trend record. The linter lives in `.oxlintrc.json`,
+the name Oxlint finds by itself, and each counter names its own file with
+`--config`, which *replaces* the lookup. So a lint rule added here moves no count.
+
+⚠️ **The type-aware rules run on a TypeScript of their own**, built into
+`oxlint-tsgolint`, whose version names it: 7.1.2000 is TypeScript 7.1.2. Dependabot
+moves it with `typescript`, in one group
+([ADR-0268](adr/0268-one-compiler-and-one-linter.md)).
 
 **`pnpm lint --fix` repairs about a quarter of what this can report**: the rest has
 no fix, or only an editor suggestion. Run it, then read the rest. What makes the
@@ -85,7 +86,7 @@ rest reachable is the rule's own message naming the file, the line and the
 problem — not the flag.
 
 **Four rule options are tuned, and each one is in the config with its reason.**
-`require-await` is off, `no-unused-vars` honours the `_` prefix,
+`require-await` is left out, `no-unused-vars` honours the `_` prefix,
 `no-irregular-whitespace` skips regular expressions, and
 `switch-exhaustiveness-check` accepts a `default:` clause. Each one stops a finding
 that named deliberate, documented idiom and no real defect — a linter that flags
@@ -93,10 +94,9 @@ the house style trains people to ignore it. ⚠️ **Do not remove one of those
 reasons without removing the option it justifies**: no
 gate reads this config, and the comment is what stands in for one.
 
-**It takes about 7.5 seconds**, against `pnpm typecheck`'s 2.2, because it builds
-a TypeScript program before any rule runs. That cost is why the same call sits in
-`.husky/pre-push` and **not** in `.husky/pre-commit` — a staged subset does not
-make it cheaper, since the program is loaded either way.
+**It takes about a second** over the whole tree. The same call sits in
+`.husky/pre-push` and **not** in `.husky/pre-commit`: a type-aware verdict is about
+the whole tree, since a commit can break a file it does not touch.
 
 ## `pnpm format` and `pnpm format:check` — and the quarter of the site they never open
 
@@ -743,8 +743,7 @@ serving the fixture build until preview URLs are turned off in
 production branch is refused. Read
 the `_headers` block on `/rooms/basis/ktx2-worker.js`, the probe (`/probe.html`: green is `eval` reached and
 `fetch`, `worker` and `importScripts` blocked) and the room's transfer size there. The launcher's `--only`
-names `localhost`, `127.0.0.1` and `bs-local.com` on one port, and sends the key by a temp `--config-file`
-(its key name `key` is unconfirmed). **Set the key without typing it**, or the shell keeps it in its history: PowerShell `$env:BROWSERSTACK_ACCESS_KEY = Read-Host -MaskInput`, bash `read -rs BROWSERSTACK_ACCESS_KEY; export BROWSERSTACK_ACCESS_KEY`; likewise the username, and clear both in that shell when the run ends, as every later command in it inherits them. **The key** is otherwise read by the launcher alone: the
+names `localhost`, `127.0.0.1` and `bs-local.com` on one port, and sends the key by a temp `--config-file`. **Set the key without typing it**, or the shell keeps it in its history: PowerShell `$env:BROWSERSTACK_ACCESS_KEY = Read-Host -MaskInput`, bash `read -rs BROWSERSTACK_ACCESS_KEY; export BROWSERSTACK_ACCESS_KEY`; likewise the username, and clear both in that shell when the run ends, as every later command in it inherits them. **The key** is otherwise read by the launcher alone: the
 deploys, `preview:fixture` and the launcher refuse a root `.env` or `.env.local` naming a `BROWSERSTACK_`
 variable, and `uploadEnv` drops them (G9). ⚠️ The binary's ports (45690, 45691) are fixed: on a machine
 with a hidden Windows reservation over them it dies with `SYS_CONFLICT`, though nothing shows as using them.
@@ -806,6 +805,27 @@ A swap changes the cover file and `cover_source`. If the note's spine colour was
 - **`--undo` restores the values** of `cover_source` and the spine colour. A comment or unusual quoting on those two lines is lost in the swap and does not come back.
 
 The page and its images stay in `stacks-bigger-covers` in the system's temp folder until the next run.
+
+## `pnpm stacks import audible` — a book already on the shelf
+
+```sh
+pnpm stacks import audible <file> --dry-run       # report everything, write nothing
+pnpm stacks import audible <file>                 # add the new books; only report formats
+pnpm stacks import audible <file> --add-formats   # also add `audiobook` to notes already there
+```
+
+A book already in the vault is never imported twice. The report names it by both
+titles, the export's and the note's, and says which format its note could gain. Check
+those pairs before `--add-formats`: the match is by title and author, and it can be
+wrong. The command keeps no copy of a note it changes, so back the vault up first.
+
+Some notes are reported and never written to, even with the flag:
+
+- one with neither `formats` nor `binding`, where the report gives the line to add;
+- one on the wishlist;
+- one whose `formats` is not a plain list, such as a list with a comment in it.
+
+[ADR-0273](adr/0273-a-book-lists-the-formats-it-is-owned-in.md) says why.
 
 ## `pnpm mutation:run` and `pnpm mutation:score`
 
@@ -1391,12 +1411,9 @@ a guarantee.
 | `pre-commit` | the CRAP print, opt-in per clone | no — it exits 0 whatever happens |
 | `pre-push` | `pnpm lint` | **yes** |
 
-⚠️ **`pnpm lint` is on the push and not the commit, and the reason is
-measured.** `eslint.lint.config.mjs` sets `projectService: true`, so the run
-costs about 7.3 seconds whatever subset of files it gets — **a staged subset
-does not make it cheaper**, because the parser loads the whole TypeScript
-program either way. Seven seconds on every commit is how a hook becomes the
-thing everyone clears with `--no-verify`.
+⚠️ **`pnpm lint` is on the push and not the commit.** Its type-aware rules can
+fail in a file the commit does not touch, so it reads the whole tree, and every
+wait added to a commit is a reason to clear the hook with `--no-verify`.
 
 ⚠️ **`lint-staged` names extensions rather than `*`, and that is load-bearing
 twice.** Prettier errors on a `.astro` file named explicitly (see above), so
@@ -1433,7 +1450,7 @@ gone until its next `pnpm install`**, which repoints `core.hooksPath` at husky.
 Nothing breaks in between: git runs no hook it cannot find.
 
 **It prints and it never refuses.** Every failure — no dependencies installed,
-a Vitest run that died, a file ESLint could not parse — costs you the print and
+a Vitest run that died, a file Oxlint could not parse — costs you the print and
 nothing else; the step is called with `|| printf …` and the hook ends in an
 unconditional `exit 0`. The only teeth in this rollout remain the per-scope cap
 at `deploy:site`.
@@ -1442,7 +1459,7 @@ at `deploy:site`.
 
 For the staged files that fall in a declared mutation scope, it runs
 `vitest related <those files> --coverage` — one run, not one per file — counts
-the functions with the same ESLint rule the four complexity series use, and
+the functions with the same Oxlint rule the four complexity series use, and
 joins the two:
 
 ```text
@@ -1479,7 +1496,7 @@ Three things print no number at all, and each says which:
   reach rather than about the code, and a CRAP of 420 for `scene.ts` would be a
   measurement of the harness.
 - **`implicit function — no counterpart in the coverage report`** — a class field
-  initialiser or a static block. ESLint scores both as functions; Istanbul has
+  initialiser or a static block. Oxlint scores both as functions; Istanbul has
   no entry for either, so there is a complexity and there is no coverage grain.
 - **`not in the coverage report`** — the plumbing did not reach it. **This is
   never printed as 0%**, which is the distinction the whole table rests on: a
@@ -1507,9 +1524,11 @@ turns into the plain shelf, whose books can still be picked up), waits until `__
 book and waits until `__shelf.held()` names it with `location.href` unchanged, holds it 60 seconds
 on the Pixel and ten on the other two,
 fails if `__shelf.fallback()` is anything but `none` (a lost context), reads the console-error count
-and saves one screenshot. Every wait is on a shelf state flag with a 60-second ceiling,
-and a room still loading gets up to three of them in a row; the hold is the one thing measured
-with a clock. A device whose console log BrowserStack does not
+and saves one screenshot. A phone's first visit then puts that book back, opens the one with the
+longest Thoughts and drags one finger up its page, and fails unless the page scrolled 100 px or more with
+the book still open and the context kept. Every wait before the swipe is on a shelf state flag with a 60-second ceiling,
+and a room still loading gets up to three of them in a row; the swipe's own waits stop at 20 and 8
+seconds. The hold and the swipe's settling are measured with a clock. A device whose console log BrowserStack does not
 return prints `console: not reported` and is not failed for it.
 
 **The Pixel's hold sits under two limits.** BrowserStack ends a session that gets no command for
@@ -1661,7 +1680,7 @@ vitest's `list`, `bench` and `init`; package-scoped forms (`--filter`, `-F`,
 full mutation run after `--`, directly or in `sh -c '…'`; and anything inside
 quotes, a heredoc or a comment.
 
-**The fallback is a comment**, because `tsc`, `eslint` and `vitest` all reject
+**The fallback is a comment**, because `tsc`, `oxlint` and `vitest` all reject
 an option they do not know: when an athanor run produced no result — exit 124
 (time limit), 125 (athanor could not run it) or 137 (memory limit) — rerun the
 host command with `# --host-fallback=<reason>` at the end of its line, naming
@@ -1719,7 +1738,7 @@ Facts about the machines and services this repository runs on, moved here unedit
 | Node / pnpm / git | ✅ Node 24.14.1, pnpm 11.18.0, git 2.55.0 (Windows) |
 | `@stacks/core` resolves under tsx, vitest, astro and tsc | ✅ |
 | Headless Chrome for Phase 2 | ✅ system Chrome; use `channel: 'chrome'`, no download |
-| **`.astro` files are typechecked and counted by nothing** | `astro check` runs inside `pnpm build` as G50 (`astro-types`), `@astrojs/check@0.9.10` pinned exact on `packages/site` ([ADR-0077](./adr/0077-astro-check-is-the-checker-for-astro-files.md)). It needs TypeScript 6.0.3, pinned exactly ([ADR-0066](./adr/0066-typescript-6-until-7-1.md)); the pin's revisit at TS 7.1 un-runs it, and a G50 clause reads the pin. ⚠️ **Keep logic in `.ts`**: every mutation scope and every complexity population globs `*.ts`, so logic in an `.astro` file earns no score and no series |
+| **`.astro` files are typechecked and counted by nothing** | TypeScript reads them inside `pnpm build` as G50 (`astro-types`), through `@astrojs/ts-content-mapper`, pinned exact on `packages/site` and named in `packages/site/tsconfig.astro.json` ([ADR-0268](./adr/0268-one-compiler-and-one-linter.md)). ⚠️ **Never put `contentMappers` in a `tsconfig.json`**: Oxlint reads that name and refuses it. ⚠️ **Keep logic in `.ts`**: every mutation scope and every complexity population globs `*.ts`, so logic in an `.astro` file earns no score and no series |
 | **On Windows, sharp keeps a file it read by path open** | ✅ fixed: libvips's file cache held the handle, so the same process could neither rewrite nor delete the cover (EBUSY, or UNKNOWN on open). That failed 11 publish and G20 tests on a Windows host, and `pnpm deploy:site` with them; Linux allows both, so CI never saw it. Every module that opens an image by path imports sharp from `packages/core/src/covers/sharp.ts`, which sets `sharp.cache({ files: 0 })`. Import sharp from there in a new one |
 | **`node -e` with ESM top-level await exits silently** | ⚠️ prints nothing, exit 0. Put scripts in a file and run with `pnpm tsx` |
 | **The Bash tool sandbox blocks network** | ⚠️ outbound `fetch` needs `dangerouslyDisableSandbox` |
@@ -1730,7 +1749,7 @@ Facts about the machines and services this repository runs on, moved here unedit
 | **Zone bot protection can refuse the deploy check** | ⚠️ see *The deploy check and the zone*, below: the deploy works, the *verification* does not |
 | **The scripts echo the commands they run** | ℹ️ `gate:public` prints two `$ pnpm …` lines and `pnpm worktree` one. Nothing asserts on that stdout |
 | **Stryker's default plugin glob loads nothing under pnpm** | ⚠️ the child runner reports *"no TestRunner plugins were loaded"*. Name the plugin: `plugins: ["@stryker-mutator/vitest-runner"]`. See [ADR-0053](./adr/0053-stryker-measures-eight-declared-scopes.md) |
-| **Stryker's TypeScript checker is not installed** | ℹ️ `@stryker-mutator/typescript-checker`'s peer range `">=3.6"` admits TypeScript 7.0.2 and then fails at runtime. `tsconfigFile` is the real `tsconfig.json`; `checkers` stays `[]` by decision ([ADR-0066](./adr/0066-typescript-6-until-7-1.md)). On TS 7 a tsconfig filename not in the project had been the workaround for `@stryker-mutator/core`'s dynamic `import('typescript')`, which calls `ts.parseConfigFileTextToJson`; on 6.0.3 that function exists again and an absent tsconfig is a checker that cannot start |
+| **Stryker's TypeScript checker is not installed, and `tsconfigFile` names no file** | ℹ️ `checkers` stays `[]` by decision ([ADR-0070](./adr/0070-the-type-checker-stays-off-until-the-compiler-is-hashed.md)). `@stryker-mutator/core` rewrites the tsconfig it finds through `ts.parseConfigFileTextToJson`, which TypeScript 7 does not export from `typescript`, so a real filename crashes every run at startup. An absent one skips the rewrite ([ADR-0268](./adr/0268-one-compiler-and-one-linter.md)) |
 | **`process.chdir()` does not exist in a worker thread** | ⚠️ Stryker's vitest-runner hardcodes `pool: 'threads'`, and `packages/cli/src/env.test.ts` calls `chdir`, so any mutation scope wide enough to pull that spec in dies at the **dry** run. `vitest.stryker.config.ts` drops the one spec |
 | **A Stryker run that crashes leaves its sandbox behind** | ℹ️ `cleanTempDir: true` cleans after a run that *completes*; a failed one leaves a 3 MB `.stryker-tmp/sandbox-*`. Gitignored, so nothing notices: delete it by hand. It cannot pollute `pnpm test`: `vitest.config.ts`'s includes are anchored at `packages/` and `gates/` |
 | **`promtool` rejects a naive concatenation of two `.prom` files, and the whole file dies** | ⚠️ `# EOF` terminates an OpenMetrics document, so a second document after it is *"unexpected data after # EOF"* and **no block is written**. Strip `# EOF` from all but the last file and the blocks ingest with timestamps intact; that is the join `trend:sync` does ([#158](https://github.com/mephistopheles4/stacks/issues/158)) |
@@ -1742,7 +1761,7 @@ Facts about the machines and services this repository runs on, moved here unedit
 | **`git checkout -- <path>` discards uncommitted work on a tracked file, and is a no-op on one only the working tree has** | ⚠️ reverting a planted defect takes the real edits with it when the plant and the work are both uncommitted. Commit before planting |
 | **The live site answers a `HEAD` with 200 and no `content-length`, for a cover it has and for a path it does not** | ⚠️ not a 404, and no size to compare. A missing path comes back as the shelf's page, so the cover check downloads each cover and reports one that is not an image as `uncomparable`, counted and named, never as stale and never silently dropped. See [the log](./log/2026-08-19-the-reading-half-lands-and-a-count-that-said-three.md) |
 | **After a real context loss, Android Chrome blocks WebGL for the page, and a force-stop clears it** | ⚠️ on the Pixel 10 Pro XL, after `GPU process exited unexpectedly` a new canvas in the same page is refused (`Web page caused context loss and was blocked`) for at least 24 s, and a reload at about 9 s is refused too ([the log](./log/2026-09-25-a-lost-context-falls-back-to-painted.md)). **A run after a loss measures the block, not the shelf**, so force-stop Chrome and clear the site's lost-context record before looking again |
-| Resolved versions | TypeScript 6.0.3 pinned exactly · Vitest 4 · Astro 7.2.3 · three 0.185.1 · sharp 0.35 · Stryker 9.6.1 pinned exactly · Prometheus 2.55.1 (the trend store's image) |
+| Resolved versions | TypeScript 7.1.2 pinned exactly · Oxlint 1.98.0 · Vitest 4 · Astro 7.2.3 · three 0.185.1 · sharp 0.35 · Stryker 9.6.1 pinned exactly · Prometheus 2.55.1 (the trend store's image) |
 
 ### The deploy check and the zone
 

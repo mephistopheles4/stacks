@@ -49,11 +49,6 @@ export default {
   mutate,
 
   /**
-   * ⚠️ **Off by decision now, not by impossibility.** This said the checker was
-   * *"dead here and cannot be revived"*, which was a fact about
-   * `typescript@7.0.2`; on `6.0.3` it starts and works — see
-   * [ADR-0066](docs/adr/0066-typescript-6-until-7-1.md).
-   *
    * **It stays `[]` until the `typescript` version is a hashed ingredient of the
    * score** — decided, with the reasoning, in
    * [ADR-0070](docs/adr/0070-the-type-checker-stays-off-until-the-compiler-is-hashed.md).
@@ -85,15 +80,15 @@ export default {
   plugins: ['@stryker-mutator/vitest-runner'],
 
   /**
-   * ⚠️ **Must name a file that exists.** This read
-   * `tsconfig.stryker-absent.json` — a filename deliberately not in the project
-   * — to dodge a TypeScript 7 startup crash. On `typescript@6.0.3` that trick
-   * inverts: an absent file is a checker that cannot start. The crash, the
-   * workaround and the measurement that caught the inversion are in
-   * [ADR-0066](docs/adr/0066-typescript-6-until-7-1.md); restating them here
-   * would be a second copy nothing holds to the first.
+   * ⚠️ **Must name a file that does not exist.** Stryker rewrites the tsconfig it
+   * is given for its sandbox, through `ts.parseConfigFileTextToJson`, and
+   * TypeScript 7 has no such function: named `tsconfig.json`, every run crashes
+   * before the first mutant. A name it cannot find skips the rewrite, which only
+   * matters to a tsconfig that points outside the repository, and none here does
+   * ([ADR-0268](docs/adr/0268-one-compiler-and-one-linter.md)). The type checker
+   * would need a real file, and `checkers` stays empty.
    */
-  tsconfigFile: 'tsconfig.json',
+  tsconfigFile: 'tsconfig.stryker-absent.json',
 
   /**
    * ⚠️ **Part of the score's definition, not a tuning knob.** At Stryker's

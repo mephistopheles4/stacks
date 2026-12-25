@@ -86,7 +86,7 @@ open the finished public build over plain HTTP, on the phone view's port
   `_headers` (`default-src 'none'`, so it can fetch nothing). The page keeps no
   `'unsafe-eval'` and no `blob:`; G20 counts the `'unsafe-eval'` grants in
   `_headers` and reads that policy back. It does not hold in a browser that
-  applies neither policy, and it is checked once by hand on a preview, so a
+  applies neither policy, and it was read back once on the live site (2026-12-25), so a
   later change in how the host serves that header is not seen (ADR-0163).
 - *Repo.* All vault access goes through the adapter (invariant 4, G1). G1 reads
   import specifiers under `packages/` and `scripts/`, not `gates/` or run-time reach;
@@ -257,6 +257,13 @@ build telemetry from CI, which the owner's machine switches off.
   must be seven days old, trust downgrades are refused, each lockfile entry is
   integrity-pinned, and each exception names one exact version (G67). Dependabot's
   own seven-day cooldown does not apply to security updates.
+- *Repo.* The site's build script, which `pnpm build`, `gate:public` and
+  `deploy:site` all run (the deploy with `.env` loaded), passes TypeScript
+  `--runExternalCode`. So `tsc` starts `@astrojs/ts-content-mapper`, and that
+  package's code runs with the build's full reach. The mapper is pinned to one
+  version, the lockfile holds the packages it uses, and only
+  `packages/site/tsconfig.astro.json` names it. Nothing sandboxes it, as nothing sandboxes any other dev dependency
+  ([ADR-0268](adr/0268-one-compiler-and-one-linter.md)).
 - *Repo.* Every `uses:` line pins a 40-character commit SHA with a version
   comment (G40). The comment's truth is not checked: actions have no lockfile.
 - *Repo.* `pnpm audit --audit-level=high` is a required job (G42), and an ignored
@@ -303,9 +310,10 @@ so invariants 1, 2 and 4 hold by structure.
 ### Device-cloud checks
 
 **Crosses:** out, by the owner's hand and after merge from `devices.yml`: the
-BrowserStack key, in an `Authorization` header to the Automate hub, and the fixture
-build, over Local's one-port tunnel, to a cloud phone. In: the hub's and the page's
-replies, and BrowserStack's Local binary with its signed checksum list.
+BrowserStack key, in an `Authorization` header to the Automate hub and in the Local
+binary's temporary config file, and the fixture build, over Local's one-port tunnel,
+to a cloud phone. In: the hub's and the page's replies, and BrowserStack's Local
+binary with its signed checksum list.
 
 **Controls:**
 
@@ -317,7 +325,7 @@ replies, and BrowserStack's Local binary with its signed checksum list.
 - *Repo.* Only fixture titles are served.
 - *Owner's hand.* The tunnel runs with `--only` one port and `--force-local` off.
 
-**Residual:** A device cloud runs the probe.
+**Residual:** A device cloud runs the probe; Text steers a session.
 
 ## Scope
 
@@ -374,7 +382,7 @@ quadrantChart
 - **Posts are public:** an issue, comment or pull request is public the moment it posts and may be cached or indexed after deletion; the posting rules and the read before posting are the only check.
 - **Ask availability can be spent:** a few addresses can use up the Worker's request allowance and keep AI off, search keeps working, and ADR-0127 accepts it.
 - **Questions reach Workers AI:** a visitor's question, the catalogue and some Thoughts go to Workers AI through the gateway, and Turnstile sees the address and browser signals; the Worker stores no question, and ADR-0127 approves the flow. An eval run sends the owner's fixed questions and the same public text straight to Workers AI, with no gateway and no spend cap, and ADR-0235 records that choice.
-- **A device cloud runs the probe:** a BrowserStack session loads the fixture build or the live site on a cloud phone and keeps its recordings; a real-vault build on the tunnel's port would cross it, which `--check-served` refuses.
+- **A device cloud runs the probe:** a BrowserStack session loads the fixture build or the live site on a cloud phone and keeps its recordings; a real-vault build on the tunnel's port would cross it, which the launcher and `check:devices` each refuse before the tunnel opens, and `--check-served` refuses when run by hand before one is opened.
 
 ## Open issues
 

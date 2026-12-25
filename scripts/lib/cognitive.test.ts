@@ -4,7 +4,7 @@
  * silent about**.
  *
  * `complexity.test.ts`'s job, for the second counter, with one difference that
- * is the whole reason this file exists separately. ESLint's `complexity` rule
+ * is the whole reason this file exists separately. The `complexity` rule
  * reports every function, so a fixture that checks what came back has checked
  * everything. The cognitive rule reports only functions scoring **above** the
  * threshold, so at `0` a function scoring zero is **absent**, not zero — and a
@@ -26,7 +26,7 @@
  * is precisely the mistake that would make two implementations of this count
  * produce different numbers.
  *
- * The real-tree assertions sweep whole populations through ESLint twice, so
+ * The real-tree assertions sweep whole populations through Oxlint twice, so
  * they run **once** in a `beforeAll` — this spec is inside the `scripts`
  * mutation scope and is re-run for every mutant in `cognitive.ts`.
  */
@@ -42,6 +42,7 @@ import {
   cognitiveOf,
   cognitivePopulationOf,
   countCognitivePopulation,
+  scoreOf,
   type CognitiveScore,
 } from './cognitive.ts';
 import { complexityOf, populationOf, type PerFunction } from './complexity.ts';
@@ -53,7 +54,7 @@ import { sourceFiles } from './scope-check.ts';
 const SUPPRESSED = 'fixtures/complexity/suppressed.ts';
 
 /**
- * The line `hidden` sits on, read from the copy ESLint is about to lint — never
+ * The line `hidden` sits on, read from the copy Oxlint is about to lint — never
  * a literal, because Stryker's sandbox inserts `// @ts-nocheck` into this
  * fixture and moves it. `complexity.test.ts` carries the whole story.
  */
@@ -121,10 +122,10 @@ describe('the cognitive inventory fixture', () => {
     const silent = cognitivePopulationOf(counted).filter((entry) => !reported.has(entry.line));
 
     expect(silent.map((entry) => entry.label).sort()).toEqual([
-      "Function 'defaults'",
-      "Function 'logicalAssignment'",
-      "Function 'optionalChain'",
-      "Setter 'value'",
+      'function `defaults`',
+      'function `logicalAssignment`',
+      'function `optionalChain`',
+      'setter `value`',
     ]);
     expect(COGNITIVE_INVENTORY.counts.functions).toBe(scored.length + silent.length);
   });
@@ -173,8 +174,8 @@ describe('the cognitive inventory fixture', () => {
       };
     };
 
-    expect(at("Function 'overTheCut'")).toEqual({ cyclomatic: 13, cognitive: 12 });
-    expect(at("Function 'deeplyNested'")).toEqual({ cyclomatic: 7, cognitive: 21 });
+    expect(at('function `overTheCut`')).toEqual({ cyclomatic: 13, cognitive: 12 });
+    expect(at('function `deeplyNested`')).toEqual({ cyclomatic: 7, cognitive: 21 });
   });
 
   it('reports a position for every score, with an end', () => {
@@ -191,8 +192,8 @@ describe('the cognitive inventory fixture', () => {
 
 describe('the counter refuses to under-count', () => {
   it('raises on a used disable directive, naming the file and the line', async () => {
-    // ⚠️ #244, the cognitive half. A suppressed message leaves `messages` for
-    // `suppressedMessages`, so the function drops out of `scored` and lands in
+    // ⚠️ #244, the cognitive half. A suppressed finding is not in the
+    // report, so the function drops out of `scored` and lands in
     // the population as a legitimate zero — the one absence this counter reads
     // as a measurement. A throw, never counts, for `complexityOf`'s reason.
     expect(HIDDEN_LINE).toBeGreaterThan(0);
@@ -230,7 +231,7 @@ describe('the population rule', () => {
   });
 
   it('keeps `unknown` in the population rather than guessing it away', () => {
-    // `unknown` is the label a *future* ESLint renders for a node kind that does
+    // `unknown` is the label a *future* Oxlint renders for a node kind that does
     // not exist yet. Dropping it would shrink the denominator silently, which is
     // the one direction this whole module is arranged against; keeping it can at
     // worst count a function the cognitive rule scored as zero, which is what
@@ -319,7 +320,7 @@ describe('the counter against the real tree', () => {
   it('never scores a function outside the population it was given', async () => {
     // The invariant the counts rest on, and the one that would go wrong
     // silently. Every cognitive report must land on a function the cyclomatic
-    // rule also found — if the plugin ever visits a node ESLint's rule does
+    // rule also found — if the plugin ever visits a node Oxlint's rule does
     // not, the denominator is wrong and this must be red rather than quiet.
     const population = populationOf(scopeNamed('packages/cli/src'), files);
     const [counted, scored] = await Promise.all([
@@ -332,12 +333,28 @@ describe('the counter against the real tree', () => {
     // orphan against `counted`, yet `cognitiveCountsFrom` would add it to `mass`
     // while `functions` excluded it — the one inconsistency this test exists to
     // rule out, and the wider set could not see it.
-    const known = new Set(
-      cognitivePopulationOf(counted).map((entry) => `${entry.file}:${String(entry.line)}`),
-    );
+    //
+    // On the function's own line, or at an arrow's `=>`: that is where this rule
+    // reports one, and a parameter list over several lines puts it further down.
+    const known = cognitivePopulationOf(counted);
+    const sourceAt = (file: string, line: number, column: number): string => {
+      const lines = readFileSync(file, 'utf8').split('\n');
+      return lines[line - 1]?.slice(column - 1) ?? '';
+    };
     const orphans = scored
-      .map((entry) => `${entry.file}:${String(entry.line)}`)
-      .filter((at) => !known.has(at));
+      .filter(
+        ({ file, line, column }) =>
+          !known.some(
+            (fn) =>
+              fn.file === file &&
+              (fn.line === line ||
+                (fn.kind === 'arrow' &&
+                  fn.line < line &&
+                  line <= (fn.endLine ?? 0) &&
+                  sourceAt(file, line, column).startsWith('=>'))),
+          ),
+      )
+      .map((entry) => `${entry.file}:${String(entry.line)}`);
 
     expect(orphans).toEqual([]);
   });
@@ -384,16 +401,6 @@ describe('the cut', () => {
 });
 
 describe('the counting rule this run counted under', () => {
-  it('reads the plugin version as installed rather than off the plugin object', async () => {
-    // ⚠️ The plugin self-reports `meta.version` as `0.0.0-SNAPSHOT` — a build
-    // placeholder, not a version — so the stamp reads its `package.json`.
-    // A hash over `0.0.0-SNAPSHOT` would be identical across every upgrade,
-    // which is the one failure this stamp exists to prevent.
-    const inputs = await cognitiveInputs();
-    expect(inputs.sonarjsVersion).toMatch(/^\d+\.\d+\.\d+/);
-    expect(inputs.sonarjsVersion).not.toBe('0.0.0-SNAPSHOT');
-  });
-
   it('reads the threshold back off the config it actually resolved', async () => {
     // The threshold decides which functions report at all, so it is
     // count-affecting and belongs in the hash — unlike severity, which at this
@@ -405,5 +412,20 @@ describe('the counting rule this run counted under', () => {
   it('carries the inventory, so the hash covers what the rule is expected to say', async () => {
     const inputs = await cognitiveInputs();
     expect(inputs.inventory).toBe(COGNITIVE_INVENTORY);
+  });
+});
+
+describe('a message that will not read', () => {
+  it('is refused rather than counted as zero', () => {
+    const finding = {
+      file: 'a.ts',
+      message: 'words the pattern does not know',
+      line: 1,
+      column: 1,
+      endLine: 1,
+      endColumn: 2,
+      text: 'f',
+    };
+    expect(() => scoreOf(finding)).toThrow('unreadable cognitive message on a.ts:1');
   });
 });

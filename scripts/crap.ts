@@ -14,7 +14,7 @@
  * has**, which is the part worth noticing. [ADR-0083](../docs/adr/0083-hooks-arrive-with-pnpm-install.md).
  *
  * ⚠️ **It prints and it never refuses.** Every failure below — git, Vitest,
- * ESLint, a missing report — lands as a diagnostic and an exit of 0, because a
+ * Oxlint, a missing report — lands as a diagnostic and an exit of 0, because a
  * hook that blocks a commit over an uncalibrated ranking would be the refusing
  * hook ADR-0068 turned down. `--no-verify` skips it, and for a print that is fine.
  *

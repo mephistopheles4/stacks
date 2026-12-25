@@ -9,6 +9,7 @@
  */
 
 import type { CoverSource } from './covers/cover-source.ts';
+import type { Format } from './formats.ts';
 
 export const BOOK_STATUSES = ['reading', 'read', 'abandoned', 'wishlist'] as const;
 
@@ -110,6 +111,15 @@ export interface BookRecord {
   readonly binding?: Binding;
 
   /**
+   * The formats this book is owned in, in the note's order; see `formats.ts`.
+   *
+   * Absent means nobody has said, and nothing is drawn. It never sets the shape
+   * on the shelf: that is `binding`'s, and a book is one spine however many
+   * formats it has.
+   */
+  readonly formats?: readonly Format[];
+
+  /**
    * Keep this book off any public build.
    *
    * The shelf is published by a pipeline that never asks again: a book is
@@ -197,6 +207,7 @@ export interface BookInput {
   readonly coverSource?: CoverSource;
   readonly spineColor?: string;
   readonly pages?: number;
+  readonly formats?: readonly Format[];
   readonly faceOut?: boolean;
   readonly shelfOrder?: number;
   readonly private?: boolean;

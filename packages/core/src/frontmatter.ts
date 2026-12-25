@@ -1,5 +1,6 @@
 import { parse as parseYaml } from 'yaml';
 import { isCoverSource, type CoverSource } from './covers/cover-source.ts';
+import { readFormats } from './formats.ts';
 import { keyIfPresent } from './key-if-present.ts';
 import { CONTRIBUTOR_ID_KEYS, CONTRIBUTOR_IDS, isWellFormedId } from './provider-ids.ts';
 import {
@@ -60,6 +61,7 @@ export const FRONTMATTER_CONTRACT = {
   spine_color: { field: 'spineColor', required: false, sample: '"#2f6d7a"' },
   pages: { field: 'pages', required: false, sample: '321' },
   binding: { field: 'binding', required: false, sample: 'paperback' },
+  formats: { field: 'formats', required: false, sample: '[paperback, audiobook]' },
   face_out: { field: 'faceOut', required: false, sample: 'true' },
   tags: { field: 'tags', required: false, sample: '[sample]' },
   shelf_order: { field: 'shelfOrder', required: false, sample: '20' },
@@ -144,6 +146,7 @@ export function parseNote(source: string, sourcePath: string): ParsedNote {
       // Absent is not an error state here: it is the normal state of every book
       // nobody has annotated, and the shelf hashes one rather than defaulting.
       ...keyIfPresent('binding', asBinding(fields['binding'])),
+      ...keyIfPresent('formats', readFormats(fields['formats'])),
       ...keyIfPresent('faceOut', asBoolean(fields['face_out'])),
       ...keyIfPresent('shelfOrder', asOrder(fields['shelf_order'])),
       ...keyIfPresent('private', asPrivate(fields['private'])),

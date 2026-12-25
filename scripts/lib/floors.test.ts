@@ -1362,8 +1362,6 @@ describe('fixtureHashOf', () => {
   /** One variant of the cyclomatic counter's inputs. Cast once, so no test repeats it. */
   function inputs(changes: Record<string, unknown> = {}): CounterInputs {
     return {
-      eslintVersion: '10.9.0',
-      parserVersion: '8.67.0',
       ruleOptions: [{ max: 0, variant: 'classic' }],
       inventory: INVENTORY,
       ...changes,
@@ -1373,7 +1371,6 @@ describe('fixtureHashOf', () => {
   /** One variant of the *cognitive* counter's inputs, likewise. */
   function cognitive(changes: Record<string, unknown> = {}): CognitiveInputs {
     return {
-      sonarjsVersion: '4.2.0',
       ruleOptions: [0],
       inventory: COGNITIVE_INVENTORY,
       ...changes,
@@ -1393,20 +1390,7 @@ describe('fixtureHashOf', () => {
     expect(hash(inputs({ ruleOptions: [{ variant: 'classic', max: 0 }] }))).toBe(hash());
   });
 
-  // ⚠️ **This assertion is inverted from what it said until #341, and the
-  // inversion is the decision.** All three versions used to be hashed, so every
-  // Dependabot bump restarted the window — measured, one stamp-moving release
-  // every 6.8 days against a twenty-run window needing about twenty, which is
-  // why no cap was ever armed. A version string is not a
-  // behaviour: the same tree counted under parser 8.67.0 with eslint 10.9.1 and
-  // under 8.70.0 with 10.10.0 returned all 64 rows identical.
-  it('ignores all three installed versions, because a version is not a behaviour', () => {
-    expect(hash(inputs({ eslintVersion: '10.9.1' }))).toBe(hash());
-    expect(hash(inputs({ parserVersion: '8.68.0' }))).toBe(hash());
-    expect(hash(inputs(), cognitive({ sonarjsVersion: '4.3.0' }))).toBe(hash());
-  });
-
-  // ⚠️ **What replaces them is the inventory, and it is not a weaker guard.**
+  // ⚠️ **No tool version is hashed (#341), and the inventory is not a weaker guard.**
   // An upgrade that really does count differently turns `complexity.test.ts` and
   // `cognitive.test.ts` red at merge, because both assert the fixture against
   // what the rule actually says. Updating the fixture is what moves this hash.
@@ -1425,7 +1409,7 @@ describe('fixtureHashOf', () => {
 
   it('changes when either rule is configured differently', () => {
     expect(hash(inputs({ ruleOptions: [{ max: 5, variant: 'classic' }] }))).not.toBe(hash());
-    // ESLint's defaults are `max: 20`, so no options at all is a different rule
+    // The rule's default is `max: 20`, so no options at all is a different rule
     // and reads as one rather than as an absence.
     expect(hash(inputs({ ruleOptions: [] }))).not.toBe(hash());
   });
@@ -1902,7 +1886,7 @@ describe('floorRefusals, the cap half', () => {
   });
 
   // ⚠️ A record counted under a different rule is refused rather than compared,
-  // because an ESLint upgrade that counted one more construct would breach every
+  // because an Oxlint upgrade that counted one more construct would breach every
   // cap at once and read as a regression that nobody caused.
   it('refuses a record counted under a different rule, naming both hashes', () => {
     const [refusal] = floorRefusals({

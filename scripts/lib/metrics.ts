@@ -434,9 +434,9 @@ export interface RunFacts {
    * ⚠️ **`configHash`'s twin, for the other half of the floors file, and the
    * only field a *cap* is compared through.** The caps in
    * `stryker.floors.json` were derived under one counting rule, and a count
-   * produced under another is not a number about them: an ESLint upgrade that
+   * produced under another is not a number about them: an Oxlint upgrade that
    * counted one more construct would breach every cap at once and read as a
-   * regression. So the run stamps its own, computed from the config ESLint
+   * regression. So the run stamps its own, computed from the config Oxlint
    * actually resolved — see `fixtureHashOf` and `counterInputs`.
    *
    * **Optional, for `configHash`'s reason exactly.** A row written before this

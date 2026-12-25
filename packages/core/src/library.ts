@@ -1,4 +1,5 @@
 import type { CoverSource } from './covers/cover-source.ts';
+import type { Format } from './formats.ts';
 import type { Binding, BookRecord } from './types.ts';
 import { keyIfPresent } from './key-if-present.ts';
 
@@ -30,6 +31,8 @@ export interface LibraryBook {
    * and the shelf hashes an answer — never that the book is a hardback.
    */
   readonly binding?: Binding;
+  /** The formats owned, when the note lists them. The held book's page names them. */
+  readonly formats?: readonly Format[];
   readonly faceOut?: boolean;
   readonly shelfOrder?: number;
   /** Held back from public builds. Only ever present in a local one. */
@@ -147,6 +150,7 @@ function toLibraryBook(
     ...keyIfPresent('spineColor', record.spineColor),
     ...keyIfPresent('pages', record.pages),
     ...keyIfPresent('binding', record.binding),
+    ...keyIfPresent('formats', record.formats),
     ...keyIfPresent('faceOut', record.faceOut),
     ...keyIfPresent('shelfOrder', record.shelfOrder),
     // Carried so a local index can show you which books are held back. A public

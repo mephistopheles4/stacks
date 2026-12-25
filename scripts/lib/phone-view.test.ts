@@ -43,7 +43,8 @@ async function start(
 
 /** `node:http` sends the path as written, where `fetch` would tidy it first. */
 function ask(path: string): Promise<{ status: number; body: string }> {
-  const { port } = view?.served.server.address() as AddressInfo;
+  if (view === undefined) throw new Error('no view was opened');
+  const { port } = view.served.server.address() as AddressInfo;
   return new Promise((resolve, reject) => {
     get({ host: '127.0.0.1', port, path, agent: false }, (response) => {
       let body = '';

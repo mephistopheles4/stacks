@@ -217,6 +217,10 @@ const ALLOWED = [
   // itself; the root is a parameter, so it does not know which tree it was
   // pointed at, and it writes nothing outside `os.tmpdir()`.
   'scripts/lib/duplication.ts',
+  // Runs Oxlint for the two complexity counters: it reads the source files it is
+  // asked to count, and writes copies of the ones holding a disable directive to
+  // a folder of its own under `os.tmpdir()`, which it removes.
+  'scripts/lib/oxlint-report.ts',
   // Writes `jscpd.history.json`, one fixed filename at the repo root, and
   // nothing else: the one write `pnpm duplication:report --history` makes,
   // kept in its own module so the script itself stays under this gate. It holds
