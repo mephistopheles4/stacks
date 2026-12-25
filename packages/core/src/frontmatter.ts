@@ -92,7 +92,8 @@ export const FRONTMATTER_CONTRACT = {
  */
 export const FRONTMATTER_BLOCK = /^﻿?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
-const FRONTMATTER_OPENING = /^\uFEFF?---[ \t]*\r?\n/;
+/** An opening fence with no closing one right under it: `FRONTMATTER_BLOCK` misses an empty block. */
+const FRONTMATTER_OPENING = /^\uFEFF?---[ \t]*\r?\n(?!---[ \t]*(?:\r?\n|$))/;
 
 export function parseNote(source: string, sourcePath: string): ParsedNote {
   const match = FRONTMATTER_BLOCK.exec(source);

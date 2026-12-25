@@ -73,6 +73,12 @@ const CORPUS: readonly Hostile[] = [
     why: 'a rule is not frontmatter, and a quoted "type: book" claims nothing',
   },
   {
+    name: 'an empty frontmatter block that is closed',
+    source: '---\n---\n\ntype: book\n',
+    expected: 'not-a-book',
+    why: 'the closing fence is there, so saying it is missing would be false',
+  },
+  {
     name: 'a "type: book" line with no fence above it',
     source: 'type: book\ntitle: The Missing Fence\n\nBody text.\n',
     expected: 'not-a-book',
