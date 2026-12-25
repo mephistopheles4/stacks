@@ -51,6 +51,7 @@ describe('the picker', () => {
       current: DEFAULT_ROOM_ID,
       store: memoryStore(),
       search: () => '',
+      stay: vi.fn(),
       open: vi.fn(),
     });
     expect(picker).toBeUndefined();
@@ -63,6 +64,7 @@ describe('the picker', () => {
       current: DEFAULT_ROOM_ID,
       store: memoryStore(),
       search: () => '',
+      stay: vi.fn(),
       open: vi.fn(),
     });
     expect([...host.querySelectorAll('option')].map((o) => o.textContent)).toEqual([
@@ -78,6 +80,7 @@ describe('the picker', () => {
       current: DEFAULT_ROOM_ID,
       store: memoryStore(),
       search: () => '',
+      stay: vi.fn(),
       open: vi.fn(),
     });
     const select = host.querySelector('select');
@@ -100,6 +103,7 @@ describe('the picker', () => {
       current: DEFAULT_ROOM_ID,
       store: memoryStore(),
       search: () => '',
+      stay: vi.fn(),
       open: vi.fn(),
     });
     const select = host.querySelector('select');
@@ -116,6 +120,7 @@ describe('the picker', () => {
       current: DEFAULT_ROOM_ID,
       store,
       search: () => '?debug&woodSeed=a',
+      stay: vi.fn(),
       open,
     });
     const select = host.querySelector('select');
@@ -147,6 +152,7 @@ describe('the picker', () => {
       current: DEFAULT_ROOM_ID,
       store: blocked,
       search: () => '',
+      stay: vi.fn(),
       open,
     });
     const select = host.querySelector('select');
@@ -165,6 +171,7 @@ describe('the picker', () => {
       current: DEFAULT_ROOM_ID,
       store,
       search: () => '',
+      stay: vi.fn(),
       open,
     });
     const select = host.querySelector('select');
@@ -178,6 +185,126 @@ describe('the picker', () => {
     expect(store.data.size).toBe(0);
   });
 
+  /** The picker over the test rooms, with what it was told to do. */
+  function mounted(search = '', current: RoomId = DEFAULT_ROOM_ID) {
+    const open = vi.fn();
+    const stay = vi.fn();
+    const picker = mountRoomPicker({
+      host,
+      catalogue: TEST_ROOMS,
+      current,
+      store: memoryStore(),
+      search: () => search,
+      stay,
+      open,
+    });
+    const select = host.querySelector('select');
+    if (select === null) throw new Error('no select');
+    return { picker, select, open, stay };
+  }
+
+  /** Presses a key on the picker; true when the picker kept it from the browser. */
+  function press(select: HTMLSelectElement, key: string, init: KeyboardEventInit = {}): boolean {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    select.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it.each([
+    'ArrowDown',
+    'ArrowUp',
+    'ArrowLeft',
+    'ArrowRight',
+    'Home',
+    'End',
+    'PageDown',
+    'PageUp',
+    's',
+  ])('opens the list on %s, where the browser would have changed the room', (key) => {
+    const { select, open } = mounted();
+    const showPicker = vi.fn();
+    select.showPicker = showPicker;
+    expect(press(select, key)).toBe(true);
+    expect(showPicker).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Tab', {}],
+    ['Enter', {}],
+    [' ', {}],
+    ['ArrowDown', { altKey: true }],
+    ['r', { ctrlKey: true }],
+    ['r', { metaKey: true }],
+  ])('leaves %s %j to the browser', (key, init) => {
+    const { select } = mounted();
+    const showPicker = vi.fn();
+    select.showPicker = showPicker;
+    expect(press(select, key, init)).toBe(false);
+    expect(showPicker).not.toHaveBeenCalled();
+  });
+
+  it('leaves the arrow to the browser when the list will not open', () => {
+    const { select } = mounted();
+    select.showPicker = () => {
+      throw new Error('NotAllowedError');
+    };
+    expect(press(select, 'ArrowDown')).toBe(false);
+  });
+
+  it('says that a pick opens the page again, to a screen reader', () => {
+    const { select } = mounted();
+    const note = document.getElementById(select.getAttribute('aria-describedby') ?? '');
+    expect(note?.textContent).not.toBe('');
+    expect(note?.className).toBe('visually-hidden');
+  });
+
+  /** The room on screen and the other one: from both sides, so neither can be assumed. */
+  const BOTH_WAYS = [
+    ['reading-corner', 'test-room'],
+    ['test-room', 'reading-corner'],
+  ] as [RoomId, RoomId][];
+
+  it.each(BOTH_WAYS)(
+    'names the room on screen again when Back brings the page out of the cache: %s',
+    (current, other) => {
+      const { select, picker } = mounted('', current);
+      const back = (persisted: boolean): void => {
+        const event = new Event('pageshow');
+        Object.defineProperty(event, 'persisted', { value: persisted });
+        window.dispatchEvent(event);
+      };
+      select.value = other;
+      back(false);
+      expect(select.value).toBe(other);
+      back(true);
+      expect(select.value).toBe(current);
+      picker?.dispose();
+      select.value = other;
+      back(true);
+      expect(select.value).toBe(other);
+    },
+  );
+
+  it.each(BOTH_WAYS)(
+    'writes the room on screen into an address that names none, so Back returns to it: %s',
+    (current, other) => {
+      const { select, stay, open } = mounted('?debug', current);
+      select.value = other;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(stay).toHaveBeenCalledExactlyOnceWith(`?debug&room=${current}`);
+      expect(stay.mock.invocationCallOrder[0]).toBeLessThan(open.mock.invocationCallOrder[0] ?? 0);
+    },
+  );
+
+  it('leaves an address that already names the room on screen as it is', () => {
+    const { select, stay, open } = mounted('?room=reading-corner');
+    select.value = 'test-room';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(stay).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledOnce();
+  });
+
   it('is taken out again by dispose', () => {
     const picker = mountRoomPicker({
       host,
@@ -185,6 +312,7 @@ describe('the picker', () => {
       current: DEFAULT_ROOM_ID,
       store: memoryStore(),
       search: () => '',
+      stay: vi.fn(),
       open: vi.fn(),
     });
     picker?.dispose();

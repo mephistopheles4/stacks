@@ -53,6 +53,10 @@ beforeAll(() => {
           '',
           [
             heading('notice-credits-title', '3D credits'),
+            node('a', 'credits-jump', 'Hall', [], { href: '#credits-hall' }),
+            node('h2', 'credits-hall', 'Hall', [], { tabindex: '-1' }),
+            node('a', 'hall-asset', 'Desk', [], { href: 'https://example.org/desk' }),
+            node('a', 'hall-rug', 'Rug', [], { href: 'https://example.org/rug' }),
             node('a', 'credits-back', 'Back to attribution', [], { href: '/attribution' }),
           ],
           { hidden: '' },
@@ -116,6 +120,53 @@ describe('mountNotices: the 3D credits are a panel of this modal (#621)', () => 
     expect(shown('notice-attribution')).toBe(true);
     expect(shown('notice-credits')).toBe(false);
     inside.remove();
+  });
+});
+
+describe('mountNotices: the links to a room inside the 3D credits', () => {
+  const openCredits = (): void => {
+    const inside = node('a', 'credits-link', 'see the 3D credits', [], {
+      href: '/attribution#credits',
+    });
+    (document.getElementById('text') as HTMLElement).append(inside);
+    click(link);
+    click(inside);
+    inside.remove();
+  };
+  const tab = (shiftKey: boolean): string | undefined => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, cancelable: true }));
+    return document.activeElement?.id;
+  };
+
+  it('goes to the room, and adds nothing to the address or the history', () => {
+    const hall = document.getElementById('credits-hall') as HTMLElement;
+    const scroll = vi.spyOn(hall, 'scrollIntoView').mockImplementation(() => undefined);
+    const entries = history.length;
+    openCredits();
+    expect(click(document.getElementById('credits-jump') as HTMLElement)).toBe(true);
+    expect(scroll).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(hall);
+    expect(dialog.open).toBe(true);
+    expect(location.hash).toBe('');
+    expect(history.length).toBe(entries);
+    scroll.mockRestore();
+  });
+
+  it.each([
+    [false, 'hall-asset'],
+    [true, 'credits-jump'],
+  ])('goes on from the room it went to (Shift+Tab: %s)', (backwards, expected) => {
+    openCredits();
+    click(document.getElementById('credits-jump') as HTMLElement);
+    expect(tab(backwards)).toBe(expected);
+  });
+
+  it('leaves a link to a room that is not there to the browser', () => {
+    const stray = node('a', 'stray', 'Attic', [], { href: '#credits-attic' });
+    (document.getElementById('text') as HTMLElement).append(stray);
+    click(link);
+    expect(click(stray)).toBe(false);
+    stray.remove();
   });
 });
 

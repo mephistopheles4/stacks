@@ -63,11 +63,14 @@ import PrivacyNotice from '../components/PrivacyNotice.astro';
   /*
     The close X sits in the sheet's top right corner, on the title's row, so the title is the
     first thing in the sheet and no band is left above it. The heading keeps clear of the X on its
-    right, so a long title wraps before it reaches it.
+    right, so a long title wraps before it reaches it. The X stays there while the text scrolls
+    under it, on the sheet's own ground so no line shows through: the 3D credits are some fifteen
+    phone screens long. The X's margins give back the 2.75rem it is high, so the title stays beside it.
   */
   .notice-sheet {
-    position: relative;
-    padding: 1.25rem clamp(1.25rem, 5vw, 2.5rem) clamp(1.25rem, 5vw, 2.5rem);
+    --side: clamp(1.25rem, 5vw, 2.5rem);
+
+    padding: 1.25rem var(--side) var(--side);
   }
 
   .notice-sheet :global(h1) {
@@ -75,24 +78,25 @@ import PrivacyNotice from '../components/PrivacyNotice.astro';
   }
 
   .notice-close {
-    position: absolute;
+    position: sticky;
     top: 0.75rem;
-    right: 0.75rem;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
     width: 2.75rem;
     height: 2.75rem;
+    margin: -0.5rem calc(0.75rem - var(--side)) -2.25rem auto;
     padding: 0;
     border: 1px solid rgba(242, 232, 220, 0.4);
     border-radius: 50%;
-    background: transparent;
+    background: #1a1613;
     color: #f2e8dc;
     cursor: pointer;
   }
 
   .notice-close:hover {
-    background: rgba(242, 232, 220, 0.12);
+    background: #342f2c;
   }
 
   .notice-dialog :global(:focus-visible) {

@@ -160,7 +160,7 @@ const pageUrl = absoluteUrl('/', Astro.site);
 
   /*
     The one dark backing for text drawn over the 3D picture: the hint, the
-    bottom-left links and the Ask button. A room can be any colour behind them,
+    bottom-left links, the room picker and the Ask button. A room can be any colour behind them,
     so the text is only ever read against this.
   */
   .plate {
@@ -286,7 +286,7 @@ const pageUrl = absoluteUrl('/', Astro.site);
     40rem the space left of the panel is too thin: the X would sit on the
     brand, so the controls wait under the panel there. 27rem
     is the panel's own width, `min(27rem, 100%)` in ../ask/Ask.astro: change
-    one and change the other.
+    one and change the other, and the picker's 68rem in ../components/Shelf.astro.
   */
   @media (min-width: 40rem) {
     body:has(#ask-panel:not([hidden])) .held-controls {

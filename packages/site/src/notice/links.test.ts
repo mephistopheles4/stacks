@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noticeFor, type ClickRead } from './links.ts';
+import { creditsAnchor, noticeFor, type ClickRead } from './links.ts';
 
 /** A plain left-click, which is what opens a notice (site-notices C2). */
 const plain: ClickRead = {
@@ -51,5 +51,22 @@ describe('noticeFor: which notice a click opens', () => {
     ['a name every object inherits', 'constructor'],
   ])('is not a notice link: %s', (_, href) => {
     expect(noticeFor(href, plain)).toBeUndefined();
+  });
+});
+
+describe('creditsAnchor: a link to one room inside the 3D credits', () => {
+  it('names the heading a plain click goes to', () => {
+    expect(creditsAnchor('#credits-reading-corner', plain)).toBe('credits-reading-corner');
+  });
+
+  it.each([null, '#', '#credits', '#credits-', '#other', '/attribution#credits-hall'])(
+    'is not such a link: %s',
+    (href) => {
+      expect(creditsAnchor(href, plain)).toBeUndefined();
+    },
+  );
+
+  it('leaves a modified click to the browser', () => {
+    expect(creditsAnchor('#credits-hall', { ...plain, ctrlKey: true })).toBeUndefined();
   });
 });

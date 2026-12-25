@@ -548,6 +548,9 @@ export async function boot(
       current: chosen,
       store,
       search: () => window.location.search,
+      stay: (search) => {
+        window.history.replaceState(window.history.state, '', search + window.location.hash);
+      },
       open: (search) => {
         window.location.assign(search);
       },
