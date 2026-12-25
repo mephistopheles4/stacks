@@ -6,6 +6,10 @@
  * serving the result. Edit a note in Obsidian and the shelf follows a second
  * later; the page reloads itself because `boot.ts` polls `library.json` in dev.
  *
+ * With STACKS_DEV_HOST on, a phone on the same network gets the built site from
+ * a static server of its own, and the phone view does the vault's builds in place
+ * of the watcher. The dev server stays on this machine.
+ *
  * Spawned by hand rather than with a runner dependency: two children, piped
  * output and a shared shutdown is not worth another package.
  *
@@ -15,7 +19,10 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
+import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
+import { SWITCH_VARIABLE } from '../packages/site/src/analytics/switch.ts';
+import { startPhoneView, watchFolders } from './lib/phone-view.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { shellCommand } from './lib/run.ts';
 
@@ -27,9 +34,10 @@ import { shellCommand } from './lib/run.ts';
 loadEnv();
 
 const PORT = Number(process.env['PORT'] ?? 4322);
+const PHONE_PORT = PORT + 1;
 
 /**
- * Whether the dev server listens on the network as well as on this machine.
+ * Whether the built site is served to the network.
  *
  * Opt-in, and off by default, because it is the one setting here with a
  * consequence outside this computer: bound to the network, anything on the same
@@ -68,7 +76,7 @@ const vault = vaultPath();
 console.log(`vault  ${vault}`);
 console.log(`site   http://localhost:${PORT}`);
 if (ON_NETWORK) {
-  for (const address of lanAddresses()) console.log(`phone  http://${address}:${PORT}`);
+  for (const address of lanAddresses()) console.log(`phone  http://${address}:${PHONE_PORT}`);
 }
 console.log('');
 
@@ -108,23 +116,70 @@ function shutdown(): void {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-start('vault', 'pnpm', [
+const VAULT_BUILD = [
   'stacks',
   'build',
   '--public',
-  '--watch',
   '--vault',
   `"${vault}"`,
   '--assets',
   'packages/site/public',
-]);
+];
 
-start('site', 'pnpm', [
-  '--filter',
-  '@stacks/site',
-  'run',
-  'dev',
-  '--port',
-  String(PORT),
-  ...(ON_NETWORK ? ['--host'] : []),
-]);
+// With the phone view on, that view builds the vault itself, below: a build that
+// fails there takes the phone's page down, which a separate watcher could not do.
+if (!ON_NETWORK) start('vault', 'pnpm', [...VAULT_BUILD, '--watch']);
+
+start('site', 'pnpm', ['--filter', '@stacks/site', 'run', 'dev', '--port', String(PORT)]);
+
+/** A build still running after this is stopped, and counts as failed. */
+const BUILD_LIMIT_MS = 180_000;
+
+/** Runs one `pnpm` command to its end, printing what it writes to `stderr`. */
+function runToEnd(label: string, args: readonly string[], env: NodeJS.ProcessEnv): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(shellCommand('pnpm', args), {
+      cwd: REPO_ROOT,
+      shell: true,
+      stdio: ['ignore', 'ignore', 'inherit'],
+      timeout: BUILD_LIMIT_MS,
+      env,
+    });
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`the ${label} build exited ${String(code)}`));
+    });
+  });
+}
+
+if (ON_NETWORK) {
+  const site = join(REPO_ROOT, 'packages', 'site');
+  try {
+    const phone = await startPhoneView({
+      folder: join(REPO_ROOT, 'artifacts', 'phone-view'),
+      host: '0.0.0.0',
+      port: PHONE_PORT,
+      buildVault: () => runToEnd('vault', VAULT_BUILD, process.env),
+      // Analytics off, so a phone at home is never counted.
+      buildSite: (outDir) =>
+        runToEnd(
+          'site',
+          ['--filter', '@stacks/site', 'exec', 'astro', 'build', '--outDir', `"${outDir}"`],
+          { ...process.env, [SWITCH_VARIABLE]: '' },
+        ),
+      log: (line) => {
+        console.log(`[phone] ${line}`);
+      },
+    });
+    // Not `public/`: every build writes there.
+    watchFolders(
+      [vault, join(site, 'src'), join(REPO_ROOT, 'packages', 'core', 'src')],
+      () => void phone.rebuild(),
+    );
+    await phone.rebuild();
+  } catch (error) {
+    console.error(`[phone] could not start: ${String(error)}`);
+    shutdown();
+  }
+}

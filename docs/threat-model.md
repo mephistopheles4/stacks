@@ -59,6 +59,9 @@ book's `## Thoughts` as plain text in `notes/<id>.json`. No other part of a note
 body, in any build (invariant 2). Also out, from visitors' browsers: page views to
 Cloudflare Web Analytics, and to Plausible when switched on (approved by the
 optional-Plausible spec).
+And out, while the owner has `STACKS_DEV_HOST` on: anyone on the same network can
+open the finished public build over plain HTTP, on the phone view's port
+([ADR-0263](adr/0263-a-phone-is-served-the-built-site.md)).
 
 **Controls:**
 
@@ -94,6 +97,13 @@ optional-Plausible spec).
   `scripts/lib/confinement-probe.ts`, `scripts/lib/fixture-dist.ts`.
 - *Repo.* A room id reaches a path only as a key of `ROOMS` (`isRoomId`); any other loads
   the default room ([ADR-0180](adr/0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md)).
+- *Repo.* The phone view serves only files inside a finished public build, and
+  nothing after a vault or site build that failed. `pnpm dev:watch` starts the dev
+  server on this machine alone, so it is not reachable from the network. It does
+  not hold for a dev server started by hand with `--host`. A book made private
+  stays on the page until the next build finishes, or until some other change when
+  the vault's `Library/` is a link the watcher cannot see behind. The checks
+  `deploy:site` runs on `dist/` do not run on this build.
 - *Host.* None. Whatever is uploaded is public.
 
 **Residual:** What you publish.

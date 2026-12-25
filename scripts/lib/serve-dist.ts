@@ -19,7 +19,7 @@
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import { resolve, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 
 /** The paths a staged library occupies. Everything else is the build's. */
 export const LIBRARY_PATHS: readonly string[] = ['library.json', 'covers'];
@@ -139,8 +139,11 @@ export function serveDist(options: ServeOptions): Promise<Served> {
     const url = request.url ?? '/';
     const served = resolveServedPath(url, options.overlay === undefined ? [] : LIBRARY_PATHS);
     const base = served?.from === 'overlay' ? options.overlay : options.root;
-    const file =
+    const named =
       served === undefined || base === undefined ? undefined : fileWithin(base, served.segments);
+    // The site links to `/privacy`, which the host answers with that folder's page.
+    const isFolder = named !== undefined && existsSync(named) && statSync(named).isDirectory();
+    const file = isFolder ? join(named, 'index.html') : named;
     if (file === undefined || !existsSync(file) || !statSync(file).isFile()) {
       response.writeHead(404).end('not found');
       return;

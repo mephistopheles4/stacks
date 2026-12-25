@@ -206,3 +206,4 @@ Two other files hold what these deliberately do not:
 | [0254](./0254-doctoc-writes-the-tables-of-contents.md) | doctoc writes the tables of contents, as Stacks' own check, and `pact/deps` goes (STACKS-43; supersedes 0247 and parts of 0198) |
 | [0258](./0258-a-hand-run-command-may-replace-a-cover.md) | A hand-run command may replace a cover, one yes at a time, and keeps the old file (STACKS-16; owner decision) |
 | [0262](./0262-the-scriptorium-is-the-second-room.md) | The scriptorium is the second room: one baked texture a part, a lens of its own, and the picker at the bottom middle (STACKS-42; amends 0171 item 2, and 0180 items 1 and 6) |
+| [0263](./0263-a-phone-is-served-the-built-site.md) | A phone is served the built site, and the dev server stays on this machine (STACKS-46; changes what 0020's setting serves) |
