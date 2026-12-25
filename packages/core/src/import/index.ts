@@ -4,7 +4,7 @@ import { checkReadable } from '../check-readable.ts';
 import { coverUrls, lookup, type MetadataOptions } from '../metadata/index.ts';
 import type { HttpGet } from '../metadata/http.ts';
 import { checkedReadingLanguage } from '../metadata/language.ts';
-import { isProbablySameBook, normaliseIsbn, normaliseTitleAuthor } from '../identity.ts';
+import { isProbablyShelved, normaliseIsbn, normaliseTitleAuthor } from '../identity.ts';
 import { keyIfPresent } from '../key-if-present.ts';
 import type { Format } from '../formats.ts';
 import type { Binding, BookInput, BookStatus } from '../types.ts';
@@ -192,6 +192,7 @@ interface SeenBook {
   readonly isbn: string;
   readonly titleAuthor: string;
   readonly title: string;
+  readonly author?: string;
   readonly sourcePath?: string;
   readonly status?: BookStatus;
   readonly binding?: Binding;
@@ -206,6 +207,7 @@ function seenBook(book: BookInput & { sourcePath?: string; binding?: Binding }):
     title: book.title,
     tags: book.tags ?? [],
     formats: book.formats ?? [],
+    ...keyIfPresent('author', book.author),
     ...keyIfPresent('sourcePath', book.sourcePath),
     ...keyIfPresent('status', book.status),
     ...keyIfPresent('binding', book.binding),
@@ -285,5 +287,5 @@ function findMatches(
   const name = normaliseTitleAuthor(titleAuthor);
   const exact = seen.filter((book) => normaliseTitleAuthor(book.titleAuthor) === name);
   if (name.length > 0 && exact.length > 0) return exact;
-  return seen.filter((book) => isProbablySameBook(titleAuthor, book.titleAuthor));
+  return seen.filter((book) => isProbablyShelved(titleAuthor, book));
 }

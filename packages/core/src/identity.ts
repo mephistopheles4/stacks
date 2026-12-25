@@ -124,6 +124,21 @@ export function isProbablySameBook(a: string, b: string): boolean {
 }
 
 /**
+ * Is this "title author" string the shelved book?
+ *
+ * Asked with all its authors, then with each one alone: an export often names only the first, and
+ * the others would count against the match.
+ */
+export function isProbablyShelved(
+  titleAuthor: string,
+  book: { readonly title: string; readonly author?: string },
+): boolean {
+  const all = book.author ?? '';
+  const each = all.split(',').filter((name) => name.trim().length > 0);
+  return [all, ...each].some((names) => isProbablySameBook(titleAuthor, `${book.title} ${names}`));
+}
+
+/**
  * Study guides, summaries, workbooks and journals that borrow a title wholesale.
  *
  * **`journal` is here because no threshold can separate it from a subtitle.**

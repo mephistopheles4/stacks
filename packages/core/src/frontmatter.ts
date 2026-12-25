@@ -227,7 +227,7 @@ function asString(value: unknown): string | undefined {
  */
 function asAuthor(value: unknown): string | undefined {
   if (!Array.isArray(value)) return asString(value);
-  const names = value.flat(Infinity).map(asString);
+  const names = value.flat(2).map(asString);
   return asString(names.filter((name) => name !== undefined).join(', '));
 }
 

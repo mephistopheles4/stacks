@@ -82,6 +82,8 @@ describe('parseNote — hand-edited notes are first-class', () => {
     expect(authorOf('[Ada Whitlock, Marisol Vane]')).toBe('Ada Whitlock, Marisol Vane');
     expect(authorOf('[[Ada Whitlock]]')).toBe('Ada Whitlock');
     expect(authorOf('[]')).toBeUndefined();
+    // A list that holds itself must not break the build.
+    expect(authorOf('&a [Ada Whitlock, *a]')).toContain('Ada Whitlock');
   });
 
   it('defaults a missing status to read, and falls back on an unknown one', () => {

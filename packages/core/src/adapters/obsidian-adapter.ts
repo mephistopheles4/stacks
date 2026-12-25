@@ -4,7 +4,7 @@ import { stringify as stringifyYaml } from 'yaml';
 import { coverFileName } from '../covers/cover-path.ts';
 import { FRONTMATTER_BLOCK, isBrokenBook, parseNote } from '../frontmatter.ts';
 import type { Format } from '../formats.ts';
-import { isProbablySameBook, normaliseTitleAuthor, toObsidianTag } from '../identity.ts';
+import { isProbablyShelved, normaliseTitleAuthor, toObsidianTag } from '../identity.ts';
 import type { BookInput, BookRecord } from '../types.ts';
 import { addFormatToBlock } from './format-list.ts';
 import {
@@ -309,9 +309,7 @@ export class ObsidianAdapter implements VaultAdapter {
 
     if (normaliseTitleAuthor(titleAuthor).length === 0) return false;
 
-    return books.some((book) =>
-      isProbablySameBook(titleAuthor, `${book.title} ${book.author ?? ''}`),
-    );
+    return books.some((book) => isProbablyShelved(titleAuthor, book));
   }
 
   coverDir(): string {
