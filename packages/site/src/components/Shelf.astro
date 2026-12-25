@@ -77,13 +77,29 @@
     z-index: 5;
   }
 
+  /*
+   * Every page is laid out 460px wide and then drawn smaller: about 0.8 of that in a 1280x800
+   * window and 0.68 on a 390px phone. So these three are larger than what lands on the screen,
+   * and a phone's page, which `held-page.ts` marks, has its own: details of 13px or more there,
+   * and targets of 44px.
+   */
   .shelf :global(.held-page) {
+    --held-text: 18px;
+    --held-small: 16px;
+    --held-target: 60px;
+
     box-sizing: border-box;
     padding: 44px 40px;
     overflow: hidden;
     color: #2b2520;
-    font: 17px/1.55 Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+    font: var(--held-text)/1.55 Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
     overflow-wrap: anywhere;
+  }
+
+  .shelf :global(.held-page-narrow) {
+    --held-text: 22px;
+    --held-small: 20px;
+    --held-target: 66px;
   }
 
   /* Focused by script when the book is opened from its button: no ring on a 3D page. */
@@ -100,11 +116,8 @@
 
   .shelf :global(.held-title) {
     margin: 0;
-    font: 600 26px/1.2 Georgia, serif;
-  }
-
-  .shelf :global(.held-page-right .held-title) {
-    font-size: 22px;
+    font: 600 28px/1.2 Georgia, serif;
+    text-wrap: balance;
   }
 
   .shelf :global(.held-author) {
@@ -119,10 +132,10 @@
 
   .shelf :global(.held-label) {
     margin: 0 0 22px;
-    font: 600 12px/1 ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: 0.14em;
+    font: 600 calc(var(--held-small) - 2px) / 1 ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #8a7d6c;
+    color: #5d5347;
   }
 
   .shelf :global(.held-thoughts p:not(.held-label)) {
@@ -146,26 +159,44 @@
   .shelf :global(.held-page .object),
   .shelf :global(.held-page .formats),
   .shelf :global(.held-page .subjects) {
-    margin: 0 0 8px;
-    font: 14px/1.5 ui-sans-serif, system-ui, sans-serif;
+    margin: 0 0 6px;
+    font: var(--held-small)/1.45 ui-sans-serif, system-ui, sans-serif;
     color: #5d5347;
+  }
+
+  /* What the reader did with the book, then a gap, then what the book is. */
+  .shelf :global(.held-page :is(.reading, .tags) + :is(.object, .formats, .subjects)) {
+    margin-top: 20px;
   }
 
   .shelf :global(.held-page .card-links) {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 0.85rem;
     margin-top: 10px;
-    font: 14px/1.5 ui-sans-serif, system-ui, sans-serif;
+    font: var(--held-small)/1.5 ui-sans-serif, system-ui, sans-serif;
   }
 
   .shelf :global(.held-page .card-link) {
     display: inline-flex;
     align-items: center;
     /* WCAG 2.5.5: the row is the page's main tappable content. */
-    min-height: 2.75rem;
+    min-height: var(--held-target);
     color: #5d5347;
-    text-decoration: none;
+    text-underline-offset: 0.2em;
+  }
+
+  /* A mark is a round target like the back arrow's. */
+  .shelf :global(.held-page .card-link:has(.card-mark)) {
+    box-sizing: border-box;
+    justify-content: center;
+    width: var(--held-target);
+    border: 1px solid transparent;
+    border-radius: 50%;
+  }
+
+  /* The first mark, not the empty edge of its target, stands on the text's left edge. */
+  .shelf :global(.held-page .card-links:has(.card-mark)) {
+    margin-left: calc((1.5em - var(--held-target)) / 2);
   }
 
   .shelf :global(.held-page .card-link:hover),
@@ -173,9 +204,13 @@
     color: #2b2520;
   }
 
+  .shelf :global(.held-page .card-link:has(.card-mark):hover) {
+    border-color: rgba(43, 37, 32, 0.3);
+  }
+
   .shelf :global(.held-page .card-mark) {
-    width: 1.35rem;
-    height: 1.35rem;
+    width: 1.5em;
+    height: 1.5em;
     fill: currentColor;
   }
 
@@ -183,15 +218,19 @@
   .shelf :global(.held-page .held-close) {
     display: inline-flex;
     align-items: center;
-    min-height: 2.75rem;
-    margin: 12px 12px 0 0;
-    padding: 0 14px;
+    min-height: var(--held-target);
+    margin: 12px 0 0;
+    padding: 0 18px;
     border: 1px solid rgba(43, 37, 32, 0.3);
     border-radius: 6px;
     background: transparent;
     color: #2b2520;
-    font: 14px/1 ui-sans-serif, system-ui, sans-serif;
+    font: var(--held-small)/1 ui-sans-serif, system-ui, sans-serif;
     cursor: pointer;
+  }
+
+  .shelf :global(.held-page .held-close-foot:hover) {
+    border-color: #2b2520;
   }
 
   /*
@@ -200,7 +239,8 @@
     square the size of a fingertip, borderless until it is pointed at: at the
     top left of the left page, which never scrolls; on a phone, at the top of
     the right page, held in view by `sticky` while the Thoughts scroll under it,
-    there on a ground of the page's own paper so no line shows through. On the
+    there on a ground of the page's own paper so no line shows through, which fades
+    out at its rim so it is no disc on the shade beside the fold. On the
     right page it has a row of its own, so it never sits on the title; on the
     left page it is out of the flow, and the page's 44px of padding keeps it
     off the centred title.
@@ -209,9 +249,16 @@
     gap: 8px;
   }
 
+  .shelf :global(.held-page .held-close-foot svg) {
+    width: 1.2em;
+    height: 1.2em;
+  }
+
   .shelf :global(.held-page .held-close) {
+    box-sizing: border-box;
     justify-content: center;
-    width: 2.75rem;
+    width: var(--held-target);
+    height: var(--held-target);
     margin: 0;
     padding: 0;
     border-color: transparent;
@@ -225,14 +272,14 @@
   }
 
   .shelf :global(.held-page .held-close svg) {
-    width: 22px;
-    height: 22px;
+    width: 26px;
+    height: 26px;
   }
 
   .shelf :global(.held-page-left .held-close) {
     position: absolute;
-    top: 20px;
-    left: 20px;
+    top: 14px;
+    left: 14px;
   }
 
   .shelf :global(.held-page-right .held-close) {
@@ -241,18 +288,8 @@
        the margin, so it rests where it was laid out and scrolls nowhere. */
     top: -28px;
     z-index: 1;
-    background: #ece2cf;
-    margin: -28px 0 18px -20px;
-  }
-
-  /*
-    The phone frames the right page alone, drawn at about two thirds of its
-    size, so the arrow is enlarged on the page to land near the X's 2.75rem on
-    screen, a fingertip's target.
-  */
-  .shelf :global(.held-page-right .held-close) {
-    width: 4.25rem;
-    height: 4.25rem;
+    background: radial-gradient(circle closest-side, #ece2cf 60%, transparent);
+    margin: -28px 0 14px -17px;
   }
 
   .shelf :global(.held-page-right .held-close svg) {

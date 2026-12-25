@@ -93,6 +93,10 @@ describe('the left-hand page', () => {
       'title',
     ]);
   });
+
+  it('is blank on a phone, which shows a strip of it and says it all on the right', () => {
+    expect(leftPageBlocks(book(), { narrow: true })).toEqual([]);
+  });
 });
 
 describe('the right-hand page', () => {
@@ -196,6 +200,11 @@ describe('the pages as built', () => {
     expect(title?.children).toEqual([]);
     expect(author?.textContent).toBe(AUTHOR);
     expect(markupWrites).toEqual([]);
+  });
+
+  it('marks the pages a phone draws smaller, so the styles can lay them out larger', () => {
+    expect(build(true).right.className).toContain('held-page-narrow');
+    expect(build(false).right.className).not.toContain('held-page-narrow');
   });
 
   it('draws the formats line on the right-hand page', () => {
