@@ -129,7 +129,7 @@ export function parseNote(source: string, sourcePath: string): ParsedNote {
       title,
       status: readStatus(fields['status']),
       tags: readTags(fields['tags']),
-      ...keyIfPresent('author', asString(fields['author'])),
+      ...keyIfPresent('author', asAuthor(fields['author'])),
       ...keyIfPresent('isbn', asString(fields['isbn'])),
       ...keyIfPresent('started', asDate(fields['started'])),
       ...keyIfPresent('finished', asDate(fields['finished'])),
@@ -219,6 +219,16 @@ function asString(value: unknown): string | undefined {
   // that constantly.
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   return undefined;
+}
+
+/**
+ * One author line, a list joined with commas as the providers join theirs. Flattened, because YAML
+ * reads an unquoted `[[Name]]` as a list inside a list.
+ */
+function asAuthor(value: unknown): string | undefined {
+  if (!Array.isArray(value)) return asString(value);
+  const names = value.flat(2).map(asString);
+  return asString(names.filter((name) => name !== undefined).join(', '));
 }
 
 /**

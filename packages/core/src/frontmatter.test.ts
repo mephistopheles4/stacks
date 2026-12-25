@@ -76,6 +76,16 @@ describe('parseNote — hand-edited notes are first-class', () => {
     expect(result.record.author).toContain('Ada Whitlock');
   });
 
+  it('reads a list of authors as one line, and an empty one as no author', () => {
+    const authorOf = (value: string) =>
+      pick(parseNote(`---\ntype: book\ntitle: X\nauthor: ${value}\n---\n`, 'x')).author;
+    expect(authorOf('[Ada Whitlock, Marisol Vane]')).toBe('Ada Whitlock, Marisol Vane');
+    expect(authorOf('[[Ada Whitlock]]')).toBe('Ada Whitlock');
+    expect(authorOf('[]')).toBeUndefined();
+    // A list that holds itself must not break the build.
+    expect(authorOf('&a [Ada Whitlock, *a]')).toContain('Ada Whitlock');
+  });
+
   it('defaults a missing status to read, and falls back on an unknown one', () => {
     const base = '---\ntype: book\ntitle: X\n';
     expect(pick(parseNote(`${base}---\n`, 'x')).status).toBe('read');

@@ -134,6 +134,29 @@ describe('addBook — duplicate reporting', () => {
     expect(forced.kind).toBe('added');
   });
 
+  it('finds a shelved book by its short title alone, before asking a provider', async () => {
+    await vault.writeBook({ title: 'Staff Engineer', author: 'Someone Else, Will Larson' });
+
+    expect(await addBook('staff engineer', vault, noProvider)).toMatchObject({
+      kind: 'duplicate',
+      existing: 'Staff Engineer',
+      matchedBeforeLookup: true,
+    });
+  });
+
+  it('finds a shelved book when the provider names one of its two authors', async () => {
+    await vault.writeBook({ title: 'Staff Engineer', author: 'Someone Else, Will Larson' });
+    const title = 'Staff Engineer: Leadership Beyond the Management Track';
+    const oneAuthor: HttpGet = async (url) =>
+      url.includes('/search.json')
+        ? { docs: [{ title, author_name: ['Will Larson'] }] }
+        : undefined;
+
+    expect((await addBook('Leadership Beyond the Management Track', vault, oneAuthor)).kind).toBe(
+      'duplicate',
+    );
+  });
+
   it('says "already shelved", not "nothing found", when no provider knows the book', async () => {
     // The case that made this worth fixing: a book on your own shelf that
     // neither API can find reported "nothing found for …", which is true of the

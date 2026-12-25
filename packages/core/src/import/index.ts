@@ -4,7 +4,7 @@ import { checkReadable } from '../check-readable.ts';
 import { coverUrls, lookup, type MetadataOptions } from '../metadata/index.ts';
 import type { HttpGet } from '../metadata/http.ts';
 import { checkedReadingLanguage } from '../metadata/language.ts';
-import { isProbablySameBook, normaliseIsbn, normaliseTitleAuthor } from '../identity.ts';
+import { normaliseIsbn, normaliseTitleAuthor, probablyShelved } from '../identity.ts';
 import { keyIfPresent } from '../key-if-present.ts';
 import type { Format } from '../formats.ts';
 import type { Binding, BookInput, BookStatus } from '../types.ts';
@@ -109,9 +109,7 @@ export async function importBooks(
   const seen: SeenBook[] = existing.map(seenBook);
 
   for (const { input, coverUrl } of books) {
-    const titleAuthor = `${input.title} ${input.author ?? ''}`;
-
-    const matches = findMatches(seen, input.isbn ?? '', titleAuthor);
+    const matches = findMatches(seen, input);
     // An owned copy before a wishlist one, when both are on the shelf.
     const match = matches.find((book) => book.status !== 'wishlist') ?? matches[0];
     if (match !== undefined) {
@@ -192,6 +190,7 @@ interface SeenBook {
   readonly isbn: string;
   readonly titleAuthor: string;
   readonly title: string;
+  readonly author?: string;
   readonly sourcePath?: string;
   readonly status?: BookStatus;
   readonly binding?: Binding;
@@ -206,6 +205,7 @@ function seenBook(book: BookInput & { sourcePath?: string; binding?: Binding }):
     title: book.title,
     tags: book.tags ?? [],
     formats: book.formats ?? [],
+    ...keyIfPresent('author', book.author),
     ...keyIfPresent('sourcePath', book.sourcePath),
     ...keyIfPresent('status', book.status),
     ...keyIfPresent('binding', book.binding),
@@ -268,22 +268,18 @@ function describe(error: unknown): string {
  * duplicated *inside one export* would not be on disk for the second copy to
  * find — the run would claim it was adding both.
  *
- * Same rules as the adapter: ISBN first, then normalised title+author. Only the
+ * ISBN first, then normalised title+author. Only the
  * closest kind of match is returned, because a format is now written to one: a
  * note with the very title outranks one that merely resembles it, which can be
  * the sequel.
  */
-function findMatches(
-  seen: readonly SeenBook[],
-  isbn: string,
-  titleAuthor: string,
-): readonly SeenBook[] {
-  const wanted = normaliseIsbn(isbn);
+function findMatches(seen: readonly SeenBook[], input: BookInput): readonly SeenBook[] {
+  const wanted = normaliseIsbn(input.isbn ?? '');
   const byIsbn = seen.filter((book) => wanted.length > 0 && normaliseIsbn(book.isbn) === wanted);
   if (byIsbn.length > 0) return byIsbn;
 
-  const name = normaliseTitleAuthor(titleAuthor);
+  const name = normaliseTitleAuthor(`${input.title} ${input.author ?? ''}`);
   const exact = seen.filter((book) => normaliseTitleAuthor(book.titleAuthor) === name);
   if (name.length > 0 && exact.length > 0) return exact;
-  return seen.filter((book) => isProbablySameBook(titleAuthor, book.titleAuthor));
+  return probablyShelved(input, seen);
 }

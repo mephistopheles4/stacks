@@ -6,6 +6,7 @@ import {
   isValidIsbn,
   normaliseIsbn,
   normaliseTitleAuthor,
+  probablyShelved,
 } from './identity.ts';
 import { ABOUT_HEADING } from './enrich.ts';
 import {
@@ -233,8 +234,12 @@ function findShelved(
     if (byIsbn !== undefined) return byIsbn.title;
   }
 
-  const titleAuthor = `${title} ${author ?? ''}`;
-  return shelved.find((book) =>
-    isProbablySameBook(titleAuthor, `${book.title} ${book.author ?? ''}`),
-  )?.title;
+  // With no author to compare, a book of the very same title is the best answer there is.
+  if (author === undefined) {
+    const name = normaliseTitleAuthor(title);
+    const sameTitle = shelved.find((book) => normaliseTitleAuthor(book.title) === name);
+    if (name.length > 0 && sameTitle !== undefined) return sameTitle.title;
+  }
+
+  return probablyShelved({ title, ...keyIfPresent('author', author) }, shelved)[0]?.title;
 }
