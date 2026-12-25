@@ -320,9 +320,11 @@ older image. The build check
 waits out edge propagation before complaining, since a deploy is not live the
 instant `cf` returns.
 
-The cover check compares each cover's **size**, not its bytes: it reads the
-`content-length` the origin answers with. A different image of exactly the same
-size passes. A build with no covers skips the check and prints nothing.
+The cover check downloads each cover and compares its **bytes** with the build's,
+because the site Worker sends no `content-length` for a cover it does have. A cover
+that comes back as something other than an image is named and not compared: the site
+answers a path it does not have with the shelf's page. A build with no covers skips
+the check and prints nothing.
 
 It also compares the live page's `connect-src` with the shape the build
 produced, and a difference fails the run; the Analytics switch that changes
@@ -1736,7 +1738,7 @@ Facts about the machines and services this repository runs on, moved here unedit
 | **A GitHub Actions `schedule:` only fires from the default branch** | ℹ️ `.github/workflows/metrics.yml`'s nightly, and `workflow_dispatch` on it, cannot be observed from a pull-request branch: the file has to be on `main` first. The emitter half is testable locally; the workflow half is observed after merge, by dispatch |
 | **A check that only executes on `main` is a check no pull request can prove** | ⚠️ G17 (`deploy-branch`)'s real-checkout arm has a pull-request twin through a designed stop, and what stays `main`-only is the one decision `--any-branch` skips. The mechanism and what to do on a red `main` are on G17's row in [`gates.md`](gates.md) |
 | **`git checkout -- <path>` discards uncommitted work on a tracked file, and is a no-op on one only the working tree has** | ⚠️ reverting a planted defect takes the real edits with it when the plant and the work are both uncommitted. Commit before planting |
-| **A Cloudflare `HEAD` for a path this build does not have answers 200 with no `content-length`** | ⚠️ not a 404 and no size header. The cover comparison reports such covers `uncomparable`, counted and named, never as zero bytes and never silently dropped. See [the log](./log/2026-08-19-the-reading-half-lands-and-a-count-that-said-three.md) |
+| **The live site answers 200 with no `content-length`, for a cover it has and for a path it does not** | ⚠️ not a 404, and no size to compare. A missing path comes back as the shelf's page, so the cover check downloads each cover and reports one that is not an image as `uncomparable`, counted and named, never as stale and never silently dropped. See [the log](./log/2026-08-19-the-reading-half-lands-and-a-count-that-said-three.md) |
 | **After a real context loss, Android Chrome blocks WebGL for the page, and a force-stop clears it** | ⚠️ on the Pixel 10 Pro XL, after `GPU process exited unexpectedly` a new canvas in the same page is refused (`Web page caused context loss and was blocked`) for at least 24 s, and a reload at about 9 s is refused too ([the log](./log/2026-09-25-a-lost-context-falls-back-to-painted.md)). **A run after a loss measures the block, not the shelf**, so force-stop Chrome and clear the site's lost-context record before looking again |
 | Resolved versions | TypeScript 6.0.3 pinned exactly · Vitest 4 · Astro 7.2.3 · three 0.185.1 · sharp 0.35 · Stryker 9.6.1 pinned exactly · Prometheus 2.55.1 (the trend store's image) |
 

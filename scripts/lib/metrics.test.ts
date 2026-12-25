@@ -168,8 +168,8 @@ describe('renderEdgeCheck — surface D, with nothing invented', () => {
 
   it('counts what could not be compared beside what was stale', () => {
     // "0 stale of 41" while six were never compared is a green that means
-    // nothing — an origin answering without a content-length said nothing
-    // about those covers, and a zero would claim it did.
+    // nothing — an origin answering with something other than an image said
+    // nothing about those covers, and a zero would claim it did.
     const swept = edge(
       { kind: 'current', serving: 'a1b2c3d4e5f6' },
       { checked: 41, stale: 0, uncomparable: 6 },

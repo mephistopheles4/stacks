@@ -35,7 +35,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
 import { ObsidianAdapter } from '../packages/core/src/adapters/obsidian-adapter.ts';
@@ -1086,7 +1086,7 @@ async function verifyLive(origin: string): Promise<void> {
       .map((book) => book.cover)
       .filter((cover): cover is string => cover !== undefined)
       .filter((cover) => existsSync(join(DIST, cover)))
-      .map((cover) => [cover, statSync(join(DIST, cover)).size] as const),
+      .map((cover) => [cover, readFileSync(join(DIST, cover))] as const),
   );
 
   if (built.size === 0) return;
@@ -1106,18 +1106,16 @@ async function verifyLive(origin: string): Promise<void> {
     return;
   }
 
-  // An answer with no content-length is neither stale nor clean. Reading it as
-  // zero bytes reported a stale cache for a header the origin did not send —
-  // the same wrong diagnosis a refusal used to produce, and measured here.
+  // Neither stale nor clean: see `probeCovers`.
   if (answer.uncomparable.length > 0) {
     console.warn(
-      `\n! ${String(answer.uncomparable.length)} cover(s) answered with no content-length, so nothing was compared:\n` +
+      `\n! ${String(answer.uncomparable.length)} cover(s) came back as something other than an image, so they were not compared:\n` +
         answer.uncomparable
           .slice(0, 5)
           .map((cover) => `    ${cover}`)
           .join('\n') +
-        '\n  Not a cache. A path this build does not have answers 200 with no length\n' +
-        '  header, so check that these covers reached the upload at all.',
+        '\n  Not a cache. The site answers a path it does not have with its own page, so\n' +
+        '  check that these covers reached the upload at all.',
     );
   }
 

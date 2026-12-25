@@ -822,10 +822,10 @@ export interface EdgeFacts {
   build: EdgeAnswer;
   /**
    * The cover sweep, when it ran. The half CI could never buy: the comparison
-   * needs the local `dist/` to know what each cover should weigh.
+   * needs the local `dist/` to know what each cover should be.
    *
    * `uncomparable` is carried beside `stale` rather than folded into it: an
-   * origin that answered without a `content-length` said nothing about that
+   * origin that answered with something other than an image said nothing about that
    * cover, and a zero in the stale count with six covers unmeasured is the
    * vacuous green this whole layer is arranged against.
    */
@@ -896,12 +896,12 @@ export function renderEdgeCheck(facts: EdgeFacts): string {
     families.push(
       {
         metric: `${METRIC_PREFIXES.edge}stale_covers`,
-        help: 'Covers the origin serves at a different size from the local build, of N checked.',
+        help: 'Covers the origin serves with other bytes than the local build, of N checked.',
         samples: [{ labels: sweep, value: facts.covers.stale }],
       },
       {
         metric: `${METRIC_PREFIXES.edge}uncomparable_covers`,
-        help: 'Covers the origin answered without a content-length, so nothing was compared.',
+        help: 'Covers the origin answered with something other than an image, so not compared.',
         samples: [{ labels: sweep, value: facts.covers.uncomparable }],
       },
     );
