@@ -245,12 +245,26 @@ describe('G5 — library.json is a build artifact', () => {
  */
 const DEPENDENCY_BINARY_FILES = ['packages/site/public/rooms/basis/basis_transcoder.wasm'];
 
+/**
+ * A room's own drawing, allowed by **filename** and on **authorship**.
+ *
+ * `drawn.glb` holds the scriptorium's walls, vault, desk and other furniture as plain shapes, with
+ * no texture. They were modelled for this project (STACKS-39) in a CAD tool whose files are not in
+ * the repository, so this export is their only source: without it nobody could bake the room again.
+ * What the bake takes from other people stays outside git, listed in the `inputs.json` beside it.
+ *
+ * A named file and never the folder, for the reason the brand list gives: a downloaded model
+ * dropped beside it must go red.
+ */
+const DRAWN_BINARY_FILES = ['packages/site/rooms/scriptorium/drawn.glb'];
+
 describe('G13 — no third-party material is committed', () => {
   it('tracks no binary outside the generated fixture covers and the brand art', () => {
     const allowedFiles = new Set([
       ...BRAND_BINARY_FILES,
       ...CC0_BINARY_FILES,
       ...DEPENDENCY_BINARY_FILES,
+      ...DRAWN_BINARY_FILES,
     ]);
     const offenders = trackedFiles().filter(
       (path) =>
@@ -361,6 +375,17 @@ describe('G13 — no third-party material is committed', () => {
       missing,
       'allowlisted as a dependency binary but not tracked — the page fetches it for the KTX2 ' +
         `worker: ${missing.join(', ')}`,
+    ).toEqual([]);
+  });
+
+  it('tracks every allowlisted drawing', () => {
+    // The scriptorium's scripts read this file, and nothing in the repository can make it again.
+    const tracked = new Set(trackedFiles());
+    const missing = DRAWN_BINARY_FILES.filter((path) => !tracked.has(path));
+
+    expect(
+      missing,
+      `allowlisted as this project's own drawing but not tracked — the room cannot be baked without it: ${missing.join(', ')}`,
     ).toEqual([]);
   });
 

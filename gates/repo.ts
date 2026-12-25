@@ -68,9 +68,12 @@ export function trackedFiles(): string[] {
  * (`control-characters`) needed the other half: every tracked file this does
  * not match is read as text. So a binary with a new extension reddens both
  * rows, which is the direction to fail in.
+ *
+ * The 3D formats are here even where their bytes are text: most models a room is baked from are
+ * `.gltf` files, which are JSON, and G13 must refuse one that was dropped into the tree.
  */
 export const BINARY =
-  /\.(png|jpe?g|gif|webp|avif|bmp|tiff?|ico|pdf|mp3|m4a|m4b|mp4|zip|wasm|glb|ktx2)$/i;
+  /\.(png|jpe?g|gif|webp|avif|bmp|tiff?|ico|pdf|mp3|m4a|m4b|mp4|zip|wasm|glb|gltf|bin|obj|fbx|stl|step|stp|blend|ply|dae|3ds|3mf|usd[acz]?|ktx2)$/i;
 
 /** Reads a repo-relative file. */
 export function readRepoFile(path: string): string {
