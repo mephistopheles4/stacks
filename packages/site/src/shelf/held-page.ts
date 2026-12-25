@@ -173,6 +173,9 @@ export function buildPages(
       node === thoughts ? ([...node.children] as HTMLElement[]) : node === closeArrow ? [] : [node],
     );
 
+  /** Where the last turn left from and landed, so turning back returns there. */
+  let turned: { readonly from: number; readonly landed: number } | undefined;
+
   const holds = (node: Node): boolean => left.contains(node) || right.contains(node);
 
   return {
@@ -181,6 +184,7 @@ export function buildPages(
     closeArrow,
     closeFoot,
     showThoughts(paragraphs, fade) {
+      turned = undefined;
       const label = text('p', 'Thoughts', 'held-label');
       thoughts.replaceChildren(
         label,
@@ -225,10 +229,15 @@ export function buildPages(
         line !== undefined && lines().includes(line)
           ? line.offsetTop + Math.max(0, into) * line.offsetHeight
           : 0;
+      // Turned back with no scroll in between: the exact place, which a shorter page could not hold.
+      if (turned !== undefined && Math.abs(top - turned.landed) < 1) right.scrollTop = turned.from;
       // Larger type pushes the foot down: a focused control that showed still shows.
       if (inView) right.scrollTop = Math.max(right.scrollTop, footOf(focused));
+      turned = { from: top, landed: right.scrollTop };
     },
     setScrollable(scrollable) {
+      // A book in motion goes back to the top of its page, so there is no place to return to.
+      if (!scrollable) turned = undefined;
       right.style.overflowY = scrollable ? 'auto' : 'hidden';
     },
   };

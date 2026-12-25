@@ -16,16 +16,26 @@ class FakeElement {
   className = '';
   hidden = false;
   type = '';
-  scrollTop = 0;
   offsetTop = 0;
   offsetHeight = 0;
   clientHeight = 0;
   #text = '';
+  #scrollTop = 0;
+  /** How far a browser lets the node scroll. */
+  scrollMax = Infinity;
 
   constructor(
     readonly tagName: string,
     private readonly markupWrites: string[],
   ) {}
+
+  get scrollTop(): number {
+    return this.#scrollTop;
+  }
+
+  set scrollTop(value: number) {
+    this.#scrollTop = Math.min(value, this.scrollMax);
+  }
 
   get textContent(): string {
     return this.#text + this.children.map((child) => child.textContent).join('');
@@ -367,11 +377,32 @@ describe('the pages as built', () => {
       for (const reading of [second, line('reading')]) {
         const start = (reading?.offsetTop ?? 0) + 50;
         pages.right.scrollTop = start;
+        pages.right.laidOut?.(); // The arrow sticks to the scrolled page.
         pages.setNarrow(false);
         expect(line('held-thoughts').hidden).toBe(false);
         expect(pages.right.scrollTop).toBe((reading?.offsetTop ?? 0) + 30);
         pages.setNarrow(true);
         expect(pages.right.scrollTop).toBe(start);
+      }
+    });
+
+    it('returns to the same place from a page too short to hold it, until the reader scrolls', () => {
+      for (const [scrolledTo, returns] of [
+        [undefined, true],
+        [10, false],
+      ] as const) {
+        const { pages } = open(true);
+        const layOut = pages.right.laidOut;
+        pages.right.scrollTop = 850;
+        pages.right.laidOut = () => {
+          layOut?.();
+          pages.right.scrollMax = pages.right.className.includes('narrow') ? 850 : 40;
+        };
+        pages.setNarrow(false);
+        expect(pages.right.scrollTop).toBe(40);
+        if (scrolledTo !== undefined) pages.right.scrollTop = scrolledTo;
+        pages.setNarrow(true);
+        expect(pages.right.scrollTop === 850).toBe(returns);
       }
     });
 
