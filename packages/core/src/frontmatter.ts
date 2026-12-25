@@ -149,7 +149,7 @@ export function parseNote(source: string, sourcePath: string): ParsedNote {
       ...keyIfPresent('formats', readFormats(fields['formats'])),
       ...keyIfPresent('faceOut', asBoolean(fields['face_out'])),
       ...keyIfPresent('shelfOrder', asOrder(fields['shelf_order'])),
-      ...keyIfPresent('private', asPrivate(fields['private'])),
+      ...keyIfPresent('private', readPrivate(fields)),
       ...keyIfPresent('publisher', asString(fields['publisher'])),
       // Stored as given — `2008` and `2027-02-25T00:00:00Z` are both valid, and
       // `asDate` is deliberately *not* used: it would drop the bare year Open
@@ -215,23 +215,26 @@ function asString(value: unknown): string | undefined {
  * is a string under YAML 1.2, not a boolean; a strict boolean check would drop
  * it and publish the book, which is exactly the mistake someone typing `yes`
  * would never expect to make.
+ *
+ * Every mark a note carries is read, and one that says private is enough.
  */
-function asPrivate(value: unknown): true | undefined {
+function readPrivate(fields: Record<string, unknown>): true | undefined {
+  const isPrivate = Object.entries(fields).some(
+    ([key, value]) => key.trim().toLowerCase() === 'private' && !isClearlyNo(value),
+  );
+  return isPrivate ? true : undefined;
+}
+
+function isClearlyNo(value: unknown): boolean {
   // The complete set of ways to say no. Everything else — including a typo, a
-  // word nobody anticipated, and a value YAML parsed as a type nobody expected
-  // — means private. `0` is here as a number as well as a string because
-  // `private: 0` parses as a number, and it is plainly a no in every config
-  // format anyone has used.
-  if (value === undefined || value === null || value === false || value === 0) return undefined;
-
-  if (typeof value === 'string') {
-    const text = value.trim().toLowerCase();
-    if (text === '' || text === 'false' || text === 'no' || text === 'off' || text === '0') {
-      return undefined;
-    }
-  }
-
-  return true;
+  // word nobody anticipated, an empty value, and a value YAML parsed as a type
+  // nobody expected — means private. `0` is here as a number as well as a
+  // string because `private: 0` parses as a number, and it is plainly a no in
+  // every config format anyone has used.
+  if (value === false || value === 0) return true;
+  return (
+    typeof value === 'string' && ['false', 'no', 'off', '0'].includes(value.trim().toLowerCase())
+  );
 }
 
 function asCoverSource(value: unknown): CoverSource | undefined {

@@ -174,25 +174,44 @@ describe('parseNote — note bodies never escape (invariant 2)', () => {
 });
 
 describe('private, which fails closed', () => {
+  const withLines = (...lines: string[]): ReturnType<typeof parseNote> =>
+    parseNote(`---\ntype: book\ntitle: A Book\n${lines.join('\n')}\n---\n\nbody\n`, 'p.md');
   const withPrivate = (value: string): ReturnType<typeof parseNote> =>
-    parseNote(`---\ntype: book\ntitle: A Book\nprivate: ${value}\n---\n\nbody\n`, 'p.md');
+    withLines(`private: ${value}`);
 
   it('holds a book back for anything that is not clearly a no', () => {
     // `yes` is a *string* under YAML 1.2, not a boolean. A strict boolean check
     // would drop it and publish the book — which is the one mistake someone
     // typing `yes` would never expect to be making.
-    for (const value of ['true', 'yes', 'Yes', 'on', '1', 'please']) {
+    for (const value of ['true', 'yes', 'Yes', 'on', '1', 'please', '', '""', '~']) {
       expect(pick(withPrivate(value)).private, `private: ${value}`).toBe(true);
     }
   });
 
   it('publishes only when the answer is clearly no, or the key is absent', () => {
-    for (const value of ['false', 'no', 'off', '0', '']) {
+    for (const value of ['false', 'no', 'off', '0']) {
       expect(pick(withPrivate(value)).private, `private: ${value}`).toBeUndefined();
     }
     expect(
       pick(parseNote('---\ntype: book\ntitle: A Book\n---\n\nbody\n', 'p.md')).private,
     ).toBeUndefined();
+  });
+
+  it('reads the mark strictly', () => {
+    for (const line of [
+      'Private: true',
+      'PRIVATE: yes',
+      '"private ": true',
+      '"\\u00a0Private": true',
+    ]) {
+      expect(pick(withLines(line)).private, line).toBe(true);
+    }
+    expect(pick(withLines('Private: no')).private).toBeUndefined();
+  });
+
+  it('holds a book back when any one of its marks says private', () => {
+    expect(pick(withLines('private: no', 'Private: true')).private).toBe(true);
+    expect(pick(withLines('Private: true', 'private: no')).private).toBe(true);
   });
 
   it('never lets a malformed value publish a book by accident', () => {
