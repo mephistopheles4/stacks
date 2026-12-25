@@ -25,8 +25,9 @@ export interface VaultAdapter {
   listBooks(): Promise<BookRecord[]>;
 
   /**
-   * The vault-relative path of each note that `listBooks` looks at and that
-   * cannot be read: any of them could be a book already on the shelf.
+   * The vault-relative path of each note that says it is a book and does not
+   * read as one, and of each file that cannot be opened: any of them could be a
+   * book already on the shelf.
    */
   unreadableNotes(): Promise<readonly string[]>;
 

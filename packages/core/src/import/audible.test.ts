@@ -8,6 +8,11 @@ import { parseAudibleExport } from './audible.ts';
 import { importBooks } from './index.ts';
 import { readApiFixture, spyOnWarn, type WarnSpy } from '../test-support.ts';
 
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const real = await importOriginal<typeof import('node:fs/promises')>();
+  return { ...real, readFile: vi.fn(real.readFile) };
+});
+
 const EXPORT = readApiFixture('audible-export.json');
 
 describe('parseAudibleExport', () => {
@@ -129,23 +134,47 @@ describe('importBooks', () => {
 
   it.each([
     ['a key given twice', '---\ntype: book\ntitle: Kept\ntitle: Kept\n---\n'],
-    ['no title', '---\ntype: book\nauthor: Nobody Real\n---\n'],
     ['no closing fence', '---\ntype: book\ntitle: Kept\n\nBody.\n'],
-  ])('stops at a note it cannot read and names it: %s', async (_, source) => {
+    ['a blank line first', '\n---\ntype: book\ntitle: Kept\n---\n'],
+    ['a conflict marker first', '<<<<<<< HEAD\n---\ntype: book\ntitle: Kept\n---\n'],
+    ['four dashes', '----\ntype: book\ntitle: Kept\n---\n'],
+    ['a long dash', '\u2014\ntype: book\ntitle: Kept\n---\n'],
+    ['the fence twice', '---\n---\ntype: book\ntitle: Kept\n\nBody.\n'],
+    ['no space after the colons', '---\ntype:book\ntitle:Kept\n---\n'],
+    ['properties as a list', '---\n- type: book\n- title: Kept\n---\n'],
+    ['CR line endings', '---\rtype: book\rtitle: Kept\r---\r'],
+    ['UTF-16', Buffer.from('\uFEFF---\ntype: book\ntitle: Kept\n---\n', 'utf16le')],
+    ['Windows-1252', Buffer.from('---\ntype: book\ntitle: \u00C9lan\n---\n', 'latin1')],
+  ])('stops at notes it cannot read and names each one: %s', async (_, source) => {
     await mkdir(join(dir, 'Library'), { recursive: true });
-    await writeFile(join(dir, 'Library', 'Broken.md'), source, 'utf8');
+    await writeFile(join(dir, 'Library', 'Broken.md'), source);
+    await writeFile(join(dir, 'Library', 'Other.md'), source);
     const books = parseAudibleExport(EXPORT);
 
     for (const dryRun of [true, false]) {
       await expect(
         importBooks(books, new ObsidianAdapter(dir), { dryRun, skipCovers: true }),
-      ).rejects.toThrow(/Library\/Broken\.md/);
+      ).rejects.toThrow(/Library\/Broken\.md, Library\/Other\.md/);
     }
-    expect(await readdir(join(dir, 'Library'))).toEqual(['Broken.md']);
+    expect(await readdir(join(dir, 'Library'))).toEqual(['Broken.md', 'Other.md']);
+  });
+
+  it('stops at a note whose file cannot be opened', async () => {
+    const vault = new ObsidianAdapter(dir);
+    await vault.writeBook({ title: 'Locked' });
+    vi.mocked(readFile).mockRejectedValueOnce(new Error('EBUSY'));
+
+    await expect(
+      importBooks(parseAudibleExport(EXPORT), vault, { skipCovers: true }),
+    ).rejects.toThrow(/Library\/Locked\.md/);
   });
 
   it('does not stop at a note that is not a book', async () => {
     await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(join(dir, 'Library', 'Prose.md'), 'Prose only.\n', 'utf8');
+    await writeFile(join(dir, 'Library', 'Rule.md'), '---\nProse.\n', 'utf8');
+    await writeFile(join(dir, 'Library', 'Accents.md'), Buffer.from('\u00C9lan.\n', 'latin1'));
+    await writeFile(join(dir, 'Library', 'Format.md'), '```yaml\ntype: book\n```\n', 'utf8');
     await writeFile(join(dir, 'Library', 'Plain.md'), 'Prose.\n\n---\n\nMore.\n', 'utf8');
     await writeFile(join(dir, 'Library', 'Empty.md'), '---\n---\nProse.\n', 'utf8');
     await writeFile(join(dir, 'Library', 'Other.md'), '---\ntype: author\n---\n', 'utf8');

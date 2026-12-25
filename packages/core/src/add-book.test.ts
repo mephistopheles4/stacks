@@ -68,25 +68,6 @@ describe('addBook — is this the book that was asked for', () => {
     expect(result.kind).toBe('mismatch');
   });
 
-  it('stops at a note it cannot read, before asking a provider, unless forced', async () => {
-    const warn = spyOnWarn();
-    await mkdir(join(dir, 'Library'), { recursive: true });
-    await writeFile(join(dir, 'Library', 'Broken.md'), '---\ntype: book\n---\n', 'utf8');
-    let asked = 0;
-    const counting: HttpGet = (url) => {
-      asked += 1;
-      return findsThinkingInSystems(url);
-    };
-
-    await expect(addBook('Thinking in Systems', vault, counting)).rejects.toThrow(
-      /Library\/Broken\.md/,
-    );
-    expect(asked).toBe(0);
-    const forced = await addBook('Thinking in Systems', vault, counting, { force: true });
-    expect(forced.kind).toBe('added');
-    warn.restore();
-  });
-
   it('--force writes it anyway', async () => {
     const result = await addBook(
       'Learning AI-Native Software Engineering',
@@ -132,6 +113,25 @@ describe('addBook — duplicate reporting', () => {
   afterEach(async () => {
     warn.restore();
     await rm(dir, { recursive: true, force: true });
+  });
+
+  it('stops at a note it cannot read, before asking a provider, unless forced', async () => {
+    await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(join(dir, 'Library', 'Broken.md'), '---\ntype: book\n---\n', 'utf8');
+    await vault.writeBook({ title: 'Staff Engineer', author: 'Will Larson' });
+    let asked = 0;
+    const counting: HttpGet = (url) => {
+      asked += 1;
+      return findsThinkingInSystems(url);
+    };
+
+    expect((await addBook('Staff Engineer', vault, counting)).kind).toBe('duplicate');
+    await expect(addBook('Thinking in Systems', vault, counting)).rejects.toThrow(
+      /Library\/Broken\.md/,
+    );
+    expect(asked).toBe(0);
+    const forced = await addBook('Thinking in Systems', vault, counting, { force: true });
+    expect(forced.kind).toBe('added');
   });
 
   it('says "already shelved", not "nothing found", when no provider knows the book', async () => {

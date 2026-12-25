@@ -70,7 +70,7 @@ docs/
 ```ts
 interface VaultAdapter {
   listBooks(): Promise<BookRecord[]>;          // parse all type:book notes
-  unreadableNotes(): Promise<readonly string[]>; // paths of the notes listBooks cannot read
+  unreadableNotes(): Promise<readonly string[]>; // paths of the book notes it cannot read
   writeBook(book: BookInput): Promise<string>; // create note, return path
   updateBook(sourcePath: string, changes: FrontmatterChanges): Promise<void>;
   addFormat(sourcePath: string, format: Format, options?: { preview?: boolean }): Promise<boolean>;

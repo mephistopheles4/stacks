@@ -13,6 +13,6 @@ export async function checkReadable(vault: VaultAdapter): Promise<void> {
   if (notes.length === 0) return;
   throw new UnreadableNotesError(
     `nothing was added: the duplicate check cannot read ${notes.join(', ')}. ` +
-      'Fix the properties at the top, then run this again',
+      'Fix the properties at the top, or save it as UTF-8, then run this again',
   );
 }

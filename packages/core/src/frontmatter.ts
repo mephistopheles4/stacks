@@ -92,11 +92,6 @@ export const FRONTMATTER_CONTRACT = {
  */
 export const FRONTMATTER_BLOCK = /^﻿?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
-/** Whether a note opens a frontmatter block and never closes it, so nothing in it can be read. */
-export function isUnclosed(source: string): boolean {
-  return /^\uFEFF?---[ \t]*\r?\n/.test(source) && !/\n---[ \t]*(?:\r?\n|$)/.test(source);
-}
-
 export function parseNote(source: string, sourcePath: string): ParsedNote {
   const match = FRONTMATTER_BLOCK.exec(source);
   if (match?.[1] === undefined) {
@@ -165,6 +160,30 @@ export function parseNote(source: string, sourcePath: string): ParsedNote {
       ...readContributorIds(fields),
     },
   };
+}
+
+/** How many lines count as the top of a note, where its properties are. */
+const TOP_LINES = 40;
+
+/**
+ * Whether a note says `type: book` near its top and yet does not read as a book.
+ *
+ * Read byte by byte with NULs dropped, so that line is found in a UTF-16 or Windows-1252 file too. A
+ * code block ends the top: a note that quotes the format is not a book.
+ */
+export function isBrokenBook(bytes: Buffer): boolean {
+  const source = bytes.toString('utf8');
+  const readsAsText = Buffer.from(source, 'utf8').equals(bytes);
+  if (readsAsText && parseNote(source, '').kind === 'book') return false;
+
+  const lines = bytes
+    .toString('latin1')
+    .replaceAll('\0', '')
+    .split(/[\r\n]+/);
+  const code = lines.findIndex((line) => /^\s*(?:```|~~~)/.test(line));
+  return lines
+    .slice(0, code === -1 ? TOP_LINES : Math.min(code, TOP_LINES))
+    .some((line) => /^(?:- )?["']?type["']?\s*:\s*["']?book["']?\s*(?:#.*)?$/i.test(line));
 }
 
 /**
