@@ -49,7 +49,7 @@ function isPlain(click: ClickRead): boolean {
 /**
  * The id of the room's heading that a plain left-click on a link inside the 3D credits goes to, or
  * `undefined` for any other link. The modal moves there itself, so the shelf's address and history
- * stay as they were (site-notices C11).
+ * stay as they were (site-notices C36).
  */
 export function creditsAnchor(href: string | null, click: ClickRead): string | undefined {
   if (href === null || !isPlain(click)) return undefined;

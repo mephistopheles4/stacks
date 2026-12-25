@@ -176,7 +176,7 @@
       "exclusions": [
         {
           "path": "packages/site/src/notice/modal.ts",
-          "mechanism": "Browser-only DOM glue: it drives a native `<dialog>` and reads the focus, and the project's Vitest environment is `node`, where no `<dialog>` exists. The decisions about which click opens and where Tab goes live in `links.ts` and `focus.ts`, which are measured. Four decisions stay here. Two are held by `modal.test.ts` under happy-dom, each shown red against a planted break: `preventDefault` waits for `showModal()` to succeed, and a press which began in the text does not close the modal. Two were held by the retired headless-browser notice cells (G35), which read the label set on open and the focus restored on close, and are held by nothing in CI now (#618)."
+          "mechanism": "Browser-only DOM glue: it drives a native `<dialog>` and reads the focus, and the project's Vitest environment is `node`, where no `<dialog>` exists. The decisions about which click opens and where Tab goes live in `links.ts` and `focus.ts`, which are measured. Five decisions stay here. Three are held by `modal.test.ts` under happy-dom, each shown red against a planted break: `preventDefault` waits for `showModal()` to succeed, a press which began in the text does not close the modal, and a link to a room in the 3D credits moves focus there and leaves the address alone. Two were held by the retired headless-browser notice cells (G35), which read the label set on open and the focus restored on close, and are held by nothing in CI now (#618)."
         },
         {
           "path": "packages/site/src/notice/start.ts",

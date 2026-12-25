@@ -235,6 +235,10 @@
         "displayName": "Wordmark",
         "purpose": "The name, and a notice's title."
       },
+      "credits-room": {
+        "displayName": "Room name",
+        "purpose": "A room in the 3D credits."
+      },
       "notice-heading": {
         "displayName": "Notice heading",
         "purpose": "The sections of a notice."
@@ -299,6 +303,10 @@
       {
         "name": "one-bottom-row",
         "value": "52rem"
+      },
+      {
+        "name": "picker-beside-ask-panel",
+        "value": "68rem"
       }
     ]
   },
@@ -317,7 +325,7 @@
       "refersTo": "room-picker",
       "description": "Picks the room; centred at the bottom.",
       "html": "<div class=\"ds-room\"><label for=\"ds-room-select\">Room</label><select id=\"ds-room-select\"><option>Reading corner</option><option>Scriptorium</option></select></div>",
-      "css": ".ds-room { display: inline-flex; align-items: center; box-sizing: border-box; height: 44px; padding-right: 0.5rem; border: 1px solid #4a3323; border-radius: 22px; background: #1f1610; color: #a89684; font: 0.875rem ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-room label { padding-left: 1rem; } .ds-room select { height: 44px; margin: -1px 0; padding: 0 0.5rem; border: 0; background: transparent; color: #f2e8dc; color-scheme: dark; font: inherit; cursor: pointer; } .ds-room option { background: #1f1610; color: #f2e8dc; } .ds-room:hover { border-color: #d3a35f; } .ds-room select:hover { color: #d3a35f; } .ds-room select:focus-visible { outline: none; } .ds-room:has(select:focus-visible) { outline: 2px solid #f2e8dc; outline-offset: 2px; }"
+      "css": ".ds-room { display: inline-flex; align-items: center; box-sizing: border-box; height: 44px; padding-right: 0.5rem; border: 1px solid #4a3323; border-radius: 22px; background: #1f1610; color: #a89684; font: 0.875rem ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; } .ds-room label { padding-left: 1rem; } .ds-room select { height: 44px; margin: -1px 0; padding: 0 0.5rem; border: 0; background: transparent; color: #f2e8dc; color-scheme: dark; font: inherit; cursor: pointer; } .ds-room option { background: #1f1610; color: #f2e8dc; } .ds-room:hover { border-color: #d3a35f; } .ds-room select:hover { color: #d3a35f; } .ds-room select:focus-visible { outline: none; } .ds-room:has(select:focus-visible) { outline: 2px solid #f2e8dc; outline-offset: 2px; } @media (pointer: coarse) { .ds-room select { font-size: 1rem; } }"
     },
     {
       "name": "Attribution links",
@@ -339,7 +347,7 @@
       "kind": "button",
       "description": "Closes a notice; top right of its sheet.",
       "html": "<button class=\"ds-close\" aria-label=\"Close\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M3 3l10 10M13 3L3 13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg></button>",
-      "css": ".ds-close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(242, 232, 220, 0.4); border-radius: 50%; background: transparent; color: #f2e8dc; cursor: pointer; } .ds-close:hover { background: rgba(242, 232, 220, 0.12); } .ds-close:focus-visible { outline: 2px solid #f2e8dc; outline-offset: 2px; }"
+      "css": ".ds-close { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(242, 232, 220, 0.4); border-radius: 50%; background: #1a1613; color: #f2e8dc; cursor: pointer; } .ds-close:hover { background: #342f2c; } .ds-close:focus-visible { outline: 2px solid #f2e8dc; outline-offset: 2px; }"
     }
   ],
   "narrative": {
@@ -354,7 +362,7 @@
     "rules": [
       {
         "name": "The Plate Rule",
-        "body": "Text over the 3D picture always sits on a walnut plate. The picture can be any colour behind it, so no text is ever read against the picture itself.",
+        "body": "Text over the 3D picture sits on a dark backing, a walnut plate for anything new. The picture can be any colour behind it. The `stacks` wordmark is the one exception.",
         "section": "colors"
       },
       {
@@ -365,8 +373,8 @@
     ],
     "dos": [
       "**Do** put anything new over the picture on a `.plate`, 44px high.",
-      "**Do** keep every tap target at least 44 by 44 pixels.",
-      "**Do** give every control a visible keyboard focus: a 2px cream (#f2e8dc) ring, 2px away.",
+      "**Do** keep every new tap target at least 44 by 44 pixels. The Ask panel's close and send buttons are 36.",
+      "**Do** give every control a visible keyboard focus: a 2px ring, 2px away, cream (#f2e8dc) on walnut and book ink (#2b2520) on a book's page.",
       "**Do** keep body text at 4.5:1 contrast or more against its plate, and a notice's at 7:1.",
       "**Do** add no motion that is not switched off by `prefers-reduced-motion`."
     ],
@@ -374,7 +382,7 @@
       "**Don't** set text straight on the 3D picture.",
       "**Don't** use brass for decoration; it means \"ask\", or \"you are pointing at this\".",
       "**Don't** recolour, crop or outshine Google's graphic, or recolour GitHub's mark.",
-      "**Don't** load a web font, or anything from another site.",
+      "**Don't** load a web font, or anything from another site. Cloudflare's check in the Ask panel is the one exception.",
       "**Don't** give the page's controls a shadow, a blur or a gradient."
     ]
   }

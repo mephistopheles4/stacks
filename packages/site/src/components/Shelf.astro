@@ -316,8 +316,8 @@
   }
 
   /*
-   * Narrower than this the Ask panel, 27rem wide in ../ask/Ask.astro, reaches the middle of the
-   * window and would cut the picker in two or cover it, still able to take focus.
+   * Narrower than this the Ask panel, 27rem wide in ../ask/Ask.astro, reaches the picker, which
+   * stands up to 7rem right of the middle, and would cut it or cover it while it still takes focus.
    */
   @media (max-width: 68rem) {
     :global(body:has(#ask-panel:not([hidden]))) .shelf :global(.room-picker) {

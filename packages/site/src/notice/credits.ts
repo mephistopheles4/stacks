@@ -29,7 +29,10 @@ export interface CreditNote {
   readonly name: string;
   readonly usedFor: string;
   readonly modified: string | null;
-  /** True where the input's `author` is the museum or library that holds the work, not its maker. */
+  /**
+   * True where the input's `author` is a museum or library whose picture of a work was used, not the
+   * work's maker. A museum that made a 3D scan is that scan's maker, and is not marked.
+   */
   readonly collection?: boolean;
 }
 

@@ -2,8 +2,8 @@
 
 <!-- impeccable:product-schema 1 -->
 
-The Stacks site, for the [impeccable](https://github.com/pbakaus/impeccable) design skill. Nothing
-in the build or the checks reads this file. What the whole project is lives in
+The Stacks site, for the [impeccable](https://github.com/pbakaus/impeccable) design skill. Only
+the Markdown lint reads this file. What the whole project is lives in
 [`AGENTS.md`](../../AGENTS.md) and [`docs/library-brief.md`](../../docs/library-brief.md); where they
 and this file disagree, they win. How the site looks is in [`DESIGN.md`](DESIGN.md).
 
@@ -29,8 +29,8 @@ It works when a friend picks up a book without being told how, and stays to look
 
 ## Positioning
 
-The shelf is generated from the owner's own notes, never arranged by hand: adding a book to the
-notes is what puts it on the shelf. It has no account, no feed and no database behind it.
+The shelf is generated from the owner's own notes: adding a book to the notes is what puts it on the
+shelf. It has no account, no feed and no database behind it.
 
 ## Operating Context
 
@@ -72,6 +72,7 @@ notes is what puts it on the shelf. It has no account, no feed and no database b
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 AA for every control and notice, with tap targets of 44 by 44 CSS pixels. Everything a
+WCAG 2.2 AA for every control and notice, with tap targets of 44 by 44 CSS pixels
+for anything new. Everything a
 mouse can do to a control, a keyboard can do, with a focus ring that shows on any room. Motion
 respects `prefers-reduced-motion`.

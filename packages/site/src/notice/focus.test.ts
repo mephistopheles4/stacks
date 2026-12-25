@@ -21,9 +21,19 @@ describe('tabTarget: where Tab sends focus inside the modal', () => {
     expect(tabTarget(4, 0, true)).toBe(3);
   });
 
-  it('pulls focus in when it is on none of the controls, such as a heading', () => {
+  it('pulls focus in when it is on none of the controls, and before them all', () => {
     expect(tabTarget(4, -1, false)).toBe(0);
     expect(tabTarget(4, -1, true)).toBe(3);
+  });
+
+  it('goes on from where a heading stands, to the control after it or the one before', () => {
+    expect(tabTarget(4, -1, false, 2)).toBe(2);
+    expect(tabTarget(4, -1, true, 2)).toBe(1);
+  });
+
+  it('wraps from a heading that stands after every control', () => {
+    expect(tabTarget(4, -1, false, 4)).toBe(0);
+    expect(tabTarget(4, -1, true, 4)).toBe(3);
   });
 
   it('keeps a lone control where it is', () => {

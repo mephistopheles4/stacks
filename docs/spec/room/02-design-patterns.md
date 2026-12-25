@@ -31,7 +31,7 @@ How the default page draws a bookcase in a room, and the reasons a person changi
 
 ## A theme is a room
 
-Adding a theme is one entry in `ROOMS`, one GLB folder under `public/rooms/`, its build folder under `packages/site/rooms/` and its credits in [`room-credits.ts`](../../../packages/site/src/notice/room-credits.ts), which does not typecheck without them. `ROOMS` holds two rooms, the reading corner (the default) and the scriptorium. [`room-picker.ts`](../../../packages/site/src/shelf/room-picker.ts) builds the picker from the list, and builds nothing for a list of one. A pick reloads the page at a new address instead of swapping the scene. Lighting and fog belong to the room, so the debug link records them as differences from that room and drops them when the room changes.
+Adding a theme is one entry in `ROOMS`, one GLB folder under `public/rooms/`, its build folder under `packages/site/rooms/` and its credits in [`room-credits.ts`](../../../packages/site/src/notice/room-credits.ts), which does not typecheck without them. `ROOMS` holds two rooms, the reading corner (the default) and the scriptorium. [`room-picker.ts`](../../../packages/site/src/shelf/room-picker.ts) builds the picker from the list, and builds nothing for a list of one. A pick reloads the page at a new address instead of swapping the scene, and first writes the room on screen into an address that names none, so Back returns to it. Lighting and fog belong to the room, so the debug link records them as differences from that room and drops them when the room changes.
 
 [ADR-0180](../../adr/0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md) · [ADR-0262](../../adr/0262-the-scriptorium-is-the-second-room.md)
 

@@ -12,7 +12,7 @@ const FOCUSABLE = 'button:not([disabled]), a[href]';
  * notices as panels, opened by a plain click on a link to either page.
  *
  * Browser-only glue. `focus.ts` and `links.ts` hold the decisions about which click opens and
- * where Tab goes; `modal.test.ts` (happy-dom) holds the two that stay here, C3 and C9, and
+ * where Tab goes; `modal.test.ts` (happy-dom) holds three that stay here, C3, C9 and C36, and
  * the rest is browser glue that no check drives. Every failure here is the same safe state:
  * the link is left alone and navigates, as it did before the modal existed.
  */
@@ -117,7 +117,12 @@ export function mountNotices(doc: Document, win: Window): void {
       const items = controls();
       const active = doc.activeElement;
       const index = active instanceof HTMLElement ? items.indexOf(active) : -1;
-      const next = tabTarget(items.length, index, event.shiftKey);
+      const before = items.filter(
+        (item) =>
+          active !== null &&
+          (item.compareDocumentPosition(active) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      ).length;
+      const next = tabTarget(items.length, index, event.shiftKey, before);
       if (next === undefined) return;
       event.preventDefault();
       items[next]?.focus();

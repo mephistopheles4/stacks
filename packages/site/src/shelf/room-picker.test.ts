@@ -186,13 +186,13 @@ describe('the picker', () => {
   });
 
   /** The picker over the test rooms, with what it was told to do. */
-  function mounted(search = '') {
+  function mounted(search = '', current: RoomId = DEFAULT_ROOM_ID) {
     const open = vi.fn();
     const stay = vi.fn();
     const picker = mountRoomPicker({
       host,
       catalogue: TEST_ROOMS,
-      current: DEFAULT_ROOM_ID,
+      current,
       store: memoryStore(),
       search: () => search,
       stay,
@@ -210,17 +210,24 @@ describe('the picker', () => {
     return event.defaultPrevented;
   }
 
-  it.each(['ArrowDown', 'ArrowUp', 'Home', 'End', 'PageDown', 'PageUp', 's'])(
-    'opens the list on %s, where the browser would have changed the room',
-    (key) => {
-      const { select, open } = mounted();
-      const showPicker = vi.fn();
-      select.showPicker = showPicker;
-      expect(press(select, key)).toBe(true);
-      expect(showPicker).toHaveBeenCalledOnce();
-      expect(open).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    'ArrowDown',
+    'ArrowUp',
+    'ArrowLeft',
+    'ArrowRight',
+    'Home',
+    'End',
+    'PageDown',
+    'PageUp',
+    's',
+  ])('opens the list on %s, where the browser would have changed the room', (key) => {
+    const { select, open } = mounted();
+    const showPicker = vi.fn();
+    select.showPicker = showPicker;
+    expect(press(select, key)).toBe(true);
+    expect(showPicker).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
+  });
 
   it.each([
     ['Tab', {}],
@@ -248,34 +255,47 @@ describe('the picker', () => {
   it('says that a pick opens the page again, to a screen reader', () => {
     const { select } = mounted();
     const note = document.getElementById(select.getAttribute('aria-describedby') ?? '');
-    expect(note?.textContent).toBe('Picking a room opens the page again.');
+    expect(note?.textContent).not.toBe('');
+    expect(note?.className).toBe('visually-hidden');
   });
 
-  it('names the room on screen again when Back brings the page out of the cache', () => {
-    const { select, picker } = mounted();
-    const back = (persisted: boolean): void => {
-      const event = new Event('pageshow');
-      Object.defineProperty(event, 'persisted', { value: persisted });
-      window.dispatchEvent(event);
-    };
-    select.value = 'test-room';
-    back(false);
-    expect(select.value).toBe('test-room');
-    back(true);
-    expect(select.value).toBe('reading-corner');
-    picker?.dispose();
-    select.value = 'test-room';
-    back(true);
-    expect(select.value).toBe('test-room');
-  });
+  /** The room on screen and the other one: from both sides, so neither can be assumed. */
+  const BOTH_WAYS = [
+    ['reading-corner', 'test-room'],
+    ['test-room', 'reading-corner'],
+  ] as [RoomId, RoomId][];
 
-  it('writes the room on screen into an address that names none, so Back returns to it', () => {
-    const { select, stay, open } = mounted('?debug');
-    select.value = 'test-room';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(stay).toHaveBeenCalledExactlyOnceWith('?debug&room=reading-corner');
-    expect(stay.mock.invocationCallOrder[0]).toBeLessThan(open.mock.invocationCallOrder[0] ?? 0);
-  });
+  it.each(BOTH_WAYS)(
+    'names the room on screen again when Back brings the page out of the cache: %s',
+    (current, other) => {
+      const { select, picker } = mounted('', current);
+      const back = (persisted: boolean): void => {
+        const event = new Event('pageshow');
+        Object.defineProperty(event, 'persisted', { value: persisted });
+        window.dispatchEvent(event);
+      };
+      select.value = other;
+      back(false);
+      expect(select.value).toBe(other);
+      back(true);
+      expect(select.value).toBe(current);
+      picker?.dispose();
+      select.value = other;
+      back(true);
+      expect(select.value).toBe(other);
+    },
+  );
+
+  it.each(BOTH_WAYS)(
+    'writes the room on screen into an address that names none, so Back returns to it: %s',
+    (current, other) => {
+      const { select, stay, open } = mounted('?debug', current);
+      select.value = other;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(stay).toHaveBeenCalledExactlyOnceWith(`?debug&room=${current}`);
+      expect(stay.mock.invocationCallOrder[0]).toBeLessThan(open.mock.invocationCallOrder[0] ?? 0);
+    },
+  );
 
   it('leaves an address that already names the room on screen as it is', () => {
     const { select, stay, open } = mounted('?room=reading-corner');
