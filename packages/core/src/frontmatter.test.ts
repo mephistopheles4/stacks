@@ -183,13 +183,13 @@ describe('private, which fails closed', () => {
     // `yes` is a *string* under YAML 1.2, not a boolean. A strict boolean check
     // would drop it and publish the book — which is the one mistake someone
     // typing `yes` would never expect to be making.
-    for (const value of ['true', 'yes', 'Yes', 'on', '1', 'please', '', '""', '~']) {
+    for (const value of ['true', 'yes', 'Yes', 'on', '1', 'please', 'not yet', '', '""', '~']) {
       expect(pick(withPrivate(value)).private, `private: ${value}`).toBe(true);
     }
   });
 
   it('publishes only when the answer is clearly no, or the key is absent', () => {
-    for (const value of ['false', 'no', 'off', '0']) {
+    for (const value of ['false', 'no', 'off', '0', 'OFF', '" No "', '"false"', '"0"']) {
       expect(pick(withPrivate(value)).private, `private: ${value}`).toBeUndefined();
     }
     expect(
