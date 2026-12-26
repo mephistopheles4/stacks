@@ -224,6 +224,14 @@
       "reason": "tsconfigFile names a file that does not exist, because Stryker crashes on TypeScript 7 when it rewrites a real tsconfig (STACKS-49, ADR-0268). It feeds only that rewrite and the type checker, which is off, and no scope, glob or timeout changed. Measured on one scope, packages/core/src/import, whose files did not change: 179 of 259 mutants killed, the score the nightly of 2026-12-24 recorded. The other nine scopes were not run.",
       "pr": 719,
       "preserves": true
+    },
+    {
+      "date": "2026-12-26",
+      "stamp": "duplicationHash",
+      "value": "sha256:c0a08723d905024399ef68ffed654ffa7aab8818ffb20ee058a9b82e29cd4e61",
+      "reason": "jscpd moved to 5.4.4, and this bump moves the counts. Measured in the container over the identical TypeScript, main at 980b824 under 5.4.3 against the bump under 5.4.4: the whole tree goes from 117 clones and 1162 duplicated lines to 131 and 1233, packages/core/src from 3 and 48 to 4 and 52, packages/site/src/shelf from 4 and 40 to 5 and 43, and scripts from 14 and 138 to 15 and 145. The other seven scopes, 127581 total lines and 0 ignored are unchanged. The cause: 5.4.3 dropped clones of exactly --min-lines lines and 5.4.4 reports them, so minLines 5 now means five. Compared span by span on the whole tree, all 14 extra clones are five lines long, and five older clones are now reported as five lines where they were six or seven. Five more older clones start one or two lines earlier; 5.4.4's release notes list a fix for where a clone starts, and that cause is inferred, not tested. The tree holds no jscpd:ignore block, so ignore handling under 5.4.4 was not exercised. The counts before and after are not comparable, so the window is not preserved; no code reads a duplication calibration window yet (#269).",
+      "pr": 739,
+      "preserves": false
     }
   ]
 }
