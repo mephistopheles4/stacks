@@ -31,6 +31,7 @@ import { stripOuterFaces } from './room-cutaway.ts';
 import { createRoomOrbit } from './room-orbit.ts';
 import { BOOKCASE_STANDOFF } from './room-walk.ts';
 import { roomAssets, type LoadedRoom } from './room-assets.ts';
+import { type CandleSwitch, mountCandleSwitch } from './room-switch.ts';
 import {
   ABANDONED_ROWS,
   ABANDONED_SLOT,
@@ -813,6 +814,9 @@ function assembleShelf(
   /** A pickup's hooks, when one is installed. See `FrameHooks`. */
   let hooks: FrameHooks | undefined;
 
+  /** The candle switch's trial (STACKS-59), on `?candle` only. */
+  let candle: CandleSwitch | undefined;
+
   const roomBox = new THREE.Box3();
   const renderLoop = (): void => {
     if (halted || disposed) return;
@@ -828,6 +832,7 @@ function assembleShelf(
       roomBox.max.set(...max);
       placeFog(roomBox.distanceToPoint(camera.position));
     }
+    candle?.step(performance.now());
     renderer.info.reset();
     if (hooks === undefined) renderFrame();
     else hooks.draw(renderFrame);
@@ -1152,9 +1157,24 @@ function assembleShelf(
           layOnStacks(loaded.data.slots);
           layAbandoned(loaded.data.slots);
           roomState = 'dressed';
+          if (new URLSearchParams(window.location.search).has('candle')) {
+            void mountCandleSwitch({
+              group: loaded.group,
+              camera,
+              canvas,
+              lamp: lights.lamp,
+              lampIntensity: () => settings.lighting.lamp.intensity,
+              free: () => hooks?.holdsCamera() !== true,
+            }).then((made) => {
+              candle = made;
+              picker.first = (x, y) => made?.tap(x, y) === true;
+            });
+          }
           request.onDressed?.();
         },
         abandon: (loaded) => {
+          candle?.dispose();
+          candle = undefined;
           clearAbandoned();
           clearStacks();
           loaded?.group.removeFromParent();
@@ -3375,6 +3395,8 @@ class Picker {
   readonly #books: THREE.Object3D[];
   readonly #lookup: BookLookup;
   readonly #onSelect: ((book: LibraryBook | undefined, prevented: boolean) => void) | undefined;
+  /** Asked before the books: a tap it takes is no book's. The candle switch's trial (STACKS-59). */
+  first: ((x: number, y: number) => boolean) | undefined;
   /** The press in flight, judged by the turn's own tap rule (#553). */
   #press: Press | undefined;
 
@@ -3414,6 +3436,7 @@ class Picker {
     if (down === undefined) return;
     down.move(event.clientX, event.clientY);
     if (!down.isTap()) return;
+    if (!event.defaultPrevented && this.first?.(event.clientX, event.clientY) === true) return;
 
     const rect = this.#canvas.getBoundingClientRect();
     this.#pointer.set(
