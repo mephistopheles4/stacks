@@ -168,7 +168,8 @@ describe('G27 — the enrich report accounts for every book', () => {
       'a book counted in "N with gaps" and printed nowhere is the defect this row exists for',
     ).toHaveLength(entries.length);
 
-    const totals = report.filled + report.missed + report.unfilled + report.complete;
+    const totals =
+      report.filled + report.missed + report.unfilled + report.complete + report.refused.length;
     expect(
       totals,
       `the closing line accounts for ${totals} of ${entries.length} books. A header that ` +
@@ -225,6 +226,7 @@ describe('G27 — the enrich report accounts for every book', () => {
       { kind: 'unfilled', title: 'C' },
       { kind: 'not-found', title: 'D' },
       { kind: 'mismatch', title: 'E', found: 'Something Else' },
+      { kind: 'refused', title: 'F' },
     ];
 
     const silent = samples
@@ -232,5 +234,16 @@ describe('G27 — the enrich report accounts for every book', () => {
       .map(({ kind }) => kind);
 
     expect(silent, `outcome kinds that print nothing: ${silent.join(', ')}`).toEqual([]);
+  });
+
+  it('names a key it left alone on the book’s line, and a refused note again at the end', () => {
+    const report = enrichReport([
+      { outcome: { kind: 'unfilled', title: 'A', kept: ['pages', 'published'] }, gaps: 'pages' },
+      { outcome: { kind: 'refused', title: 'B' }, gaps: 'pages' },
+    ]);
+
+    expect(report.lines[0]).toContain('pages, published');
+    expect(report).toMatchObject({ unfilled: 1, refused: ['B'] });
+    expect(enrichSummary(report, false)).toMatch(/1 not changed[^]*\n {2}B$/);
   });
 });

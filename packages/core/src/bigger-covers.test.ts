@@ -611,4 +611,46 @@ describe('bigger covers', () => {
       );
     });
   });
+
+  describe('a note a swap would damage', () => {
+    it('is not offered when its cover_source holds a value that cannot be read', async () => {
+      await book('cover_source: my own scan\n');
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      const before = await vaultFiles();
+
+      const output = await review(replies({ apple: apple(), google: NOTHING }));
+
+      expect(output).toContain('skipped, its cover_source holds a value that cannot be read');
+      expect(await vaultFiles()).toEqual(before);
+    });
+
+    it('is not swapped when it stops being UTF-8 after the page was made', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      let before: Record<string, string> = {};
+
+      const output = await review(replies({ apple: apple(), google: NOTHING }), async () => {
+        const note = await readFile(join(dir, NOTE), 'utf8');
+        await writeFile(join(dir, NOTE), Buffer.from(note.replace('Mine', 'Caf\u00e9'), 'latin1'));
+        before = await vaultFiles();
+        return 'y';
+      });
+
+      expect(output).toContain('not swapped: its note cannot be edited safely');
+      expect(await vaultFiles()).toEqual(before);
+    });
+
+    it('keeps the bigger cover and the record when an undo cannot write the note', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      await review(replies({ apple: apple(), google: NOTHING }));
+      const note = await readFile(join(dir, NOTE), 'utf8');
+      await writeFile(join(dir, NOTE), Buffer.from(note.replace('Mine', 'Caf\u00e9'), 'latin1'));
+      const before = await vaultFiles();
+
+      await expect(undoSwap(vault, 'tidal')).rejects.toThrow('cannot be edited safely');
+
+      expect(await vaultFiles()).toEqual(before);
+    });
+  });
 });

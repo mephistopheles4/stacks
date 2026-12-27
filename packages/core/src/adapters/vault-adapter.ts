@@ -35,18 +35,35 @@ export interface VaultAdapter {
   writeBook(book: BookInput): Promise<string>;
 
   /**
+   * The frontmatter keys that hold a value, whether or not this project can read it.
+   *
+   * A `BookRecord` has no field for a value it could not read, so it cannot tell
+   * `pages: about 300` from no `pages` at all. A command that fills gaps asks
+   * here first, and leaves every key in the set alone. An empty value (`pages:`,
+   * `""`, `~`) is not in the set.
+   *
+   * **`undefined` means the note cannot be edited safely**, with a warning naming
+   * it: it is not UTF-8, or its frontmatter is not plain YAML.
+   */
+  keysWithValues(sourcePath: string): Promise<ReadonlySet<string> | undefined>;
+
+  /**
    * Change frontmatter keys on a note that already exists.
    *
-   * Surgical on purpose: only the named keys move, every other line of the file
-   * — the rest of the frontmatter, its key order, and the whole note body —
-   * survives byte for byte. Re-serialising the YAML would be simpler and would
+   * Surgical on purpose: only the named keys' values move. Every other byte of
+   * the file survives: comments, key order, line endings, a byte order mark and
+   * the whole note body. Re-serialising the YAML would be simpler and would
    * quietly reformat a file the owner hand-edits.
    *
    * `sourcePath` is the vault-relative path from the `BookRecord`. Scalar
-   * values only; a key whose current value is a block (a `tags:` list, say) is
-   * left alone rather than mangled.
+   * values only; a key whose current value is a list or a map is left alone
+   * rather than mangled. It replaces a value that is there: a caller that only
+   * fills gaps asks `keysWithValues` first.
+   *
+   * **Returns `false` when the note was refused**, with a warning naming it and
+   * nothing written: it is not UTF-8, or the edit would not read back as asked.
    */
-  updateBook(sourcePath: string, changes: FrontmatterChanges): Promise<void>;
+  updateBook(sourcePath: string, changes: FrontmatterChanges): Promise<boolean>;
 
   /**
    * Add one format to a note's `formats` list, and change nothing else.
@@ -95,8 +112,8 @@ export interface VaultAdapter {
    * - **It is written as a block quote**, every line behind `> `, so a
    *   description whose heading is demoted or deleted withholds the owner's
    *   Thoughts rather than shipping in them.
-   * - **Four writes are refused**, each with a warning naming the note and
-   *   never quoting the text: a note holding a line ending other than LF or
+   * - **Five writes are refused**, each with a warning naming the note and
+   *   never quoting the text: a note that is not UTF-8; a note holding a line ending other than LF or
    *   CRLF, tested before any parse; a text over 8,000 code points as it
    *   lands, disarmed, quoted and joined with the note's line ending; one that
    *   would leave the note body over the extractor's 20,000-code-point cap;

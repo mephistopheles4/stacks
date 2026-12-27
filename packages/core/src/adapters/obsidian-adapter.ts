@@ -7,6 +7,7 @@ import type { Format } from '../formats.ts';
 import { isProbablySameBook, normaliseTitleAuthor, toObsidianTag } from '../identity.ts';
 import type { BookInput, BookRecord } from '../types.ts';
 import { addFormatToBlock } from './format-list.ts';
+import { editBlock, keysHoldingValues } from './frontmatter-edit.ts';
 import {
   disarmBodyText,
   extractThoughts,
@@ -115,36 +116,37 @@ export class ObsidianAdapter implements VaultAdapter {
     return path;
   }
 
+  async keysWithValues(sourcePath: string): Promise<ReadonlySet<string> | undefined> {
+    const { block, isUtf8 } = await this.#openForEdit(sourcePath);
+    const keys = isUtf8 ? keysHoldingValues(block) : undefined;
+    if (keys === undefined) warnLeft(sourcePath, isUtf8 ? UNSAFE_EDIT : NOT_UTF8);
+    return keys;
+  }
+
   /**
    * Sets frontmatter keys on an existing note, changing nothing else.
    *
-   * Rewrites individual lines rather than re-serialising the YAML, so key
-   * order, quoting style, comments and the entire note body come through
+   * Edits the text rather than re-serialising the YAML, so key order, quoting
+   * style, comments, line endings and the entire note body come through
    * untouched. These are files the owner edits by hand; a tool that reformats
    * them on every write would be a tool you stop pointing at your vault.
    */
-  async updateBook(sourcePath: string, changes: FrontmatterChanges): Promise<void> {
-    const path = join(this.#vaultPath, ...sourcePath.split('/'));
-    const source = await readFile(path, 'utf8');
-
-    const match = FRONTMATTER_BLOCK.exec(source);
-    if (match?.[1] === undefined) {
-      throw new Error(`${sourcePath} has no frontmatter block to update`);
+  async updateBook(sourcePath: string, changes: FrontmatterChanges): Promise<boolean> {
+    const { path, source, block, start, eol, isUtf8 } = await this.#openForEdit(sourcePath);
+    const edited = isUtf8 ? editBlock(block, changes, eol) : undefined;
+    if (edited === undefined) {
+      warnLeft(sourcePath, isUtf8 ? UNSAFE_EDIT : NOT_UTF8);
+      return false;
     }
 
-    const eol = source.includes('\r\n') ? '\r\n' : '\n';
-    let block = match[1];
-
-    for (const [key, value] of Object.entries(changes)) {
-      block = applyChange(block, key, value, eol);
+    if (edited !== block) {
+      await writeFile(
+        path,
+        source.slice(0, start) + edited + source.slice(start + block.length),
+        'utf8',
+      );
     }
-
-    const updated =
-      source.slice(0, match.index) +
-      `---${eol}${block}${eol}---` +
-      source.slice(match.index + match[0].length - trailingNewline(match[0]).length);
-
-    await writeFile(path, updated, 'utf8');
+    return true;
   }
 
   /** Adds one item to the `formats` list, by inserting it and moving no other byte. */
@@ -153,31 +155,22 @@ export class ObsidianAdapter implements VaultAdapter {
     format: Format,
     options: { preview?: boolean } = {},
   ): Promise<boolean> {
-    const path = join(this.#vaultPath, ...sourcePath.split('/'));
-    const bytes = await readFile(path);
-    const source = bytes.toString('utf8');
-
-    const match = FRONTMATTER_BLOCK.exec(source);
-    if (match?.[1] === undefined) {
-      throw new Error(`${sourcePath} has no frontmatter block to update`);
-    }
+    const { path, source, block, start, eol, isUtf8 } = await this.#openForEdit(sourcePath);
 
     const refuse = (reason: string): false => {
       console.warn(`stacks: cannot add ${format} to ${sourcePath} — ${reason}`);
       return false;
     };
-    if (!Buffer.from(source, 'utf8').equals(bytes)) return refuse('the note is not UTF-8');
+    if (!isUtf8) return refuse(NOT_UTF8);
 
-    const start = source.indexOf('\n', match.index) + 1;
-    const eol = source[start - 2] === '\r' ? '\r\n' : '\n';
-    const edit = addFormatToBlock(match[1], format, eol);
+    const edit = addFormatToBlock(block, format, eol);
     if (edit.kind === 'refused') return refuse('its formats are not a plain list');
     if (edit.kind === 'present') return false;
     if (options.preview === true) return true;
 
     await writeFile(
       path,
-      source.slice(0, start) + edit.block + source.slice(start + match[1].length),
+      source.slice(0, start) + edit.block + source.slice(start + block.length),
       'utf8',
     );
     return true;
@@ -203,7 +196,8 @@ export class ObsidianAdapter implements VaultAdapter {
     const path = isAbsolute(sourcePath)
       ? sourcePath
       : join(this.#vaultPath, ...sourcePath.split('/'));
-    const source = await readFile(path, 'utf8');
+    const bytes = await readFile(path);
+    const source = bytes.toString('utf8');
 
     const match = FRONTMATTER_BLOCK.exec(source);
     if (match === null) {
@@ -218,6 +212,8 @@ export class ObsidianAdapter implements VaultAdapter {
       console.warn(`stacks: did not write ${heading} in ${sourcePath} — ${reason}`);
       return false;
     };
+
+    if (!isUtf8Text(bytes, source)) return refuse(NOT_UTF8);
 
     // 1. A lone CR, U+2028 or U+2029, before any parse: `## Notes`'s line
     // start is found by searching back for an LF, which, in a stretch ended
@@ -250,7 +246,7 @@ export class ObsidianAdapter implements VaultAdapter {
       const notes = inBody === undefined ? undefined : bodyStart + inBody;
       updated =
         notes === undefined
-          ? `${source.replace(/\s*$/, '')}${eol}${eol}${section}`
+          ? source + blankLineAfter(source, eol) + section
           : source.slice(0, notes) + section + eol + source.slice(notes);
 
       // 3. The body cap, on the note as written: a body carried over it would
@@ -316,6 +312,31 @@ export class ObsidianAdapter implements VaultAdapter {
 
   coverDir(): string {
     return join(this.#vaultPath, LIBRARY_DIR, COVERS_DIR);
+  }
+
+  /** A note's text and frontmatter block, and whether writing the text back keeps every byte. */
+  async #openForEdit(sourcePath: string): Promise<{
+    path: string;
+    source: string;
+    block: string;
+    /** Where the block starts in the text. */
+    start: number;
+    /** The line ending the frontmatter uses, which need not be the body's. */
+    eol: string;
+    isUtf8: boolean;
+  }> {
+    const path = join(this.#vaultPath, ...sourcePath.split('/'));
+    const bytes = await readFile(path);
+    const source = bytes.toString('utf8');
+
+    const block = FRONTMATTER_BLOCK.exec(source)?.[1];
+    if (block === undefined) {
+      throw new Error(`${sourcePath} has no frontmatter block to update`);
+    }
+
+    const start = source.indexOf('\n') + 1;
+    const eol = source[start - 2] === '\r' ? '\r\n' : '\n';
+    return { path, source, block, start, eol, isUtf8: isUtf8Text(bytes, source) };
   }
 
   /**
@@ -465,44 +486,23 @@ async function isDirectory(path: string): Promise<boolean> {
   }
 }
 
-/**
- * Replaces, inserts or removes one scalar key inside a frontmatter block.
- *
- * A key whose current value is not a scalar is left exactly as it is — that is
- * the documented "scalars only" rule, and it has two shapes:
- *
- *   - a block, `tags:` followed by a `- ` list. Rewriting the first line would
- *     orphan the rest and leave the file unparseable.
- *   - a flow collection, `tags: [a, b]` or `author: [X, Y]`, which fits on one
- *     line and so used to be replaced wholesale. Found by
- *     gates/hand-edited-notes.test.ts, and reachable rather than theoretical:
- *     `asString` returns undefined for an array, so a note carrying two authors
- *     inline parses as *authorless*, which is precisely what sends
- *     `stacks enrich` off to look an author up and write it over the list.
- *     A list is a list whichever way YAML writes it.
- */
-function applyChange(
-  block: string,
-  key: string,
-  value: string | number | boolean | undefined,
-  eol: string,
-): string {
-  const lines = block.split(/\r?\n/);
-  const index = lines.findIndex((line) => line.startsWith(`${key}:`));
+const NOT_UTF8 = 'the note is not UTF-8';
+const UNSAFE_EDIT = 'its properties cannot be edited without changing something else';
 
-  if (index >= 0) {
-    const current = lines[index]?.slice(key.length + 1).trim() ?? '';
-    const isBlockValue = current === '' && /^[ \t]*-\s/.test(lines[index + 1] ?? '');
-    const isFlowValue = current.startsWith('[') || current.startsWith('{');
-    if (isBlockValue || isFlowValue) return block;
+/** Whether the bytes were UTF-8. Decoding anything else loses characters a write cannot bring back. */
+function isUtf8Text(bytes: Buffer, decoded: string): boolean {
+  return Buffer.from(decoded, 'utf8').equals(bytes);
+}
 
-    if (value === undefined) lines.splice(index, 1);
-    else lines[index] = `${key}: ${serialise(value)}`;
-    return lines.join(eol);
-  }
+/** Says why a note is left as it is, by its path and a fixed reason. */
+function warnLeft(sourcePath: string, reason: string): void {
+  console.warn(`stacks: left ${sourcePath} as it was — ${reason}`);
+}
 
-  if (value === undefined) return block;
-  return [...lines, `${key}: ${serialise(value)}`].join(eol);
+/** What puts one blank line between the end of a note and a section added there. */
+function blankLineAfter(source: string, eol: string): string {
+  if (/\n[ \t]*\r?\n$/.test(source)) return '';
+  return source.endsWith('\n') ? eol : eol + eol;
 }
 
 /**
@@ -517,18 +517,6 @@ function hasHeading(source: string, heading: string): boolean {
   return new RegExp(`^##+ +${words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*$`, 'm').test(
     source,
   );
-}
-
-/** Quotes only what YAML would otherwise misread. */
-function serialise(value: string | number | boolean): string {
-  if (typeof value !== 'string') return String(value);
-  return /^[A-Za-z][A-Za-z0-9 ._/-]*$/.test(value) && !/^(?:true|false|null|yes|no)$/i.test(value)
-    ? value
-    : JSON.stringify(value);
-}
-
-function trailingNewline(match: string): string {
-  return /\r?\n$/.exec(match)?.[0] ?? '';
 }
 
 function isTag(value: string | undefined): value is string {

@@ -310,6 +310,7 @@ describe('publish — the notes stage', () => {
       listBooks: () => real.listBooks(),
       unreadableNotes: () => real.unreadableNotes(),
       writeBook: (book) => real.writeBook(book),
+      keysWithValues: (path) => real.keysWithValues(path),
       updateBook: (path, changes) => real.updateBook(path, changes),
       addFormat: (path, format, options) => real.addFormat(path, format, options),
       insertBodySection: (path, heading, text) => real.insertBodySection(path, heading, text),

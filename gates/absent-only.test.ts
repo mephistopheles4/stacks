@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -162,5 +162,38 @@ describe('G32 — absent-only, over the whole of FILLABLE', () => {
       'this fixture no longer leaves exactly one unfillable gap, so the assertion above ' +
         'is either short-circuiting before the network or testing a legitimate write',
     ).toEqual(['oreillyOurn']);
+  });
+
+  it('leaves a value the parser cannot read, for every key it fills', async () => {
+    // Read as absent, each of these would be a gap the provider has an answer for.
+    const typed = [
+      'author: {first: Donella}',
+      'isbn: [to, check]',
+      'pages: about 300',
+      'cover: [a, b]',
+      'cover_source: my own scan',
+      'spine_color: teal',
+      'publisher: [One Press, Two Press]',
+      'published: {first: 2008}',
+      'subjects: [systems, ecology]',
+      'google_volume_id: not an id!',
+      'apple_track_id: ask later',
+      'openlibrary_olid: unknown edition',
+      'oreilly_ourn: none',
+    ];
+    const before = `---\ntype: book\ntitle: Thinking in Systems\n${typed.join('\n')}\n---\n\n## About\n\nMine.\n`;
+    const path = join(dir, 'Library', 'A.md');
+    await mkdir(join(dir, 'Library'));
+    await writeFile(path, before);
+    const [book] = await vault.listBooks();
+    const gaps = missingFields(book!);
+    expect(gaps, 'a value here is readable, so this test no longer covers its key').toHaveLength(
+      typed.length - 2, // cover_source and spine_color are not gaps without a cover
+    );
+
+    const outcome = await enrichBook(book!, vault, disagreesAboutEverything);
+
+    expect(await readFile(path, 'utf8')).toBe(before);
+    expect(outcome.kept).toHaveLength(typed.length);
   });
 });
