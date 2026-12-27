@@ -874,8 +874,8 @@ run by `tsx` would need an exclusion in `stryker.scopes.json`, which moves
 owner's machine, and the hook refuses it on the host with no fallback (see
 [The agent guard](#the-agent-guard--scriptsagent-test-guardts)). A scoped run
 names its files with `--mutate` and goes through athanor. A command given after `--`
-brings nothing back but its standard output — so the recipe sends Stryker's
-own output to standard error and prints the report:
+brings back no files, only what it prints — so the recipe sends Stryker's
+own output to standard error and prints the report to standard output:
 
 ```sh
 mkdir -p artifacts/stryker/scoped
@@ -910,7 +910,7 @@ passed `pnpm test` and failed in the sandbox; the log names it after
 
 **To reproduce it without a full run**, name the file the spec reads as text
 **and a file the spec imports**, through athanor, with Stryker's output sent to
-standard output (a command after `--` brings back nothing else):
+standard output (a command after `--` brings back no files, only what it prints):
 
 ```sh
 athanor run -- sh -c 'pnpm exec stryker run --dryRunOnly --concurrency 4 --mutate scripts/lib/ask-status.ts,scripts/ask-status.ts 2>&1'
@@ -1623,7 +1623,7 @@ package's `package.json` — so a dependency change rebuilds it on the next run
 and a source edit never does. The build installs with `--frozen-lockfile`,
 under the same release-age window and trust policy as CI. pnpm is installed at
 exactly `packageManager`'s version, because any other makes pnpm fetch that
-one on every run.
+one first.
 
 **G21 holds in the container as it does on the host.** G21
 replaces `fetch` before any request leaves, so a test that reaches for the

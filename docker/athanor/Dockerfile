@@ -17,7 +17,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Exactly packageManager's version: any other makes pnpm fetch that one
-# on every run.
+# first.
 RUN npm install -g pnpm@11.18.0
 
 USER node
