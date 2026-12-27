@@ -1,9 +1,9 @@
 # The image `athanor run` tests stacks in: see docs/commands.md and ADR-0122.
 #
-# athanor untars the working tree into $HOME/work and runs the command there,
-# with no network. So the workspace is installed into that same folder here,
-# at build time, where the network is: node_modules is gitignored, the snapshot
-# never carries it, and the untar lays the tree over it.
+# athanor untars the working tree into $HOME/work and runs the command there.
+# The workspace is installed into that same folder here, at build time, so a run
+# installs nothing: node_modules is gitignored, the snapshot never carries it,
+# and the untar lays the tree over it.
 FROM node:24-bookworm-slim
 
 # git, so athanor's boot script makes the snapshot a one-commit repo for the
@@ -16,8 +16,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates fonts-dejavu-core procps \
  && rm -rf /var/lib/apt/lists/*
 
-# Exactly packageManager's version: any other makes pnpm fetch that one, which
-# fails offline.
+# Exactly packageManager's version: any other makes pnpm fetch that one
+# first.
 RUN npm install -g pnpm@11.18.0
 
 USER node

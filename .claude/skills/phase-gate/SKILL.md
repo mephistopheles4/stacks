@@ -16,7 +16,7 @@ Every phase:
 athanor run && athanor run build
 ```
 
-That is `pnpm test && pnpm build` in a sealed container, the default in
+That is `pnpm test && pnpm build` in a container, the default in
 `AGENTS.md`, and the hook in `.claude/settings.json` refuses the host form while
 athanor works. Without athanor, run the `pnpm` form.
 

@@ -319,7 +319,7 @@ them. Before proposing a change, run:
 athanor run && athanor run build && pnpm gate:public
 ```
 
-The first two are `pnpm test` and `pnpm build` in a sealed container, the
+The first two are `pnpm test` and `pnpm build` in a container, the
 default in [`AGENTS.md`](../../AGENTS.md), and a Claude Code session is refused
 the host form while athanor works; the last stays on the host. Without
 athanor, run the `pnpm` forms.

@@ -50,7 +50,7 @@ restated here, because a rule with two homes is a rule that drifts
   - [What it does, on every commit](#what-it-does-on-every-commit)
   - [Reading it](#reading-it)
 - [`pnpm check:devices` — the three-device check](#pnpm-checkdevices--the-three-device-check)
-- [`athanor run` — the suite in a sealed Linux container](#athanor-run--the-suite-in-a-sealed-linux-container)
+- [`athanor run` — the suite in a Linux container](#athanor-run--the-suite-in-a-linux-container)
   - [The agent guard — `scripts/agent-test-guard.ts`](#the-agent-guard--scriptsagent-test-guardts)
 - [Analytics](#analytics)
 - [Environment findings](#environment-findings)
@@ -873,9 +873,9 @@ run by `tsx` would need an exclusion in `stryker.scopes.json`, which moves
 **An agent never runs a full mutation run**: 13–18 minutes of every core on the
 owner's machine, and the hook refuses it on the host with no fallback (see
 [The agent guard](#the-agent-guard--scriptsagent-test-guardts)). A scoped run
-names its files with `--mutate` and goes through athanor, whose 0.1.0 can bring
-nothing back but the command's standard output — so the recipe sends Stryker's
-own output to standard error and prints the report:
+names its files with `--mutate` and goes through athanor. A command given after `--`
+brings back no files, only what it prints — so the recipe sends Stryker's
+own output to standard error and prints the report to standard output:
 
 ```sh
 mkdir -p artifacts/stryker/scoped
@@ -885,8 +885,7 @@ pnpm mutation:score artifacts/stryker/scoped/mutation.json
 
 One file takes seconds. `--mutate` takes a comma-separated list. `--concurrency 4` matches the
 `cpus: 4` that the `athanor` key in the root `package.json` sets for every
-command, rather than oversubscribe it; no cap is set for mutation alone,
-because athanor 0.1.0 has none per command. In PowerShell, run it under
+command, rather than oversubscribe it; no cap is set for mutation alone. In PowerShell, run it under
 PowerShell 7, whose `>` writes UTF-8. ⚠️ **The `>` empties the scoped report
 before the run starts**, so a run that fails leaves an empty or partial file
 behind: read the score only after athanor exits 0.
@@ -911,7 +910,7 @@ passed `pnpm test` and failed in the sandbox; the log names it after
 
 **To reproduce it without a full run**, name the file the spec reads as text
 **and a file the spec imports**, through athanor, with Stryker's output sent to
-standard output (athanor 0.1.0 brings back nothing else):
+standard output (a command after `--` brings back no files, only what it prints):
 
 ```sh
 athanor run -- sh -c 'pnpm exec stryker run --dryRunOnly --concurrency 4 --mutate scripts/lib/ask-status.ts,scripts/ask-status.ts 2>&1'
@@ -1582,19 +1581,19 @@ CSP-violation check, and the keyboard, touch, focus, accessibility-tree and redu
 left with the smoke. A new inline style the CSP blocks shows only on the device screenshots, and the
 README image (`scripts/make-readme-image.ts <screenshot>`) is cropped from the desktop one.
 
-## `athanor run` — the suite in a sealed Linux container
+## `athanor run` — the suite in a Linux container
 
 [athanor](https://github.com/mephistopheles4/athanor) runs a named command on
-the working tree in a fresh container with **no network**, at most N runs at a
+the working tree in a fresh container, at most N runs at a
 time on the machine. It is for the case where several sessions share one
 machine: only the test run goes into the container, so two suites cannot meet
 in the file system or on a port. The `athanor` key in the root `package.json`
 configures it, and [`docker/athanor/Dockerfile`](../docker/athanor/Dockerfile)
 is the image ([ADR-0122](adr/0122-athanor-runs-the-suite-in-a-sealed-container.md)).
 
-**It is not a dependency and not a `pnpm` script.** athanor 0.1.0 is not on npm
-yet, so it is installed on the machine and run as `athanor`, and nothing here
-needs it: CI and every gate run without it. It needs Node 24, git and a Docker
+**It is not a dependency and not a `pnpm` script.** It is installed on the
+machine with `npm install -g @mephistopheles4/athanor`, 0.6.0 or later, and run
+as `athanor`, and nothing here needs it: CI and every gate run without it. It needs Node 24, git and a Docker
 engine (Docker Desktop on Windows).
 
 ```sh
@@ -1615,22 +1614,23 @@ untracked files it skipped; pass `--untracked`, or add it first. A green run
 that never saw your new file looks exactly like a green run that did.
 
 **The image holds the installed workspace, and the run lays the tree over it.**
-athanor unpacks the snapshot into `$HOME/work` and runs the command there, with
-no network. `node_modules` is gitignored, so the snapshot never carries one, and
-the image installs the workspace into that same folder at build time, when the
-network is there. The image is keyed on the six manifests listed under `inputs`
+athanor unpacks the snapshot into `$HOME/work` and runs the command there.
+`node_modules` is gitignored, so the snapshot never carries one, and
+the image installs the workspace into that same folder at build time, so a run
+installs nothing. The image is keyed on the six manifests listed under `inputs`
 — the root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` and each
 package's `package.json` — so a dependency change rebuilds it on the next run
 and a source edit never does. The build installs with `--frozen-lockfile`,
 under the same release-age window and trust policy as CI. pnpm is installed at
 exactly `packageManager`'s version, because any other makes pnpm fetch that
-one, which fails offline.
+one first.
 
-**G21 holds in the container, and the container adds a second net.** G21
+**G21 holds in the container as it does on the host.** G21
 replaces `fetch` before any request leaves, so a test that reaches for the
 network fails saying so, container or not. Anything that goes round `fetch` —
-`node:http`, a child process — is not recorded by G21, and in the container it
-fails outright with a network error instead of quietly reaching a server.
+`node:http`, a child process — is not recorded by G21, and since athanor 0.6.0
+the container has the network too, so it reaches the server there as it does on
+the host.
 
 **What differs from the host.**
 
