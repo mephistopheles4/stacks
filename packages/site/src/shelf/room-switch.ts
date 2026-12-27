@@ -19,7 +19,13 @@ const CANDLE = {
 } as const;
 
 /** Where the trial's pictures are served from: not the room's own folder, which stays as committed. */
-const FOLDER = '/trial-candle/';
+const SETS = '/trial-candle/';
+
+/** `?candle=<set>` picks one of the trial's sets of pictures; `small` is the one recommended. */
+function setFrom(search: string): string {
+  const asked = new URLSearchParams(search).get('candle') ?? '';
+  return `${SETS}${/^[a-z0-9]+$/.test(asked) ? asked : 'small'}/`;
+}
 
 const EASE_MS = 700;
 /** Half of a 44 px target. */
@@ -85,7 +91,8 @@ export async function mountCandleSwitch(options: CandleOptions): Promise<CandleS
   const { group, camera, canvas, lamp, lampIntensity, free } = options;
   const flame = group.getObjectByName(CANDLE.flame);
   if (flame === undefined) return undefined;
-  const response = await fetch(`${FOLDER}index.json`);
+  const folder = setFrom(window.location.search);
+  const response = await fetch(`${folder}index.json`);
   if (!response.ok) return undefined;
   const files = (await response.json()) as Record<string, string>;
 
@@ -105,13 +112,13 @@ export async function mountCandleSwitch(options: CandleOptions): Promise<CandleS
       sheet = { value: white };
       sheets.set(file, sheet);
       const held = sheet;
-      void new THREE.TextureLoader().loadAsync(FOLDER + file).then((texture) => {
+      void new THREE.TextureLoader().loadAsync(folder + file).then((texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.flipY = false;
         texture.anisotropy = 4;
         held.value = texture;
         bytes += performance
-          .getEntriesByName(new URL(FOLDER + file, location.href).href)
+          .getEntriesByName(new URL(folder + file, location.href).href)
           .reduce((sum, e) => sum + (e as PerformanceResourceTiming).encodedBodySize, 0);
       });
     }
