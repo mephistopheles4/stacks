@@ -299,7 +299,7 @@ one ([ADR-0062](docs/adr/0062-the-dashboard-is-provisioned-from-the-repo.md)).
 
 **Run the suite through `athanor run` by default** — `test`, `typecheck`,
 `lint` and `build` — rather than `pnpm` on the host. Each run gets a
-fresh, offline Linux container holding a snapshot of the working tree, so
+fresh Linux container holding a snapshot of the working tree, so
 sessions running in parallel never meet in the file system or on a port, and
 `athanor status` shows which slots are held. It is the default where it is
 installed, and **still not a gate**: not a dependency, not a `pnpm` script, and
