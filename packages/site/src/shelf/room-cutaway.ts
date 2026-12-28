@@ -152,14 +152,15 @@ export function wallPieces(
       const { max } = new THREE.Box3().setFromObject(mesh);
       // the vault stands higher than the room's box, and the door ends far below it
       const top: WallPlane = { axis: 'y', at: Math.max(max.y, box.max[1]), side: 1 };
+      const edges = [...planes, top];
       const tone = (mesh.userData.unlit_tone ?? mesh.parent?.userData.unlit_tone) as
         Place | undefined;
       const parts = sharesByPart(mesh, planes, reaches, walls[0]![3] === 'faces').map((share) => {
         const part = partOf(mesh, share);
         if (tone !== undefined) toneUnlit(part.mesh, tone);
-        return { ...part, standsInAt: [...planes, top] };
+        return { ...part, standsInAt: edges };
       });
-      return [{ mesh, walls: planes }, ...parts];
+      return [{ mesh, walls: edges }, ...parts];
     }
     if (walls.length === 1) return [{ mesh, walls: planes }];
     const [own, ...others] = sharesByTriangle(mesh, planes);
