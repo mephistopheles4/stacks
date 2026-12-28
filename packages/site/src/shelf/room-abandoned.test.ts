@@ -166,6 +166,15 @@ describe('abandonedShelf', () => {
     expect(marked?.book.faceOut).toBe(true);
   });
 
+  it('shows each of two notes that share an id with its own rating and dates', () => {
+    // One title and one ISBN in two notes give both the same id: a book given up twice.
+    const first = book('twin', { finished: '2021-05-01', rating: 2 });
+    const second = book('twin', { finished: '2024-02-01', rating: 4, faceOut: true });
+    const drawn = shelf([first, second]).rows.flatMap((row) => row.books.map((e) => e.book));
+    expect(drawn).toHaveLength(2);
+    expect(drawn).toEqual(expect.arrayContaining([first, second]));
+  });
+
   it('`?shelf` still shows every abandoned book, and honours face_out, on the main bookcase', () => {
     const library = dated(40, (i) => (i === 39 ? { faceOut: true } : {}));
     const rows = toRows(mainShelfBooks(library, false), DEFAULT_SETTINGS.books);
