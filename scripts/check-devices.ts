@@ -6,21 +6,22 @@
  *         [--key-file] [--port 8766]
  *
  *     --dist <dir>      the fixture build to serve, already judged by `scripts/build-device-fixture.ts`
- *     --out <dir>       where the five screenshots go (pixel.png, iphone.png, desktop.png, and
- *                       pixel-scriptorium.png and iphone-scriptorium.png)
+ *     --out <dir>       where the seven screenshots go: pixel.png, iphone.png, desktop.png, and
+ *                       -scriptorium.png and -scriptorium-clickables.png for each phone
  *     --binary <path>   the BrowserStack Local binary; `scripts/check-local-binary.ts --out <path>`
  *                       fetches this system's and checks who signed for it
  *     --key-file        read the user and key from ~/.config/browserstack.env, for a run by hand;
  *                       without it they come from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY
  *     --port <number>   the one port the tunnel carries (8766)
  *
- * Each device opens the build at `/`, and a phone then opens it again at `/?room=scriptorium`, in a
- * session of its own. The devices run in parallel, through BrowserStack Local. A visit waits for
+ * Each device opens the build at `/`, and a phone then opens it again at `/?room=scriptorium`, and
+ * at that address with `&clickables`, each in a session of its own. The devices run in parallel, through BrowserStack Local. A visit waits for
  * the room to finish loading and fails unless it is the one that address asks for, waits for the
  * shelf to report ready, taps a book and waits for the shelf to name it held with the address
  * unchanged, holds it (60 seconds on the Pixel, 10 on the others), fails if the shelf fell back to
  * painted shadows (a lost context), reads the session's console-error count and saves one
- * screenshot. A phone's first visit then puts that book back, opens the one with the longest Thoughts
+ * screenshot. The visit with `&clickables` first drags the globe with one finger, and fails unless the
+ * globe turned and the room stood still. A phone's first visit then puts that book back, opens the one with the longest Thoughts
  * and swipes its page with one finger, and fails unless the page scrolled (`lib/ios-swipe.ts`).
  * Every wait before the swipe is on a shelf state flag with a 60-second ceiling, and a room still
  * loading gets up to three of them; the hold and the swipe's settling are measured with a clock.
@@ -51,28 +52,35 @@ import {
 } from './lib/browserstack-local.ts';
 import {
   DEVICES,
+  FIND_GLOBE,
+  GLOBE_DRAG_MS,
   PAGE_RELOADED,
   PROBE_ARM,
   PROBE_READ,
   READ_AFTER_HOLD,
+  READ_GLOBE,
   READY_AND_FIND,
   READ_ROOM,
   SCRIPT_TIMEOUT_MS,
   UNEXPECTED,
   WAIT_HELD,
   brokenOff,
+  judgeGlobe,
   judgeVisit,
   probeLost,
   tapShift,
   readAfterHold,
   readViewport,
   readFound,
+  readGlobe,
+  readGlobeFound,
   readHeld,
   readRoom,
   runId,
   runNames,
   visitsOf,
   type Device,
+  type GlobeAnswer,
   type Measured,
   type Verdict,
   type Visit,
@@ -192,6 +200,18 @@ async function swipeLongPage(driver: Driver, shift: Point): Promise<SwipeVerdict
   return judge(armed, after, false, closing);
 }
 
+/** Drags one finger across the room's globe, and answers what turned. */
+async function turnGlobe(driver: Driver, shift: Point): Promise<GlobeAnswer> {
+  const found = readGlobeFound(await driver.runAsync(FIND_GLOBE));
+  if (found === undefined) fail(UNEXPECTED);
+  if ('error' in found) fail(found.error);
+  const shifted = (at: Point): Point => ({ x: at.x + shift.x, y: at.y + shift.y });
+  await driver.swipe(shifted(found.from), shifted(found.to), GLOBE_DRAG_MS);
+  const after = readGlobe(await driver.run(READ_GLOBE));
+  if (after === undefined) fail(UNEXPECTED);
+  return judgeGlobe(found.before, after);
+}
+
 /** One visit from open to verdict. A failure is a verdict, never a thrown page string. */
 async function runVisit(visit: Visit, key: Key, options: RunOptions): Promise<Verdict> {
   const driver = createDriver({ user: key.username, key: key.accessKey }, (url, init) =>
@@ -234,6 +254,8 @@ async function runVisit(visit: Visit, key: Key, options: RunOptions): Promise<Ve
       if (!probeLost(landed)) shift = tapShift(centre, landed);
     }
     if (shift === undefined) fail(PAGE_RELOADED);
+
+    if (visit.globe) measured = { ...measured, globe: await turnGlobe(driver, shift) };
 
     const found = readFound(await driver.runAsync(READY_AND_FIND, [shift.x, shift.y]));
     if (found === undefined) fail(UNEXPECTED);

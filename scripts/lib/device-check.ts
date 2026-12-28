@@ -68,6 +68,8 @@ export interface Visit {
   readonly label: string;
   /** Whether a finger scrolls the long book's open page at the end: a phone's first visit. */
   readonly swipe: boolean;
+  /** Whether a finger turns the room's globe before the book is taken. */
+  readonly globe: boolean;
 }
 
 /**
@@ -77,7 +79,10 @@ export interface Visit {
 export const EXPECTED_ROOM = 'reading-corner';
 export const SECOND_ROOM = 'scriptorium';
 
-/** What a device opens, in order: the default room, and on a phone the second room too. */
+/**
+ * What a device opens, in order: the default room, and on a phone the second room too, then that room
+ * again with the things a visitor can take hold of (STACKS-63), which no visitor is served yet.
+ */
 export function visitsOf(device: Device): readonly Visit[] {
   const first: Visit = {
     device,
@@ -86,19 +91,26 @@ export function visitsOf(device: Device): readonly Visit[] {
     slug: device.slug,
     label: device.label,
     swipe: device.pointer === 'touch',
+    globe: false,
   };
   if (device.pointer !== 'touch') return [first];
-  return [
-    first,
-    {
-      device,
-      path: `/?room=${SECOND_ROOM}`,
-      room: SECOND_ROOM,
-      slug: `${device.slug}-${SECOND_ROOM}`,
-      label: `${device.label}, ${SECOND_ROOM}`,
-      swipe: false,
-    },
-  ];
+  const second: Visit = {
+    device,
+    path: `/?room=${SECOND_ROOM}`,
+    room: SECOND_ROOM,
+    slug: `${device.slug}-${SECOND_ROOM}`,
+    label: `${device.label}, ${SECOND_ROOM}`,
+    swipe: false,
+    globe: false,
+  };
+  const clickables: Visit = {
+    ...second,
+    path: `${second.path}&clickables`,
+    slug: `${second.slug}-clickables`,
+    label: `${second.label}, clickables`,
+    globe: true,
+  };
+  return [first, second, clickables];
 }
 
 /** The ceiling of every wait on a shelf state flag, in ms. */
@@ -174,6 +186,38 @@ var shiftY = arguments[1];
   return inView ? found : { error: 'no book stands in view' };
 })().then(done, function () { done({ error: 'the page script failed' }); });
 `;
+
+/**
+ * Waits for the room's globe to be there with nothing over it, then answers a point where a finger can
+ * take hold of it, how far it has turned, where the camera stands and how wide the page is.
+ */
+export const FIND_GLOBE = `${UNTIL}
+(async function () {
+  var at;
+  var there = await until(function () {
+    var globe = window.__shelf && window.__shelf.room().globe;
+    at = globe && globe.grip();
+    return at && document.elementFromPoint(at.x, at.y) === document.getElementById('shelf-canvas');
+  }, ${String(WAIT_CEILING_MS)});
+  if (!there) return { error: 'the globe is not in view' };
+  var room = window.__shelf.room();
+  return { x: at.x, y: at.y, width: window.innerWidth, angle: room.globe.angle(), camera: room.camera };
+})().then(done, function () { done({ error: 'the page script failed' }); });
+`;
+
+/** How far the globe has turned and where the camera stands, after the drag. */
+export const READ_GLOBE = `
+var room = window.__shelf.room();
+return { angle: room.globe ? room.globe.angle() : null, camera: room.camera };
+`;
+
+/** How far the finger drags the globe, in px, and for how long. */
+const GLOBE_DRAG_PX = 60;
+export const GLOBE_DRAG_MS = 300;
+/** The least a drag of that length turns a globe that follows it, in radians: a third of what it did in Chrome. */
+const GLOBE_TURNED = 0.25;
+/** The most the camera may move meanwhile, in the room's units: a drag that turned the room moves it by whole units. */
+const CAMERA_STILL = 0.01;
 
 /**
  * Arms a calibration tap: capturing listeners on the window record where the first pointer or touch
@@ -273,6 +317,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 const PAGE_ERRORS: readonly string[] = [
   'the shelf never reported ready',
   'no book stands in view',
+  'the globe is not in view',
   'the page script failed',
 ];
 
@@ -296,6 +341,54 @@ export function readFound(value: unknown): Found | undefined {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
   if (typeof title !== 'string' || typeof href !== 'string') return undefined;
   return { x, y, title, href };
+}
+
+/** How far the globe has turned, and where the camera stands. */
+interface GlobeState {
+  readonly angle: number;
+  readonly camera: readonly number[];
+}
+
+/** What `READ_GLOBE` answered, checked for the shape asked for. */
+export function readGlobe(value: unknown): GlobeState | undefined {
+  if (!isRecord(value)) return undefined;
+  const { angle, camera } = value;
+  if (typeof angle !== 'number' || !Array.isArray(camera) || camera.length !== 3) return undefined;
+  const at: readonly unknown[] = camera;
+  const numbers = at.filter((n): n is number => typeof n === 'number');
+  return numbers.length === 3 ? { angle, camera: numbers } : undefined;
+}
+
+/** What `FIND_GLOBE` answered: the drag to make, toward the middle of the page, and the state before it. */
+export function readGlobeFound(
+  value: unknown,
+):
+  | { readonly error: string }
+  | { readonly from: Point; readonly to: Point; readonly before: GlobeState }
+  | undefined {
+  if (!isRecord(value)) return undefined;
+  const { error, x, y, width } = value;
+  if (typeof error === 'string') {
+    return { error: PAGE_ERRORS.includes(error) ? error : 'the page script failed' };
+  }
+  const before = readGlobe(value);
+  if (before === undefined || typeof x !== 'number' || typeof y !== 'number') return undefined;
+  if (typeof width !== 'number') return undefined;
+  const by = x < width / 2 ? GLOBE_DRAG_PX : -GLOBE_DRAG_PX;
+  return { from: { x, y }, to: { x: x + by, y }, before };
+}
+
+/** What the drag did: whether the globe turned with it, and whether the room stood still. */
+export interface GlobeAnswer {
+  readonly turned: boolean;
+  readonly roomStill: boolean;
+}
+
+export function judgeGlobe(before: GlobeState, after: GlobeState): GlobeAnswer {
+  return {
+    turned: Math.abs(after.angle - before.angle) >= GLOBE_TURNED,
+    roomStill: after.camera.every((n, i) => Math.abs(n - (before.camera[i] ?? NaN)) < CAMERA_STILL),
+  };
 }
 
 const ROOM_STATES = ['none', 'loading', 'dressed', 'failed'] as const;
@@ -359,6 +452,7 @@ export interface Verdict {
 /** `undefined` while a step has not run. Counts and fixed words only. */
 export interface Measured {
   readonly room?: RoomAnswer;
+  readonly globe?: GlobeAnswer;
   readonly held?: HeldAnswer;
   readonly after?: AfterHold;
   /** `judge`'s verdict on the swipe: its line is that file's words and numbers. */
@@ -392,7 +486,7 @@ export function brokenOff(visit: Visit, measured: Measured, reason: string): Ver
 
 /**
  * The verdict for one visit. It fails when the room the page was asked for is not the one drawn,
- * the click did not hold the book, the address changed, the context was lost (the fallback is
+ * a visit to the globe did not turn it or moved the room, the click did not hold the book, the address changed, the context was lost (the fallback is
  * anything but `none`), the book was not still held after the hold, the address changed during it, a
  * visit that swipes did not scroll the page, or the console logged an error. A device with no console
  * log is `console: not reported`, and that never fails it.
@@ -401,6 +495,13 @@ export function judgeVisit(visit: Visit, measured: Measured): Verdict {
   const problems: string[] = [];
   const room = roomProblem(visit.room, measured.room);
   if (room !== undefined) problems.push(room);
+  if (visit.globe) {
+    if (measured.globe === undefined) problems.push('the globe was never tried');
+    else {
+      if (!measured.globe.turned) problems.push('the globe did not turn with the finger');
+      if (!measured.globe.roomStill) problems.push('the room moved with the globe');
+    }
+  }
   if (measured.held === undefined || !measured.held.held) problems.push('the book was never held');
   else if (!measured.held.sameAddress) problems.push('the address changed');
   if (measured.after === undefined) problems.push('the hold was never read');
@@ -425,9 +526,10 @@ export function judgeVisit(visit: Visit, measured: Measured): Verdict {
     return { ok: false, line: `FAIL ${visit.label}: ${problems.join('; ')}; ${consoleNote}` };
   }
   const scrolled = visit.swipe ? ', page scrolled' : '';
+  const turned = visit.globe ? 'globe turned, ' : '';
   return {
     ok: true,
-    line: `PASS ${visit.label}: room drawn, held, context kept${scrolled}; ${consoleNote}`,
+    line: `PASS ${visit.label}: room drawn, ${turned}held, context kept${scrolled}; ${consoleNote}`,
   };
 }
 

@@ -286,4 +286,5 @@ def main():
                               export_normals=False, export_image_format="NONE")
 
 
-main()
+if __name__ == "__main__":
+    main()

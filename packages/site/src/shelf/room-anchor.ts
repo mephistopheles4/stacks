@@ -171,16 +171,12 @@ export function warmCentrePick(root: THREE.Object3D): void {
   });
 }
 
-/**
- * How far ahead the first drawn mesh at the centre of the screen is, if there is one. No global: the
- * orbit is handed this and nothing else of the scene.
- */
-export function createCentrePick(
+/** How far away the first drawn mesh under a point of the screen is, -1 to 1 across and up. */
+export function createPointPick(
   scene: THREE.Object3D,
   camera: THREE.Camera,
-): () => number | undefined {
+): (point: THREE.Vector2) => number | undefined {
   const caster = new THREE.Raycaster();
-  const centre = new THREE.Vector2(0, 0);
   const visit = (object: THREE.Object3D, bestDistance: number): number => {
     if (!object.visible) return bestDistance;
     let best = bestDistance;
@@ -190,9 +186,22 @@ export function createCentrePick(
     for (const child of object.children) best = visit(child, best);
     return best;
   };
-  return () => {
-    caster.setFromCamera(centre, camera);
+  return (point) => {
+    caster.setFromCamera(point, camera);
     const distance = visit(scene, Infinity);
     return Number.isFinite(distance) ? distance : undefined;
   };
+}
+
+/**
+ * How far ahead the first drawn mesh at the centre of the screen is, if there is one. No global: the
+ * orbit is handed this and nothing else of the scene.
+ */
+export function createCentrePick(
+  scene: THREE.Object3D,
+  camera: THREE.Camera,
+): () => number | undefined {
+  const pick = createPointPick(scene, camera);
+  const centre = new THREE.Vector2(0, 0);
+  return () => pick(centre);
 }
