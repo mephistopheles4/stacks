@@ -40,6 +40,22 @@ vi.mock('./room-loading.ts', async (importOriginal) => ({
   showLoadingScreen: () => ({ update: () => {}, done: () => {} }),
 }));
 
+/** The room's list of things to click, stood in for: what the scene mounts, and what it lets go. */
+const clicks = vi.hoisted(() => ({ mounted: 0, added: 0, disposed: 0 }));
+
+vi.mock('./room-clickables.ts', () => ({
+  mountClickables: () => {
+    clicks.mounted += 1;
+    return {
+      add: () => (clicks.added += 1),
+      tap: () => false,
+      turnTo: () => {},
+      step: () => {},
+      dispose: () => (clicks.disposed += 1),
+    };
+  },
+}));
+
 vi.mock('three', async (importOriginal) => {
   const actual = await importOriginal<typeof import('three')>();
 
@@ -459,5 +475,74 @@ describe('a room with a lens of its own (ADR-0262)', () => {
 
     expect(camera.fov).toBe(lens);
     shelf.dispose();
+  });
+});
+
+describe('the lights of a room (STACKS-59)', () => {
+  const OLD_HINT = 'Drag to look around · click a book';
+
+  /** Mounts the default room at an address, and gives the hint's line and the shelf once it is dressed. */
+  async function dressed(search: string) {
+    Object.assign(clicks, { mounted: 0, added: 0, disposed: 0 });
+    const THREE = await import('three');
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const light = { position: [0, 0, 0], ofHeight: 1, colour: 0xffffff, intensity: 1 };
+    staged.room = () => ({
+      group: new THREE.Group(),
+      settled: Promise.resolve(),
+      dispose: () => {},
+      draws: 0,
+      bytes: 0,
+      codec: () => '',
+      picture: () => Promise.resolve(new THREE.Texture()),
+      data: {
+        view: { position: [0, 3, 9], target: [0, 3, 2], span: 6, height: 4, aspect: 1.5 },
+        bounds: { min: [-7, 0.5, -0.2], max: [9, 10, 12] },
+        slots: { slot_abandoned: { position: [6, 0, 2], rotationY: 0, extras: {} } },
+        lights: { ambient: light, key: light, fill: light },
+      },
+    });
+    const page = listeningCanvas();
+    Object.assign(window, {
+      location: { search },
+      matchMedia: () => ({ matches: false }),
+    });
+    const hint = { textContent: OLD_HINT };
+    Object.assign(document, {
+      getElementById: (id: string) => (id === 'shelf-hint' ? hint : null),
+      querySelector: () => null,
+    });
+    const onDressed = vi.fn();
+    const shelf = mountShelf(page.canvas, [], {
+      settings: DEFAULT_SETTINGS,
+      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], onDressed },
+    });
+    await until(() => {
+      expect(onDressed).toHaveBeenCalled();
+    });
+    return { shelf, hint };
+  }
+
+  it('cannot be clicked, and are not spoken of, unless the address asks', async () => {
+    const { shelf, hint } = await dressed('?room=reading-corner');
+    expect(clicks.mounted).toBe(0);
+    expect(hint.textContent).toBe(OLD_HINT);
+    shelf.dispose();
+  });
+
+  it('are there with ?clickables, and go with the shelf, the hint too', async () => {
+    const { shelf, hint } = await dressed('?clickables');
+    expect(clicks.mounted).toBe(1);
+    expect(clicks.added).toBeGreaterThan(0);
+    expect(hint.textContent).toBe('Drag to look around · click a book or a light');
+    shelf.dispose();
+    expect(clicks.disposed).toBe(1);
+    expect(hint.textContent).toBe(OLD_HINT);
   });
 });

@@ -829,6 +829,8 @@ function assembleShelf(
   let clickables: Clickables | undefined;
   let roomLights: RoomLights | undefined;
   let globe: RoomGlobe | undefined;
+  /** Puts the shelf's own hint back when the lights it speaks of go. */
+  let restoreHint: (() => void) | undefined;
 
   const roomBox = new THREE.Box3();
   const renderLoop = (): void => {
@@ -1162,6 +1164,7 @@ function assembleShelf(
     });
     roomLights.clickables.forEach(list.add);
     const hint = document.getElementById('shelf-hint');
+    const words = hint?.textContent;
     if (hint !== null) hint.textContent = 'Drag to look around · click a book or a light';
     const sheet = ROOM_GLOBES[id];
     if (sheet !== undefined) {
@@ -1177,6 +1180,9 @@ function assembleShelf(
           console.warn(`room: the globe does not turn (${String(error)})`);
         });
     }
+    restoreHint = () => {
+      if (hint !== null) hint.textContent = words ?? '';
+    };
     picker.first = list.tap;
     clickables = list;
   };
@@ -1184,9 +1190,11 @@ function assembleShelf(
     picker.first = undefined;
     clickables?.dispose();
     roomLights?.dispose();
+    restoreHint?.();
     clickables = undefined;
     roomLights = undefined;
     globe = undefined;
+    restoreHint = undefined;
   };
 
   // ---- the room (#602): an upgrade over the plain shelf, never a condition of it -------------------
@@ -1453,6 +1461,8 @@ function assembleShelf(
       disposed = true;
       post?.dispose();
       leaving.abort();
+      // a shelf taken down for a new one, as after a lost context, would leave its buttons on the page
+      dropClickables();
       room?.dispose();
       cancelAnimationFrame(frame);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
