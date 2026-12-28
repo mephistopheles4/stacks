@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { growthRatio } from '../../../gates/test-kit.ts';
 import {
   isProbablySameBook,
+  isSameIsbn,
   isValidIsbn,
   looksDerivative,
   normaliseIsbn,
   normaliseTitleAuthor,
+  probablyShelved,
   rankingScore,
   toObsidianTag,
   titleMatchScore,
@@ -37,6 +39,19 @@ describe('normaliseIsbn / isValidIsbn', () => {
     ]) {
       expect(isValidIsbn(isbn), isbn).toBe(true);
     }
+  });
+});
+
+describe('isSameIsbn', () => {
+  it.each([
+    ['978-1-00-000001-6', '9781000000016', true],
+    ['100000001X', '9781000000016', true],
+    ['1000000036', '9781000000030', true],
+    ['9781000000016', '9781000000023', false],
+    ['0306406152', '9781000000016', false],
+  ])('%s and %s: %s', (a, b, same) => {
+    expect(isSameIsbn(a, b)).toBe(same);
+    expect(isSameIsbn(b, a)).toBe(same);
   });
 });
 
@@ -306,5 +321,102 @@ describe('toObsidianTag', () => {
     };
     expect(growthRatio(run(2_000), run(16_000), 24)).toBeLessThan(24);
     expect(toObsidianTag(`x${'-/'.repeat(40_000)}y`)).toBe(`x${'-/'.repeat(40_000)}y`);
+  });
+});
+
+describe('one book or two', () => {
+  it('knows a book whose author is written first', () => {
+    expect(isProbablySameBook('Mara Vell: Harbour Lights', 'Harbour Lights, Mara Vell')).toBe(true);
+  });
+
+  it('knows a two-word title with one word added, and not a one-word title', () => {
+    expect(isProbablySameBook('Harbour Lights', 'Harbour Lights: Stories')).toBe(true);
+    expect(isProbablySameBook('Lanterns', 'Lanterns Rising')).toBe(false);
+  });
+
+  it('refuses an ISBN-10 with a wrong check digit, and ten good digits in a longer number', () => {
+    expect(isValidIsbn('0306406153')).toBe(false);
+    expect(isValidIsbn('030640615212')).toBe(false);
+  });
+
+  it('ranks the very title above one that adds a word made of the same letters', () => {
+    const exact = rankingScore('harbour lights', 'Harbour Lights');
+    expect(exact).toBeCloseTo(1);
+    expect(exact).toBeGreaterThan(rankingScore('harbour lights', 'Harbour Lights Tour'));
+  });
+});
+
+describe('titles in any script', () => {
+  it.each([
+    ['Маяк и море Анна Белова', 'Маяк и море: роман Анна Белова'],
+    ['Ο Φάρος Μαρία Βέλλα', 'ο φαρος Μαρια Βελλα'],
+    ['समुद्र की रोशनी मीरा वर्मा', 'समुद्र की रोशनी: कहानियाँ मीरा वर्मा'],
+    ['海辺のかがり火 山田花', '海辺のかか\u3099り火 山田花'],
+    ['Hawaiʻi Harbours Mara Vell', "Hawai'i Harbours Mara Vell"],
+    ['Wingdings™\ufe0f Mara Vell', 'Wingdings™ Mara Vell'],
+    ['葛\u{e0100}城の灯台 山田花', '葛城の灯台 山田花'],
+  ])('%s is %s', (a, b) => {
+    expect(isProbablySameBook(a, b)).toBe(true);
+  });
+
+  it.each([
+    ['灯台 2 山田花', '庭園 2 川口実'],
+    // One author, spelled in Latin letters: the titles alone tell these apart.
+    ['Маяк Mara Vell', 'Сад Mara Vell'],
+    // One mark or vowel sign apart, and another word.
+    ['Мой сад Анна Белова', 'Мои сад Анна Белова'],
+    ['Їжа Оля Гай', 'Іжа Оля Гай'],
+    ['かき 山田花', 'かぎ 山田花'],
+    ['दिन मीरा वर्मा', 'दीन मीरा वर्मा'],
+  ])('%s is not %s', (a, b) => {
+    expect(isProbablySameBook(a, b)).toBe(false);
+  });
+
+  it('cuts no article out of a word', () => {
+    expect(normaliseTitleAuthor('Øa and the ßan')).toBe('øa and ßan');
+  });
+
+  it.each([
+    ['Детский роман', 'детский-роман'],
+    ['歴史・ガイド', '歴史-ガイド'],
+    ['बाल साहित्य', 'बाल-साहित्य'],
+    ['Straßen & Cafés', 'straßen-cafes'],
+    ['Romance ❤️', 'romance'],
+    ['Books™\ufe0f', 'bookstm'],
+    ['Children´s Books', 'children-s-books'],
+    ['Hawaiʻi', 'hawai-i'],
+  ])('tags %s as %s', (raw, tag) => {
+    expect(toObsidianTag(raw)).toBe(tag);
+  });
+});
+
+describe('probablyShelved', () => {
+  const COAST = 'Harbour Lights Along the Coast';
+
+  it('does not take another author’s book of the same title', () => {
+    const shelved = [{ title: COAST, author: 'Mara Vell' }];
+    expect(probablyShelved({ title: COAST, author: 'Tom Oake' }, shelved)).toEqual([]);
+  });
+
+  it('knows a book when neither copy names an author', () => {
+    const shelved = [{ title: 'Harbour Lights' }];
+    expect(probablyShelved({ title: 'Harbour Lights' }, shelved)).toEqual(shelved);
+  });
+
+  it('does not take two books with no author for one because their main titles agree', () => {
+    const shelved = [{ title: 'Harbour Lights: A Novel' }];
+    expect(probablyShelved({ title: 'Harbour Lights: Cooking by the Sea' }, shelved)).toEqual([]);
+  });
+
+  it('does not take titles made of punctuation alone for one book', () => {
+    const shelved = [{ title: '!!!', author: 'Mara Vell' }];
+    expect(probablyShelved({ title: '???', author: 'Mara Vell, Tom Oake' }, shelved)).toEqual([]);
+  });
+
+  it('knows a shared author through a doubled space', () => {
+    const shelved = [{ title: 'Lanterns: Notes From an Island', author: 'Mara  Vell, Tom Oake' }];
+    expect(probablyShelved({ title: 'Lanterns: Stories', author: 'Mara Vell' }, shelved)).toEqual(
+      shelved,
+    );
   });
 });

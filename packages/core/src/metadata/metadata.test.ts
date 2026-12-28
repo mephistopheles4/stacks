@@ -638,3 +638,339 @@ describe("Google's title search refuses a volume in another language", () => {
     });
   });
 });
+
+/**
+ * Which provider's value a lookup ends up with. Every book, answer and address
+ * here is invented.
+ */
+describe('a lookup keeps the better value it holds', () => {
+  const ISBN = '9781000000016';
+  const OL_COVER = 'https://covers.openlibrary.org/b/id/7-L.jpg';
+  const GUESSED_COVER = `https://covers.openlibrary.org/b/isbn/${ISBN}-L.jpg`;
+  const GOOGLE_COVER = 'https://books.google.com/x?zoom=1';
+  const APPLE_COVER = 'https://is1.mzstatic.com/a/1200x1200bb.jpg';
+
+  interface Answers {
+    /** Open Library's one search hit, beyond its title. */
+    readonly work?: object;
+    readonly edition?: object;
+    /** Google's volume for an ISBN question, and for a title question. */
+    readonly byIsbn?: object;
+    readonly byTitle?: object;
+    readonly apple?: object;
+  }
+
+  const volumes = (info: object | undefined): unknown =>
+    info === undefined ? { items: [] } : { items: [{ id: 'invented0001', volumeInfo: info }] };
+
+  const answering =
+    ({ work, edition, byIsbn, byTitle, apple }: Answers): HttpGet =>
+    async (url) => {
+      if (isHost(url, GOOGLE_BOOKS)) return volumes(url.includes('isbn:') ? byIsbn : byTitle);
+      if (isHost(url, APPLE)) return { results: apple === undefined ? [] : [apple] };
+      return {
+        docs: [
+          {
+            title: 'Harbour Lights Along the Coast',
+            author_name: ['Mara Vell'],
+            ...work,
+            ...(edition === undefined
+              ? {}
+              : { editions: { docs: [{ language: ['eng'], ...edition }] } }),
+          },
+        ],
+      };
+    };
+
+  const find = async (answers: Answers): Promise<BookMetadata | undefined> =>
+    (await lookup('Harbour Lights Along the Coast Mara Vell', answering(answers)))[0];
+
+  const google = {
+    title: 'Harbour Lights Along the Coast',
+    authors: ['Mara Vell', 'Tom Oake'],
+    pageCount: 99,
+    publisher: 'Riverbend Press',
+    publishedDate: '2019-04-02',
+    categories: ['Travel', 'Sailing'],
+    description: 'Invented words.',
+    imageLinks: { thumbnail: GOOGLE_COVER },
+  };
+  const apple = {
+    trackName: 'Harbour Lights Along the Coast',
+    artistName: 'Mara Vell',
+    artworkUrl100: 'https://is1.mzstatic.com/a/100x100bb.jpg',
+  };
+
+  it('keeps Open Library’s own author, pages, cover and publisher over Google’s', async () => {
+    const found = await find({
+      work: { number_of_pages_median: 240 },
+      edition: { isbn: [ISBN], cover_i: 7, publisher: ['Small Press'], publish_date: ['2019'] },
+      byIsbn: google,
+    });
+
+    expect(found).toMatchObject({
+      author: 'Mara Vell',
+      pages: 240,
+      coverUrl: OL_COVER,
+      publisher: 'Small Press',
+      // The three the table gives to Google.
+      published: '2019-04-02',
+      subjects: ['Travel', 'Sailing'],
+      description: 'Invented words.',
+      volumeId: 'invented0001',
+    });
+    expect(found?.coverUrlLarge).toBeUndefined();
+  });
+
+  it('keeps what it has when Google knows the book and nothing else', async () => {
+    const found = await find({
+      work: { number_of_pages_median: 240 },
+      edition: { isbn: [ISBN] },
+      byIsbn: { title: google.title },
+    });
+
+    expect(found).toMatchObject({ author: 'Mara Vell', pages: 240, coverUrl: GUESSED_COVER });
+    expect(found?.coverIsSpeculative).toBe(true);
+  });
+
+  it('takes a missing author from Google, every name of it', async () => {
+    const found = await find({
+      work: { author_name: undefined },
+      edition: { isbn: [ISBN] },
+      byIsbn: google,
+    });
+
+    expect(found?.author).toBe('Mara Vell, Tom Oake');
+  });
+
+  it('asks Google by ISBN when there is one, and never takes a title’s answer for it', async () => {
+    const found = await find({
+      edition: { isbn: [ISBN] },
+      byIsbn: google,
+      byTitle: { title: 'Another Book Entirely', authors: ['Tom Oake'], pageCount: 12 },
+    });
+
+    expect(found?.pages).toBe(99);
+  });
+
+  it('refuses a book of the same title by someone else', async () => {
+    const found = await find({ byTitle: { ...google, authors: ['Tom Oake'] } });
+
+    expect(found?.pages).toBeUndefined();
+    expect(found?.volumeId).toBeUndefined();
+  });
+
+  it.each([
+    { cover: 'none at all', answers: {} },
+    { cover: 'a guessed one', answers: { edition: { isbn: [ISBN] } } },
+    { cover: 'Google’s', answers: { byTitle: { ...google, authors: ['Mara Vell'] } } },
+  ])('puts Apple’s picture first when the cover in hand is $cover', async ({ answers }) => {
+    expect((await find({ ...answers, apple }))?.coverUrlLarge).toBe(APPLE_COVER);
+  });
+
+  it('puts Apple’s picture first for a book only Google knows', async () => {
+    const get: HttpGet = async (url) =>
+      isHost(url, GOOGLE_BOOKS)
+        ? volumes({ ...google, imageLinks: { thumbnail: 'https://books.google.com/x' } })
+        : isHost(url, APPLE)
+          ? { results: [apple] }
+          : { docs: [] };
+
+    const [found] = await lookup('Harbour Lights Along the Coast', get);
+    expect(found?.source).toBe('google-books');
+    expect(found?.coverUrlLarge).toBe(APPLE_COVER);
+  });
+
+  it('leaves a real Open Library cover in front of Apple’s', async () => {
+    const found = await find({ edition: { isbn: [ISBN], cover_i: 7 }, apple });
+
+    expect(found?.coverUrl).toBe(OL_COVER);
+    expect(found?.coverUrlLarge).toBeUndefined();
+  });
+
+  it('keeps Google’s larger picture when Apple has the book and no picture', async () => {
+    const found = await find({
+      byTitle: { ...google, authors: ['Mara Vell'] },
+      apple: { ...apple, artworkUrl100: undefined },
+    });
+
+    expect(found?.coverUrlLarge).toBe('https://books.google.com/x?zoom=4');
+  });
+
+  it('lets an empty list or a blank name lose to a provider that has one', async () => {
+    const work = { subject: ['harbours'] };
+    const edition = { isbn: [ISBN], publisher: ['  '] };
+
+    // Nothing but Apple's catch-all genre, and no categories from Google.
+    const headings = await find({
+      work,
+      edition,
+      byIsbn: { ...google, categories: [] },
+      apple: { ...apple, genres: ['Books'] },
+    });
+    expect(headings?.subjects).toEqual(['harbours']);
+    expect(headings?.publisher).toBe('Riverbend Press');
+
+    const described = await find({
+      edition,
+      byIsbn: { ...google, description: '<p> </p>' },
+      apple: { ...apple, description: 'Apple’s invented words.' },
+    });
+    expect(described?.description).toBe('Apple’s invented words.');
+  });
+
+  it.each([
+    ['author', { author_name: ['Mara Vell'] }],
+    ['pages', { number_of_pages_median: 240 }],
+    ['isbn', { editions: { docs: [{ language: ['eng'], isbn: [ISBN] }] } }],
+    ['coverUrl', { editions: { docs: [{ language: ['eng'], cover_i: 7 }] } }],
+  ] as const)('takes the record that has the %s when two match equally', async (field, extra) => {
+    const bare = { title: 'Harbour Lights Along the Coast' };
+    const fuller = { ...bare, ...extra };
+
+    for (const docs of [
+      [bare, fuller],
+      [fuller, bare],
+    ]) {
+      const get: HttpGet = async (url) =>
+        isHost(url, GOOGLE_BOOKS) || isHost(url, APPLE) ? {} : { docs };
+      const [found] = await lookup(bare.title, get);
+      expect(found?.[field]).toBeDefined();
+    }
+  });
+});
+
+describe('two Google volumes that match equally', () => {
+  it('takes the one that names an ISBN, whichever comes first', async () => {
+    const bare = { volumeInfo: { title: 'Harbour Lights Along the Coast' } };
+    const named = {
+      volumeInfo: {
+        ...bare.volumeInfo,
+        industryIdentifiers: [{ type: 'ISBN_13', identifier: '9781000000016' }],
+      },
+    };
+
+    for (const items of [
+      [bare, named],
+      [named, bare],
+    ]) {
+      const get: HttpGet = async (url) => (isHost(url, GOOGLE_BOOKS) ? { items } : {});
+      const [found] = await lookup(bare.volumeInfo.title, get);
+      expect(found?.isbn).toBe('9781000000016');
+    }
+  });
+});
+
+describe('an answer that is not a book', () => {
+  const ISBN = '9781000000016';
+  const openLibrary =
+    (entry: object): HttpGet =>
+    async (url) =>
+      isHost(url, GOOGLE_BOOKS) ? undefined : { [`ISBN:${ISBN}`]: entry };
+  const googleOnly =
+    (info: object): HttpGet =>
+    async (url) =>
+      isHost(url, GOOGLE_BOOKS) ? { items: [{ id: 'invented0001', volumeInfo: info }] } : {};
+
+  it('is not made of a record with no title', async () => {
+    expect(await lookupByIsbn(ISBN, openLibrary({ number_of_pages: 240 }))).toBeUndefined();
+    expect(await lookupByIsbn(ISBN, googleOnly({ pageCount: 240 }))).toBeUndefined();
+  });
+
+  it('is not made of an unrelated search hit', async () => {
+    const get: HttpGet = async (url) =>
+      isHost(url, GOOGLE_BOOKS) ? undefined : { docs: [{ title: 'Compilers for the Impatient' }] };
+    expect(await searchByTitle('harbour lights', get)).toEqual([]);
+  });
+
+  it('is not asked for with an ISBN that holds no digits', async () => {
+    const seen: string[] = [];
+    await lookupByIsbn('n/a', async (url) => {
+      seen.push(url);
+      return undefined;
+    });
+    expect(seen).toEqual([]);
+  });
+
+  it('gives no author rather than an empty or half-empty one', async () => {
+    const title = 'Harbour Lights';
+    const nameless = await lookupByIsbn(ISBN, openLibrary({ title, authors: [] }));
+    expect(nameless?.author).toBeUndefined();
+    const half = await lookupByIsbn(
+      ISBN,
+      openLibrary({ title, authors: [{ key: '/authors/OL1A' }, { name: 'Mara Vell' }] }),
+    );
+    expect(half?.author).toBe('Mara Vell');
+    expect((await lookupByIsbn(ISBN, googleOnly({ title, authors: [] })))?.author).toBeUndefined();
+  });
+
+  it('keeps the ISBN-13 a volume names when it was asked for by its ISBN-10', async () => {
+    const found = await lookupByIsbn(
+      '100000001X',
+      googleOnly({
+        title: 'Harbour Lights',
+        industryIdentifiers: [
+          { type: 'ISBN_10', identifier: '100000001X' },
+          { type: 'ISBN_13', identifier: ISBN },
+        ],
+      }),
+    );
+    expect(found?.isbn).toBe(ISBN);
+  });
+
+  describe('when Google answers an ISBN with another book', () => {
+    const another = {
+      title: 'Another Book Entirely',
+      authors: ['Tom Oake'],
+      pageCount: 99,
+      publisher: 'Riverbend Press',
+      industryIdentifiers: [{ type: 'ISBN_13', identifier: '9781000000023' }],
+      imageLinks: { thumbnail: 'https://books.google.com/x?zoom=1' },
+    };
+
+    it('gives no book, by the ISBN or by a search for its digits', async () => {
+      expect(await lookupByIsbn(ISBN, googleOnly(another))).toBeUndefined();
+      expect(await lookup(ISBN, googleOnly(another))).toEqual([]);
+    });
+
+    it('gives no book when a search for its digits finds one that names no ISBN', async () => {
+      const unnamed = { ...another, industryIdentifiers: undefined };
+      const get: HttpGet = async (url) =>
+        url.includes('isbn:') ? {} : await googleOnly(unnamed)(url);
+      expect(await lookup(ISBN, get)).toEqual([]);
+    });
+
+    it('takes nothing from it for the book Open Library has', async () => {
+      const get: HttpGet = async (url) =>
+        await (
+          isHost(url, GOOGLE_BOOKS) ? googleOnly(another) : openLibrary({ title: 'Harbour Lights' })
+        )(url);
+      const [found] = await lookup(ISBN, get);
+
+      expect(found?.title).toBe('Harbour Lights');
+      expect(found?.pages).toBeUndefined();
+      expect(found?.publisher).toBeUndefined();
+      expect(found?.volumeId).toBeUndefined();
+      expect(found?.coverUrl).toBeUndefined();
+    });
+
+    it('finds by its digits a book that names the ISBN', async () => {
+      const right = {
+        ...another,
+        industryIdentifiers: [{ type: 'ISBN_10', identifier: '100000001X' }],
+      };
+      const get: HttpGet = async (url) =>
+        await googleOnly(url.includes('isbn:') ? another : right)(url);
+      expect((await lookup(ISBN, get))[0]?.isbn).toBe('100000001X');
+    });
+  });
+
+  it('takes the largest cover Open Library names', async () => {
+    const sizes = { small: 'https://a.test/S', medium: 'https://a.test/M' };
+    const cover = async (named: object): Promise<string | undefined> =>
+      (await lookupByIsbn(ISBN, openLibrary({ title: 'Harbour Lights', cover: named })))?.coverUrl;
+
+    expect(await cover({ ...sizes, large: 'https://a.test/L' })).toBe('https://a.test/L');
+    expect(await cover(sizes)).toBe('https://a.test/M');
+  });
+});

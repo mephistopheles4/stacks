@@ -95,6 +95,15 @@ describe('compareRecency', () => {
     expect(ids(books)).toEqual(['finished', 'only-started', 'none']);
   });
 
+  it('puts a dated book before an undated one, whichever is asked about first', () => {
+    const undated = book('undated');
+    for (const over of [{ finished: '2001-01-01' }, { started: '2001-01-01' }]) {
+      const known = book('known', over);
+      expect(compareRecency(known, undated)).toBeLessThan(0);
+      expect(compareRecency(undated, known)).toBeGreaterThan(0);
+    }
+  });
+
   it('reads an empty date as no date', () => {
     expect(
       ids([book('blank', { finished: '' }), book('dated', { finished: '2001-01-01' })]),
@@ -155,6 +164,15 @@ describe('abandonedShelf', () => {
     expect(marked).toBeDefined();
     // The book handed back is the note's own, face_out and all: a pickup reads the real one.
     expect(marked?.book.faceOut).toBe(true);
+  });
+
+  it('shows each of two notes that share an id with its own rating and dates', () => {
+    // One title and one ISBN in two notes give both the same id: a book given up twice.
+    const first = book('twin', { finished: '2021-05-01', rating: 2 });
+    const second = book('twin', { finished: '2024-02-01', rating: 4, faceOut: true });
+    const drawn = shelf([first, second]).rows.flatMap((row) => row.books.map((e) => e.book));
+    expect(drawn).toHaveLength(2);
+    expect(drawn).toEqual(expect.arrayContaining([first, second]));
   });
 
   it('`?shelf` still shows every abandoned book, and honours face_out, on the main bookcase', () => {

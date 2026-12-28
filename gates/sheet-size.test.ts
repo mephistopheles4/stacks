@@ -178,6 +178,10 @@ describe('G52 — the woodwork directory is read, and the read is not empty', ()
       'sheets a default page fetches. The woodwork’s and the backboard’s, and the second ' +
         'is a constant rather than a menu — see #297',
     ).toEqual([WOODWORK_SHEET.url, BACKBOARD_SHEET.url]);
+
+    // One of the two is the woodwork's (G53, `one-sheet`). The list above cannot
+    // tell when both constants name the same file.
+    expect(SHIPPED_SHEETS.filter((sheet) => sheet.url === WOODWORK_SHEET.url)).toHaveLength(1);
   });
 });
 
