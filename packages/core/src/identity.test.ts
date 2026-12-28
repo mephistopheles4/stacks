@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { growthRatio } from '../../../gates/test-kit.ts';
 import {
   isProbablySameBook,
+  isSameIsbn,
   isValidIsbn,
   looksDerivative,
   normaliseIsbn,
@@ -38,6 +39,19 @@ describe('normaliseIsbn / isValidIsbn', () => {
     ]) {
       expect(isValidIsbn(isbn), isbn).toBe(true);
     }
+  });
+});
+
+describe('isSameIsbn', () => {
+  it.each([
+    ['978-1-00-000001-6', '9781000000016', true],
+    ['100000001X', '9781000000016', true],
+    ['1000000036', '9781000000030', true],
+    ['9781000000016', '9781000000023', false],
+    ['0306406152', '9781000000016', false],
+  ])('%s and %s: %s', (a, b, same) => {
+    expect(isSameIsbn(a, b)).toBe(same);
+    expect(isSameIsbn(b, a)).toBe(same);
   });
 });
 

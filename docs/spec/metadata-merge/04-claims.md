@@ -29,7 +29,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C6.** Google lends a cover and a page count to an Open Library record that lacks them, and its confirmed cover replaces one guessed from an ISBN. Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "borrows a cover from the fallback when the primary has none" · "replaces a guessed cover with a confirmed one".
 
-**C7.** When an Open Library record has no ISBN, no cover is borrowed from a Google record that is not probably the same book. With an ISBN, Google's answer is [taken as proof](02-design-patterns.md#where-a-wrong-book-can-still-get-in). Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "refuses a cover from a book that is not the same book". That no other field or id is borrowed is held by no test.
+**C7.** When an Open Library record has no ISBN, no cover is borrowed from a Google record that is not probably the same book. With an ISBN, nothing is taken from an answer that names another one, and one that names none is [taken as proof](02-design-patterns.md#where-a-wrong-book-can-still-get-in). Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "refuses a cover from a book that is not the same book" · "takes nothing from it for the book Open Library has" · "gives no book, by the ISBN or by a search for its digits". Without an ISBN, that no other field or id is borrowed is held by no test.
 
 **C8.** A title search that settles on a Google volume with no page count asks for that volume by id and takes its pages. Test: [`gates/lookup-recall.test.ts`](../../../gates/lookup-recall.test.ts), "finds ${name}", the case *The New Emotional Intelligence*.
 

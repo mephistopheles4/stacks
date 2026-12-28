@@ -274,18 +274,23 @@ names the file.
 
 ## Where a wrong book can still get in
 
-Four paths can take the wrong book's answer. No test covers them.
+Google matches an ISBN query loosely, so an answer that names another ISBN is
+dropped, and so is a search result for the number that does not name it. An
+ISBN-10 and its ISBN-13 are the same ISBN.
 
-- **An ISBN is taken as proof.** Google's first answer to an ISBN query is
-  accepted without checking that it carries that ISBN or that title. This holds
-  in a title search too, when Open Library's record brings an ISBN: Google's
-  cover, pages, date, description and id then come from that answer.
+Four paths can still take the wrong book's answer. No test covers them.
+
+- **An answer that names no ISBN is taken as proof.** Google's first answer to
+  an ISBN query is then accepted without checking its title. This holds in a
+  title search too, when Open Library's record brings an ISBN: Google's cover,
+  pages, date, description and id then come from that answer. Only the first
+  answer is asked for, so the right volume further down is not seen.
+- **A mistyped ISBN in a note is a search term.** A number whose check digit is
+  wrong is searched for as a title, and `enrich` skips its title check for any
+  note that has an `isbn`, so whatever Google returns is written.
 - **`add` accepts a title that holds most of the words typed.** An answer that
   is not probably the same book still passes when it has at least 70% of them,
   so *12 rules for life* accepts its sequel when that is the best answer.
-- **An ISBN nobody holds becomes a search term.** `lookup` then runs a title
-  search on the number, and `add` and `enrich` skip their title check because
-  the term was an ISBN. Whatever Google returns for the number is written.
 - **An import takes a cover on trust.** `stacks import` uses the cover of the
   best title result without checking that it is the same book.
 
