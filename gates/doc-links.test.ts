@@ -40,11 +40,11 @@ interface DocLink {
  * Code blanked out — fenced blocks first, then inline spans — so a link written
  * *about* link syntax is not read as a claim about this repo.
  *
- * Both halves were earned. `docs/research/splitting-the-long-docs.md` sketches
- * a `docs/log/…` tree inside a fence before those files exist; the same file
- * describes the extraction this gate performs as ``` `](./x.md)` ```, in inline
- * code, and the first version of this gate went red on it — correctly by its
- * own rules and wrongly in substance. Prose quoting a path is not a route to
+ * Both halves were earned, by a research note since deleted. It sketched a
+ * `docs/log/…` tree inside a fence before those files existed, and described
+ * the extraction this gate performs as ``` `](./x.md)` ```, in inline code. The
+ * first version of this gate went red on it — correctly by its own rules and
+ * wrongly in substance. Prose quoting a path is not a route to
  * it, and a gate that cannot tell the difference makes documenting itself an
  * error.
  *

@@ -215,8 +215,21 @@ break without warning (ADR-0104).
 
 Decisions: [ADR-0032](adr/0032-shelf-settings-are-one-object.md),
 [ADR-0033](adr/0033-painters-follow-the-light.md),
-[ADR-0034](adr/0034-bloom-behind-a-composer.md). Research behind them is in
-[`docs/research/`](research/).
+[ADR-0034](adr/0034-bloom-behind-a-composer.md).
+
+**Each new tone mapping, and each new fog mode, leaves compiled programs behind.**
+Changing either makes three compile and link another program for each kind of material,
+and three frees one only when the last material using it is disposed. The panel disposes
+none until a rebuild, so going back to a mode already seen is free and every new one
+adds to the pile. One session of flipping modes took the shelf from 3 programs to 24
+(measured on three 0.185.1, before the rooms). Exposure, and fog's distances and colour,
+are plain numbers and compile nothing.
+
+**There is no environment map (`scene.environment`) and no `MeshPhysicalMaterial`, on
+purpose.** An environment map reads a texture for every lit pixel, in every frame, and on
+a shelf with nothing smooth on it that showed only as slightly brighter ambient light,
+which the ambient light's own slider gives for free. A physical material is a larger
+program to link, and a phone has already refused to link one here.
 
 ### The lost-context record, on the black box
 
