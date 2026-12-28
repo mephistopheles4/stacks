@@ -21,7 +21,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { BINARY, expectFound, REPO_ROOT, ROOM_SUPPORT_FOLDERS, trackedFiles } from './repo.ts';
+import {
+  BINARY,
+  expectFound,
+  REPO_ROOT,
+  ROOM_LIGHTS,
+  ROOM_SUPPORT_FOLDERS,
+  trackedFiles,
+} from './repo.ts';
 
 function isIgnored(path: string): boolean {
   try {
@@ -164,8 +171,9 @@ const CC0_BINARY_FILES = [
  * The rooms' baked files, allowed as a **directory** on a **provenance** that
  * each room's own `SOURCES.md` carries — [ADR-0162](../docs/adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md).
  *
- * ⚠️ **This is the one directory entry in the third-party list, and it widens
- * what the rule above says**: every other entry here names a file, and the only
+ * ⚠️ **This directory, and `room-lights/` made from it, are the only ones in the
+ * third-party list, and they widen what the rule above says**: every other entry
+ * here names a file, and the only
  * claim under which a third party's image may be committed is CC0. A room is a
  * GLB and its textures, baked from models whose licences are CC0, CC BY or public
  * domain (`packages/site/rooms/<room>/inputs.json`, read by G75), and CC BY wants
@@ -186,6 +194,12 @@ const ROOM_BINARY_DIR = 'packages/site/public/rooms/';
 const inRoom = (path: string): boolean =>
   path.startsWith(ROOM_BINARY_DIR) &&
   !ROOM_SUPPORT_FOLDERS.some((folder) => path.startsWith(`${ROOM_BINARY_DIR}${folder}/`));
+
+/**
+ * A room's light pictures, allowed on the same provenance: they are worked out from that room's own
+ * bake and hold nothing it does not, so the claim is the `SOURCES.md` beside the room's baked files.
+ */
+const ROOM_LIGHTS_DIR = `${ROOM_LIGHTS}/`;
 
 describe('G5 — library.json is a build artifact', () => {
   it('is not tracked by git', () => {
@@ -267,9 +281,14 @@ const DRAWN_BINARY_FILES = ['packages/site/rooms/scriptorium/drawn.glb'];
  * there is a whole baked room to the gates that hold its record; a `SOURCES.md` beside them says so.
  */
 const GLOBE_BINARY_FILES = [
-  'packages/site/public/room-globe/scriptorium/colour.webp',
-  'packages/site/public/room-globe/scriptorium/light.webp',
-];
+  'colour',
+  'light',
+  'light-rest',
+  'light-desk',
+  'light-stand',
+  'light-tall',
+  'light-wall',
+].map((name) => `packages/site/public/room-globe/scriptorium/${name}.webp`);
 
 describe('G13 — no third-party material is committed', () => {
   it('tracks no binary outside the generated fixture covers and the brand art', () => {
@@ -285,6 +304,7 @@ describe('G13 — no third-party material is committed', () => {
         BINARY.test(path) &&
         !GENERATED_BINARY_DIRS.some((dir) => path.startsWith(dir)) &&
         !inRoom(path) &&
+        !path.startsWith(ROOM_LIGHTS_DIR) &&
         !allowedFiles.has(path),
     );
 
@@ -376,6 +396,19 @@ describe('G13 — no third-party material is committed', () => {
       (path) => BINARY.test(path) && !path.slice(ROOM_BINARY_DIR.length).includes('/'),
     );
     expect(loose, `binaries directly in ${ROOM_BINARY_DIR}, outside any room folder`).toEqual([]);
+  });
+
+  it('holds a room’s light pictures to the SOURCES.md of the room they were baked from', () => {
+    const tracked = trackedFiles();
+    const pictures = tracked.filter(
+      (path) => path.startsWith(ROOM_LIGHTS_DIR) && BINARY.test(path),
+    );
+    expectFound(pictures, 'light pictures', 10);
+    const unsourced = pictures.filter((path) => {
+      const [room, ...rest] = path.slice(ROOM_LIGHTS_DIR.length).split('/');
+      return rest.length === 0 || !tracked.includes(`${ROOM_BINARY_DIR}${room}/SOURCES.md`);
+    });
+    expect(unsourced, 'light pictures of no room that tracks a SOURCES.md').toEqual([]);
   });
 
   it('tracks every allowlisted dependency binary', () => {

@@ -324,3 +324,21 @@ export const ktx2Of = (webp: string): string => `ktx-etc1s/${webp.replace(/\.web
  * one for a room with no record, and G13 holds its wasm by filename and not on a `SOURCES.md`.
  */
 export const ROOM_SUPPORT_FOLDERS: readonly string[] = ['basis'];
+
+/**
+ * Where a room's light pictures are served from: each switch's share of the baked light, one folder
+ * a room (STACKS-59). Apart from `public/rooms/`, because the page fetches them only on the first use
+ * of a switch and the room's own files stay as they were baked.
+ */
+export const ROOM_LIGHTS = 'packages/site/public/room-lights';
+
+/** Every picture a room's `index.json` of light pictures names, as WebP. */
+export function lightPicturesNamedBy(index: Buffer): string[] {
+  const found = new Set<string>();
+  const visit = (v: unknown): void => {
+    if (typeof v === 'string') found.add(v);
+    else if (v && typeof v === 'object') Object.values(v).forEach(visit);
+  };
+  visit(JSON.parse(index.toString('utf8')));
+  return [...found].sort();
+}

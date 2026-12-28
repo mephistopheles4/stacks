@@ -1,14 +1,17 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type RoomGlobe, mountRoomGlobe, takeOut } from './room-globe.ts';
+import { type RoomGlobe, loadGlobe, mountRoomGlobe, takeOut } from './room-globe.ts';
+import type { RoomLights } from './room-switch.ts';
 
 const SIZE = 400;
 const MIDDLE = SIZE / 2;
+const SHARES = { rest: new THREE.Texture(), shares: { desk: new THREE.Texture() } };
 
 let canvas: HTMLCanvasElement;
 let room: THREE.Group;
 let globe: RoomGlobe;
+let dress: ReturnType<typeof vi.fn<RoomLights['dress']>>;
 let isFree: boolean;
 let isStill: boolean;
 let now: number;
@@ -69,11 +72,13 @@ beforeEach(() => {
   camera.updateMatrixWorld();
   room = new THREE.Group();
   room.add(sheet());
+  dress = vi.fn<RoomLights['dress']>();
   globe = mountRoomGlobe(
     {
       group: room,
       scene: room,
       sheet: 'room_scans',
+      lights: { dress },
       camera,
       canvas,
       free: () => isFree,
@@ -83,6 +88,7 @@ beforeEach(() => {
       ball: { centre: [0, 0, 0], radius: 1, axis: [0, 1, 0], zero: [0, 0, 1], stored: 0.4 },
       colour: new THREE.Texture(),
       light: new THREE.Texture(),
+      shares: SHARES,
     },
   );
   room.updateMatrixWorld(true);
@@ -95,6 +101,36 @@ describe('the baked ball', () => {
     const ball = new THREE.SphereGeometry(1, 32, 16).getIndex()!.count / 3;
     expect(takeOut(mesh, new THREE.Vector3(), 1)).toBe(ball);
     expect(mesh.geometry.getIndex()!.count / 3).toBe(all - ball);
+  });
+});
+
+describe('the light on the globe', () => {
+  it('follows the room’s switches from pictures laid out like its still light', () => {
+    const ball = room.getObjectByName('globe_live') as THREE.Mesh;
+    expect(dress).toHaveBeenCalledExactlyOnceWith(ball.material, 'lightMap', SHARES);
+  });
+
+  it('lets go of those pictures with the globe', () => {
+    const freed: string[] = [];
+    SHARES.rest.addEventListener('dispose', () => freed.push('rest'));
+    SHARES.shares.desk.addEventListener('dispose', () => freed.push('desk'));
+    globe.dispose?.();
+    expect(freed).toEqual(['rest', 'desk']);
+  });
+});
+
+describe('a picture of the globe that does not load', () => {
+  it('is named, for a browser says nothing of its own', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
+    const nothing = new Event('error') as unknown as Error;
+    const load = vi
+      .spyOn(THREE.TextureLoader.prototype, 'loadAsync')
+      .mockImplementation((url) =>
+        url.includes('light-tall') ? Promise.reject(nothing) : Promise.resolve(new THREE.Texture()),
+      );
+    await expect(loadGlobe('/globe/', ['desk', 'tall'])).rejects.toThrow('light-tall.webp');
+    load.mockRestore();
+    vi.unstubAllGlobals();
   });
 });
 

@@ -11,8 +11,10 @@
  * - no served file is over **25 MiB**, Cloudflare Pages' per-file limit.
  *
  * The files a room fetches are the GLB plus every image its extras name: the
- * WebP set as named, and the KTX2 set at `ktx-etc1s/<same path>.ktx2`. A room whose globe turns
- * fetches that globe's files too (`public/room-globe/<room>/`, STACKS-63), the same with either set.
+ * WebP set as named, and the KTX2 set at `ktx-etc1s/<same path>.ktx2`. A room's light pictures
+ * (`public/room-lights/<room>/`, STACKS-59) count too, though only a visitor who uses a switch
+ * fetches them. So do the files of a globe that turns (`public/room-globe/<room>/`, STACKS-63),
+ * the same with either set.
  *
  * ⚠️ **MB is decimal here and MiB is binary**.
  *
@@ -39,7 +41,15 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { REPO_ROOT, ROOM_SUPPORT_FOLDERS, expectFound, imagesNamedBy, ktx2Of } from './repo.ts';
+import {
+  REPO_ROOT,
+  ROOM_LIGHTS,
+  ROOM_SUPPORT_FOLDERS,
+  expectFound,
+  imagesNamedBy,
+  ktx2Of,
+  lightPicturesNamedBy,
+} from './repo.ts';
 
 const SERVED = 'packages/site/public/rooms';
 const GLOBES = 'packages/site/public/room-globe';
@@ -111,6 +121,21 @@ function measure(
       else problems.push(`${room}: the GLB names ${image} and ${path} is not served`);
     }
   }
+  const lights = `${ROOM_LIGHTS}/${room}`;
+  const servedLights = existsSync(join(root, lights)) ? walk(root, lights) : [];
+  if (servedLights.length > 0) {
+    const index = sizeOf(root, `${lights}/index.json`);
+    webpSet += index;
+    ktx2Set += index;
+    for (const picture of lightPicturesNamedBy(readFileSync(join(root, lights, 'index.json')))) {
+      if (servedLights.includes(picture)) webpSet += sizeOf(root, `${lights}/${picture}`);
+      else
+        problems.push(`${room}: the light pictures' index names ${picture}, which is not served`);
+      const packed = ktx2Of(picture);
+      if (servedLights.includes(packed)) ktx2Set += sizeOf(root, `${lights}/${packed}`);
+      else problems.push(`${room}: light picture ${packed} is not served`);
+    }
+  }
   const globe = `${GLOBES}/${room}`;
   const globeFiles = (existsSync(join(root, globe)) ? walk(root, globe) : [])
     .filter((p) => !p.endsWith('.md'))
@@ -122,6 +147,7 @@ function measure(
   const largestFile = Math.max(
     0,
     ...walk(root, dir).map((p) => sizeOf(root, `${dir}/${p}`)),
+    ...servedLights.map((p) => sizeOf(root, `${lights}/${p}`)),
     ...globeFiles,
   );
   return { sizes: { glb, webpSet, ktx2Set, largestFile }, problems, images };
@@ -196,6 +222,31 @@ describe('G74 — a room stays inside its budget', () => {
         expect(sizes.ktx2Set).toBe(glb.length + 300);
         expect(problems.join('\n')).toMatch(/names bake\/b\.webp and bake\/b\.webp is not served/);
         expect(problems.join('\n')).toMatch(/ktx-etc1s\/bake\/b\.ktx2 is not served/);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+
+    it('adds the light pictures to both sets, and names one that is not served', () => {
+      const root = mkdtempSync(join(tmpdir(), 'room-budget-'));
+      try {
+        const dir = join(root, SERVED, 'r');
+        const lights = join(root, ROOM_LIGHTS, 'r');
+        mkdirSync(dir, { recursive: true });
+        mkdirSync(join(lights, 'ktx-etc1s'), { recursive: true });
+        const glb = glbNaming([]);
+        writeFileSync(join(dir, 'room.glb'), glb);
+        const index = JSON.stringify({
+          'bake/a.webp': { rest: 'a.webp', shares: { x: 'b.webp' } },
+        });
+        writeFileSync(join(lights, 'index.json'), index);
+        writeFileSync(join(lights, 'a.webp'), Buffer.alloc(700));
+        writeFileSync(join(lights, 'ktx-etc1s', 'a.ktx2'), Buffer.alloc(900));
+        const { sizes, problems } = measure('r', root);
+        expect(sizes.webpSet).toBe(glb.length + index.length + 700);
+        expect(sizes.ktx2Set).toBe(glb.length + index.length + 900);
+        expect(problems.join('\n')).toMatch(/index names b\.webp, which is not served/);
+        expect(problems.join('\n')).toMatch(/ktx-etc1s\/b\.ktx2 is not served/);
       } finally {
         rmSync(root, { recursive: true, force: true });
       }

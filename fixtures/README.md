@@ -25,8 +25,9 @@ vault, which is gitignored.
 **One exception, and it is not a fixture**: the baked rooms in
 `packages/site/public/rooms/`, made from CC0, CC BY and public-domain models and
 credited in each room's `SOURCES.md`
-([ADR-0162](../docs/adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)).
-Nothing in this folder is third-party.
+([ADR-0162](../docs/adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)),
+with the light pictures worked out from those bakes in
+`packages/site/public/room-lights/`. Nothing in this folder is third-party.
 
 ## What each file is for
 

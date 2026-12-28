@@ -1,0 +1,119 @@
+{
+  "bake/cloth.webp": {
+    "rest": "cloth-rest.webp",
+    "shares": {
+      "desk": "cloth-desk.webp",
+      "stand": "cloth-stand.webp",
+      "tall": "cloth-tall.webp",
+      "wall": "cloth-wall.webp"
+    }
+  },
+  "bake/far.webp": {
+    "rest": "far-rest.webp",
+    "shares": {
+      "desk": "far-desk.webp",
+      "stand": "far-stand.webp",
+      "tall": "far-tall.webp",
+      "wall": "far-wall.webp"
+    }
+  },
+  "bake/floor.webp": {
+    "rest": "floor-rest.webp",
+    "shares": {
+      "desk": "floor-desk.webp",
+      "stand": "floor-stand.webp",
+      "tall": "floor-tall.webp",
+      "wall": "floor-wall.webp"
+    }
+  },
+  "bake/front.webp": {
+    "rest": "front-rest.webp",
+    "shares": {
+      "desk": "front-desk.webp",
+      "stand": "front-stand.webp",
+      "tall": "front-tall.webp",
+      "wall": "front-wall.webp"
+    }
+  },
+  "bake/front_floor.webp": {
+    "rest": "front_floor-rest.webp",
+    "shares": {
+      "desk": "front_floor-desk.webp",
+      "stand": "front_floor-stand.webp",
+      "tall": "front_floor-tall.webp",
+      "wall": "front_floor-wall.webp"
+    }
+  },
+  "bake/furniture.webp": {
+    "rest": "furniture-rest.webp",
+    "shares": {
+      "desk": "furniture-desk.webp",
+      "stand": "furniture-stand.webp",
+      "tall": "furniture-tall.webp",
+      "wall": "furniture-wall.webp"
+    }
+  },
+  "bake/left.webp": {
+    "rest": "left-rest.webp",
+    "shares": {
+      "desk": "left-desk.webp",
+      "stand": "left-stand.webp",
+      "tall": "left-tall.webp",
+      "wall": "left-wall.webp"
+    }
+  },
+  "bake/props.webp": {
+    "rest": "props-rest.webp",
+    "shares": {
+      "desk": "props-desk.webp",
+      "stand": "props-stand.webp",
+      "tall": "props-tall.webp",
+      "wall": "props-wall.webp"
+    }
+  },
+  "bake/rug.webp": {
+    "rest": "rug-rest.webp",
+    "shares": {
+      "desk": "rug-desk.webp",
+      "stand": "rug-stand.webp",
+      "tall": "rug-tall.webp",
+      "wall": "rug-wall.webp"
+    }
+  },
+  "bake/scans.webp": {
+    "rest": "scans-rest.webp",
+    "shares": {
+      "desk": "scans-desk.webp",
+      "stand": "scans-stand.webp",
+      "tall": "scans-tall.webp",
+      "wall": "scans-wall.webp"
+    }
+  },
+  "bake/stone.webp": {
+    "rest": "stone-rest.webp",
+    "shares": {
+      "desk": "stone-desk.webp",
+      "stand": "stone-stand.webp",
+      "tall": "stone-tall.webp",
+      "wall": "stone-wall.webp"
+    }
+  },
+  "bake/vault.webp": {
+    "rest": "vault-rest.webp",
+    "shares": {
+      "desk": "vault-desk.webp",
+      "stand": "vault-stand.webp",
+      "tall": "vault-tall.webp",
+      "wall": "vault-wall.webp"
+    }
+  },
+  "bake/walls.webp": {
+    "rest": "walls-rest.webp",
+    "shares": {
+      "desk": "walls-desk.webp",
+      "stand": "walls-stand.webp",
+      "tall": "walls-tall.webp",
+      "wall": "walls-wall.webp"
+    }
+  }
+}

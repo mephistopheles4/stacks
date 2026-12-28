@@ -3,6 +3,7 @@ import { press, type Press } from './book-turn.ts';
 import { createSpin, turnUnder } from './globe-spin.ts';
 import { createPointPick, warmCentrePick } from './room-anchor.ts';
 import type { Clickable } from './room-clickables.ts';
+import type { RoomLights, SharePictures } from './room-switch.ts';
 
 /**
  * The scriptorium's floor globe, which a visitor can spin (STACKS-63): the half that touches three and
@@ -11,7 +12,9 @@ import type { Clickable } from './room-clickables.ts';
  * The room's light is baked into its sheets, so a ball that turned as it stands would carry its lit
  * side round with it. The ball is taken out of the room's mesh and drawn as a sphere with two pictures:
  * its own colour, which turns, and the light that falls on it, which stays (`globe_maps.py`). The sphere
- * itself never moves: turning it is sliding the colour round its axis.
+ * itself never moves: turning it is sliding the colour round its axis. The room's switches darken it as
+ * they darken the room, from pictures laid out like its light (`globe_shares.py`), so its dark side
+ * stays too.
  *
  * **A press on the ball is the globe's, to its end.** It is taken on the way down to the canvas, so the
  * room's camera and the books never see it. A second finger gives it up: the first is announced to the
@@ -39,6 +42,8 @@ export interface GlobePictures {
   readonly ball: Ball;
   readonly colour: THREE.Texture;
   readonly light: THREE.Texture;
+  /** What each of the room's switches gives of that light, in a room whose lights can be put out. */
+  readonly shares: SharePictures | undefined;
 }
 
 export interface GlobeOptions {
@@ -47,6 +52,8 @@ export interface GlobeOptions {
   readonly scene: THREE.Object3D;
   /** The mesh the ball is baked into, by its node's name. */
   readonly sheet: string;
+  /** The room's lights, where they can be put out. */
+  readonly lights: Pick<RoomLights, 'dress'> | undefined;
   readonly camera: THREE.PerspectiveCamera;
   readonly canvas: HTMLCanvasElement;
   /** False while a book is in the hand: a press is the book's then. */
@@ -55,22 +62,36 @@ export interface GlobeOptions {
   readonly still: () => boolean;
 }
 
-export async function loadGlobe(folder: string): Promise<GlobePictures> {
+/** `switches`: the ids of the room's switches, none where its lights cannot be put out. */
+export async function loadGlobe(
+  folder: string,
+  switches: readonly string[],
+): Promise<GlobePictures> {
   const pictures = new THREE.TextureLoader();
-  const [ball, colour, light] = await Promise.all([
+  const picture = (name: string): Promise<THREE.Texture> =>
+    pictures.loadAsync(`${folder}${name}.webp`).catch(() => {
+      throw new Error(`${name}.webp did not load`); // a browser's own error for a picture says nothing
+    });
+  const [ball, colour, light, ...each] = await Promise.all([
     fetch(`${folder}ball.json`).then((response) => {
       if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
       return response.json() as Promise<Ball>;
     }),
-    pictures.loadAsync(`${folder}colour.webp`),
-    pictures.loadAsync(`${folder}light.webp`),
+    picture('colour'),
+    picture('light'),
+    ...(switches.length === 0 ? [] : ['rest', ...switches]).map((id) => picture(`light-${id}`)),
   ]);
-  for (const picture of [colour, light]) {
-    picture.colorSpace = THREE.SRGBColorSpace;
-    picture.wrapS = THREE.RepeatWrapping;
-    picture.anisotropy = 8;
+  for (const texture of [colour, light, ...each]) {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.anisotropy = 8;
   }
-  return { ball, colour, light };
+  const [rest, ...lit] = each;
+  const shares = rest && {
+    rest,
+    shares: Object.fromEntries(switches.map((id, i) => [id, lit[i]!])),
+  };
+  return { ball, colour, light, shares };
 }
 
 /** The scan is round to 4 thousandths of its radius, and the ring that hugs it starts at 5. */
@@ -117,8 +138,8 @@ export interface RoomGlobe extends Clickable {
 }
 
 export function mountRoomGlobe(options: GlobeOptions, pictures: GlobePictures): RoomGlobe {
-  const { group, scene, sheet, camera, canvas, free, still } = options;
-  const { ball, colour, light } = pictures;
+  const { group, scene, sheet, lights, camera, canvas, free, still } = options;
+  const { ball, colour, light, shares } = pictures;
   const centre = new THREE.Vector3(...ball.centre);
   const axis = new THREE.Vector3(...ball.axis).normalize();
   const zero = new THREE.Vector3(...ball.zero).normalize();
@@ -131,14 +152,13 @@ export function mountRoomGlobe(options: GlobeOptions, pictures: GlobePictures): 
     throw new Error(`no ball in "${sheet}"`);
   warmCentrePick(baked); // its triangles changed, and the tree a pick walks has to be built again
 
-  const globe = new THREE.Mesh(
-    new THREE.SphereGeometry(ball.radius, 96, 64),
-    new THREE.MeshBasicMaterial({
-      map: colour,
-      lightMap: light,
-      lightMapIntensity: Math.PI / ball.stored, // MeshBasicMaterial divides a light map by PI
-    }),
-  );
+  const material = new THREE.MeshBasicMaterial({
+    map: colour,
+    lightMap: light,
+    lightMapIntensity: Math.PI / ball.stored, // MeshBasicMaterial divides a light map by PI
+  });
+  if (shares !== undefined) lights?.dress(material, 'lightMap', shares);
+  const globe = new THREE.Mesh(new THREE.SphereGeometry(ball.radius, 96, 64), material);
   globe.name = 'globe_live';
   globe.position.copy(centre);
   // three's sphere starts its u at -x and runs through +z; the pictures start at `zero` and run the way
@@ -306,6 +326,9 @@ export function mountRoomGlobe(options: GlobeOptions, pictures: GlobePictures): 
     },
     dispose: () => {
       for (const [type, listener] of listeners) page.removeEventListener(type, listener, true);
+      // the room frees what its materials name, and these are only in the shader
+      if (shares !== undefined)
+        for (const picture of [shares.rest, ...Object.values(shares.shares)]) picture.dispose();
     },
   };
 }

@@ -41,6 +41,14 @@ export interface RoomSwitch {
   readonly keeps?: Partial<Readonly<Record<LiveLight, number>>>;
 }
 
+/** The same share left of every live light. */
+const allKeep = (share: number): RoomSwitch['keeps'] => ({
+  key: share,
+  fill: share,
+  lamp: share,
+  ambient: share,
+});
+
 /** A room's switches, in the order the keyboard reaches them. An empty list is a room with none. */
 export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwitch[]>> = {
   // the shares in `keeps` are provisional, until this room's own bake measures them (STACKS-62)
@@ -72,15 +80,18 @@ export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwi
       keeps: { key: 0.4, ambient: 0.4 },
     },
   ],
+  // `keeps` is measured on the front of the books by rooms/scriptorium/bake_books_light.py. All four live
+  // lights dim alike: the lamp and fill alone give the books less light than the candles do in the bake.
   scriptorium: [
-    { id: 'desk', label: 'Desk candle', flames: ['flame_4'], reach: 1.1 },
+    { id: 'desk', label: 'Desk candle', flames: ['flame_4'], reach: 1.1, keeps: allKeep(0.917) },
     {
       id: 'stand',
       label: 'Candle stand',
       flames: ['flame_0', 'flame_1', 'flame_2', 'flame_3', 'flame_5'],
+      keeps: allKeep(0.948),
     },
-    { id: 'tall', label: 'Tall candle', flames: ['flame_6'] },
-    { id: 'wall', label: 'Wall candle', flames: ['flame_7'] },
+    { id: 'tall', label: 'Tall candle', flames: ['flame_6'], keeps: allKeep(0.937) },
+    { id: 'wall', label: 'Wall candle', flames: ['flame_7'], keeps: allKeep(0.98) },
   ],
 };
 

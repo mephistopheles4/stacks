@@ -1,7 +1,10 @@
 // #593: every room texture as KTX2 (ETC1S), beside the WebPs it is made from (ADR-0161).
 // The one encoder.
 //
-//   node packages/site/rooms/shared/encode_ktx2.mjs <room> <path to ktx>
+//   node packages/site/rooms/shared/encode_ktx2.mjs <room> <path to ktx> [lights]
+//
+// With `lights` it encodes the room's light shares (light_shares.mjs) in public/room-lights/<room>/,
+// into `ktx-etc1s/` beside them. The `-rest` pictures there are UASTC despite the folder's name: see FINE.
 //
 // `ktx` is KTX-Software 4.4.2's command-line tool (github.com/KhronosGroup/KTX-Software, release
 // v4.4.2). Each WebP goes to PNG through sharp (core's own dependency), then `ktx create` encodes it
@@ -11,7 +14,7 @@
 // next one: the Willow wallpaper (768x1203) drew black until it was encoded at 768x1204.
 //
 // Measured on bake 10 (49 textures): WebP 23.7 MB to download and about 1.5 GB of GPU memory
-// unpacked with mipmaps; ETC1S 31.7 MB and about 190 MB. UASTC was 157 MB and was not taken.
+// unpacked with mipmaps; ETC1S 31.7 MB and about 190 MB. UASTC was 157 MB and was not taken for them.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,18 +22,23 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const [room, ktx] = process.argv.slice(2);
-if (!room || !ktx) throw new Error('usage: node encode_ktx2.mjs <room> <path to ktx>');
+const [room, ktx, set] = process.argv.slice(2);
+if (!room || !ktx || (set && set !== 'lights')) {
+  throw new Error('usage: node encode_ktx2.mjs <room> <path to ktx> [lights]');
+}
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(room)) throw new Error(`not a room id: ${room}`);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.resolve(here, '..', '..');
-const src = path.join(site, 'public', 'rooms', room);
+const src = path.join(site, 'public', set ? 'room-lights' : 'rooms', room);
 const out = path.join(src, 'ktx-etc1s');
 const sharp = createRequire(path.resolve(site, '../core/package.json'))('sharp');
 // a room whose light is baked into its colour has no `light` and no `tex`
-const dirs = ['bake', 'light', 'tex'].filter((dir) => fs.existsSync(path.join(src, dir)));
+const dirs = (set ? ['.'] : ['bake', 'light', 'tex']).filter((dir) =>
+  fs.existsSync(path.join(src, dir)),
+);
 if (!dirs.some((dir) => fs.readdirSync(path.join(src, dir)).some((f) => f.endsWith('.webp')))) {
-  throw new Error(`no texture in ${src}: it needs a bake, light or tex folder with .webp files`);
+  const needs = set ? '.webp files' : 'a bake, light or tex folder with .webp files';
+  throw new Error(`no texture in ${src}: it needs ${needs}`);
 }
 console.log(`[ktx2] ${room}: ${dirs.join(', ')}`);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'room-ktx2-'));
@@ -38,6 +46,11 @@ const up4 = (n) => Math.ceil(n / 4) * 4;
 
 let webp = 0;
 let packed = 0;
+const ETC1S = ['--encode', 'basis-lz', '--clevel', '4', '--qlevel', '255'];
+// What is left of a sheet's light with every switch out is dim and is all the page draws then: ETC1S
+// stains it with colour near a candle, UASTC does not, at about three times the bytes (STACKS-59).
+const FINE = ['--encode', 'uastc', '--uastc-quality', '2', '--zstd', '18'];
+
 for (const dir of dirs) {
   for (const name of fs.readdirSync(path.join(src, dir)).filter((f) => f.endsWith('.webp'))) {
     const input = path.join(src, dir, name);
@@ -59,12 +72,7 @@ for (const dir of dirs) {
       '--height',
       String(up4(height)),
       '--generate-mipmap',
-      '--encode',
-      'basis-lz',
-      '--clevel',
-      '4',
-      '--qlevel',
-      '255',
+      ...(set && name.endsWith('-rest.webp') ? FINE : ETC1S),
       png,
       dst,
     ]);
@@ -75,5 +83,5 @@ for (const dir of dirs) {
 }
 fs.rmSync(tmp, { recursive: true });
 console.log(
-  `[room] KTX2: ${(webp / 1e6).toFixed(1)} MB of WebP -> ${(packed / 1e6).toFixed(1)} MB of ETC1S`,
+  `[room] KTX2: ${(webp / 1e6).toFixed(1)} MB of WebP -> ${(packed / 1e6).toFixed(1)} MB of KTX2`,
 );

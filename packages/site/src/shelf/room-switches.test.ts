@@ -1,18 +1,33 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ROOMS } from './room-mode.ts';
 import { ROOM_SWITCHES, aimAt, liveShare, needsTurn, nearestSwitch } from './room-switches.ts';
 
-/** The names of the nodes in a room's served GLB. */
-function nodesOf(room: keyof typeof ROOMS): string[] {
+interface GlbNode {
+  name?: string;
+  extras?: { baked?: string; lightmap?: string };
+}
+
+/** The nodes in a room's served GLB. */
+function glbNodes(room: keyof typeof ROOMS): GlbNode[] {
   const glb = readFileSync(
     new URL(`../../public/rooms/${room}/${ROOMS[room].glb}`, import.meta.url),
   );
   const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8')) as {
-    nodes: { name?: string }[];
+    nodes: GlbNode[];
   };
-  return json.nodes.flatMap((n) => (n.name === undefined ? [] : [n.name]));
+  return json.nodes;
 }
+
+const nodesOf = (room: keyof typeof ROOMS): string[] =>
+  glbNodes(room).flatMap((n) => (n.name === undefined ? [] : [n.name]));
+
+const lightIndex = (room: string): URL =>
+  new URL(`../../public/room-lights/${room}/index.json`, import.meta.url);
+/** The rooms whose light pictures are served. */
+const LIT_ROOMS = (Object.keys(ROOMS) as (keyof typeof ROOMS)[]).filter((room) =>
+  existsSync(lightIndex(room)),
+);
 
 describe('ROOM_SWITCHES', () => {
   it.each(['reading-corner', 'scriptorium'] as const)(
@@ -22,6 +37,28 @@ describe('ROOM_SWITCHES', () => {
       expect(flames.length).toBeGreaterThan(0);
       const switched = ROOM_SWITCHES[room].flatMap((s) => s.flames);
       expect([...switched].sort()).toEqual([...flames].sort());
+    },
+  );
+
+  it('has a room with light pictures to check', () => {
+    expect(LIT_ROOMS).toContain('scriptorium');
+  });
+
+  // a sheet the index leaves out, or a share for a switch the room lacks, stops every light from loading
+  it.each(LIT_ROOMS)(
+    'names in the light index of the %s each of its sheets, and only its own switches',
+    (room) => {
+      const index = JSON.parse(readFileSync(lightIndex(room), 'utf8')) as Record<
+        string,
+        { shares: Record<string, string> }
+      >;
+      const sheets = glbNodes(room).flatMap(
+        ({ extras }) => extras?.lightmap ?? extras?.baked ?? [],
+      );
+      expect(Object.keys(index).sort()).toEqual([...new Set(sheets)].sort());
+      const known = ROOM_SWITCHES[room].map(({ id }) => id);
+      const shared = new Set(Object.values(index).flatMap(({ shares }) => Object.keys(shares)));
+      expect([...shared].filter((id) => !known.includes(id))).toEqual([]);
     },
   );
 });
@@ -57,6 +94,28 @@ describe('nearestSwitch', () => {
 });
 
 describe('liveShare', () => {
+  it.each(LIT_ROOMS)('keeps for each switch of the %s what its bake measured', (room) => {
+    const build = JSON.parse(
+      readFileSync(new URL(`../../rooms/${room}/build.json`, import.meta.url), 'utf8'),
+    ) as { lights: { books: { left: Record<string, number> } } };
+    const { none, ...left } = build.lights.books.left;
+    const keeps = ROOM_SWITCHES[room].map((s) => [s.id, s.keeps?.key ?? 1] as const);
+    for (const [id, kept] of keeps) expect(kept, id).toBeCloseTo(left[id] ?? 1, 2);
+    const allOut = liveShare(
+      ROOM_SWITCHES[room],
+      keeps.map(() => 1),
+      'key',
+    );
+    expect(allOut).toBeCloseTo(none!, 2);
+  });
+
+  it('leaves the scriptorium books the light the bake measured with every candle out', () => {
+    const left = (['key', 'fill', 'lamp', 'ambient'] as const).map((light) =>
+      liveShare(ROOM_SWITCHES.scriptorium, [1, 1, 1, 1], light),
+    );
+    for (const share of left) expect(share).toBeCloseTo(0.782, 2);
+  });
+
   const entries = [
     { id: 'a', label: 'A', flames: [], keeps: { lamp: 0.4 } },
     { id: 'b', label: 'B', flames: [], keeps: { lamp: 0.7, fill: 0.5 } },
