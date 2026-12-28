@@ -32,8 +32,7 @@ could arm a cap or move one. Three marks were weighed.
 - **Today's series names on a record with no run markers.** No floors row forms
   without an unlabelled `stacks_run_ok`, so this works today. But the exclusion
   rests on a missing sample, and any later reader keyed on the series name —
-  `GATED_SERIES` already is, and a duplication window (#269) would be — reads
-  the points.
+  `GATED_SERIES` already is — reads the points.
 - **Names of its own, in a file only the sync reads.** Taken. No reader of the
   `metrics` branch can list a file that lives in `.trend/local/`, and no reader
   of today's series matches the prefix. That holds by construction, with no

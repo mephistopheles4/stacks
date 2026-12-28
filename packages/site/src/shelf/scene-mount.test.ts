@@ -67,13 +67,11 @@ const clicks = vi.hoisted(() => ({
   mounted: 0,
   added: 0,
   disposed: 0,
-  finder: undefined as unknown,
 }));
 
 vi.mock('./room-clickables.ts', () => ({
-  mountClickables: ({ finder }: { finder?: unknown }) => {
+  mountClickables: () => {
     clicks.mounted += 1;
-    clicks.finder = finder;
     return {
       add: () => (clicks.added += 1),
       tap: () => false,
@@ -496,7 +494,7 @@ describe('a room with a lens of its own (ADR-0262)', () => {
     });
     const page = listeningCanvas();
     Object.assign(window, { matchMedia: () => ({ matches: false }) });
-    Object.assign(document, { querySelector: () => null, getElementById: () => null });
+    Object.assign(document, { getElementById: () => null });
     const onDressed = vi.fn();
     const shelf = mountShelf(page.canvas, [], {
       settings: DEFAULT_SETTINGS,
@@ -519,7 +517,7 @@ describe('the lights of a room (STACKS-59)', () => {
 
   /** Mounts the default room, and gives the hint's line and the shelf once it is dressed. */
   async function dressed() {
-    Object.assign(clicks, { mounted: 0, added: 0, disposed: 0, finder: undefined });
+    Object.assign(clicks, { mounted: 0, added: 0, disposed: 0 });
     const THREE = await import('three');
     vi.stubGlobal(
       'ResizeObserver',
@@ -549,10 +547,8 @@ describe('the lights of a room (STACKS-59)', () => {
       matchMedia: () => ({ matches: false }),
     });
     const hint = { textContent: OLD_HINT };
-    const findLight = { id: 'find-light' };
     Object.assign(document, {
       getElementById: (id: string) => (id === 'shelf-hint' ? hint : null),
-      querySelector: (selector: string) => (selector === '#find-light' ? findLight : null),
     });
     const onDressed = vi.fn();
     const shelf = mountShelf(page.canvas, [], {
@@ -562,13 +558,12 @@ describe('the lights of a room (STACKS-59)', () => {
     await until(() => {
       expect(onDressed).toHaveBeenCalled();
     });
-    return { shelf, hint, findLight };
+    return { shelf, hint };
   }
 
   it('can be clicked by every visitor, and go with the shelf, the hint too', async () => {
-    const { shelf, hint, findLight } = await dressed();
+    const { shelf, hint } = await dressed();
     expect(clicks.mounted).toBe(1);
-    expect(clicks.finder).toBe(findLight);
     expect(clicks.added).toBeGreaterThan(0);
     expect(hint.textContent).toBe('Drag to look around · click a book or a light');
     shelf.dispose();
@@ -612,7 +607,7 @@ describe('what a visitor is served to take hold of (STACKS-63)', () => {
     vi.stubGlobal('fetch', fetched);
     const page = listeningCanvas();
     Object.assign(window, { matchMedia: () => ({ matches: false }) });
-    Object.assign(document, { querySelector: () => null, getElementById: () => null });
+    Object.assign(document, { getElementById: () => null });
     const onDressed = vi.fn();
     const shelf = mountShelf(page.canvas, [], {
       settings: DEFAULT_SETTINGS,
