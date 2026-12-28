@@ -21,7 +21,7 @@ import type { HttpGet } from '../packages/core/src/metadata/index.ts';
  * asserts the claim the operating instruction rests on — **"run it twice"** is
  * only safe advice if the second run is a no-op.
  *
- * Phase 4's import gate set the precedent. G21-safe: the provider is a stub.
+ * The import gate set the precedent. G21-safe: the provider is a stub.
  *
  * See docs/gates.md, row G33 (enrich-idempotence).
  */
