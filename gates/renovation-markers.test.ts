@@ -54,12 +54,10 @@
  * neither stamp. Accepted rather than answered: G47 already reddened that build,
  * so a person was already required.
  *
- * ⚠️ **`preserves` is read for two of the three.** There is no duplication
- * calibration window: the six duplication caps are in `jscpd.floors.json`, all
- * `unarmed`, and nothing computes a window for them. So the field is required on
- * a `duplicationHash` entry and read by nothing. This row does not check it
- * either way, and nothing reddens when such a window is built to say it has to
- * be wired.
+ * ⚠️ **`preserves` decides something for two of the three.** Duplication has no
+ * limit (ADR-0072), so it has no calibration window. The field is still required
+ * on a `duplicationHash` entry, as one rule for all three stamps, and this row
+ * does not check it either way.
  */
 
 import { describe, expect, it } from 'vitest';

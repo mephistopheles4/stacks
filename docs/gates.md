@@ -1270,9 +1270,8 @@ series a cap may ever reach. A mirrored cap is unreachable: it needs a mass-over
 count, which needs a cut, and McCabe's 10 is *worse* — a bound about a different
 measure.
 
-✅ **`cognitive-max` is in `CAPPED_SERIES`**, disarmed in all ten scopes. The
-six duplication caps sit disarmed in `jscpd.floors.json` under `duplicationHash`,
-and `parseCaps` still rejects every one of their names.
+✅ **`cognitive-max` is in `CAPPED_SERIES`**, disarmed in all ten scopes.
+Duplication has no cap, and `parseCaps` rejects every duplication name.
 
 ⚠️ **A name joins `CAPPED_SERIES` only once records carry its family, and that is
 a code constraint rather than a caution.** `countedIn` filters to rows where
@@ -1344,11 +1343,10 @@ it fails in the safe direction, refusing to publish rather than publishing
 against an instrument that is partly dark. `--check-only` reports it instead of
 refusing. The remedy is to let the workflow run, not to exempt the names.
 
-⚠️ **The six duplication caps live in `jscpd.floors.json` and never join
-`CAPPED_SERIES`.** The two lists are measured under different settings hashes, and
-a whole-tree count belongs to no scope. All six are `unarmed`, and
-`pnpm deploy:site` does not read them: write the deploy check before you arm one,
-or the cap does nothing.
+⚠️ **Duplication is counted and has no limit**, so more copied code never refuses
+a deploy ([ADR-0072](adr/0072-a-clone-is-a-relation-between-two-places.md)). A
+`caps` key in `jscpd.floors.json` is a parse error, because nothing would enforce
+it.
 
 ⚠️ **`live-exclusions` cannot move yet.** An exclusion is negated out of
 Stryker's `mutate`, so an excluded file is never mutated and never reaches a

@@ -168,16 +168,13 @@ to prove that two windows may be joined.
   in
   [`docs/spec/a-full-window-read.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/a-full-window-read.md) §S6.
 - ⚠️ **Preservation reaches two of the three stamps, because the third has no
-  window yet.** `calibration` and `capCalibration` consume `configHash` and
-  `fixtureHash`. The six duplication caps exist in `jscpd.floors.json`, all
-  `unarmed`, and nothing computes a window for them. So `preserves` on a
-  `duplicationHash` entry is **required by the parser and read by nothing**, and a
-  `true` there does nothing at all. Uniformity was chosen over a special case: a
-  field required on two stamps and forbidden on the third is a rule nobody
-  remembers, and the entry is still the honest record of a decision somebody made.
-  **Whoever builds that window wires `acceptedValues(…, 'duplicationHash', …)` into
-  it**, and this bullet plus the note in `renovations.json` are what say so —
-  nothing reddens to remind them, which is the cost.
+  window.** `calibration` and `capCalibration` consume `configHash` and
+  `fixtureHash`. Duplication has no limit to calibrate
+  ([ADR-0072](./0072-a-clone-is-a-relation-between-two-places.md)), so on a
+  `duplicationHash` entry `preserves` decides nothing: it only says whether the
+  counts either side were measured unchanged. It is required there anyway, because
+  a field required on two stamps and forbidden on the third is a rule nobody
+  remembers.
 
 ## How this was decided
 
@@ -185,3 +182,5 @@ to prove that two windows may be joined.
   otherwise, and that the duplication caps were unbuilt. It now says what is there.
   A section on what this did to ADR-0079 without editing it is cut to the one point
   that holds (STACKS-67).
+- **2026-12-28** — The duplication limits are removed, so the note about wiring
+  their window went with them (STACKS-69).

@@ -4,16 +4,12 @@
     "Decision: docs/adr/0072-a-clone-is-a-relation-between-two-places.md.",
     "",
     "THIS FILE IS `stryker.floors.json`'s TWIN FOR THE SECOND TOOL, AND IT IS A SEPARATE",
-    "FILE FOR TWO STRUCTURAL REASONS RATHER THAN BY PREFERENCE.",
+    "FILE FOR A STRUCTURAL REASON RATHER THAN BY PREFERENCE.",
     "",
-    "  1. `correspondence()` in scripts/lib/floors.ts compares that file's scope keys against",
-    "     the DECLARED MUTATION SCOPES, in both directions, and refuses the deploy on a",
-    "     mismatch. The whole-tree population is not a mutation scope and never will be, so a",
-    "     key for it in that file is a refusal on every deploy from the day it lands.",
-    "  2. `parseCaps()` treats any cap name that is not `complexity-max`,",
-    "     `complexity-mass-over-10` or `cognitive-max` as a PARSE ERROR, on purpose — a typo must not read as",
-    "     protection. That parser is therefore hostile to every duplication entry by design,",
-    "     and loosening it to admit these would remove the guard for the complexity caps too.",
+    "`correspondence()` in scripts/lib/floors.ts compares that file's scope keys against",
+    "the DECLARED MUTATION SCOPES, in both directions, and refuses the deploy on a",
+    "mismatch. The whole-tree population is not a mutation scope and never will be, so a",
+    "key for it in that file is a refusal on every deploy from the day it lands.",
     "",
     "── the populations ────────────────────────────────────────────────────────────────",
     "",
@@ -93,157 +89,57 @@
     "clones at 50/5 and 82 at 20/3 OVER THE IDENTICAL TREE. A threshold is not a setting",
     "around the number; it is the number.",
     "",
-    "── the caps ───────────────────────────────────────────────────────────────────────",
+    "── no limits ──────────────────────────────────────────────────────────────────────",
     "",
-    "SIX SERIES, TWENTY-SEVEN ENTRIES, EVERY ONE `unarmed`. Added 2026-09-21 by #269. Each",
-    "declared scope carries `duplication-clones`, `duplication-lines` and",
-    "`duplication-ignored-lines`; `whole-tree` carries the three `duplication-tree-*` twins.",
-    "A TREE CAP UNDER A SCOPE KEY IS A PARSE ERROR, because the tree series carry no",
-    "`scope=` label and such an entry could never resolve a value — the 24 unarmable",
-    "entries that kept these out of `CAPPED_SERIES`, and this file must not rebuild them. The two",
-    "denominators, `duplication-total-lines` and `duplication-tree-total-lines`, are NOT",
-    "capped: they grow with the tree legitimately. Naming one is a parse error too.",
-    "",
-    "`cap`     a number this population may not exceed for that series, or `unarmed`.",
-    "`armed`   the date the entry was added, or the date it was armed.",
-    "`notes`   APPEND-ONLY, one line per raising. RAISING A CAP IS THE LOWERING OF THIS",
-    "          FILE, stryker.floors.json's rule and its reason.",
-    "",
-    "THESE CAPS CALIBRATE UNDER `duplicationHash`, NOT `fixtureHash`. Two mechanisms means",
-    "two clocks, and they are not synchronised: a jscpd version or threshold change restarts",
-    "this window and leaves the cognitive one alone. ARMING IS A LATER HUMAN JUDGEMENT PER",
-    "SERIES, after its window fills — and nothing yet prints that window or refuses on these",
-    "numbers, so an armed value here would be a claim nothing reads. Wire the print and the",
-    "refusal before arming the first one.",
-    "",
-    "⚠️ `parseCaps` IN scripts/lib/floors.ts STILL REJECTS EVERY ONE OF THESE NAMES, AND MUST.",
-    "Its rejection is deliberate — a typo must not read as protection — and loosening it to",
-    "admit a duplication entry would remove that guard for the complexity caps too. This file",
-    "has its own reader, `parseDuplicationCaps` in scripts/lib/duplication.ts, which is exactly",
-    "as hostile. This is the thing a later session will be most tempted to undo.",
-    "",
-    "── the wait these caps sat out, kept as history ───────────────────────────────────",
-    "",
-    "The block below said NO CAP LIVES HERE YET when it was written, which was true then.",
-    "Six of the eight duplication",
-    "series are to be capped — `DUPLICATION_CAPPED` in scripts/lib/duplication.ts says which — but `countedIn` in",
-    "scripts/lib/floors.ts filters to records where EVERY member of `CAPPED_SERIES` has",
-    "samples, keyed on the whole set on purpose. Adding a name before twenty records carry its",
-    "samples makes every existing record on the `metrics` branch fail that filter at once, so",
-    "`countedIn` returns NOTHING.",
-    "",
-    "⚠️ WHAT THAT BREAKS IS THE READING, NOT THE WINDOW — and this block said otherwise when it",
-    "landed. Verified in the code: `capCalibration` takes its window from `streakOf`, which",
-    "reads `row.ok` and the fixture hash and NEVER `row.counts`, so the calibration window does",
-    "not move. What collapses is scripts/deploy.ts's `newestCount`, which goes `undefined` — so",
-    "EVERY CAP LINE PRINTS `null`, and `countedElsewhere` needs a `countedRun` it no longer has,",
-    "so THE COUNTING-RULE REFUSAL SWITCHES ITSELF OFF. Blind caps and a disarmed guard, with",
-    "nothing red, which is a worse failure than the one this paragraph used to describe.",
-    "",
-    "Waiting costs nothing, because `countedIn` reads what a record carries rather than what a",
-    "type declares. Corrected against the code by #258, which owns the step:",
-    "https://github.com/mephistopheles4/stacks/issues/258, and it may not be folded in here."
+    "THESE COUNTS ARE PUBLISHED AND COMPARED TO NO LIMIT, by decision: ADR-0072. A `caps` key",
+    "on a population is a parse error, because nothing would enforce it and it would read as",
+    "protection. `parseCaps` in scripts/lib/floors.ts rejects the duplication names too."
   ],
   "duplicationHash": "sha256:c0a08723d905024399ef68ffed654ffa7aab8818ffb20ee058a9b82e29cd4e61",
   "populations": {
     "packages/core/src": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-clones": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-ignored-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] }
-      }
+      "notes": []
     },
     "packages/core/src/adapters": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-clones": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-ignored-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] }
-      }
+      "notes": []
     },
     "packages/core/src/covers": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-clones": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-ignored-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] }
-      }
+      "notes": []
     },
     "packages/core/src/import": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-clones": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-ignored-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] }
-      }
+      "notes": []
     },
     "packages/core/src/metadata": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-clones": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-ignored-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] }
-      }
+      "notes": []
     },
     "packages/site/src/shelf": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-clones": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-ignored-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] }
-      }
+      "notes": []
     },
     "packages/site/src/analytics": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-clones": { "cap": "unarmed", "armed": "2026-11-07", "notes": [] },
-        "duplication-lines": { "cap": "unarmed", "armed": "2026-11-07", "notes": [] },
-        "duplication-ignored-lines": { "cap": "unarmed", "armed": "2026-11-07", "notes": [] }
-      }
+      "notes": []
     },
     "packages/site/src/notice": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-clones": { "cap": "unarmed", "armed": "2026-11-08", "notes": [] },
-        "duplication-lines": { "cap": "unarmed", "armed": "2026-11-08", "notes": [] },
-        "duplication-ignored-lines": { "cap": "unarmed", "armed": "2026-11-08", "notes": [] }
-      }
+      "notes": []
     },
     "packages/cli/src": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-clones": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-ignored-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] }
-      }
+      "notes": []
     },
     "scripts": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-clones": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-ignored-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] }
-      }
+      "notes": []
     },
     "whole-tree": {
       "ignoredLines": 0,
-      "notes": [],
-      "caps": {
-        "duplication-tree-clones": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-tree-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] },
-        "duplication-tree-ignored-lines": { "cap": "unarmed", "armed": "2026-09-21", "notes": [] }
-      }
+      "notes": []
     }
   }
 }

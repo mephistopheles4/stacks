@@ -90,20 +90,29 @@ Measures column, in `docs/commands.md`, and printed under the table
 `pnpm duplication:report` produces, because a reader who discovers it by
 subtraction concludes the counter is broken.
 
-**A population that cannot carry a cap in `stryker.floors.json`.** Caps there are
-keyed by declared mutation scope, and the whole tree is not one and never will be:
-`correspondence()` compares that file's keys to the declared scopes in both
-directions and would refuse every deploy over a `whole-tree` key, and `parseCaps`
-treats any cap name outside `CAPPED_SERIES` as a parse error on purpose. So the
-duplication caps live in `jscpd.floors.json`, calibrated under `duplicationHash`:
-three for each scope and three for the tree, all `unarmed`. ⚠️ **`pnpm deploy:site`
-does not read them**, so the deploy check has to be written before one is armed.
+**A population that cannot live in `stryker.floors.json`.** That file is keyed by
+declared mutation scope, and the whole tree is not one and never will be:
+`correspondence()` compares its keys to the declared scopes in both directions and
+would refuse every deploy over a `whole-tree` key. So the suppressed lines and the
+`duplicationHash` stamp live in a file of their own, `jscpd.floors.json`.
+
+## Duplication is counted and has no limit
+
+**No amount of copied code refuses a deploy or a merge.** Copied code was 1,233 of
+127,581 lines on 2026-12-26, under 1%. A limit would need a calibration window
+under `duplicationHash`, a print and a refusal in `pnpm deploy:site`, and nobody
+needs them at that size. The trend page still shows the counts, so growth is seen
+there and by nothing else.
+
+Switching one on means building all of that first. Until then a `caps` key in
+`jscpd.floors.json` is a parse error, because a number nothing reads would look
+like protection.
 
 ## What was considered and refused
 
 **One number for the whole repository.** The only option with no cross-scope
 blind spot at all. It buys that by giving up the per-scope reading every panel
-offers, and by leaving no key for a cap to hang on.
+offers.
 
 **One run per scope, no whole-tree number.** The configuration this record
 refuses. Structurally blind to the clone the effort exists to catch.
@@ -142,3 +151,5 @@ Decided in [#237](https://github.com/mephistopheles4/stacks/issues/237) and
 - **2026-12-28** — The duplication caps this page called impossible exist, in
   `jscpd.floors.json`, and there are ten scopes where it said eight. Both
   corrected (STACKS-67).
+- **2026-12-28** — The 33 duplication limits in `jscpd.floors.json` are removed.
+  None was ever switched on and nothing read them (STACKS-69).
