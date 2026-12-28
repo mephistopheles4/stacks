@@ -1,7 +1,7 @@
 # ADR-0104 — Tweakpane with essentials tunes the pickup, behind `?debug`, styled through placeholders and a lazy link
 
 **Date:** 2026-10-09
-**Status:** accepted; built in [#413](https://github.com/mephistopheles4/stacks/issues/413) — [`docs/spec/picking-a-book-up.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md); amended by [ADR-0119](0119-one-pane-for-every-debug-instrument.md), which moves the rest of the `?debug` page into the same pane
+**Status:** accepted; built in [#413](https://github.com/mephistopheles4/stacks/issues/413) — [`docs/spec/picking-a-book-up.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md)
 **Issue:** [#370](https://github.com/mephistopheles4/stacks/issues/370), [#375](https://github.com/mephistopheles4/stacks/issues/375), [#376](https://github.com/mephistopheles4/stacks/issues/376)
 
 ## Decision
@@ -22,23 +22,24 @@ plain constants to paste back into `shelf-settings.ts`.
   step **reads the package file as text** and never imports or evaluates it, so
   a compromised release cannot run code on the machine that deploys; it fails
   when the expected CSS is not found;
-- the placeholders need no hash in `style-src`: Astro wrote the empty string's
-  hash until 7.4.3, and the gate asserts the outcome (zero CSP violations, a
-  styled pane) rather than that hash.
+- the placeholders are empty, so they need no hash in `style-src`.
+  [`tuner-css.test.ts`](../../packages/site/src/shelf/tuner-css.test.ts) holds the
+  extractor's anchors and the placeholders.
 
 **The honesty floor:** each tuner control shows what the shelf applied, never
 only what was asked. The code writes the applied state back and calls
 `pane.refresh()`; the scrub reads the timeline's own progress back. Public API
 and custom plugins only; no patching of Tweakpane's DOM.
 
-The rest of the `?debug` page stays plain code until tuning the motion is done.
+The tuner is one instrument in the pane every `?debug` instrument shares
+([ADR-0119](0119-one-pane-for-every-debug-instrument.md)).
 
 ## Why on the live site
 
-The phone that crashes is checked against the deployed shelf, which is why
-`?debug` shipped in the first place (#47). A dev-only tuner would cost a visitor
-nothing more, since the chunk is lazy either way, and it would not reach the
-phone without a LAN dev server.
+`?debug` can be opened on any phone against the deployed shelf, which is why it
+shipped in the first place (#47). A dev-only tuner would save a visitor nothing,
+since the chunk is lazy either way, and it would not reach a phone without a LAN
+dev server.
 
 ## Why Tweakpane
 
@@ -60,9 +61,17 @@ its own copy of Tweakpane's core, about 63 KB gzip together, all lazy.
 - Two packages enter the production artifact, reached only behind `?debug`.
   Both were far outside pnpm's seven-day quarantine when chosen; essentials'
   last release was in December 2023.
-- Two new gates: a page without `?debug` loads zero tuner bytes, and the pane
-  renders styled under the built site's CSP. #376 measured both failures as
-  silent.
+- **Two failures are silent, and nothing watches for them.** A plain CSS import in
+  the lazy module would send tuner bytes to every visitor, and a pane drawn
+  unstyled under the built site's CSP would show only to an eye. #376 measured
+  both. The checks for them, G64 and G65, are retired. G68
+  (`debug-pane-imports`) still holds which file may import Tweakpane and its
+  stylesheet.
 - `Pane`'s type extends a class from `@tweakpane/core`, which pnpm's strict
   layout does not expose. The repo declares the slice it calls rather than
   adding that package.
+
+## How this was decided
+
+- **2026-12-28** — Brought up to date (STACKS-67): the whole `?debug` page is in one
+  pane, and the two browser checks this page promised are retired.

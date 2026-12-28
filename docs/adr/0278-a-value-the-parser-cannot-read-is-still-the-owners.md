@@ -6,7 +6,7 @@
 
 ## Decision
 
-A command that fills gaps in a note asks the adapter which keys hold a value, and leaves those keys alone. It names each one it left. Until now it asked the parsed record, where `pages: about 300` and no `pages` at all look the same, so `enrich` replaced the first. [ADR-0046](0046-absent-only-holds-unconditionally.md) meant to prevent that and did not.
+A command that fills gaps in a note asks the adapter which keys hold a value, and leaves those keys alone. It names each one it left. Until now it asked the parsed record, where `pages: about 300` and no `pages` at all look the same, so `enrich` replaced the first. [ADR-0046](0046-absent-only-holds-unconditionally.md) holds the rule this keeps.
 
 - **`keysWithValues` is a new adapter method.** The record cannot carry the answer, because a build ships the record.
 - **An empty value is a gap.** `pages:`, `pages: ""` and `pages: ~` are filled, as before. A comment beside one stays.
@@ -21,3 +21,7 @@ A command that fills gaps in a note asks the adapter which keys hold a value, an
 - A typo such as `pages: 24O` keeps its gap until somebody corrects it by hand. The command names it on every run.
 - A note saved in another encoding gets nothing filled until it is saved as UTF-8.
 - A book whose `cover:` line was deleted gets no new cover until its `cover_source` line goes too.
+
+## How this was decided
+
+- **2026-12-28** — **A sentence on what 0046 had failed to prevent went**, because that page now says what holds (STACKS-67).

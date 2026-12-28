@@ -7,18 +7,21 @@
 
 ## Decision
 
-`gltfpack` **1.3.0** is a root `devDependency`, pinned exactly. `build_room.py
---pack` finds it at `node_modules/gltfpack/cli.js` and runs it with `node`, never
-through the `node_modules/.bin` shim, with the committed flags
-`-cc -kn -ke -km -kv -vtf -si 0.5 -slb`: meshopt compression, every named node and
-extra kept, simplify 0.5.
+`gltfpack` **1.3.0** is a root `devDependency`, pinned exactly. Each room's pack step
+finds it at `node_modules/gltfpack/cli.js` and runs it with `node`, never through the
+`node_modules/.bin` shim, with committed flags: meshopt compression, every named node
+and extra kept, and the triangles simplified.
+
+- **The reading corner**, `build_room.py --pack`: `-cc -kn -ke -km -kv -vtf -si 0.5 -slb`.
+- **The scriptorium**, `rooms/scriptorium/pack_room.py`: the same with `-vp 16` and
+  `-si 0.55`.
 
 The owner's words, typed in the session that built this: *"Yes, install gltfpack
 1.3.0 as a root devDependency and unpack KTX-Software 4.4.2."*
 
 ## Why
 
-The packed GLB is 3.0 MB against 35.9 MB raw (measured on bake 10), and the room's
+The reading corner's packed GLB is 3.0 MB against 35.9 MB raw (measured on bake 10), and the room's
 download is the budget the owner cares about on a phone. gltfpack is the tool that
 produces the meshopt stream three's loader decodes.
 
@@ -48,3 +51,7 @@ touches no build, no test and no deploy, and nothing the visitor receives.
 KTX-Software 4.4.2 is not a dependency at all: it is unpacked from its release
 archive into the ignored `artifacts/tools/`, never installed, and its path is an
 argument to `encode_ktx2.mjs`.
+
+## How this was decided
+
+- **2026-12-28** — brought up to date (STACKS-67): the scriptorium's pack step added.

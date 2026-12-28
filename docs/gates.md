@@ -27,7 +27,6 @@ Update it in the **same commit** as the gate it describes.
   - [The held tier, gated before it is staged](#the-held-tier-gated-before-it-is-staged)
 - [Where cover art may go](#where-cover-art-may-go)
 - [G42 — the dependency audit, and the hatch to reach for second](#g42--the-dependency-audit-and-the-hatch-to-reach-for-second)
-- [G61 — the configuration that survived, not survival](#g61--the-configuration-that-survived-not-survival)
 - [Trends](#trends)
 - [Triaging a CodeQL finding](#triaging-a-codeql-finding)
 - [Not gated, deliberately](#not-gated-deliberately)
@@ -64,12 +63,14 @@ is visible; see below. A name cannot encode absence: a deleted name leaves
 nothing behind.
 
 **The slug is anchored, not a third name to maintain.** Where a row names
-exactly one `gates/*.test.ts` and no other row names that same spec, the slug
-**must equal** the file's stem, so moving a spec forces the name to move with
-it. The clause self-exempts the rest without an allowlist: G5 (`vault-is-truth`)
-and G13 (`no-third-party-material`) share `repo-hygiene.test.ts`, so neither
-uniquely claims it, and G16, G18, G25 and G28 name no `gates/` spec at all.
-Those six declare their slug.
+exactly one `gates/*.test.ts` once and no other row names that same spec, the
+slug **must equal** the file's stem, so moving a spec forces the name to move
+with it. The clause self-exempts the rest without an allowlist: G5
+(`vault-is-truth`) and G13 (`no-third-party-material`) share
+`repo-hygiene.test.ts`, so neither uniquely claims it, and rows such as G18, G25
+and G28 name no `gates/` spec at all. A row like these declares its slug. ⚠️ **Naming another
+row's spec takes that row out of the check**: cite the other row by number and
+slug instead.
 
 G19 asserts all of it: every row has a well-formed slug, no two rows share one,
 a derivable slug matches its stem, and every citation in the repo names a row by
@@ -107,7 +108,7 @@ absent row is not. This file is only useful if it is as easy to find what is
 | **G3** | `bad-note` | Never crash on a bad note | invariant 3 | `gates/bad-note.test.ts` — 12 hostile inputs, each with a stated expected kind | ✅ |
 | **G4** | `hand-edited-notes` | Hand-edited notes are first-class | invariant 5 | `gates/hand-edited-notes.test.ts` | ✅ |
 | **G5** | `vault-is-truth` | The vault is the source of truth | invariant 1 | `gates/repo-hygiene.test.ts` — `library.json` untracked and gitignored, and the staged `covers/`, `notes/` and `held-covers/` with it | ✅ |
-| **G13** | `no-third-party-material` | No third-party material is committed, ever — except the rooms' baked files, under their own `SOURCES.md` ([ADR-0162](adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)) | `fixtures/README.md`, `plan.md` §1 | `gates/repo-hygiene.test.ts` — no tracked binary outside two generated directories, the named brand and CC0 files, the one Apache-2.0 `basis_transcoder.wasm` copied from three, by filename ([ADR-0163](adr/0163-wasm-is-allowed-on-the-page-and-eval-is-confined-to-the-ktx2-worker.md)), the scriptorium's own drawn shapes, `packages/site/rooms/scriptorium/drawn.glb`, by filename, the two pictures of its CC0 globe in `packages/site/public/room-globe/scriptorium/`, by filename and with their own `SOURCES.md`, and `packages/site/public/rooms/`, where every room folder with a binary tracks a `SOURCES.md`, and `packages/site/public/room-lights/`, light pictures made from a room's own scene and held to that room's `SOURCES.md` | ✅ |
+| **G13** | `no-third-party-material` | No third-party material is committed, ever — except the rooms' baked files, under their own `SOURCES.md` ([ADR-0162](adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)) | `fixtures/README.md`, `plan.md` §1 | `gates/repo-hygiene.test.ts` — no tracked binary outside two generated directories, the named brand and CC0 files, the one Apache-2.0 `basis_transcoder.wasm` copied from three, by filename ([ADR-0163](adr/0163-wasm-is-allowed-on-the-page-and-eval-is-confined-to-the-ktx2-worker.md)), the scriptorium's own drawn shapes, `packages/site/rooms/scriptorium/drawn.glb`, by filename, the pictures of its CC0 globe, colour and light, in `packages/site/public/room-globe/scriptorium/`, by filename and with their own `SOURCES.md`, and `packages/site/public/rooms/`, where every room folder with a binary tracks a `SOURCES.md`, and `packages/site/public/room-lights/`, light pictures made from a room's own scene and held to that room's `SOURCES.md` | ✅ |
 | **G14** | `commands` | The documented commands are the commands that exist | AGENTS.md "Commands" | `gates/commands.test.ts` — CLI subcommands and pnpm scripts, both directions, by whole name, read from the two code blocks and not the prose. The subcommand pattern reads either quote form, planted both ways | ✅ |
 
 ## Contract seams to gates
@@ -124,7 +125,7 @@ means the two have drifted.
 | **G19** | `constitution-scoreboard` | the constitution ↔ this scoreboard | an invariant nothing scores, a row naming a moved file, a gate nobody recorded | `gates/constitution-scoreboard.test.ts` | ✅ |
 | **G29** | `doc-links` | a document's links ↔ the file tree | a moved or renamed file leaves every route to it a dead end, and nothing says so | `gates/doc-links.test.ts` | ✅ |
 | **G30** | `library-seam` | `BookRecord` ↔ `library.json`, both ways | a field the vault holds and no `keyIfPresent` line ships: the note has it, the shelf never sees it, every other test passes | `gates/library-seam.test.ts` — its record is `Required<BookRecord>`, so a new optional field fails `pnpm typecheck` until it is added there | ✅ |
-| **G31** | `merge-precedence` | the precedence table in the [metadata merge design patterns](spec/metadata-merge/02-design-patterns.md#precedence-is-a-table) ↔ the merge | a provider order the code implements and no document names, or the reverse — and the `; ` subjects separator, which two packages hold | `gates/merge-precedence.test.ts` | ✅ |
+| **G31** | `merge-precedence` | the precedence table in the [metadata merge design patterns](spec/metadata-merge/02-design-patterns.md#precedence-is-a-table) ↔ the merge | a provider order the code implements and no document names, or the reverse — and the subjects separator, which `packages/core/src/subjects.ts` both joins and splits on | `gates/merge-precedence.test.ts` | ✅ |
 | **G32** | `absent-only` | a key a note already carries is never rewritten, a value the parser cannot read included ([ADR-0278](adr/0278-a-value-the-parser-cannot-read-is-still-the-owners.md)) | a merge change quietly replacing values on books that were correct — the characteristic failure of this effort, and structurally prevented rather than detected | `gates/absent-only.test.ts` | ✅ |
 | **G33** | `enrich-idempotence` | running `enrich` twice changes nothing the second time | the only gate that reaches the `## About` body insert, since a body section is not a `FILLABLE` key and the absent-only gate cannot see it | `gates/enrich-idempotence.test.ts` | ✅ |
 | **G34** | `enrich-convergence` | a book a provider failed on is filled by the next run | the pacing answer for iTunes' ~20/min is "run it twice", and it rests entirely on an `http.ts` property nothing checked: a success is cached forever, a failure is never cached at all | `gates/enrich-convergence.test.ts` | ✅ |
@@ -287,8 +288,8 @@ renumbered, and a row's number is not knowable until it lands.
 | **G10** | `cover-path` | one cover-path rule, one implementation | `gates/cover-path.test.ts` + `packages/core/src/covers/cover-path.test.ts` | ✅ |
 | **G11** | `build-modes` | the two build modes differ only where documented | `gates/build-modes.test.ts` | ✅ |
 | **G12** | `shelf-order` | `shelf_order` semantics | `gates/shelf-order.test.ts` | ✅ characterized |
-| **G15** | `cover-budget` | what ships fits in a phone's graphics memory | `gates/cover-budget.test.ts` | ✅ |
-| **G16** | `books-in-case` | every book stays inside its own case | Retired (#618, [ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)): the smoke gate measured every book's box in a headless render, and nothing measures a rendered scene now. The arithmetic stays unit-specced in `packages/site/src/shelf/placement.test.ts` | ⚪ |
+| **G15** | `cover-budget` | the covers a build stages fit in a phone's graphics memory, measured on the fixture vault. ⚠️ **The real library's total is not measured** | `gates/cover-budget.test.ts` | ✅ |
+| **G16** | `books-in-case` | every book stays inside its own case | Retired (#618, [ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)): nothing measures a rendered scene now | ⚪ |
 | **G17** | `deploy-branch` | a deploy publishes `main`, or says why not. ⚠️ **The arm asserting the guard lets `main` through executes only on the push run after a merge**: `gates.yml` runs on `pull_request`, `actions/checkout` builds `refs/pull/N/merge`, so `branch === 'main'` is never true on a pull request — **every pull request is green on it by construction, including one that breaks it**. ⚠️ **So this row fails the merge rather than the change**: in a merge train it reddens `main` between merges and blocks whoever is queued, for a defect in nobody's diff. **Its reds have had one cause** — an assertion that could not hold on a CI checkout, or a cold spawn past the guard on a loaded runner; the next would be the same cause, not bad luck. **The path has a pull-request twin**: `--stop-after-record` ends the run by design after step 0b's line and before G39 judges anything, so a test drives the real checkout with `--any-branch` down the same path — no mirror, the same cold spawn, the same budget — on every pull request, and the `main`-only test ends at the same designed stop instead of at the absent ref. ⚠️ **What is still `main`-only is one decision**: `--any-branch` returns before git is read, so `branch === 'main'` on the real checkout is still exercised only after a merge — the scratch repositories cover the decision, not the wiring. **The discriminator** still applies to that residue: on a red `main` here, re-run the failed jobs unchanged before investigating, and after merging anything, check the push run and not only the pull request | `gates/deploy-branch.test.ts` — its last two tests read the real checkout, the pull-request twin and the `main`-only arm, each with a timeout whose reasoning lives in the comment beside the second | ✅ |
 | **G18** | `bounded-cover-bytes` | a provider's bytes are bounded, are an image, and come over https from the named host | `packages/core/src/covers/download.test.ts` | ✅ |
 | **G20** | `public-build-artifact` | one inspection of the folder about to be published. ⚠️ **It holds two CSP shapes, off and on, by an `analytics` argument and never by the environment** ([ADR-0139](./adr/0139-optional-plausible-direct-to-plausible-io.md)): on adds `https://plausible.io` to `connect-src` and nothing else, an off build may hold no `plausible.io` and no module script on its notice pages, and `/privacy` names Plausible only in an on build (the `privacy` rule), **and the same three checks read the `notice-privacy` panel sliced out of `index.html`** when the page holds the notice modal ([site-notices C15](spec/site-notices/04-claims.md#what-the-notices-say)): text elsewhere on the shelf page cannot satisfy it, and a page that holds the modal without that panel is red. `gate:public` always passes `off`. ⚠️ **It also holds the room's WebAssembly and worker policy** ([ADR-0163](adr/0163-wasm-is-allowed-on-the-page-and-eval-is-confined-to-the-ktx2-worker.md)): `script-src` carries `'wasm-unsafe-eval'`, no directive carries `'unsafe-eval'` or `blob:`, `worker-src` is `'self'` alone; `'unsafe-eval'` is in exactly one `_headers` block, keyed on `/rooms/basis/ktx2-worker.js`, under exactly `default-src 'none'; script-src 'unsafe-eval' 'wasm-unsafe-eval'`, with the worker, its wasm and the wasm's Apache-2.0 licence text in the build; and no `*probe*` file under `rooms/`, nor text file carrying `stacks-confinement-probe`, is in a production build. ⚠️ **It reads `_headers`, never the served response**: whether the host serves that header and Safari applies it is read by hand on a preview in #593 T6 | `gates/public-build-artifact.test.ts` | ✅ |
@@ -305,31 +306,31 @@ renumbered, and a row's number is not knowable until it lands.
 | **G44** | `stryker-reporters` | the mutation run's Vitest reporters ↔ the ones a laptop resolves. Vitest appends its `github-actions` reporter **only to a list that resolved empty**, and that reporter's job summary appends to `$GITHUB_STEP_SUMMARY` once per `onTestRunEnd` — once under `pnpm test`, once **per mutant** under Stryker. Over the real scope of ~5900 mutants that is 1054k, past the 1024k GitHub accepts. ⚠️ **Nothing local can catch it**: `GITHUB_ACTIONS` is unset on a developer machine, so the reporter is never added and the file is never written | `gates/stryker-reporters.test.ts` — two clauses, because the option is worth nothing in a file Stryker does not load: the `vitest.configFile` wiring, then a **non-empty** `reporters`. ⚠️ It proves the condition, never Vitest's honouring of it — G40's stated limit | ✅ |
 | **G45** | `deploy-flags` | every flag `pnpm deploy:site` reads is a flag `docs/commands.md` documents, and the reverse. A flag that skips the whole three-gate contract on a path that still uploads must be documented, not left in the implementation alone. ⚠️ **G17 pins which spellings override the branch guard; this row pins the flags that clear the contract.** | `gates/deploy-flags.test.ts` — the roster in both directions, floored at 3 a side so a regex that stops matching cannot pass two empty sets off as agreement, plus a third clause pinning the extraction itself: every `process.argv` occurrence in the script must be a literal `--flag` test, or a flag read some other way is undocumented by construction. That pattern reads either quote form, planted both ways. ⚠️ It pins the roster, **never a flag's reach**: the gate commands sit past step 0 and every harness that drives this script stops there. Reach is held by the comment convention at `fail()`, and named as a comment | ✅ |
 | **G46** | `lint` | a floating promise, an unhandled union case or an unsafe use of `any` reaching `main`. The two complexity counters' Oxlint configs are population reports and never verdicts, so this row has a config of its own; `tsc --noEmit` does not catch these. ⚠️ **This row overlaps G6 (`site-core-imports`) on purpose.** The two rules that reproduce G6 exactly, on all four of its documented cases, are `no-restricted-imports` and `no-import-type-side-effects`, **in none of the five presets**: both are enabled for the site package only; why both checks stay is recorded on G6's row | `pnpm lint` — Oxlint with `.oxlintrc.json`, the type-checked recommended set tuned to four repository idioms plus `switch-exhaustiveness-check`, over every `.ts` file, tests included, and G6's two opt-in rules over the site package. Run by the `style` job in `.github/workflows/gates.yml`, beside `audit` rather than inside the `suite` matrix, because a lint verdict cannot move with the Node version. ⚠️ **Nothing gates the config**: four tuned options are four places a rule can be weakened later, the site pair's two entries and their `files` glob are more, and no gate here reads a lint config — [recorded, not solved](#not-gated-deliberately) | ✅ |
-| **G48** | `markdown` | a pull request that breaks the documentation's shape, with the fix command in the output. It catches what the other documentation gates cannot: a row with the wrong cell count, whose `✅` does not render; a dead same-document anchor (`gates/doc-links.test.ts` checks `#` targets, and MD051 stays for a wrongly cased `[x](#Title)`, which G29 accepts and MD051 refuses); and a duplicate heading in the file G41 extracts **by heading**. ⚠️ **The rule set is narrow because a default run is dangerous and its damage is silent**: at default rules a fix pass rewrites files, corrupts issue references, code spans and a verbatim quotation, with every test green (the figures are in [ADR-0075](adr/0075-the-markdown-fix-flag-is-allowlisted.md)) | the `style` job in `.github/workflows/gates.yml`, running `pnpm lint:md` at the rule set in `.markdownlint.jsonc` — asserted by `gates/markdown.test.ts`, which reads the job, its command, and its place in the `gates` aggregator's `needs:`. ⚠️ Its second clause **measures rather than declares**: one probe document per adopted rule is linted, fixed and linted again, so the seven rules `pnpm lint:md:fix` may rewrite are checked against what the installed version actually rewrites. A bump that widens that set is red here and refused by the command before it touches a file | ✅ |
-| **G49** | `format` | a source file whose shape nobody normalised. The cost is not cosmetic: an extraction regex that hardcodes one quote form finds nothing in the other, and its red (*extraction found 0 CLI subcommands*) names no quote. ⚠️ **It is blind to the four `.astro` files**: Prettier infers a parser from the extension and has none for `.astro`, so a directory sweep skips 979 lines — every stylesheet rule the site has — **in silence, exiting 0**. Named on the command line those same files error. So a green here is not a coverage figure, and `docs/commands.md` says so where the command is documented | the `style` job in `.github/workflows/gates.yml`, running `pnpm format:check`; `pnpm format` is the whole remedy, which is what admits a style rule to the aggregator under the reach test ([ADR-0227](adr/0227-consistency-is-a-defect-here-so-a-style-rule-may-block-a-merge.md)). Configured in `prettier.config.mjs` and `.prettierignore`, each setting carrying its measured reason; [ADR-0074](adr/0074-prettier-formats-code-and-nothing-else.md) | ✅ |
+| **G48** | `markdown` | a pull request that breaks the documentation's shape, with the fix command in the output. It catches what the other documentation gates cannot: a row with the wrong cell count, whose `✅` does not render; a dead same-document anchor (G29 (`doc-links`) checks `#` targets, and MD051 stays for a wrongly cased `[x](#Title)`, which G29 accepts and MD051 refuses); and a duplicate heading in the file G41 extracts **by heading**. ⚠️ **The rule set is narrow because a default run is dangerous and its damage is silent**: at default rules a fix pass rewrites files, corrupts issue references, code spans and a verbatim quotation, with every test green (the figures are in [ADR-0075](adr/0075-the-markdown-fix-flag-is-allowlisted.md)) | the `style` job in `.github/workflows/gates.yml`, running `pnpm lint:md` at the rule set in `.markdownlint.jsonc` — asserted by `gates/markdown.test.ts`, which reads the job, its command and that the `pnpm lint:md:fix` script exists; G40 (`action-pins`) reads its place in the `gates` aggregator's `needs:`. ⚠️ Its second clause **measures rather than declares**: one probe document per adopted rule is linted, fixed and linted again, so the seven rules `pnpm lint:md:fix` may rewrite are checked against what the installed version actually rewrites. A bump that widens that set is red here and refused by the command before it touches a file | ✅ |
+| **G49** | `format` | a source file whose shape nobody normalised. The cost is not cosmetic: an extraction regex that hardcodes one quote form finds nothing in the other, and its red (*extraction found 0 CLI subcommands*) names no quote. ⚠️ **It is blind to every `.astro` file**: Prettier infers a parser from the extension and has none for `.astro`, so a directory sweep skips them **in silence, exiting 0**. Named on the command line those same files error. So a green here is not a coverage figure, and `docs/commands.md` says so where the command is documented | the `style` job in `.github/workflows/gates.yml`, running `pnpm format:check`; `pnpm format` is the whole remedy, which is what admits a style rule to the aggregator under the reach test ([ADR-0227](adr/0227-consistency-is-a-defect-here-so-a-style-rule-may-block-a-merge.md)). Configured in `prettier.config.mjs` and `.prettierignore`, each setting carrying its measured reason; [ADR-0074](adr/0074-prettier-formats-code-and-nothing-else.md) | ✅ |
 | **G50** | `astro-types` | a type error in an `.astro` page's frontmatter reaching `dist/`. G7 reads `<script>` blocks as text and `pnpm typecheck` does not read `.astro` at all, so the **frontmatter** — real TypeScript that really runs at build time — is typechecked by this row alone; a wrong-typed call planted there passes `pnpm typecheck`, G7 and an unchecked build, and ships into `dist/index.html` | `tsc -p tsconfig.astro.json --noEmit --runExternalCode` in `packages/site`'s `build` script, between `astro sync` and `astro build`, inside `pnpm build`, which the `suite` matrix already runs. TypeScript reads the `.astro` files through `@astrojs/ts-content-mapper`. `gates/astro-types.test.ts` pins the wiring, because a gate living only as a substring of one npm script is G45's finding exactly. ⚠️ **The order is load-bearing and asserted**: checked after the build, the error is still reported and the output carrying it is already written. ⚠️ It pins the wiring, **never the checker's verdict** — G40's and G44's stated limit; the verdict is the planted error recorded in [ADR-0268](adr/0268-one-compiler-and-one-linter.md). ⚠️ **`--runExternalCode` lets TypeScript run the mapper's code during the check**, which is why the mapper is pinned exact and that record states the risk | ✅ |
 | **G51** | `coplanar-faces` | a member of the bookcase sitting back on a plane an upright owns. Every member is a box, and **two faces that share a plane while overlapping in the other two axes** are the condition for two fragments to arrive at the same depth and let floating-point precision decide which one draws, with the camera's near and far of 0.1 and 100 leaving the depth buffer nothing to separate them with. ⚠️ **A texture does not cause this, it reveals it**: the backboard is a second material in a second colour while every other woodwork face carries the identical flat one, so only the pairs the backboard takes part in could flicker, and every other pair becomes visible at once the moment a texture lands. ⚠️ **Fixing the pair somebody points at leaves the rest**: shortening the planks in `x` still leaves every backboard pair *and* the plank front and back faces at `z = ±0.36` | `gates/coplanar-faces.test.ts` — the whole class enumerated from `SHELF`, `PLANK_INSET` and `BACKBOARD_INSET` at five row counts, the count derived as `8 × (rows + 1) + 6` rather than written down. ⚠️ **The un-inset count is asserted first, as the positive control**: an enumerator that has stopped matching reports zero ties on a geometry riddled with them, and a gate asserting only *zero* would call that a pass. A further clause holds the backboard at **twice** the plank's inset by re-creating the tie an equal one would make — 10 pairs at `±1.786`, which the uprights happen to hide. ⚠️ **It mirrors `buildShelf`'s arithmetic and never reads the scene graph**, G40's and G44's stated limit, so a last clause reads the three `BoxGeometry` calls in `buildShelf` and refuses a member sized off no inset — the vacuous green where `bookcase.ts` is correct and nothing consumes it. | ✅ |
 | **G52** | `sheet-size` | a woodwork sheet too big for the shelf to afford. **G15 (`cover-budget`) counts cover bytes only and would not notice an 8192-square file**: it stages the fixture vault through the publisher and measures what lands in `covers/`, and a file committed straight into `packages/site/public/` passes through none of that — so the shelf's *furniture* is measured by this row alone. ⚠️ **The cost that matters is decode, not download**: a sheet is a few hundred kilobytes on the wire and `edge² × 4` bytes of RGBA once it reaches the GPU — 4.0 MB at 1024, **16.0 MB at 2048**, uploaded before the first frame beside every cover. It is the arithmetic G15 applies to covers, held here for the one asset class G15 does not read. ⚠️ **A desktop render sees none of it** (the smoke gate, retired in #618, ran on one) — a desktop context with gigabytes of headroom | `gates/sheet-size.test.ts` — two caps over every file in the site's public wood directory, because two different things go wrong: the **long edge**, which is what reaches graphics memory, and the **byte size**, which notices a sheet re-encoded at a quality nobody asked for and dimensionally innocent. ⚠️ **Neither cap is derived from what is in the directory today**, which would be a floor equal to a population — both are set against the sheets the roster is meant to hold, so a later sheet lands without relitigating this number. ⚠️ **A directory sweep passes perfectly when the directory is empty or renamed**, so three clauses close that: the sweep is floored, a file `sharp` cannot open is a red naming it rather than a silent skip, and every URL `woodwork.ts` resolves must name a file that is really there — which is also what points the caps at the sheets that ship. ⚠️ **Every sheet a default page fetches, not the woodwork's alone**: it fetches two, the backboard's being a constant, and a clause naming one leaves the other pointed at by nothing. It caps what is committed and **never what is fetched**: G21 records any request the suite makes | ✅ |
 | **G53** | `one-sheet` | a woodwork sheet nobody selected reaching every visitor. ⚠️ **This row guards the menu's roster**: an entry wired eagerly instead of lazily is a file every visitor decodes for a menu they never open — and nothing else in the tree objects, because that sheet would be committed, inside both of G52's caps, and served correctly. ⚠️ **The cost is decode and not the wire**: `edge² × 4` bytes of RGBA per sheet held, 1.0 MB at 512 and 4.0 MB at 1024 (the arithmetic is G52's) | `gates/one-sheet.test.ts` — asserted on the pure resolution function and **never on the network**, G21's rule and G52's existence clause reached the same way: the URL is compared, the bytes are not. Six clauses, in two directions. Forward, a default page resolves to exactly one woodwork sheet and no roster entry resolves to more than one, so the menu can grow to four species without costing a visitor anything. Backward, no non-default species may appear in `SHIPPED_SHEETS` — the set a default page fetches, which is deliberately **not** `ALL_SHEETS`, the set the module can name. ⚠️ **Three clauses close the vacuous green**, since every assertion here is satisfied by an empty roster: the roster is floored, the default must be a *member* of it rather than a string that reads like one, and the default must resolve to a sheet rather than to none — the last because `toEqual([])` is perfectly satisfied by a shelf that ships the flat arm by accident. ⚠️ **Off-roster names are asserted too**, `__proto__` and `toString` among them, because `requested in SHEETS` answers `true` for every inherited key and a guard that passes on a value nobody wrote still resolves to something | ✅ |
 | **G54** | `woodwork-readback` | a shelf reporting a configuration it is not running. ⚠️ **A query string is an assumption until something states what came out of it.** A repeated parameter resolves to the *first* (`URLSearchParams.get`) and an absent one read through `Number(null)` is `0`, not its documented default; neither is a change anybody makes, so the shelf is wrong from its first frame. Unlike the look, which is the owner's verdict on a live build and never a number, that is machine-checkable | `gates/woodwork-readback.test.ts` over `describeWoodwork`, which is pure and lives in the module with no Three.js in it — so this gate needs no WebGL context, the same split `page-edges.ts` and its spec already make. ⚠️ **`ApplyReport` carries a fifth category, because the other four are all *transitions***: `applied`, `needsRebuild`, `needsReload` and `refused` each answer *what changed*, and a shelf wrong from its first frame never changed. `resolved` answers *what is running*, on every apply, whether or not anything moved. ⚠️ **The line count is the assertion, not a search for two strings**, since a partial report is how a knob hides: a knob dropped from the list is a knob nothing states. Clauses hold it to naming the species, the sheet or *no map*, the world size it laid at — the half no whole-frame number sees — and the fibre scale **in force** rather than the one asked for. An unrecognised species is **refused in the report and not dropped at parse**, which is where `cover_source`'s drop-on-mismatch rule stops transferring: a note nobody is watching may drop a bad value, a control somebody just moved may not, because a dropped value looks exactly like a value that was applied. ⚠️ **A correct read-back that nothing calls reports nothing**, so a text clause reads `applyLive` and refuses a body that does not call `describeWoodwork` and spread **both** of its lists, and a second gives the panel's pure row model (`panel-model.ts`) an `ApplyReport` and asserts every resolved line reaches the status text (the shipped panel is a loop over that model, and the retired smoke gate read the status monitor's text off the real pane for the `resolved` line, which nothing reads now) — G51's closing move, on the model rather than a search of the panel's source. ⚠️ **It asserts against shipped code and never against the render harness** | ✅ |
 | **G55** | `pr-conventions` | the pull request title and body, which are the strings a squash-merge lands on `main`. `squash_merge_commit_title: PR_TITLE` and `squash_merge_commit_message: PR_BODY`, so the title **is** the commit subject and the local one is discarded ([ADR-0057](adr/0057-the-pull-request-title-is-the-commit-subject.md)). ⚠️ **A `commit-msg` hook is the wrong instrument**: it lints the subject the squash throws away, leaving the landed one unchecked *while making the convention feel enforced* — a layer that reads as coverage and is not, which is worse than the honest gap it replaces. ⚠️ **The body half is exempted for `dependabot[bot]` alone**: deleting one array in `scripts/lib/pr-conventions.ts` is the whole of striking it. Closed and reverse-asserted: a bot body is a changelog and has never carried the two questions, because the bot does not read the template, and a weekly red only a human can clear is the tax half of Clause A. Its *title* is exempted by nothing — `.github/dependabot.yml` now sets `commit-message.prefix: 'ci'` on both ecosystems, so a bot title conforms by construction rather than by somebody renaming it every week | the `conventions` job in `.github/workflows/gates.yml`, running `scripts/check-pr.ts` over the pure matcher in `scripts/lib/pr-conventions.ts` — asserted by `gates/pr-conventions.test.ts`, which holds the type and scope lists to `AGENTS.md`'s prose in both directions, the two protected questions to `.github/pull_request_template.md`, and the job to the aggregator's `needs:`. ⚠️ **The lists are parsed, never copied**, which is G14's and G19's shape. ⚠️ **A heading counts only where the page shows one**: comments are stripped before the heading is searched for, so a body carrying both protected questions inside one `<!-- … -->` — rendering as nothing at all — fails, and a fenced one fails too. A fence is *unheaded* rather than deleted, since deleting it would redden a section whose whole answer is a code block. ⚠️ **A title is attacker-controlled text on a workflow that runs on forks by design**, so every string arrives through `env:` and a clause refuses any `run:` step in the file interpolating event data — with `zizmor` in the `audit` job carrying that rule to every workflow this spec does not read ([ADR-0082](adr/0082-zizmor-lints-the-workflows.md)). ⚠️ **That clause is proven by planting the hazard in the very step this row is about**: a `run:` anchor at an indentation neither of the file's two step shapes uses clears its own floor of eight and reports nothing. ⚠️ **No job-level `if:`**, because the aggregator fails on a skipped dependency and this workflow also runs on `push` to main; the script reads `GITHUB_EVENT_NAME` and reports instead of skipping. ⚠️ It pins the trigger list and **never GitHub's honouring of it** — G40's, G44's and G50's stated limit; that an `edited` event re-runs the check was observed rather than in a test, and the register entry names the runs | ✅ |
-| **G59** | `large-library-lit` | a large library whose bookcase renders dark: the fog range must scale with the camera's framing distance ([ADR-0092](adr/0092-the-fog-range-is-measured-in-framing-distances.md)). The fog arithmetic stays held by `packages/site/src/shelf/framing.test.ts` at every shelf count from 2 to 40 | Retired (#618): it rendered three pages in headless Chrome and read the picture. Nothing reads a tall bookcase's picture now | ⚪ |
-| **G60** | `context-loss-fallback` | a lost WebGL context while the shelf samples the shadow map ends with the shelf drawn again **painted**, once, and remembered unless the page ran a shadow probe ([ADR-0091](adr/0091-a-lost-context-falls-back-to-painted-shadows.md) item 9). ⚠️ **A staged loss is not a driver's**: it proved the page's side and nothing about Chrome's. The decisions stay unit-specced in `packages/site/src/shelf/context-recovery.test.ts`, `packages/site/src/shelf/shadow-fallback.test.ts` and `packages/site/src/shelf/shelf-notice.test.ts` | Retired (#618, [ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)): its eight staged-loss cases ran in the smoke gate. The device check's hold (60 seconds on the Pixel, ten on the other two), with `__shelf.fallback()` required to read `none`, is the only loss check left, and it sees a real loss and no staged one | ⚪ |
-| **G61** | `one-shadow-reader` | exactly one program reads the real-time shadow map on the default page, and with a book held, in at most 4 draws a frame at any library size ([ADR-0088](adr/0088-one-program-samples-the-shadow-map-in-two-draws.md), [ADR-0090](adr/0090-real-time-shadows-are-the-default.md)). ⚠️ **It pinned the configuration that survived, not survival**: see [its section](#g61--the-configuration-that-survived-not-survival). The judge and the hook went with the hand-run phone check ([ADR-0244](adr/0244-the-hand-run-phone-check-is-retired.md)) | Retired (#618, [ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)): the three counted pages ran in the smoke gate. A book that reads the map again, or a bookcase split back into a draw per member, is counted on no rendered page now, though `shadow-receivers.test.ts` still checks the shield on a built hardback; the device check's hold (60 seconds on the Pixel, ten on the other two) sees a context it loses that soon | ⚪ |
+| **G59** | `large-library-lit` | a large library is not drawn dark by the fog | Retired (#618, [ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)): nothing reads a tall bookcase's picture now | ⚪ |
+| **G60** | `context-loss-fallback` | a lost WebGL context ends with the shelf drawn again, painted | Retired (#618, [ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)): nothing stages a lost context now | ⚪ |
+| **G61** | `one-shadow-reader` | one program reads the shadow map, in at most 4 draws a frame | Retired (#618, [ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)): nothing counts a rendered page now | ⚪ |
 | **G62** | `ignore-expiry` | an `auditConfig.ignoreGhsas` entry outliving its reason. Each entry carries a date in its trailing comment (`# YYYY-MM-DD, <why>, fix pending`) and **fails once more than 30 UTC calendar days old**, on day 31 and not day 30; an entry with no readable date, a date that is not a calendar date, a date in the future, or a shape the reader does not recognise **fails closed**, like `private:`. ⚠️ **The date is data in a comment**, so the reader works on raw lines and reads only the live uncommented `auditConfig` block — the template at the foot of `pnpm-workspace.yaml` is never an entry, and an absent or empty block passes. ⚠️ **The live assertion is vacuous while no entry exists**; the synthetic cases carry the proof. ⚠️ **Its answer changes with the calendar, on purpose**: the renewal is the re-decision ([ADR-0095](adr/0095-a-comment-carries-the-date-and-an-ignore-expires-in-30-days.md)) | `gates/ignored-advisories.test.ts`, over `scripts/lib/ignore-ghsas.ts` — the pure judgement with an injected `now`, G39's shape | ✅ |
 | **G63** | `ignore-fix-published` | an ignored advisory whose fix has shipped. A step in the `audit` job, after `pnpm audit`, reads each ignored advisory from GitHub and its package's versions from npm and fails when **a stable version above the vulnerable ones and outside the vulnerable range is published** — decided from npm's own list, never from the advisory's `first_patched_version`, which is `null` for GHSA-vfj7-8cjw-p6xm. **Fails closed** on a failed lookup, an advisory with no npm entry, and an affected range matching no published version (a wrong name and a broken read both look like "no fix"). ⚠️ **Never `pnpm audit --ignore-unfixable`**: it ignores nothing and writes `auditConfig: {}` into `pnpm-workspace.yaml`. ⚠️ **The step's I/O is verified by planting, not by a test** (G21 stays untouched); the gate file drives the pure judgement and asserts the step exists, follows `pnpm audit` and takes its token through `env:`, so deleting it goes red | the `ignoreGhsas guard` step in `.github/workflows/gates.yml` running `scripts/check-ignored-advisories.ts`, judged by `scripts/lib/ignore-ghsas.ts` and asserted by `gates/ignored-advisories.test.ts` | ✅ |
-| **G64** | `tuner-split` | a tuner byte reaching a visitor who did not ask for `?debug`: a page without `?debug` must fetch no script and no stylesheet carrying Tweakpane's root rule | Retired (#618): the check was `checkTuner` in the smoke gate. A plain CSS import in the lazy module would now ship to every visitor with nothing red | ⚪ |
-| **G65** | `styled-pane` | the pickup tuner drawn unstyled under the site's CSP ([ADR-0104](adr/0104-tweakpane-tunes-the-pickup-behind-debug.md)); the extractor's anchors and the page's placeholders stay held by `packages/site/src/shelf/tuner-css.test.ts` | Retired (#618): the `?debug` page check was `checkTuner` in the smoke gate. A tuner drawn unstyled would now be seen on a screenshot or not at all | ⚪ |
+| **G64** | `tuner-split` | a page without `?debug` fetches no tuner byte | Retired (#618, [ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)): nothing reads what a page fetches now | ⚪ |
+| **G65** | `styled-pane` | the `?debug` pane is styled under the site's CSP | Retired (#618, [ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)): nothing opens the pane now | ⚪ |
 | **G66** | `control-characters` | a C0 control character in a tracked text file, other than tab, LF and CR. PowerShell reads a backtick as an escape inside a double-quoted string, so a Markdown code span written through one — `` `auditConfig` `` — loses its backtick and first letter to U+0007, which draws as nothing. **Nothing else reads bytes a renderer hides**, so the loss ships with every gate green. ⚠️ **Bytes, not characters**: a UTF-8 file holds a byte below 0x20 only as that character, so the sweep needs no decoding and reads a file that is not valid UTF-8 too. ⚠️ **Text is every tracked path `BINARY` does not match**, the extension list G13 (`no-third-party-material`) reads, moved into `gates/repo.ts` for both — so a binary with an unlisted extension is read as text and reddens this row alone, since G13 never looks at a path `BINARY` does not match. The remedy is one line, and it moves the file rather than clearing it: adding the extension to `BINARY` hands the file to G13, which reddens unless the file is allowlisted or sits in a generated directory. DEL (U+007F) and the C1 range are not read | `gates/control-characters.test.ts` — the sweep over every tracked text file, with a vacuity floor of 400 files, and the judgement planted on synthetic bytes in the same file | ✅ |
-| **G67** | `release-age` | pnpm's release-age window left to pnpm's default. The row fails unless `pnpm-workspace.yaml` carries `minimumReleaseAge` **once, as a top-level key, as a plain integer of at least 10080**: absent, under seven days, only in a comment, nested, quoted or written twice all **fail closed**. **The hatch is held too**: every `minimumReleaseAgeExclude` entry must name one exact `package@version`, because pnpm 11.18.0 takes `'*'` there as every package and a bare name as every version, so one wildcard would switch the window off with the key still at 10080. **So are the two switches** that do the same, each measured on 11.18.0: `minimumReleaseAgeStrict`, if present, must be `true`, and `trustLockfile`, if present, must be `false`, quoted keys included. **The other side doors are held too**: `minimumReleaseAgeIgnoreMissingTime` must be present and `false`, and `trustPolicy` present and `no-downgrade`, both required because pnpm's default for each is the unsafe value; `trustPolicyExclude` gets the hatch's exact-version rule, and `trustPolicyIgnoreAfter`, `configDependencies`, `pnpmfile` and a root `.pnpmfile.*` fail. **Every exclude, age or trust, must name a `name@version` the lockfile holds**, or an old one would let that exact version back in unreviewed. **Every `resolution` in `pnpm-lock.yaml` must be `{integrity: sha512-…}` and nothing else**, counted against the package keys; ⚠️ that rule, not the missing-time key, is what keeps git and tarball dependencies out, measured on 11.18.0. `trustPolicyExclude` is empty today, and an entry turns the row red until the test names it. `cf`, the Cloudflare CLI, must be an exact root devDependency, and **every script that runs it runs it one way**: its entry point in the root `node_modules`, `join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf')`, written once, under `process.execPath` an exact number of times, with no `shell: true`, no quoted `'cf'` outside that path (so neither a PATH `spawnSync('cf', …)` nor `'exec', 'cf'`, where a package folder's `.bin` comes first), no command string starting `cf`, no package runner, no `cf@` version and no wrangler in its code (STACKS-13, the owner's answer to the review's A2). `scripts/deploy.ts` runs `cf`'s offline dry run and the upload through one spawn, prints `cd packages/site && pnpm exec cf deploy ./dist`, and keeps its pin refusal and narrowed environment. The cooldown on the github-actions entry in `dependabot.yml` is **not gated**, like the npm entry's. ⚠️ **It reads raw lines, not YAML**, because the root has no parser and one key is not worth a dependency. ⚠️ **It cannot see whether pnpm honours the key**; that was measured once: `pnpm config get` read 10080 and a frozen install of a four-day-old entry failed under it. ⚠️ **Nor does it see an override**: `--config.minimum-release-age` on a command, or `pnpm_config_minimum_release_age` in the environment, beats the file (measured with `pnpm config get` on 11.18.0). The owner's read of a workflow change is what holds that. **The Worker's deploy is held to the same form**: `scripts/deploy-ask.ts` as `deploy.ts` is, its build and upload through one spawn, except that its printed command is `pnpm deploy:ask` and the bare `pnpm exec cf` upload line is refused there; `scripts/lib/ask-live.ts`, which only reads; and the two scripts that use the owner's `cf` login (`scripts/evals-ask.ts`, `scripts/ask-status.ts`), each behind its own pin check, with `evals-ask.ts`'s refusal of `--gateway` pinned too. The Turnstile module names `cf` nowhere and spawns nothing, its entry runs `cf` in one spawn behind the pin check from `packages/ask`, neither asks `cf` for the login's token, and the entry loads no `.env`; and `scripts/deploy.ts` must still call both Turnstile key checks. **`scripts/preview-fixture.ts` is held to the same form**, the upload and the delete of the one named preview through one spawn, and never asks for the login's token. Each rule has a planted failing case | `gates/release-age.test.ts` | ✅ |
-| **G68** | `debug-pane-imports` | the `?debug` pane growing a second door, or a second holder of the library. `boot.ts` reaches the instruments through `debug-pane.ts` by one dynamic import, and `debug-pane.ts` is the only file in the site that imports `tweakpane`, `@tweakpane/*` or a `.css?url` as a value ([ADR-0119](adr/0119-one-pane-for-every-debug-instrument.md)). **Nothing else could see it**: G64 asks only that a page without `?debug` fetches no Tweakpane byte, and a second lazy import of an instrument, or a view that imported `Pane` itself, stays lazy behind `?debug` either way and reaches no visitor. Two clauses: `boot.ts` imports `debug-pane.ts` exactly once, by `import()`, and reaches no file the shell itself imports (its other lazy imports are not this row's concern); and no file under `packages/site/src` but the shell imports the library as a value, statically or by `import()`. A statement-level `import type` is erased and passes, as in G6; `import { type X }` does not. A third clause holds the black box's direction: `diagnostics.ts` reaches none of the pane's files in any form, and `blackbox-readout.ts` reaches `diagnostics.ts` only as a statement-level `import type`, because the recording is an eager static import and one value edge into the pane would put Tweakpane in front of the page it measures. ⚠️ **It reads value imports only.** A view that imported Tweakpane as a type would pass, though ADR-0119 asks for none, and the rule is otherwise held by review. | `gates/debug-pane-imports.test.ts` — the two clauses over the real files, a vacuity guard, and the judgement planted on synthetic sources in every import form | ✅ |
+| **G67** | `release-age` | pnpm's release-age window left to pnpm's default. The row fails unless `pnpm-workspace.yaml` carries `minimumReleaseAge` **once, as a top-level key, as a plain integer of at least 10080**: absent, under seven days, only in a comment, nested, quoted or written twice all **fail closed**. **The hatch is held too**: every `minimumReleaseAgeExclude` entry must name one exact `package@version`, because pnpm 11.18.0 takes `'*'` there as every package and a bare name as every version, so one wildcard would switch the window off with the key still at 10080. **So are the two switches** that do the same, each measured on 11.18.0: `minimumReleaseAgeStrict`, if present, must be `true`, and `trustLockfile`, if present, must be `false`, quoted keys included. **The other side doors are held too**: `minimumReleaseAgeIgnoreMissingTime` must be present and `false`, and `trustPolicy` present and `no-downgrade`, both required because pnpm's default for each is the unsafe value; `trustPolicyExclude` gets the hatch's exact-version rule, and `trustPolicyIgnoreAfter`, `configDependencies`, `pnpmfile` and a root `.pnpmfile.*` fail. **Every exclude, age or trust, must name a `name@version` the lockfile holds**, or an old one would let that exact version back in unreviewed. **Every `resolution` in `pnpm-lock.yaml` must be `{integrity: sha512-…}` and nothing else**, counted against the package keys; ⚠️ that rule, not the missing-time key, is what keeps git and tarball dependencies out, measured on 11.18.0. `trustPolicyExclude` is empty today, and an entry turns the row red until the test names it. `cf`, the Cloudflare CLI, must be an exact root devDependency, and **every script that runs it runs it one way**: its entry point in the root `node_modules`, `join(REPO_ROOT, 'node_modules', 'cf', 'bin', 'cf')`, written once, under `process.execPath` an exact number of times, with no `shell: true`, no quoted `'cf'` outside that path (so neither a PATH `spawnSync('cf', …)` nor `'exec', 'cf'`, where a package folder's `.bin` comes first), no command string starting `cf`, no package runner, no `cf@` version and no wrangler in its code (STACKS-13, the owner's answer to the review's A2). `scripts/deploy.ts` runs `cf`'s offline dry run and the upload through one spawn, prints `to publish: pnpm deploy:site` and never the bare `pnpm exec cf` upload, which would skip its checks, and keeps its pin refusal and narrowed environment. The cooldown on the github-actions entry in `dependabot.yml` is **not gated**, like the npm entry's. ⚠️ **It reads raw lines, not YAML**, because the root has no parser and one key is not worth a dependency. ⚠️ **It cannot see whether pnpm honours the key**; that was measured once: `pnpm config get` read 10080 and a frozen install of a four-day-old entry failed under it. ⚠️ **Nor does it see an override**: `--config.minimum-release-age` on a command, or `pnpm_config_minimum_release_age` in the environment, beats the file (measured with `pnpm config get` on 11.18.0). The owner's read of a workflow change is what holds that. **The Worker's deploy is held to the same form**: `scripts/deploy-ask.ts` as `deploy.ts` is, its build and upload through one spawn, printing `pnpm deploy:ask`; `scripts/lib/ask-live.ts`, which only reads; and the two scripts that use the owner's `cf` login (`scripts/evals-ask.ts`, `scripts/ask-status.ts`), each behind its own pin check, with `evals-ask.ts`'s refusal of `--gateway` pinned too. The Turnstile module names `cf` nowhere and spawns nothing, its entry runs `cf` in one spawn behind the pin check from `packages/ask`, neither asks `cf` for the login's token, and the entry loads no `.env`; and `scripts/deploy.ts` must still call both Turnstile key checks. **`scripts/preview-fixture.ts` is held to the same form**, the upload and the delete of the one named preview through one spawn, and never asks for the login's token. Each rule has a planted failing case | `gates/release-age.test.ts` | ✅ |
+| **G68** | `debug-pane-imports` | the `?debug` pane growing a second door, or a second holder of the library. `boot.ts` reaches the instruments through `debug-pane.ts` by one dynamic import, and `debug-pane.ts` is the only file in the site that imports `tweakpane`, `@tweakpane/*` or a `.css?url` as a value ([ADR-0119](adr/0119-one-pane-for-every-debug-instrument.md)). **Nothing else could see it**: G64 (`tuner-split`), now retired, asked only that a page without `?debug` fetches no Tweakpane byte, and a second lazy import of an instrument, or a view that imported `Pane` itself, stays lazy behind `?debug` either way and reaches no visitor. Two clauses: `boot.ts` imports `debug-pane.ts` exactly once, by `import()`, and reaches no file the shell itself imports (its other lazy imports are not this row's concern); and no file under `packages/site/src` but the shell imports the library as a value, statically or by `import()`. A statement-level `import type` is erased and passes, as in G6; `import { type X }` does not. A third clause holds the black box's direction: `diagnostics.ts` reaches none of the pane's files in any form, and `blackbox-readout.ts` reaches `diagnostics.ts` only as a statement-level `import type`, because the recording is an eager static import and one value edge into the pane would put Tweakpane in front of the page it measures. ⚠️ **It reads value imports only.** A view that imported Tweakpane as a type would pass, though ADR-0119 asks for none, and the rule is otherwise held by review. | `gates/debug-pane-imports.test.ts` — the two clauses over the real files, a vacuity guard, and the judgement planted on synthetic sources in every import form | ✅ |
 | **G69** | `one-ai-call` | an unmetered model call. The Ask the library Worker's spend is capped by an AI Gateway rule that counts only calls made through the gateway, and the prototype measured that a call without the `gateway` option is **not blocked at all** ([ADR-0127](adr/0127-the-ask-worker-is-the-sites-first-endpoint-and-its-first-outbound-flow.md)). Four clauses: `AI.run` appears in `packages/ask/src/ai.ts` exactly once and nowhere else in the TypeScript or JavaScript under `packages/`, `scripts/` and `gates/` (test files excepted); that call passes `gateway: { id: env.ASK_GATEWAY_ID }` and `skipCache: true`; and no other Worker file names the binding at all, `env.ts`'s declaration excepted, so a destructured `{ AI }` cannot route round the first clause; and `ai.ts` itself names the binding exactly once, by the call, so a local alias (`const m = env.AI`) cannot let a second call through while the count stays 1. ⚠️ **It reads source text.** A call built from a string, or through a helper that receives the binding as an argument, is not matched; the one function is the only place the binding is in scope, and the third and fourth clauses are what hold that. ⚠️ **It cannot see the gateway's own settings**: that the rule exists, authentication is on and logging and caching are off are [read back after `terraform apply` and tripped by a live call](spec/ask-the-library/02-design-patterns.md#what-only-the-deployed-worker-can-show), both the owner's steps | `gates/one-ai-call.test.ts` — the four clauses over the real files with a vacuity guard, and the judgement planted on synthetic sources | ✅ |
 | **G70** | `mutation-dry-run` | a spec that Stryker's sandbox breaks, merged because no pull request ran the dry run, so the first place it showed was the next nightly (a spec reading an instrumented file such as `scripts/ask-status.ts` as source text). The job runs `pnpm exec stryker run --dryRunOnly` on **every** event the workflow runs on, with **no filter**: the sandbox rewrites `.ts` files that no `mutate` glob matches, and a Stryker or Vitest bump breaks it without touching a line of code, so a list of paths that can break it fails closed on the pull request it should have caught. ⚠️ **A dry run, not the mutation run**: the full run stays nightly and `pnpm mutation:run` stays a measurement. ⚠️ **A flake is not hidden**: a red that a rerun clears gets an issue and not an exclusion. The structural gate that would fail when a spec reads an instrumented file as text **is not built** and is the owner's call: it would back no acceptance claim, and it would cost regexes over spec sources | the `mutation-dry-run` job in `.github/workflows/gates.yml`, asserted by G40 (`action-pins`), which reads its place in the `gates` aggregator's `needs:` and its `success` comparison, and by a G70 clause in the same file, which holds the job's text to exactly one `run:` line reading `pnpm exec stryker run --dryRunOnly` with no `continue-on-error:` and no `if:` — so a swallowed exit code, a narrowing `--mutate`, `continue-on-error` or a condition is red, each planted on a copy and one on the real workflow. Its reproduction and the usual fixes are in `docs/commands.md`. The register entry cites the run that observed it red | ✅ |
-| **G71** | `doc-word-budget` | an agent-facing doc growing past what an agent should read whole | Retired (STACKS-19, [ADR-0201](adr/0201-the-word-caps-are-removed.md)): the owner removed the word caps. Nothing counts a doc's words | ⚪ |
-| **G72** | `threat-model-cap` | a threat model too long to be read | Retired (STACKS-19, [ADR-0201](adr/0201-the-word-caps-are-removed.md)): the owner removed the word caps. Nothing counts the threat model's words, and review holds its template, boundaries first | ⚪ |
-| **G73** | `room-build-record` | a room serving files its `build.json` does not describe: a texture swapped in by hand, or left behind by a rebake that renamed it. The record holds the bake command, the tool versions and the SHA-256 of every input and served file, and the row holds it and the disk to each other **both ways**: an unlisted file in the room's folder is red, and so is a listed file that is not served, and so is a served file the GLB does not name (a cover copied in and refreshed into the record). It also refuses an absolute path, drive letter, `~` or `..` in the record, a bake command without `--factory-startup` or with an auto-run flag, and an input hash that is not `inputs.json`'s. A room's light pictures (`public/room-lights/<room>/`, STACKS-59) are held the same way by the record's `lights.files` and to their own `index.json`. ⚠️ **It proves the files are the recorded ones, not that the bake would make them again** ([ADR-0161](adr/0161-the-room-is-committed-baked-with-a-record-and-fetchable-inputs.md)). The remedy for a red is `node packages/site/rooms/shared/record_build.mjs <room>` | `gates/room-build-record.test.ts` — the real record against the real folder, floors of ten files and ten inputs, and each judgement planted red on a copy | ✅ |
-| **G74** | `room-budget` | a room growing past what a phone should download. Three caps read from the committed files: the packed GLB at most **5 MB**, the GLB with **either texture set** at most **40 MB each** so the cap holds whichever is the default, and no served file over **25 MiB**. The room's light pictures count towards both sets, though they are fetched only once somebody is about to use a switch. A globe that turns counts in both sets too. ⚠️ **MB is decimal and MiB binary**, as `gates/room-budget.test.ts` reads them. ⚠️ **A file the GLB names that is not served is red**, never counted as zero. ⚠️ **It reads committed bytes, not the transfer size**, which `pnpm preview:fixture` reads | `gates/room-budget.test.ts` — the three caps over the real room, the GLB's image list floored at ten, each cap planted red on numbers | ✅ |
-| **G75** | `room-inputs` | a bake input nobody can trace. Every `inputs.json` entry carries an https page URL with no query string and nothing that reads as a signed link, a licence of CC0, public domain or CC BY, a SHA-256, a destination `fetch_inputs.py` would not refuse, and either `manual: true` or a fetch URL on a host that script allows (read from it, so the list is in one place); a CC BY entry is credited in `SOURCES.md` by author and page. **And every input has a credit row in the 3D credits modal** ([#621](https://github.com/mephistopheles4/stacks/issues/621)): `credits.json` beside `inputs.json` holds one entry per page the inputs name and none for a page they do not, read through the page's own `buildCredits`, and a CC BY row says what the bake changed. The creator, link and licence are read from `inputs.json`, never typed twice. ⚠️ **It holds that a note exists and is not empty, not that it is true**: what the bake changed is the author's word. ⚠️ **It reads what the file claims, not what a host says**: the audit against each host's API ran once, by hand, on 2026-11-16 | `gates/room-inputs.test.ts` — every entry of the real room, floors of ten entries, one CC BY and three hosts, each rule planted red on a copy; and the credit clauses over the real room, shown red on an input with no `credits.json` entry and on a new input added with none | ✅ |
+| **G71** | `doc-word-budget` | an agent-facing doc stays short enough to read whole | Retired (STACKS-19, [ADR-0201](adr/0201-the-word-caps-are-removed.md)): nothing counts a doc's words | ⚪ |
+| **G72** | `threat-model-cap` | the threat model stays short enough to read | Retired (STACKS-19, [ADR-0201](adr/0201-the-word-caps-are-removed.md)): nothing counts its words | ⚪ |
+| **G73** | `room-build-record` | any room serving files its `build.json` does not describe: a texture swapped in by hand, or left behind by a rebake that renamed it. The record holds the bake command, the tool versions and the SHA-256 of every input and served file, and the row holds it and the disk to each other **both ways**: an unlisted file in the room's folder is red, and so is a listed file that is not served, and so is a served file the GLB does not name (a cover copied in and refreshed into the record). It also refuses an absolute path, drive letter, `~` or `..` in the record, a bake command without `--factory-startup` or with an auto-run flag, and an input hash that is not `inputs.json`'s. A room's light pictures (`public/room-lights/<room>/`, STACKS-59) are held the same way by the record's `lights.files` and to their own `index.json`. ⚠️ **It proves the files are the recorded ones, not that the bake would make them again** ([ADR-0161](adr/0161-the-room-is-committed-baked-with-a-record-and-fetchable-inputs.md)). The remedy for a red is `node packages/site/rooms/shared/record_build.mjs <room>` | `gates/room-build-record.test.ts` — the real record against the real folder, floors of ten files and ten inputs, and each judgement planted red on a copy | ✅ |
+| **G74** | `room-budget` | any served room growing past what a phone should download. Three caps, for each room, read from the committed files: the packed GLB at most **5 MB**, the GLB with **either texture set** at most **40 MB each** so the cap holds whichever is the default, and no served file over **25 MiB**. The room's light pictures count towards both sets, though they are fetched only once somebody is about to use a switch. A globe that turns counts in both sets too. ⚠️ **MB is decimal and MiB binary**, as the spec reads them. ⚠️ **A file the GLB names that is not served is red**, never counted as zero. ⚠️ **It reads committed bytes, not the transfer size**, which `pnpm preview:fixture` reads | `gates/room-budget.test.ts` — the three caps over every served room, each GLB's image list floored at ten, each cap planted red on numbers | ✅ |
+| **G75** | `room-inputs` | a bake input nobody can trace. Every `inputs.json` entry carries an https page URL with no query string and nothing that reads as a signed link, a licence of CC0, public domain or CC BY, a SHA-256, a destination `fetch_inputs.py` would not refuse, and either `manual: true` or a fetch URL on a host that script allows (read from it, so the list is in one place); a CC BY entry is credited in `SOURCES.md` by author and page. **And every input has a credit row in the 3D credits modal** ([#621](https://github.com/mephistopheles4/stacks/issues/621)): `credits.json` beside `inputs.json` holds one entry per page the inputs name and none for a page they do not, read through the page's own `buildCredits`, and a CC BY row says what the bake changed. The creator, link and licence are read from `inputs.json`, never typed twice. ⚠️ **It holds that a note exists and is not empty, not that it is true**: what the bake changed is the author's word. ⚠️ **It reads what the file claims, not what a host says**: the audit against each host's API ran once, by hand, on 2026-11-16 | `gates/room-inputs.test.ts` — every entry of every served room, floors of ten entries and one CC BY a room, the three allowed hosts, each rule planted red on a copy; and the credit clauses over every room, shown red on an input with no `credits.json` entry and on a new input added with none | ✅ |
 | **G76** | `doc-toc` | a doc whose table of contents names headings it no longer has, so a model that reads only part of it is misled about what it holds ([ADR-0254](adr/0254-doctoc-writes-the-tables-of-contents.md)). It checks each doc that has a table, under the paths in `package.json`'s `toc` script. The remedy is `pnpm toc`. ⚠️ **A long doc with no table passes**, and so does one whose markers were deleted. ⚠️ **Nothing here holds the step**: deleting it passes every other gate | the `style` job in `.github/workflows/gates.yml`, running `pnpm toc --dryrun` | ✅ |
 | **G77** | `test-hygiene` | a test that passes or fails on how busy the machine is, or hangs its worker. Read as a syntax tree, every tracked test, setup file and `gates/` helper is refused a timer, a stopwatch, a difference with `Date.now()`, a `vi.waitFor` or `vi.waitUntil` of its own, a numeric limit under 60 s, a `spawnSync`, `execFileSync` or `execSync` without a written `timeout`, and a copy of the kit's names. `gates/test-kit.ts` is the one file allowed them: `until` (one 90 s deadline that only ends a hang) and `growthRatio` (a ratio, not a stopwatch). Ported from grimoire (GRIM-491, GRIM-468; STACKS-34). ⚠️ **No comment lifts a rule and there is no exception list**: a case nothing fits goes to the owner by name. ⚠️ **A syntax scan cannot see** a timer in an imported product module, a short time handed to the product as a setting, a name built at run time, a wait in a program written as a string, or a count of event-loop turns; the header of the spec lists them | `gates/test-hygiene.test.ts` | ✅ |
 
@@ -498,21 +499,6 @@ structural check can demand the three appear together, and `covers/cover-keys.ts
 makes the pairing unconstructible on the *creation* path only. Stated here
 because that is a narrower guarantee than the section heading suggests.
 
-**G16 measures the placed books against the case's real inner faces.** It
-catches a leaning book's bottom corner driven into the face-out book beside it,
-and a row's first book driven into the case's own side. The layout cannot catch
-either: the cursor advances by a book's *thickness*, and a book rotated about
-its centre is wider than that, so re-checking the arithmetic would only repeat
-its assumption. G16 measures `Box3.setFromObject` against the case's real inner
-faces instead, which is the same argument that put `gate:public` on the built
-folder rather than on `library.json`: measure the artifact, not the code that
-produced it.
-
-Its tolerance is 0.005 and the residual is 0.0012, which is not slop — it is
-exactly `SKIN`, the hair by which a book's printed cover and spine float above
-their boards. Named in the gate, so the next person does not read it as a
-coincidence.
-
 **G10 guards against a hand-rolled `basename`.** A `/`-only split shadowing
 `node:path`'s `basename` lets `..\..\x.png` traverse on Windows, the platform
 this project runs on, whatever a comment beside it says. The structural half
@@ -522,48 +508,23 @@ them.
 **G15 holds the size of what ships, because a phone pays for decoded textures
 and not for bytes on the wire.** Every cover is uploaded before the first frame:
 31 covers at whatever size the provider supplied were 8.4 MB on the wire and
-**314 MB once decoded into GPU textures**.
+**314 MB once decoded into GPU textures**. `gate:public` opens no picture for its
+size on the GPU, so this row alone measures it.
 
-Neither `gate:public` (which reads the *contents* of *text* files, so opens no
-JPEG) nor the retired smoke gate (which screenshotted a desktop GL context with gigabytes
-of headroom, exactly why this fails invisibly there and fatally on a phone)
-measures the size of what ships; G15 does.
-
-**A green G15 is not "phones are fine".** The row protects *a* property of the
-build, what the covers cost once decoded into GPU textures, and not *the* cause
-of any phone crash, which is still unmeasured; see [ADR-0088](./adr/0088-one-program-samples-the-shadow-map-in-two-draws.md). Reading a
-green G15 that way is exactly the mistake this scoreboard exists to prevent. G15
-also counts only cover files, so the ~22 MB of per-book spine `CanvasTexture`s is
-outside every budget here.
-
-A phone can lose the shelf's context with only a handful of books drawn, so the
-cost that matters is fixed and paid before a book is drawn. No budget over what
-ships can see that, because it is a property of the renderer's own setup: the
-multisampled framebuffer, the shadow map, the pixel ratio. G15 remains worth
-having and remains unable to catch this. **The rule protected by nothing here is
-"the shelf survives on a real phone"**, and nothing in this repo can assert it —
-a desktop GL context has gigabytes of headroom, which
-cannot fail the way a phone does. **"The shelf survives on real hardware" is
-protected by nothing**, and `pnpm check:devices` covers part of it:
-after merge it holds a book for 60 seconds on a Pixel 9 and reads whether
-the shelf fell back. The hand-run phone check that watched for two minutes is
-retired ([ADR-0244](adr/0244-the-hand-run-phone-check-is-retired.md)). That is honest rather than good.
-
-Real-time shadows are the default for every visitor, with only the bookcase
-reading the map ([ADR-0090](adr/0090-real-time-shadows-are-the-default.md));
-painting is the fallback a device takes after a lost context. G61
-(`one-shadow-reader`) gated the *configuration* the phone survived until it was
-retired; nothing counts a rendered page now. Every visitor holds the 2048² shadow
-target, 32 MB, which is outside G15's number (its own comment names the shadow
-map as outside it) and moves no budget here.
-
-The gate asserts two different things, because two different things go wrong: no
-single cover exceeds `MAX_COVER_EDGE` (a property of the staging code), and the
-whole shelf fits `TEXTURE_BUDGET_BYTES` (a property of the *library*, which grows
-as books are added). The second is expected to go red one day on a build that
-changed nothing — on a machine, rather than on someone's phone. **When it does,
-the answer is to stop uploading every cover at once, not to raise the number.** A
+It asserts two things: no staged cover exceeds `MAX_COVER_EDGE`, and the covers
+together fit `TEXTURE_BUDGET_BYTES`. ⚠️ **Both are read on the fixture vault. The
+real library's total is not measured, by this row or by anything else.** The edge
+cap is a property of the staging code, so it holds for a real build; the total
+grows with the library, and no check adds it up. If the budget goes red, **the
+answer is to stop uploading every cover at once, not to raise the number**: a
 budget that gets raised whenever it fails is a comment.
+
+**A green G15 is not "phones are fine".** It counts cover files only, so the
+spine textures, the shadow target and the framebuffer are outside it, and it says
+nothing about why a phone loses the shelf's context, which is not known
+([ADR-0088](./adr/0088-one-program-samples-the-shadow-map-in-two-draws.md)). What
+covers part of that is `pnpm check:devices` after merge: see *The shelf survives
+on real hardware* under [Not gated, deliberately](#not-gated-deliberately).
 
 **G11 pins exactly which keys may differ between a local and a public build.**
 The dev flow runs `--public`, so nothing renders a local build, and a missing
@@ -677,15 +638,14 @@ quietly greening the other three.
 `\s` matches newlines, so **a copy that arrives reformatted is still caught**:
 the anchor is robust to layout and brittle only to the behaviour changing.
 
-The permissive half is asserted too, for G17's reason: *a positive check cannot
+The other half is asserted too, for G17's reason: *a positive check cannot
 detect a missing one*. "No file defines its own" is satisfied perfectly by a
 repo where every caller has gone back to writing the key unconditionally, so the
-gate also requires the helper to have seven callers — the same clause G22 carries,
-for the same reason, which suggests it belongs in any row promising "one rule,
-one implementation". The count excludes `key-if-present.test.ts`, which names the
-helper on every line and *uses* it for nothing: a spec is not a caller. **An
-inflated floor is slack, and slack in a floor is indistinguishable from the
-defect it is meant to stop** — the general form of this file's rule for
+gate also names the files that must go on calling the helper — a clause
+that belongs in any row promising "one rule, one implementation". `key-if-present.test.ts` is not among them: it
+names the helper on every line and *uses* it for nothing, and a spec is not a
+caller. **An inflated floor is slack, and slack in a floor is indistinguishable
+from the defect it is meant to stop** — the general form of this file's rule for
 allowlists, applied to a number.
 
 A `keyIfPresent(` left behind in a comment does not rescue a caller that reverted
@@ -794,11 +754,9 @@ history log.** One matters more than it looks: the exactness case on a row that
 changes angle nowhere is the only thing that catches a constant over-charge of
 every book's cost, which would otherwise hide inside the bound.
 
-**It does not replace G16.** Everything in this row asserts what the placements
-*claim*; G16 measures `Box3.setFromObject` against the case's real inner faces on
-a rendered scene, which is evidence a unit test cannot produce. Its
-`case overflow 0.0012` is `SKIN`, the hair by which a printed cover floats above
-its board, not slop.
+**Nothing here measures a rendered scene.** Everything in this row asserts what
+the placements *claim*; G16 (`books-in-case`), which measured the drawn books
+against the case's inner faces, is retired.
 
 ### The estimate is gone; the model stayed and changed sides
 
@@ -881,9 +839,8 @@ instead.
 
 ## G28 — no book's board passes through its neighbour's
 
-**No other gate can see a book inside another book.** G16 measures
-`Box3.setFromObject` against the case's real inner faces, and two books can
-intersect each other well inside those. G25 works in *footprints*, the untilted
+**No other gate can see a book inside another book.** Two books can intersect
+each other well inside the case. G25 works in *footprints*, the untilted
 slab a book would occupy, which is the right coordinate for the cursor's budget
 and the wrong one for this question: two neighbours can have disjoint footprints
 and still intersect, and overlapping footprints and not. And `placement.test.ts`'s
@@ -995,7 +952,7 @@ refusal rather than asserting live state.
 ⚠️ **The slug names the property checked, not the consequence**: *the record is
 fresh*, not *the deploy refuses*.
 
-**Per-series, and the cost of that is stated.** Eight series are written by
+**Per-series, and the cost of that is stated.** The series are written by
 different things on different clocks; an aggregate bound cannot see one of them
 going quiet while a working merge pipeline keeps the newest row minutes old.
 **Absent and stale are one verdict**: *"the newest sample is older than 3 days"*
@@ -1040,366 +997,150 @@ the event you are looking at.**
 
 ## G2 in full — the public build gate
 
-Rules 2–5 below apply to any built folder, so they live in
-`scripts/lib/public-build.ts` and `deploy:site` applies the same ones to the
-real build. What stays in `gate:public` is the half about the *source* —
-planting the canary in a fixture vault and refusing to run without it — plus
-building from it. G2 asserts against `publish()`'s output, which is a different
-claim: G2 proves the filter *works*, the artifact rules prove it *ran*.
+Two checks, two claims. **G2 (`public-build`) proves the filter works**, on
+`publish()`'s output. **The artifact rules prove it ran**, on the built folder:
+they live in `scripts/lib/public-build.ts`, and `gate:public` and `deploy:site`
+both apply them. `gate:public` adds the half about the *source*: it refuses to
+run unless the canary, both ship phrases and the held-cover cases are planted in
+the fixture vault, then builds from it. G20 plants the rest in a folder of its own.
 
-A grep of the *contents* of *text* files for known-bad patterns passes a private
-value in a permitted field by construction and never reads a filename. The five
-rules cover that.
+1. **No note bodies.** A canary sits in several fixture note bodies, and no
+   shipped file may hold it.
 
-1. **No note bodies.** A canary planted in a note body, plus a second planted as
-   a frontmatter *value*. The gate fails if either canary is missing from the
-   fixture vault, so it cannot pass vacuously.
-
-   ⚠️ **True here and false one caller along.** This rule is shared with
-   `deploy:site`, which runs it over the **real** `dist/` — where the canary is
-   a `fixtures/vault` literal that cannot be present, so the rule structurally
-   cannot fire. It is load-bearing in `gate:public`, where the canary is
-   planted, and vacuous on the folder that actually goes to the internet.
-   Accepted rather than repaired: the real-build protection is structural — no
-   `BookRecord` field carries a body — and the `unknown-key` rule asserts that structure on the artifact instead of
-   assuming it, which is G30's seam check applied to real bytes. ⚠️ **Key
-   names, never values**: body text in a named field passes both.
-   **Do not repair this by comparing the build with the real notes.** That check
-   needs an adapter method that hands whole note bodies to a script, and no such
-   method exists: `readPublicSection` returns the `## Thoughts` section and
-   nothing else. Adding one would create the very access that invariant 2 rests
-   on not having.
-   *The lesson is the transferable half — a check that is honest against
-   fixtures can be vacuous against production, and moving it to the production
-   artifact does not move its meaning with it.*
-2. **Provenance — no orphan covers.** Every file in `<assets>/covers/` must be
-   referenced by a book in the `library.json` shipped beside it. `copyCovers`
-   never prunes, so a real-vault build followed by a fixture-vault gate run
-   leaves real covers behind, each filename a slug of a real title. This
-   assertion is also what makes cover filenames safe in general: a cover named
-   after a book already in the index reveals nothing; a filename leaks only as
-   an orphan.
-3. **Only books you meant to publish.** `private: true` is the only control since
-   #603 ([ADR-0170](adr/0170-private-is-the-only-control-on-a-wishlist-book.md)):
-   a wishlist book ships. The fixture vault carries one of each.
-4. **Same-origin covers.** A `cover:` value that is protocol-relative or absolute
-   `http` would make a visitor's browser hit a third-party host, and a
-   hand-edited or imported note can carry one; the gate refuses it.
+   ⚠️ **True here and false one caller along.** `deploy:site` runs the same rule
+   over the **real** `dist/`, where a fixture's canary cannot be, so there it
+   cannot fire. What protects a real build is structural: no `BookRecord` field
+   carries a body, and the `unknown-key` rule asserts that on the artifact.
+   ⚠️ **It reads key names, never values**: body text in a named field passes
+   both. **Do not repair this by comparing the build with the real notes.** That
+   needs an adapter method that hands whole note bodies to a script, which is the
+   access invariant 2 rests on not having. *A check that is honest against
+   fixtures can be vacuous against production.*
+2. **No orphan covers.** Every file in `covers/` must be named by a book in the
+   `library.json` beside it. `publish()` prunes the folder to exactly this build,
+   and this rule catches a prune that stopped: a cover's filename is a slug of
+   its book's title, so an orphan leaks the title.
+3. **Only books you meant to publish.** `private: true` is the only control
+   ([ADR-0170](adr/0170-private-is-the-only-control-on-a-wishlist-book.md)): a
+   wishlist book ships. The fixture vault carries one of each.
+4. **Same-origin covers.** A `cover:` that is protocol-relative or absolute
+   `http` would make a visitor's browser ask a third party, and a hand-edited
+   note can carry one.
 5. **The link preview works.** `og:image` and `twitter:image` must be absolute
-   against `SITE_URL`: a relative URL would show nothing for the share card —
-   size-checked by this same gate, 1200×630 — to anyone the shelf was sent to,
-   and that card is the brief's success metric. The gate builds with an origin
-   and checks what a scraper would fetch.
+   against `SITE_URL`, and the share card must be in the folder. The gate builds
+   with an origin and checks what a scraper would fetch.
 
 ### The Thoughts split, armed before the extractor exists
 
 A note's `## Thoughts` ships as `notes/<id>.json`
-([`docs/spec/picked-up-book/04-claims.md`](spec/picked-up-book/04-claims.md)).
-The gate was written before the extractor, so the extractor is held to a gate
-rather than the other way round. G2's row carries the split; it has no row of
-its own.
+([the claims](spec/picked-up-book/04-claims.md)). G2's row carries the split; it
+has no row of its own.
 
-**The gate:**
+- **G2, in a public and a local build.** The split book's file is exactly
+  `{ paragraphs }` and holds the ship phrase; the canary is in no staged file;
+  `library.json` holds no sentence of a planted section; and `notes/` holds no
+  file but the split book's and the wishlist book's. Each planted case is first
+  shown to be in the fixtures, on a book that would publish, so none can go quiet
+  by turning private. A section withheld or removed takes its file and its mark
+  away on the next build.
+- **G20, on any built folder.** `orphan-note` reads both ways: every file is
+  named for a book marked `thoughts: true`, and every marked book has its file.
+  `notes-shape` holds a file to the writer's own bytes, non-empty paragraphs and
+  40,000 bytes, and refuses a URL scheme, a hidden-text marker, a tag start and
+  the marks Obsidian reads. ⚠️ **It names four schemes, not any `word:`**: a rule
+  that refuses "Note: …" gets switched off. Its messages never quote a file, and
+  its list is a twin of the extractor's, never a shared import. `headers` requires
+  a revalidating `/notes/*` block.
+- **`gate:public`** fails unless the ship phrase reaches `dist/notes/`.
+- **G5** holds the staged folder ignored, **G11** names `thoughts` as a documented
+  difference, and **G30** traces the key.
+- **The extractor's unit tests** hold every shape that withholds a section, each
+  with the canary where a misread would leak it. The shapes and the reasons are in
+  [ADR-0106](adr/0106-thoughts-ship-only-plain-prose.md) and
+  [ADR-0107](adr/0107-thoughts-are-read-by-a-commonmark-parser.md). Two more tests
+  hold the parser: a development build of it withholds every section, and every
+  package it brings is at a committed version.
+- **The `## About` writer** disarms and quotes what it writes, so a provider's
+  prose cannot open a `## Thoughts` of its own. `AGENTS.md` lists the five writes
+  it refuses. G2 plants a quoted description under a demoted heading.
+- **An id two published books share gets no file**, and an unreadable note costs
+  its own Thoughts, never the build (invariant 3). Both are `publish()` unit tests.
 
-- **The presence half** reads the split book's `notes/<id>.json` in a public and
-  a local build, requires the ship phrase in it, and requires the file to be
-  exactly `{ paragraphs }`.
-- **A vacuity guard stands beside it.** The split book ships with an id in both
-  builds, and each planted case is still in the fixtures. The books whose case is
-  about the section — the split, the embed, the unclosed fence, no Thoughts —
-  are books a public build ships, so none of them can go quiet by turning
-  private.
-- **The absence half**, in both builds: the canary is in no staged file at all,
-  not only `library.json`; `library.json` carries no sentence of any planted
-  Thoughts section; and `notes/` holds nothing but the split book's file and the
-  wishlist book's. That last one is a single allowlist for five cases — private,
-  an embed, an unclosed fence, no Thoughts, a quoted description — because a
-  filtered book has no id in a public `library.json` to look a file up by.
-- **Two rules in the shared inspector, planted under G20.** `orphan-note` reads
-  both directions through `thoughts: true`: every file under `notes/` is named
-  `<id>.json` for a marked book, every marked book has its file — read even when
-  there is no `notes/` folder at all — and a mark that is anything but `true` is
-  refused unquoted, since the key trace reads names and never values. G20 plants
-  all four, the bad mark on a book with no file so no other clause can answer
-  for it, and its clean synthetic build carries a marked book and a `/notes/*`
-  block. `notes-shape`: every file is exactly `{ "paragraphs": string[] }`,
-  non-empty, every string non-empty, at most 40,000 bytes counted in bytes, and
-  free of a URL scheme. Its messages count a file's keys and never name them, so
-  a writer that keyed a file by its prose cannot print the prose.
-  ⚠️ **The scheme check names four schemes, not any `word:`** — `://`, `file:`,
-  `obsidian:`, `mailto:`, in any case — because a rule that refuses "Note: …"
-  gets switched off; G20 holds that near miss clean. G20's completeness
-  assertion holds both rules to a plant, among them a five-character ending
-  other than `.json`, `file:` and `obsidian:` without slashes, and a key made of
-  prose.
-
-**The extractor:**
-
-- **The rest of the split.** In a copy of the fixture vault, a build after
-  the section is withheld, and again after it is removed, leaves no file for the
-  book and no `thoughts` mark.
-- **`headers` requires a revalidating `/notes/*` block**, beside `/covers/*`,
-  planted under G20 both absent and stale.
-- **`notes-shape` refuses a hidden-text marker** — `%%`, `<!`, `<?`, `-->`,
-  `--!>` and any tag start. The extractor withholds any section holding one, so
-  this refuses nothing a correct build ships; it is the byte cap's reasoning
-  applied to hidden text. G20 plants seven forms and the message never quotes
-  what it found. Bare home paths and "File:" prose are left alone, since either
-  would move the extractor too. It also refuses a file that is not byte for byte
-  what the writer emits, which a repeated key would otherwise hide behind.
-- **The private duplicate** — same title, same ISBN, so the same id — is a
-  `publish()` unit test in both builds: only a book `isPublishable` admits is
-  ever read, and an id two publishable books share gets no file at all.
-- **`gate:public`** refuses to run unless a fixture note carries the ship
-  phrase inside `## Thoughts` with the canary below the section, and fails
-  unless the phrase reaches a file under `dist/notes/`.
-- **G5** holds `packages/site/public/notes/` ignored. **G11** names `thoughts`
-  as a documented difference: the plain local index stages nothing, so it marks
-  nothing; `orphan-note`'s bad-mark clause is what watches the value. **G30**
-  traces the key with the stage's mark set, so it cannot pass by the key never
-  appearing.
-
-**What the extractor withholds.** A section ships only plain prose, and any other
-shape withholds it ([ADR-0106](adr/0106-thoughts-ship-only-plain-prose.md)),
-read through a CommonMark parser
-([ADR-0107](adr/0107-thoughts-are-read-by-a-commonmark-parser.md)). The extractor's
-unit tests hold each shape, each with the canary where a misread would leak it.
-
-- **A line ending other than LF or CRLF anywhere in the body withholds the
-  section** — a lone CR, U+2028 or U+2029 — rather than teach every pattern a
-  second line ending. The `## About` writer turns each into LF before it
-  disarms, so the line it disarms is the line the extractor reads.
-- **More shapes withhold the whole section:** raw HTML by its start alone
-  (`<` and a letter, `/`, `!` or `?`, so a tag split across lines and the
-  declaration, CDATA and processing-instruction forms count); raw HTML anywhere
-  above the section; any image (`![`), reference-style and shortcut included; a
-  fenced block whose info string is not plain text, since Obsidian's `query`,
-  Dataview, Tasks or Mermaid may render it rather than show it; and a setext
-  underline inside a fence, which a fence opened in a list item lets through.
-- **The allowlist.** Any quote or callout, any indented line, any code fence or
-  backtick, `]:` anywhere, a table, or two unescaped `$` withholds the section.
-- **An escaped mark the strip restores** (`\<div`, `<\!--`, `--\>`) withholds
-  at extraction, so a build of such a note writes no file for the inspector to
-  refuse (N52); G2 builds each.
-- **The `## About` writer** turns `<`, `>` and `%%` into entities, so a
-  description cannot land a live comment or HTML block, and finds `## Notes` in
-  the body only, at level 2, outside fences. It refuses four writes, each
-  asserting its own warning words.
-- **An unreadable note costs its own Thoughts, never the build** (invariant 3),
-  with a warning naming it; `publish()` reports a count of notes files, which
-  `stacks build --public` prints.
-- **The notes stage has a switch**, `PUBLISH_THOUGHTS` in `publish.ts`: off, it
-  reads nothing and still prunes, which takes published files down. See
-  [`docs/commands.md`](commands.md). **The gates follow the switch**, so the
-  takedown deploy can run: G2's presence and mark tests and `gate:public`'s
-  presence check read `PUBLISH_THOUGHTS`, and their switched-off twins assert
-  that nothing ships and no note is read. A G2 case drives the off path through
-  `publish()`'s `publishThoughts` option whatever the constant says.
-
-**Tests that hold it.**
-
-- **The named cases**, N1 to N67, are extractor unit tests (with N17,
-  N58 and N66 through the adapter, N60 under G20, N65 and N67 beside the
-  parser); N68 to N94 are extractor and `## About` writer cases added since. N91
-  holds that `publish()` does not print a caught error, N88 the Obsidian-mark
-  rows, N76 the quote's heading shapes, and N92's decoded-trace check has a
-  control that finds the canary in a parse's trace.
-- **`notes-shape` mirrors the extractor's output check** (N60): two `$`, `![`,
-  `^[`, `::`, a control character (its range includes U+009F), Unicode tag
-  characters and a near-miss heading — bare hashes, and a setext underline
-  carrying an invisible character, its `=` half behind a zero-width space or with
-  a no-break space inside — in its own list beside `HIDDEN_MARKER`, never a
-  shared import. G20 plants each, one test each, and every plant asserts its mark
-  in words. A near-miss control holds a single `$`, a `#tag`, a lone colon, line
-  breaks, a tab, accented letters and prose with a no-break space beside dashes
-  clean, and the extractor's own control lines (prose running into dashes beside
-  a no-break space, an `=` behind a zero-width space with a word after it) so the
-  two are held alike.
-- **Two tests hold the parser itself.** One runs the extractor and the
-  `## About` writer's lookup in a fresh Node under `--conditions=development`
-  and sees every section withheld and no `## Notes` found. The other resolves the
-  32 packages of `micromark`'s closure from `core` and compares each version with
-  a committed list.
-- **Outside the extractor.** `gate:public`'s presence verdict is `notesPresence`
-  in the inspector's module, so the takedown branch's refusal — stage off, a file
-  left — has a test. G20 asserts every Thoughts rule's message in words, since an
-  empty message passes "never quoted" trivially. The shared-id warning's test
-  requires both note paths.
-- **The writer's quote.** G2 plants an invented, quoted description under a
-  demoted `### About` in an existing fixture note, the canary inside the quote,
-  with a vacuity check on the plant. The quote is what keeps it out: the same
-  text unquoted, with its heading deleted, turns `gate:public` red on
-  `note-body`.
+**The stage has a switch**, `PUBLISH_THOUGHTS` in `publish.ts`. Off, it writes
+nothing and still prunes, and the gates follow it, so a takedown deploy passes its
+own gates; a G2 case drives the off path whatever the constant says. The takedown
+steps are in [`docs/commands.md`](commands.md).
 
 ### The held tier, gated before it is staged
 
-The held tier stages a 1200px copy of every published cover over the shelf's
-512px into `held-covers/`, named by `heldCover` in `library.json`
-([ADR-0105](adr/0105-a-cover-has-a-shelf-tier-and-a-held-tier.md)). A second,
-larger published file per book is "anything published", so it is gated: the
-inspector rules ride G20, the rest extends `gate:public` and G5. It has no row
-of its own.
+Every published cover over the shelf's 512px gets a copy of up to 1200px in
+`held-covers/`, named by `heldCover` in `library.json`
+([ADR-0105](adr/0105-a-cover-has-a-shelf-tier-and-a-held-tier.md)). It has no row
+of its own: the inspector rules ride G20, and the rest is `gate:public`, G5 and
+`publish()`'s unit tests.
 
-- **Three rules join the shared inspector, planted under G20.** `orphan-held`,
-  `orphan-cover`'s twin: every file under `held-covers/` is named by a shipped
-  book's `heldCover` — a private book's copy, or one a build
-  of another vault left, is named for a title, so its filename alone leaks the
-  title. `held-oversize`: no file over 1200px on its long edge. `held-metadata`:
-  no file carrying EXIF, XMP, IPTC, PNG text or a Photoshop block, and none
-  sharp cannot read. ⚠️ **No direction from book to file**, unlike
-  `orphan-note`: a `heldCover` with no file costs a 404 and the held book falls
-  back to the shelf's copy, so it leaks nothing.
-- **`cover-metadata`** (#603): a cover within the cap was copied as it is, so
-  one carrying EXIF, XMP, IPTC, PNG text or a Photoshop block, or unreadable, refused a deploy.
-  Since STACKS-15 the stage re-encodes such a cover and this rule holds the result (below).
-- **`cover-metadata` and `held-metadata` read an allowlist** (STACKS-15,
-  [ADR-0208](./adr/0208-a-published-cover-holds-only-listed-segments-and-chunks.md)):
-  besides sharp's five kinds, every JPEG segment, PNG chunk or WebP chunk not
-  on `unlistedContent`'s list, and any byte after the image's end, refuses a
-  deploy. Eight plants sharp cannot see (a comment, two thumbnails, an MPF
-  index, a `tIME` chunk, trailing bytes in three formats) fire each rule alone.
-  The stage strips the same list, so in a real build these rules catch only a
-  stage that regressed. ⚠️ **The walk reads each segment's kind and length,
-  never what a listed one holds**: ADR-0208's four residuals pass both
-  rules, and the observations say only what the walk proved.
-- **The inspector is async**, for `held-oversize` and `held-metadata`: sharp
-  reads pixels and metadata and has no synchronous API. They stay in the one
-  inspector rather than a helper only the gate calls, because the owner's
-  photographed covers exist only in a real build, and `deploy:site` is the only
-  caller that reads one
-  ([ADR-0028](./adr/0028-one-inspector-for-the-public-build.md)). ⚠️ **sharp is
-  imported inside `inspectHeld`, never at the top of the module**: `deploy.ts`
-  imports the inspector on every run, and a static import pushes G17's five
-  spawns past vitest's five-second timeout.
-- **`foreign-cover` reads `heldCover`**: one same-origin segment under
-  `held-covers/`, and stricter than `cover` by one clause — a segment of only
-  dots is refused, since `held-covers/..` is one segment that resolves to the
-  root. **`unknown-key` knows the key**, and G30 names it beside the other
-  three. **`headers` requires a revalidating `/held-covers/*` block**: images
-  take Pages' four-hour default, so a cover taken down would linger that long.
-- **`gate:public` refuses to run** unless the fixture vault holds a published
-  cover over 1200px, a published cover over 512px carrying EXIF and XMP, and a
-  cover over 512px on the private book and a published one on the wishlist book
-  — read through the adapter. After the build it requires a held copy, named by
-  its book, for every published cover over 512px, and none for the private one.
-- **G5** holds `packages/site/public/held-covers/` ignored.
+- **`orphan-held`**: every file is named by a shipped book. ⚠️ **It does not read
+  the other way**: a `heldCover` with no file costs a 404, and the held book falls
+  back to the shelf's copy, so nothing leaks.
+- **`held-oversize`**: no file over 1200px on its long edge. It reads a cap of its
+  own, because one that imported the stage's constant would rise with it; a test
+  holds the two equal.
+- **`held-metadata`, and `cover-metadata` for `covers/`**: no EXIF, XMP, IPTC, PNG
+  text or Photoshop block, nothing sharp cannot read, and no segment, chunk or
+  trailing byte that is not on `unlistedContent`'s list
+  ([ADR-0208](./adr/0208-a-published-cover-holds-only-listed-segments-and-chunks.md)).
+  The stage strips by the same list, so in a real build these catch a stage that
+  regressed. ⚠️ **The walk reads each segment's kind and length, never what a
+  listed one holds**; that record names the four things that still pass.
+- **`foreign-cover`** holds `heldCover` to one same-origin segment under
+  `held-covers/`, judged decoded, as a browser reads it, and refuses dots alone, a
+  space and a control character. **`headers`** requires a revalidating
+  `/held-covers/*` block, so a cover taken down does not linger in browsers.
+- **`gate:public` refuses to run** unless the fixtures hold a published cover over
+  1200px, one over 512px carrying EXIF or XMP, and one over 512px on a private
+  book and on a published wishlist book. After the build it requires a copy, named
+  by its book, for every published cover over 512px, and none for a private one.
+- **The stage re-encodes every copy, never copies one**, and turns it upright
+  first: dropping a phone photo's orientation tag without applying it would ship
+  the cover on its side. The unit tests hold that, the prunes, and the private
+  book that gets no copy.
+- **G5** holds the staged folder ignored, **G11** names `heldCover` as a documented
+  difference, and **G15** asserts that it never counts a held copy.
 
-**The fixtures carry it.** `signal-and-sediment.png` is 800x1200 with an
-invented EXIF and XMP chunk planted by `scripts/make-fixture-covers.ts`: over the
-shelf cap and inside the held one, so it is the one case that tells a re-encode
-from a copy. The private and wishlist fixtures each carry a 1400x2100 cover. Each
-`held-metadata` plant is first shown to carry EXIF or XMP through the reader the
-rule uses, so a plant sharp silently dropped cannot pass as a rule that works.
+⚠️ **sharp is imported inside the inspector's functions, never at the top of the
+module**: `deploy.ts` loads the inspector on every run, and the import is slow
+enough to push G17's spawns past their limit.
 
-**The stage.** `publish()` stages a held copy through the shelf stage's own
-`shelved` list — so `publish()`'s local mode stages one for every book it
-shelves, and a public build for every one not private; a
-plain `stacks build` never runs the publisher — of each
-cover whose vault file is over 512px. Every copy is **re-encoded, never copied**,
-turned upright first: a phone stores a portrait photo landscape and tags it, and
-dropping the tag without applying it would ship the cover on its side.
-`heldCover` names each copy in `library.json`, and `held-covers/` is pruned to
-exactly this build's copies under the covers' rule. The held book wears the held
-copy, and the shelf copy when it has none or the held copy fails to load. No
-held-cover path is written into the page
-([ADR-0109](adr/0109-the-held-book-is-examined-in-3d.md)); `foreign-cover` still
-holds `heldCover` to `held-covers/`, and the page's CSP admits images from
-`'self'` only.
-
-- **`publish()` unit tests**, in both builds: the cap with proportions kept, a
-  cover between the two caps re-encoded at its own size with EXIF and XMP gone,
-  the orientation applied, nothing for a cover inside 512px or one missing or
-  unreadable, and a climbing path landed as its basename. Public builds stage
-  nothing for a private book and a copy for a wishlist one; `publish()`'s local
-  mode stages all. Two prunes — the book made private, the cover shrunk — and the not-ours
-  and files-only guards. A 600x900 cover stays 600x900, a 400x700 cover gets a
-  copy, IPTC and PNG text are dropped, and a cover that measures but cannot be
-  written leaves no file and names no copy.
-- **G11** names `heldCover` as a documented difference, as it does `thoughts`:
-  the plain local index stages no held copy, so it names none.
-- **G15** asserts it never sees the held copies: a fixture build that really
-  staged some leaves no folder inside `covers/`.
-- **G35** walks the 50-book shelf for a book with a held copy, fails if none has
-  one, and checks the held book wears the copy `library.json` names for it.
-
-**The held stage has a switch**, `PUBLISH_HELD_COVERS` in `publish.ts`, on the
-notes stage's pattern: `false` stages no copy and names none but still prunes,
-so the next build empties `held-covers/` and the next deploy takes every copy off
-the site. `gate:public`'s held checks follow it, and switched off they
-require that no copy and no `heldCover` ships, so the takedown deploy passes its
-own gate; with `PUBLISH_THOUGHTS` off it still runs its held checks. A
-`publish()` test drives the off path through an option.
-
-**The held checks in detail:**
-
-- **`foreign-cover` judges the held segment decoded**, as a browser does
-  before it resolves it: `held-covers/%2e%2e` is the site root and `%2F` a
-  second segment, and a segment that does not decode is refused. The plants
-  carry a foreign host in front of a well-formed `held-covers/a.png`,
-  `javascript:alert(1)`, an empty segment, the encoded dots, slashes and
-  backslashes, a broken escape, and a list holding a good path.
-- **`isSameOriginHeld` refuses a space, a C0 control or DEL** anywhere in the
-  segment: a URL parser drops tabs and line breaks anywhere and spaces and
-  controls at the end, so `.` tab `.` resolves as `..`. Six plants, literal and
-  encoded.
-- **`held-metadata` reads IPTC, PNG text and a Photoshop block** as well as
-  EXIF and XMP: any of them can name a place or a person. A JPEG with an IPTC
-  City and a PNG with a `tEXt` chunk, spliced in by `plantedCover` in
-  `packages/core/src/test-support.ts`, each fire the rule alone. A Photoshop
-  block is refused by reading only, since nothing here can write one. The rule
-  names the five kinds it reads in its observation and its comment rather than
-  claiming all metadata: sharp reports no JPEG comment segment, no bytes after
-  the image's end and no gain map, so the re-encode is what keeps those off the
-  site, and an allowlist of known-safe segments is left to
-  [#425](https://github.com/mephistopheles4/stacks/issues/425) with the shelf
-  tier's own gap.
-- **`held-oversize` reads a cap of its own**, `HELD_EDGE_CAP`, rather than the
-  stage's `HELD_COVER_EDGE`: a check that imported the stage's constant would
-  rise with it. A test holds the two equal.
-- **Every held rule's message, and the inspector's held observation, is
-  pinned in words**, as the notes rules' are.
-- **The takedown steps cover one book too**: making a book private, or
-  replacing its cover, leaves its held copy on every earlier deployment, and
-  this project has no access policy on them.
+**The stage has a switch**, `PUBLISH_HELD_COVERS` in `publish.ts`, on the notes
+stage's pattern: off, it names no copy and still prunes, and `gate:public` then
+requires that none ships. ⚠️ **Making a book private, or replacing its cover,
+leaves its held copy on every earlier deployment**; the steps are in
+[`docs/commands.md`](commands.md).
 
 ## Where cover art may go
 
 | Surface | Rule |
 | --- | --- |
-| The repo | **Never.** `fixtures/` is wholly invented; see `fixtures/README.md`. |
-| A public build | Open Library art, re-hosted, with a courtesy link back. |
+| The repo | **Never.** The covers in `fixtures/` are generated; see `fixtures/README.md`. |
+| A public build | **Every cover the build has**, whatever its source, re-hosted knowingly; a takedown request is honoured. |
 
-Copyright is the lesser constraint here; the providers' own terms are stricter
-and are what this follows. Open Library's docs contemplate download and
-public-facing display, ask that you not crawl, and appreciate a link back.
-Google's API terms bar permanent copies and public display of API content and
-require "powered by Google" plus a prominent link per result. Apple conditions
-all promotional content on placement beside a store badge linking to a purchase
-page — and book covers are not among the content types its terms enumerate at
-all. So Google and Apple stay as metadata and lookup fallbacks; their art is
-hotlinked or omitted from a public build rather than re-hosted.
+The decision, its reasons and the alternative that would satisfy Apple's terms are
+in [ADR-0013](adr/0013-cover-provenance-and-rehosting.md). The providers' own terms
+are stricter than copyright here: Open Library's docs contemplate public display
+and appreciate a link back, while Google's and Apple's do not allow re-hosting as
+this site does it. Shipping their art anyway is the owner's decision and not an
+oversight.
 
-**Provenance is recorded** — `cover_source` in the frontmatter contract,
-derived from the URL that was actually downloaded rather than from whichever
-provider answered the metadata lookup, because those routinely differ and it is
-the bytes whose terms apply. `stacks covers --backfill` records it on notes that
-lack it, inferred from image dimensions rather than re-fetched — Open Library's
-`-L.jpg` caps at 500px, which is an unmistakable signature, and the Apple
-rewrite produces 778–2400px.
+**Provenance is recorded, and no build reads it.** `cover_source` names the
+provider the bytes came from, taken from the URL that was downloaded. It lets a
+takedown request cost one provider's covers and not all of them. `stacks covers
+--backfill` infers it from the image's size on a note that lacks it.
 
-**The policy is decided:** a public build ships every cover it has, knowingly,
-and honours takedown requests. Re-hosting Open Library art only would have traded
-away precisely the cover quality Apple was added for. That is a decision rather
-than an oversight, and it is written down in [`docs/adr/`](./adr/) with the
-reasoning and with the alternative that would satisfy Apple's terms if it ever
-matters ([ADR-0013](adr/0013-cover-provenance-and-rehosting.md)).
-
-What the gate still enforces regardless: no orphans, no private books, and
+What the gate enforces whatever the source: no orphans, no private books, and
 same-origin covers only.
 
-**The held tier re-hosts the same art larger**: up to 1200px in `held-covers/`
-beside the 512px copy in `covers/`, so a takedown request covers
-both folders — `PUBLISH_HELD_COVERS` takes every held copy down at once
+**The held tier re-hosts the same art larger**, so a takedown covers both folders.
+`PUBLISH_HELD_COVERS` takes every held copy down at once
 ([`docs/commands.md`](./commands.md)).
 
 ## G42 — the dependency audit, and the hatch to reach for second
@@ -1439,96 +1180,6 @@ a `minimumReleaseAgeExclude` entry beside the override. See
 Separately, and not a gate: **Dependabot alerts** and **security updates** are
 enabled on the repository, so a vulnerable dependency also arrives as a pull
 request — which then has to pass everything above like any other change.
-
-## G61 — the configuration that survived, not survival
-
-⚠️ **Retired, and its code is deleted** (#618,
-[ADR-0244](adr/0244-the-hand-run-phone-check-is-retired.md)). What follows is how it worked, kept for whoever
-builds a counter again. What still runs is `packages/site/src/shelf/shadow-receivers.test.ts`,
-which goes red when a part of a built hardback loses its shield.
-
-G61 (`one-shadow-reader`) is the first row here about a GPU, and it cannot
-run on one that matters. What it pins is the configuration that held on the
-Pixel 10 Pro XL — PowerVR D-Series DXT-48-1536, driver `25.3@6908880` — when
-real-time shadows became every visitor's default: one program reads the shadow
-map, in 2 draws a frame at every library size. **"The shelf survives on real
-hardware" stays protected by nothing**, and says so under *Not gated,
-deliberately*.
-
-**Why a desktop can see the phone's programs.** three assembles every program
-in JavaScript — the prefix, the chunks, the defines, and which materials share
-one — so the GPU compiles what it is handed. The shadow define is keyed on the
-renderer, so a desktop and a phone with the same settings get the same source.
-The one thing a driver decides is whether a declared sampler is
-*active*, so every program is classified twice — an active shadow sampler, or
-any sampler named like a shadow map, by GL; a declared `*ShadowMap` sampler
-with `USE_SHADOWMAP` still defined at the end of the source, by the text — and
-a disagreement is red. Neither alone is enough: the source reading is what
-does not depend on the backend, and GL is what keeps a text match honest.
-
-**Why the budget is 4.** The bookcase makes 2, the shape measured to survive,
-and 2 are left for a member that one day needs a mesh of its own.
-⚠️ **No edge is known, so 4 is a pin on what survived and not a margin under
-anything**: a shipped build with 2 sampling programs and 53 sampling draws a
-frame held 120 s, with the fetch run and without, while `?receivers=all` died on
-the same build. [ADR-0088](adr/0088-one-program-samples-the-shadow-map-in-two-draws.md) has the measurements. **A red is not answered by
-raising it**, which is G15's rule: find the program that started sampling.
-
-**Why a control.** A hook that sees nothing passes every clause about
-"at most", so `?receivers=all` — every book reading the map, the configuration
-that died at frame 8 — is measured through the identical hook and judge on
-every run, and the gate fails unless it comes back red on programs *and* on
-draws.
-
-**Why the settle.** Until both woodwork sheets have decoded, the bookcase's
-no-map program and its mapped one both draw. So "exactly one" is judged over
-the frames after the program set settled, from the page's ready frame on, and
-needs 30 of them; the budget applies to every frame, onset included.
-
-**Settled** means two things: nothing has linked since, and **the set of
-programs reading the map has not changed since**. The woodwork and the backboard
-compile to the same program, so the first sheet to decode links the mapped one
-and the second switches to it with nothing linked. The two programs draw together
-for the whole gap between the decodes, which is as long as the network makes it,
-and a cutoff on links alone would judge all of those frames as steady. The hook
-records the last change of readers beside the last link, so what the gate waits
-on and what it judges by are one rule.
-
-⚠️ **What the second half cannot excuse.** A second reader that stands — a
-member with a sampling mesh of its own, or a book program reading the map again —
-changes the set once, when the sheets land, and then holds two, so every steady
-frame is red. One that comes and goes never settles, and clause 2 is red instead.
-What it does excuse is any window of two readers that ends in a change, however
-long: a slow network gives a real visitor two sampling programs for the whole
-decode gap, and whether the phone survives that is not measured. The budget
-still applies to those frames, at 2 draws.
-
-**`tsx` behaviour the hook depends on.** `tsx` compiles with esbuild's
-`keepNames`, so a function serialised with `toString()` calls a module-level
-`__name` helper the page does not have — the bare hook throws `__name is not
-defined`. The source the page gets defines it in a block of its own. A stale
-shim throws before the hook reports itself, and clause 1 says so; the Vitest
-spec cannot prove this half, because Vitest's transform need not inject the
-helper. ⚠️ **Stryker does the same thing, harder**: it rewrites every mutant
-site in the body into a call to a module-level `stryMutAct_*` helper, so a spec
-that runs the serialised string fails the mutation run's dry run.
-So the behaviour was specced by calling the function, which Stryker can mutate,
-and the string had a spec of its own, outside the mutation run.
-
-**The residuals, stated.**
-
-- **Only default settings are measured.** `flat`, the one other wood species
-  measured, is two sampling programs at one draw each, and `?shadowtype`,
-  `?shadowmap` and anything set from the panel are not run.
-- **The 300-book page is coverless past its first 50 books**, to stay inside
-  G15's arithmetic; the covers program is exercised at 50 books only.
-- **Draw types the phone never ran count at their upper bound**: an instanced
-  call as its instances, a `WEBGL_multi_draw` call as its sub-draws. Other
-  drawing extensions — the base-vertex, base-instance pair — are not wrapped,
-  and three 0.185 uses neither.
-- **It decays silently on another GPU**, and loudly on a three upgrade that
-  moves a shadow test ahead of the books' `#undef`: an active sampler in a
-  program whose source says the map is undefined is red on two clauses.
 
 ## Trends
 
@@ -1576,19 +1227,20 @@ are the same artifact.
 
 ⚠️ **The cognitive four are published *beside* the cyclomatic four and never
 instead of them.** The two measures agree broadly and diverge really, and
-`resolveSettings` scores cyclomatic 17 and cognitive **0**, because every `?.`
-link is a branch to one measure and nothing at all to the other. A replacement
-makes a 17-branch function invisible.
+`optionalChain` in `fixtures/complexity/inventory.ts` scores cyclomatic 4 and
+cognitive **0**, because every `?.` link is a branch to one measure and nothing at
+all to the other. A replacement makes such a function invisible, however long the
+chain.
 [ADR-0073](adr/0073-cognitive-complexity-is-published-beside-cyclomatic.md).
 
 ⚠️ **`cognitive-functions` is a different denominator, not a copy of
 `complexity-functions`, and that has to be said or two implementations
-produce different numbers.** **The gap of nine is the invariant, not either
-total** — the totals grow with the tree. It has two causes, both
-silences, and they are not the same silence. The rule hooks the `:function`
-selector, so it **never visits** a `PropertyDefinition` or a `StaticBlock` —
-nine such nodes, all in `packages/site/src/shelf`, carrying cyclomatic mass and
-no cognitive mass, and **not in the population at all**. And it reports only
+produce different numbers.** Two silences set them apart, and they are not the
+same silence. The rule hooks the `:function`
+selector, so it **never visits** a `PropertyDefinition` or a `StaticBlock`:
+those carry cyclomatic mass and no cognitive mass, and are **not in the
+population at all**. They are the whole gap between the two totals, so it grows
+with the class fields in the tree. And it reports only
 above its threshold, so at `0` a function scoring zero is **silently absent** —
 those *are* in the population, and **absent at zero counts as zero**.
 
@@ -1602,7 +1254,7 @@ series a cap may ever reach. A mirrored cap is unreachable: it needs a mass-over
 count, which needs a cut, and McCabe's 10 is *worse* — a bound about a different
 measure.
 
-✅ **`cognitive-max` is in `CAPPED_SERIES`**, disarmed in all eight scopes. The
+✅ **`cognitive-max` is in `CAPPED_SERIES`**, disarmed in all ten scopes. The
 six duplication caps sit disarmed in `jscpd.floors.json` under `duplicationHash`,
 and `parseCaps` still rejects every one of their names.
 
@@ -1612,7 +1264,7 @@ a code constraint rather than a caution.** `countedIn` filters to rows where
 it makes it return nothing at all. **What that breaks is the *reading*, not the
 window.** `capCalibration` takes its window from `streakOf`, which filters on
 `row.ok` and the fixture hash and **never reads `row.counts`** — the window is
-roster-independent. What collapses is downstream: `scripts/deploy.ts` derives
+roster-independent. What collapses is downstream: `askTightenings` takes
 `newestCount` from `countedIn`, so **every cap line prints `null`**, and
 `countedRun` — the sole input to the counting-rule refusal — is spread in only
 when `newestCount` is defined, so **that refusal silently disarms itself**. The
@@ -1779,60 +1431,66 @@ failure in this file.
 | | Why |
 | --- | --- |
 | Coverage percentage | Coverage measures execution, not detection. An AI asked to raise it produces exactly the gap it is asked to close. No ticket should ever exist to raise it. |
-| Changed-lines coverage floor | Not a gate at any surface: it fails [ADR-0054](adr/0054-a-check-is-a-gate-or-a-trend.md)'s Clause B, which is surface-independent, and a trend has no threshold to be a floor. Worse than absent besides — Vitest 4 dropped `coverage.all`, so a pull request adding a wholly untested module scores **100%**, green in exactly the case it exists to catch. Reversal on the grounds that AI now writes the diffs is refused: an AI asked to satisfy a diff-local floor writes tests that execute the lines it just wrote, which is the row above with volume behind it. |
+| Changed-lines coverage floor | It fails [ADR-0054](adr/0054-a-check-is-a-gate-or-a-trend.md)'s Clause B at any surface. Vitest 4 dropped `coverage.all`, so a pull request adding a wholly untested module scores **100%**. An AI asked to satisfy a floor on its own diff writes tests that execute the lines it just wrote, so AI-written diffs are no reason to reverse this. |
 | **Mutation testing (Stryker)** | A trend, not a gate: see [Trends](#trends). The number never goes red. |
 | Article XI-style residency rules | No infrastructure; nothing to pin. |
-| **An `.editorconfig` file** | **Refused on measurement, not on preference.** The four things such a file states are indentation, charset, trailing whitespace and a final newline, and this repository holds **0 files with a leading tab, 0 with trailing whitespace and 0 missing a final newline**. A gate built on it is green on day one and cannot go red for any file that exists — which is not the same as worthless (it steers a newcomer's editor) but is exactly what disqualifies it as a gate. It does not *fail* [ADR-0054](adr/0054-a-check-is-a-gate-or-a-trend.md)'s routing; it has nothing to route. ⚠️ **And adding one later is not free, because Prettier reads it.** The two files merge key by key: the config's keys win, but an unshadowed `.editorconfig` key (`indent_size`, `max_line_length`) silently steers the formatter and becomes a second place to look when its output surprises somebody. |
-| **A link is about what it claims to be about** | G29 checks that a link *resolves*, which is not the same question: a link reading `[invariant 1](CLAUDE.md)` resolves perfectly at a file with no invariants in it. Not gated because "this link is about what it says" is a judgement, and a gate that made it would be a gate that matches prose, which `docs/gates.md` has twice learned matches anything. |
-| GitHub repository settings | Dependabot alerts, malware alerts, grouped security updates, branch protection. They live outside the tree, so nothing in a clone can read them — and a gate that asked GitHub would need the network, which **G21 (`no-live-network`) forbids for the whole suite**. Named in `docs/threat-model.md` under the boundary each holds, with the limit that none is read by a gate and each lapses silently when switched off; malware alerts and grouped security updates have no read and are not named. |
+| **An `.editorconfig` file** | The tree already holds what such a file states, so a gate on it could not go red for any file that exists. ⚠️ **Adding one is not free, because Prettier reads it**: a key the Prettier config does not set (`indent_size`, `max_line_length`) silently steers the formatter. |
+| **A link is about what it claims to be about** | G29 (`doc-links`) checks that a link *resolves*. A link reading `[invariant 1](CLAUDE.md)` resolves at a file with no invariants in it. Whether a link is about what it says is a judgement, and a gate that matched prose would match anything. |
+| GitHub repository settings | Dependabot alerts, malware alerts, grouped security updates, branch protection. They live outside the tree, and a gate that asked GitHub would need the network, which **G21 (`no-live-network`) forbids for the whole suite**. `docs/threat-model.md` names them under the boundary each holds, except malware alerts and grouped security updates, which have no read. Each lapses silently when switched off. |
 | **An agent's session files hold no note text** | A coding agent that reads a note keeps what it read, in plain text, in its own files on your machine, such as Claude Code's transcripts under `~/.claude`. Every leak check here reads `library.json`, `notes/` or `dist/`, and no gate can read a folder outside the repository. Nothing there is published, so invariant 2 holds. **Do not upload or share those files as if they were logs.** |
-| **A branch name follows the convention** ([ADR-0057](adr/0057-the-pull-request-title-is-the-commit-subject.md)) | ⚠️ **The commit-subject half of this row is gated as G55 (`pr-conventions`).** The repository squash-merges with `squash_merge_commit_title: PR_TITLE`, so the only string worth checking is the pull request title on `pull_request` — never `commit-msg`, which lints a message the squash throws away. [ADR-0054](adr/0054-a-check-is-a-gate-or-a-trend.md)'s **Clause A** asks whether a red's remedy is *reachable*, not who typed the fault: anybody with write access can edit any pull request title or body, including on a pull request from a fork, in one click and with no push from its author, so nobody is stranded by that red. **What stays ungated is the branch name, and it is disqualified on coverage rather than visibility.** `gates.yml` runs on `pull_request`, so `github.head_ref` carries the name, but it exists **only on a pull request**: a branch that never opens one is never checked, and the branches a harness names are deleted by the squash that merges them. A check firing on some branches and reading as covering all of them is the shape this file's [*Why this file exists*](#why-this-file-exists) is a list of. |
-| **The linter's own config** (`.oxlintrc.json`) | G46 gates the tree and nothing gates the rule set. Four options are tuned so that four documented repository idioms stop being reported, each carries its reason in the file, and each is a place a rule can be widened again later, or switched off, in a diff that reads as configuration rather than as a weakening. ⚠️ **G6's two opt-in rules are exposed the same way**: deleting either, or narrowing its `files` glob, silently removes one of G6's two checks. No gate here reads a lint config, and building one would mean a second copy of the rule set for the first to be held against. What stands in its place is the comment convention: **do not remove a reason without removing the option it justifies.** ⚠️ **`zizmor` is covered by this same row**: its `--min-severity=low` and its two `# zizmor: ignore[artipacked]` comments in `metrics.yml` are three more places an analysis can be narrowed later, and G55 (`pr-conventions`) asserts only that the tool runs and is pinned exact. One rule about two linters, and a second row would be the duplication the rest of this file spends itself refusing ([ADR-0082](adr/0082-zizmor-lints-the-workflows.md)). |
-| **Test-code complexity as a series or a population** | **Refused on measurement, and the measurement is the deliverable.** No test function in this repository exceeds McCabe 10 — the maximum across all **1931** of them is exactly 10, and four fifths score 1 — so `complexity-mass-over-10` is **identically zero** for every candidate test population and `complexity-max` is a flat line. Those are precisely two of the counts that take a cap, dead on arrival. ⚠️ **The cognitive half is narrower than it reads**: `cognitive-mass-over-15` is identically zero for any test population, but `cognitive-max` is **not**, because at threshold `0` any test helper with a `for` or an `if` scores at least 1. So adopting cognitive complexity does not reopen this, and the reason is the over-the-cut count rather than both counts. ⚠️ **The gates are not special**: gate test code is indistinguishable from package test code — mean 1.42 against 1.41, max 9 against 10. ⚠️ **One configuration survives and nothing rules it out**, recorded because only an *argued* edge stands against it: one population of all test files, the two volume counts, uncapped, read at the deploy, behind a second declaration list and its own ADR. |
-| **Markdown line length (MD013)** | **1540 findings, 76% of everything markdownlint reports here, and no auto-fix at any limit.** Refused as part of G48 (`markdown`) rather than left unmentioned, because the rule most people would expect in a Markdown rule set is the one this repo cannot have. **No limit rescues it**: the longest Markdown line in the tree is **2048 characters** and it is a table row in [`adr/0016-painted-shadows.md`](adr/0016-painted-shadows.md). A table row does not wrap. 1008 lines exceed 100 characters and 416 exceed 200, so even a limit near 200 leaves 416 hand edits *and* still cannot pass the tables. ⚠️ **The rule is off in `.markdownlint.jsonc` and this row is the reason**, so a later session that turns it back on meets the measurement before the 1540 reds. |
-| **Claiming an issue before working it** (the rule in `AGENTS.md`'s *Working rules for agents*) | A claim is a property of the tracker and of wall-clock time, not of the tree: a spec asserting it would go red for a contributor who never touched an issue, which is the metrics-freshness rejection in [G39's section](#g39--the-row-that-could-not-live-in-pnpm-test) — *a stranger paying for your dead pipe is not a gate; it is a tax*. Reading it in CI needs the network anyway, and **G21 forbids that for the whole suite**. **The mechanism is the assignee plus a one-hour window, and both halves were chosen knowing the assignee is not a lock** — every session here authenticates as the same account, so no check on the tracker can tell two of your own sessions apart. It is the only signal that renders in GitHub's own UI and that the frontier query already reads; a claim *comment* or a `claimed` label buy filterability and add a second thing to remove on abandonment, which is the state nobody cleans up. The window is the reading half and needs no cleanup: an assignment older than an hour stops being presumed live on its own. So this is an advisory recorded where a person will see it, not a lock — and the real protection remains naming the issue when a session is launched. |
-| **Prose posted to GitHub is safe for a GitHub body** (a posting helper, retired by ADR-0115) | **Refused on measurement, and the measurement is that there is nothing in the tree to check.** Six ways to post a body wrong exist, three returning HTTP 200; the worst is prose hard-wrapped at 80 columns, which posts perfectly, round-trips byte-identical and still renders as ragged broken lines because a body enables hard line breaks. A gate over the repository's own GitHub-facing files is rejected: `.github/pull_request_template.md` is 2722 characters of which **473 render** — the rest is HTML comment — and what renders is six headings and four checkbox items with **no prose paragraph at all**; both issue forms already write each description as one long line. **The risk lives entirely in bodies that never touch the repository**, so such a gate is green on arrival and cannot go red for anything that exists, which is the `.editorconfig` disqualification two rows up. No tool in this repository stands in its place (ADR-0115). |
-| **A mutation score is never built from reused verdicts** | **Held by a fresh checkout, not by a check.** Stryker's `--incremental` is not score-neutral ([`log/2026-09-22-incremental-is-not-score-neutral.md`](log/2026-09-22-incremental-is-not-score-neutral.md)), and a command-line flag never reaches `configHash`, because `configHashOf` reads only the object `stryker.config.mjs` exports. Writing it *into* that file is gated: `incremental` and `incrementalFile` are not in `SCORE_NEUTRAL_OPTIONS`, so the stamp moves and G56 (`config-hash`) refuses. What keeps it out of the trend store otherwise is that `metrics.yml` runs plain `pnpm mutation:run` on a new runner caching only the pnpm store, so no previous results file exists to reuse. ⚠️ **A change to CI caching that carried `artifacts/` or `reports/` between nightlies would break that with every gate still green.** Not gated because the check would read a workflow file for the absence of a cache key — a prose-matching gate over YAML, and green on arrival. |
-| **The git hooks, and anything they check** (`.husky/pre-commit`, `.husky/pre-push`) | **Refused because gating them would make them a second contract**, which is the one thing [ADR-0083](adr/0083-hooks-arrive-with-pnpm-install.md) exists to prevent. ⚠️ **They arrive unasked** — `husky` is a devDependency and `prepare` is a lifecycle script, so `pnpm install` wires them for every contributor — which is exactly why the *promise* has to stay one-directional: `CONTRIBUTING.md` guarantees that a contributor whose hook is broken, skipped or absent passes every gate, and a gate over the hook would retract that guarantee. **Every check inside them already refuses in CI** — `pnpm lint` and `pnpm format:check` in the `style` job, G56 (`config-hash`) at merge — so the layer buys latency and *no new coverage*, which is stated here rather than left to be inferred from a green build. ⚠️ **`--no-verify` skips both and is supported, not a loophole**: nothing here is a guarantee, so nothing here needs to be unskippable. ⚠️ **A gate over the hook's own text is refused too** — it would assert that a file says what it says, which is the vacuous green this file catalogues, and a hook nobody has installed still passes it |
-| **The shelf survives on real hardware** | **It needs a device, and CI has none.** Two separate phone failures shipped past every gate here — an oversized texture budget and a driver that loses the context when too much of the scene reads the shadow map — because the smoke gate rendered on a desktop with gigabytes of headroom. G15 (`cover-budget`) gates the first cause; G61 (`one-shadow-reader`), retired in #618, held the one configuration measured to survive the second, on one driver, and now nothing does. Neither was survival: another GPU could fail differently with both green. `pnpm check:devices` covers part of it after merge: a book held for 60 seconds on a Pixel 9, with the fallback read, so a context lost that soon is red. A context lost later, or a fault on another GPU, the Pixel 10 Pro XL's included, is caught by nothing: the hand-run phone check that watched for two minutes is retired ([ADR-0244](adr/0244-the-hand-run-phone-check-is-retired.md)) |
-| **An agent runs the suite through athanor** (the agent guard, [ADR-0123](adr/0123-a-hook-holds-agents-to-athanor.md)) | **A local nudge that shows a skip, not a control, and nothing in CI can read it.** `scripts/agent-test-guard.ts` runs as a Claude Code `PreToolUse` hook from `.claude/settings.json` and refuses the host runs that have an `athanor run` equivalent while athanor works, and a full mutation run always; its decision, in `scripts/lib/agent-test-guard.ts`, is tested in-process by `scripts/lib/agent-test-guard.test.ts` and its probe by `scripts/agent-test-guard-hook.test.ts`, which is what holds the code. What no test can hold is that a session obeys it: the hook sees only the text of a call, so a launcher it does not know, a script that calls `pnpm test` inside itself, or another agent's harness passes untouched, and a fault in the hook is silence by design, because a guard that failed closed would stop all work in the repo. ⚠️ **It is no control against running a branch's code on the host**: a checked-out branch's own version of the script is the one that runs, and `pnpm test` would run that branch's code anyway — the owner decided against a security review of it. |
-| **Where a new spec lives** (a Linear document on its issue, [ADR-0220](adr/0220-a-spec-is-a-linear-document-on-its-issue.md)) | **A spec on the tracker is read over the network and no gate holds it.** G21 (`no-live-network`) forbids a gate that asked the tracker. The rule that only a document the owner's account or the sessions' app created, edited last and approved counts is a written convention in [`docs/agents/issue-tracker.md`](agents/issue-tracker.md#specs): nothing in a clone reads a document's author or its edit history. Accepted: a cold session without the network learns what was decided from the docs the build changed, not from the spec. Not gated because the check would read the tracker, which is the claim row's reason above |
-| **The survivor record keeps arriving** | **Nothing watches, by the owner's choice.** The nightly's `record the survivors` step is warn-only ([ADR-0117](adr/0117-survivors-are-matched-by-content-and-recorded-on-their-own-orphan-branch.md)): a failure to write or push the record leaves the night's verdict alone, and the one signal that it stopped is the summary line, which names the reason or the step that failed. It is not a trend, because G36 holds the `## Trends` table to emitted series in both directions and a record file is a set, not a series; it is not a gate, because a good night turned red by a secondary record is the cost the owner declined. ⚠️ **A record that stops arriving shows only as a gap on the `survivors` branch and a *not recorded* line on that night's run page.** C9 (`scripts/commit-metrics.test.ts`) and the pure record tests hold the code; no live run is forced to fail, because forcing one would also write a failed night to `metrics`. Not gated because the check would read a branch the nightly writes for the absence of a night, which a pull request's gates cannot see |
+| **A branch name follows the convention** ([ADR-0057](adr/0057-the-pull-request-title-is-the-commit-subject.md)) | The pull request title is gated, as G55 (`pr-conventions`). The branch name exists in CI **only on a pull request**, so a branch that never opens one is never checked, and a check that fires on some branches reads as covering all of them. |
+| **The linter's own config** (`.oxlintrc.json`) | G46 (`lint`) gates the tree and nothing gates the rule set. Four tuned options and G6's two opt-in rules can each be widened or switched off in a diff that reads as configuration. A gate would need a second copy of the rule set. What stands in its place is the comment convention: **do not remove a reason without removing the option it justifies.** The same goes for `zizmor`'s `--min-severity=low` and its two `# zizmor: ignore[artipacked]` comments in `metrics.yml`: G55 asserts only that the tool runs and is pinned exact ([ADR-0082](adr/0082-zizmor-lints-the-workflows.md)). |
+| **Test-code complexity as a series or a population** | **Refused on measurement.** No test function here was over McCabe 10 when it was measured, across 1931 of them, so the two cyclomatic counts that take a cap would be flat lines. Cognitive complexity does not reopen it: its over-the-cut count was zero too. `cognitive-max` would not be flat, since any test helper with a `for` or an `if` scores at least 1; the refusal rests on the over-the-cut count. One form is not ruled out: all test files as one population, the two volume counts, uncapped, behind its own ADR. |
+| **Markdown line length (MD013)** | **No limit works.** It gave 1540 findings when G48 (`markdown`) landed, 76% of everything markdownlint reported, with no auto-fix. The longest lines are table rows, and a table row does not wrap. The rule is off in `.markdownlint.jsonc`, and this row is the reason. |
+| **Claiming an issue before working it** (the rule in `AGENTS.md`'s *Working rules for agents*) | A claim is a property of the tracker and of the clock, not of the tree: a check would go red for a contributor who never touched an issue, as in [G39's section](#g39--the-row-that-could-not-live-in-pnpm-test), and reading it needs the network, which G21 forbids. **The assignee and its one-hour window are an advisory, not a lock**: every session here signs in as the same account, so nothing on the tracker can tell two of them apart. The window needs no cleanup, where a `claimed` label would. |
+| **Prose posted to GitHub is safe for a GitHub body** | There is nothing in the tree to check. The risk, such as prose hard-wrapped at 80 columns that renders as broken lines, lives in bodies that never touch the repository. No tool here stands in its place (ADR-0115). |
+| **A mutation score is never built from reused verdicts** | **Held by a fresh checkout, not by a check.** Stryker's `--incremental` changes the score ([the measurement](log/2026-09-22-incremental-is-not-score-neutral.md)), and a command-line flag never reaches `configHash`. Written into `stryker.config.mjs` it is gated: the stamp moves and G56 (`config-hash`) refuses. `metrics.yml` runs plain `pnpm mutation:run` on a new runner that caches only the pnpm store. ⚠️ **Caching `artifacts/` or `reports/` between nightlies would break this with every gate green.** |
+| **The git hooks, and anything they check** (`.husky/pre-commit`, `.husky/pre-push`) | Gating them would make them a second contract, which [ADR-0083](adr/0083-hooks-arrive-with-pnpm-install.md) exists to prevent: `CONTRIBUTING.md` promises that a contributor whose hook is broken, skipped or absent passes every gate. **Every check inside them already refuses in CI**, so they buy time and no coverage. **`--no-verify` skips both and is supported.** |
+| **The shelf survives on real hardware** | **It needs a device, and a pull request's CI has none.** Two phone failures shipped past every gate here: too much cover texture, and a driver that loses the context when too much of the scene reads the shadow map. G15 (`cover-budget`) gates the staged covers' size. Nothing gates the second on a pull request since G61 (`one-shadow-reader`) was retired; the configuration that survived is in [ADR-0088](adr/0088-one-program-samples-the-shadow-map-in-two-draws.md). `pnpm check:devices` covers part of it after merge: a book held for 60 seconds on a Pixel 9 and ten on the other two devices. A context lost later, or on another GPU, the Pixel 10 Pro XL's included, is caught by nothing ([ADR-0244](adr/0244-the-hand-run-phone-check-is-retired.md)). |
+| **An agent runs the suite through athanor** (the agent guard, [ADR-0123](adr/0123-a-hook-holds-agents-to-athanor.md)) | **A local nudge, not a control.** `scripts/agent-test-guard.ts` is tested; that a session obeys it cannot be. The hook sees only the text of a call, so a launcher it does not know, a script that runs the suite inside itself, or another agent's harness passes, and a fault in it is silent by design. ⚠️ **It is no control against running a branch's code on the host**: the branch's own copy of the script is the one that runs. |
+| **Where a new spec lives** (a Linear document on its issue, [ADR-0220](adr/0220-a-spec-is-a-linear-document-on-its-issue.md)) | **A spec on the tracker is read over the network**, which G21 forbids a gate. Whose document counts is a written convention in [`docs/agents/issue-tracker.md`](agents/issue-tracker.md#specs): nothing in a clone reads a document's author or its edit history. A session without the network learns what was decided from the docs the build changed. |
+| **The survivor record keeps arriving** | **Nothing watches, by the owner's choice.** The nightly's `record the survivors` step only warns ([ADR-0117](adr/0117-survivors-are-matched-by-content-and-recorded-on-their-own-orphan-branch.md)), because a good night turned red by a secondary record is a cost the owner declined. ⚠️ **A record that stops arriving shows only as a gap on the `survivors` branch and a *not recorded* line on that night's run page.** `scripts/commit-metrics.test.ts` and the pure record tests hold the code. |
 | **iOS scrolls the open book under a finger** ([ADR-0151](adr/0151-the-open-book-reads-in-a-flat-layer.md)) | **It needs a real iPhone, and a pull request's CI has none.** iOS WebKit will not start a native overflow scroll inside a 3D subtree, no desktop engine shows it, and G35's held-at-rest check set `scrollTop` from script, which scrolls where a finger cannot. G35's flat-layer cells held the *structure* that lets a finger scroll and left with the smoke gate (#618), so **nothing before a merge holds the structure or says the finger scrolls**. `pnpm check:devices` swipes the longest-Thoughts book on an iPhone and a Pixel after it. `scripts/ios-swipe-check.ts` is the manual check: it swipes the open book on a BrowserStack iPhone and reads `scrollTop`, and it is a tool run by hand rather than a `pnpm` script, since it needs the owner's BrowserStack account and a tunnel ([`commands.md`](commands.md#a-finger-on-the-open-book-before-a-merge--scriptsios-swipe-checkts)). Run it before merging anything that touches `held-flat.ts`, the held pages' stacking, or `CSS3DRenderer`'s layer. ⚠️ **A browser other than iOS WebKit is no stand-in**: Chrome on iOS is WebKit, and every other engine scrolls the old layout too |
 | **The room draws on real devices, and the worker is confined where it is served** ([ADR-0165](adr/0165-the-fixture-preview-and-the-tunnel-launcher-carry-a-fixture-build-only.md)) | **It needs a device cloud and a preview, and CI has neither.** G20 reads `_headers`, never the served response. `pnpm preview:fixture --probe` shows what the worker can reach on a named preview of the site Worker (`--control` must come back red), and `scripts/browserstack-local.ts` runs the device matrix. Run by hand when the worker, its `_headers` block, three or the codec changes |
 
 ## What building these gates taught
 
-What went wrong while writing these gates is the part most likely to go wrong
-again. Each line is a standing rule; the decisions behind the gates are in
+Each line is a standing rule. The decisions behind the gates are in
 [`docs/adr/`](./adr/) and the dated entries are in [the gates history log](log/2026-11-12-gates-history.md).
 
-- A pull request runs Stryker's dry run (G70, `mutation-dry-run`), with no path filter: a spec that reads a file the sandbox rewrites passes `pnpm test` and fails there, because the sandbox is not the checkout. Read a line number from the file the tool actually lints, never hardcode it.
-- A number measured on one configuration is a fact about that configuration: run the falsifier before writing it down as the rule.
-- A proxy for the event you mean holds only while every path to the event goes through the proxy: measure the event itself, and when a flake is rare, slow the race down until it is not.
-- A cap that drops the oldest record drops the one the gate may be reading: keep the first frames and record the last event outright.
-- A flag named after a mechanism is not the mechanism, and a capped count is not an uncapped one: count what was compiled and drawn, not what a flag or a cap says.
-- Code shipped as a string is code three toolchains transform differently (`tsx`'s `keepNames` adds `__name`, Stryker rewrites bodies): spec its behaviour by calling it, and its serialisation separately.
-- An approximation of someone else's algorithm has no safe direction when its output is what the author types next: G29 slugs headings with `github-slugger` itself ([ADR-0086](adr/0086-g29-slugs-with-github-slugger.md)).
-- A gate that reads a path can redden a document nobody meant to touch when a file is renamed: retarget the href alone and leave a decision record's rendered text byte for byte.
-- A residual search after a rename must match every form the name takes, comments included, and be run against a known-positive control; a plain `case.ts` also matches `bookcase.ts`, so the pattern is `(?<!book)case\.ts`. Comments are invisible to `typecheck`.
-- A freshness bound derived from a list grows with the list: adding a trend series makes `pnpm deploy:site` demand a fresh sample of it, so every hand-built record fixture, G17's (`deploy-branch`) among them, must grow with it.
-- A test whose name states a property must assert it: the tell is an assertion that mentions one quantity where the name mentions two. `expectFound` guards an extraction that matches nothing; an assertion that compares nothing is the same failure one level up.
-- When a gate flags something that is not what it was written to find, fix the code it flagged; widening the gate with an exception is the wrong move (G24's `createRequire(import.meta.url)` fix was more correct than the code it rejected).
-- A constant derived from today's data and then frozen, such as a column width, is invisible to every assertion that checks content: measure it from the data being printed and plant a longer case.
-- The render gate builds and serves `dist/` itself rather than driving the dev server: a gate that can hang is worse than one that can fail, and it screenshots what ships. Its pixel probe waits two `requestAnimationFrame`s before `readPixels`.
-- A gate that matches prose matches anything: G14 anchors a command name to the start of a line in the Commands block.
-- G1 holds its allowlist in both directions, so a new importer needs an entry and a spent exception must be removed; a list that only grew would keep it.
-- A gate must not return early on the branch it happens to run on: G17 points git at a scratch repository with `GIT_DIR` so the guard is real and only the checkout is controlled, and one test omits the redirection on purpose. Mutate in both directions, because a positive check cannot detect a missing guard.
-- No test writes into the checkout it runs from: from a linked worktree, "the main checkout" is the owner's own, and two runs at once delete each other's files. Build a scratch repository or folder under the system temp folder, as `packages/cli/src/env.test.ts` does. No gate holds this; [the log](log/2026-11-27-tests-speed-in-athanor.md) has the command that lists what a run touched.
-- README is not covered by G14, so its status line and lists point at the gated lists, and no prose states a count: numbers belong in gate output, where they cannot rot.
-- Before you write or change a gate, search [the gate register](log/2026-08-20-gate-register.md) for entries marked `gated` or with a remedy "named, not built", and check your change against the **routing around** verdict of every row that works the same way. Search each time instead of trusting a remembered list.
-- Every gate before G26 checked a contract; recall is not a contract. G26's expected answers are facts about the world, and its corpus pins the refusals as hard as the finds, so a matcher that says yes to everything goes red.
-- Trace a reported root-cause list before hunting it, and probe with the query the code actually sends, not a shorter one.
-- A report is an instrument: assert its claim, not its branches. G27 requires every book the header counted to appear in one line and one total, and `reportEntry` returns a book's line and its total together so one cannot be written without the other.
-- A gate whose fixtures are captured by a script is only as true as that script's environment: `scripts/capture-lookup-recall.ts` must `loadEnv()`, and a quota error is not a negative result ([ADR-0005](adr/0005-three-metadata-providers.md)).
-- G26 pins the ranking rule, not the providers' answers on one day, so its corpus is refreshed by splicing: `scripts/capture-lookup-recall.ts --only <url-prefix>` re-captures that prefix and replays every other entry from the committed file, and a bare run is no longer the refresh ([ADR-0112](adr/0112-g26-pins-the-ranking-rule.md)).
-- A premise phrased as "already served better" is a claim about cost: measure the cost before asserting it, and do not write an unmeasured duration anywhere.
-- An extraction pattern must not pin an incidental property of the text it reads, such as the quote character: accept `['"]`, and have each plant assert both forms, because a regex flipped to the other quote is as green against a one-form plant as a widened one.
-- Aim a pinning mechanism at the roster, not at the one flag somebody is thinking about: G45 pins the deploy flags as a class, because a review names an instance and the repair must cover the class.
-- A gate that renders on a machine unlike the visitor's goes green on the failures that matter least: the smoke gate ran a headless desktop renderer for months while two phone failures shipped past it, and cost four minutes of every run and a Chromium in the athanor container. It was replaced by one check on real devices that runs after merge (#618, [ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)); what it left unchecked is listed under G35, not forgotten.
+**Before you write or change a gate**
+
+- Search [the gate register](log/2026-08-20-gate-register.md) for entries marked `gated` or with a remedy "named, not built", and check your change against the **routing around** verdict of every row that works the same way. Search each time instead of trusting a remembered list.
+- Aim it at the class, not at the one case somebody is thinking about: G45 pins every deploy flag.
+- "One rule, one implementation" says nothing about whether the rule is right. Assert that too.
+
+**What makes a green mean something**
+
+- Plant the defect both ways: a positive check cannot detect a missing guard, and an absence is satisfied for free once the pattern stops matching.
+- A test whose name states a property must assert it. The tell is an assertion that mentions one quantity where the name mentions two.
+- Do not return early on the branch the suite happens to run on. G17 points git at a scratch repository with `GIT_DIR`, so the guard is real and only the checkout is controlled.
+- Measure the event itself, not a proxy, a flag named after it or a capped count. When a flake is rare, slow the race down until it is not.
+- A number measured on one configuration is a fact about that configuration: try to falsify it before writing it down as the rule. Never write a duration or a cost nobody measured.
+- A gate that renders on a machine unlike the visitor's goes green on the failures that matter most. That is why a check on real devices replaced the smoke gate; what it left unchecked is under G35.
+
+**Reading text**
+
+- A gate that matches prose matches anything: anchor to the cell, the heading or the start of the line that carries the claim.
+- Do not pin an incidental property such as the quote character. Accept `['"]`, and plant both forms.
+- Use the real algorithm when its output is what the author types next: G29 slugs headings with `github-slugger` itself ([ADR-0086](adr/0086-g29-slugs-with-github-slugger.md)).
+- After a rename, search for every form of the name, comments included, and run the search against a control you know is there. In a decision record, change the link's target and leave its words.
+- G14 (`commands`) does not read the README, so its lists point at the gated ones.
+- Put no count in prose. A number belongs in a gate's output or its floor, where it can go red. Measure a width or a line number from the data; never freeze today's.
+
+**Fixtures and environments**
+
+- No test writes into the checkout it runs from: from a linked worktree, "the main checkout" is the owner's own, and two runs at once delete each other's files. Build a scratch folder under the system temp folder, as `packages/cli/src/env.test.ts` does. No gate holds this; [the log](log/2026-11-27-tests-speed-in-athanor.md) has the command that lists what a run touched.
+- Stryker's sandbox is not the checkout: a spec that reads a file the sandbox rewrites passes `pnpm test` and fails G70 (`mutation-dry-run`). Code shipped as a string is changed by each toolchain, so test its behaviour by calling it.
+- Adding a trend series makes `pnpm deploy:site` demand a fresh sample of it, so every hand-built record fixture, G17's (`deploy-branch`) among them, must grow with it.
+- G26 pins the ranking rule, not the providers' answers on one day. Refresh its corpus with `scripts/capture-lookup-recall.ts --only <url-prefix>`, never a bare run ([ADR-0112](adr/0112-g26-pins-the-ranking-rule.md)). A quota error is not a negative result ([ADR-0005](adr/0005-three-metadata-providers.md)).
+
+**When a gate goes red**
+
+- If it flags something it was not written to find, fix the code it flagged. Do not widen the gate with an exception.
+- Trace a reported root cause before hunting it, with the query the code really sends.
+- A report is an instrument: assert its claim, not its branches. G27 requires every book the header counted to appear in one line and one total.

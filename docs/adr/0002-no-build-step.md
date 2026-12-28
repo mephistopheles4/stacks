@@ -1,6 +1,6 @@
 # No build step for `core` and `cli`
 
-`@stacks/core` and `@stacks/cli` export TypeScript source directly (`exports: "./src/index.ts"`), consumed as-is by tsx, vitest and Vite — the internal-packages pattern. `pnpm build` is `tsc --noEmit` plus `astro build`.
+`@stacks/core` exports TypeScript source directly (`exports` names files under `./src/`), consumed as-is by tsx, vitest and Vite — the internal-packages pattern. `@stacks/cli` exports nothing: its `bin` points at `./src/index.ts`. `packages/ask` and the site read core's source the same way. `pnpm build` is a typecheck, the site's `.astro` typecheck, then `astro build`; neither package has a build of its own.
 
 This is an app monorepo, not a library release, so dual-ESM and `dist/` plumbing buys nothing. The resolution and extension choices below follow from it.
 
@@ -19,3 +19,5 @@ This is an app monorepo, not a library release, so dual-ESM and `dist/` plumbing
 - **2026-07-31** — `allowBuilds: esbuild: true` in `pnpm-workspace.yaml` — pnpm 11 blocks postinstall by default and esbuild's binary is missing without it.
 
 - **2026-07-31** — Dependencies: `yaml` (will not hand-roll a YAML parser) and `sharp` in `core`. Sharp earns its keep twice — dominant-colour extraction now, OG image generation in Phase 3 — which beat adding two narrower libraries. Added `sharp: true` to `allowBuilds`.
+
+- **2026-12-28** — **The head says what each package has now**: only core has `exports`, and the build also typechecks the `.astro` files (STACKS-67).

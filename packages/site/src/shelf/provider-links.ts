@@ -64,9 +64,9 @@ export function providerLinks(book: LibraryBook): readonly ProviderLink[] {
    *
    * All three id URLs **hard-404 on a stale id**, while `openlibrary.org/isbn/`
    * returns 200 with a graceful page even for an ISBN it has never seen. That
-   * puts the soft landing on the path 35 of 41 books take — and it means
-   * backfilling ids **adds** marks rather than rewriting one, so those books
-   * keep the exact link they have today.
+   * puts the soft landing on the path every book with an ISBN takes — and it
+   * means backfilling ids **adds** marks rather than rewriting one, so those
+   * books keep the exact link they had.
    */
   if (book.isbn !== undefined) {
     marks.push({

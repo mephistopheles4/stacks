@@ -259,8 +259,8 @@ function charged(row: ShelfRow): number {
  * spend against a model the cursor cannot move, and
  * `leaves a row no slack a book could have used`, which is the one assertion
  * here with a cursor-free number on one side. Beyond all of them was G16, retired
- * in #618: only a render measured a rendered scene against the bookcase's real inner
- * faces, which is why ADR-0042 names it as the backstop rather than this file.
+ * in #618: only a render measured a scene against the bookcase's real inner faces,
+ * and nothing does now. See ADR-0031.
  */
 const ROW_END = -SHELF.width / 2 + USABLE_WIDTH;
 
@@ -580,10 +580,9 @@ describe('the packer honours its own capacity', () => {
  * `swayOf(MAX_HEIGHT, MAX_PROP_LEAN)` = 0.1175, against the 0.0263 `MAX_LEAN`
  * allows — the ceiling was under half the real worst case.
  *
- * It was green on all five fixtures and on the owner's own shelf, which cleared
- * it by **0.0023**. `squareCoverAfterProp` below is the case that does not, found
- * by sweeping cover aspect, page count and face-out position against the shipped
- * `paperbackRatio`; it is a fixture now so this constant cannot quietly go back.
+ * It was green on all five fixtures. `squareCoverAfterProp` below is the case that
+ * is not, found by sweeping cover aspect, page count and face-out position against
+ * the shipped `paperbackRatio`; it is a fixture now so this constant cannot quietly go back.
  */
 const WORST_CLEARANCE = swayOf(MAX_HEIGHT, MAX_PROP_LEAN) + WORST_PARALLEL_PUSH;
 

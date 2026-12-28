@@ -2,8 +2,8 @@
 
 The invariants, the contracts and the commands live in `AGENTS.md`. `CLAUDE.md`
 is a stub: one `@AGENTS.md` import, plus the notes addressed to that one
-harness. Four gates — G8, G14, G19 and the new G37 — reach the file through a
-single `AGENTS_DOC` constant in `gates/repo.ts`.
+harness. Every gate that reads the file reaches it through a single `AGENTS_DOC`
+constant in `gates/repo.ts`.
 
 **Nothing about the five invariants is Claude-specific.** "The vault is the
 source of truth" is a fact about this project, and the file carrying it was
@@ -19,17 +19,9 @@ in sync"*. **An import is not a copy.** There is one text. Claude Code expands
 Codex session read the same bytes, and no edit can land in one and not the
 other.
 
-That ADR's second argument was that *"two gates already parse `CLAUDE.md` by
-heading and throw when it changes shape, so the invariants are load-bearing
-where they are. Moving them would cost that and buy nothing."* Half of it
-survives the rename intact: the gates parse the same headings, in a file with a
-different name, and still throw. The other half — *buy nothing* — was true of a
-third copy and is not true of a rename, which buys the name.
-
-So this record **cites 0026 and does not supersede it**. Its rule is inherited,
-and G37 now enforces the part that was previously only true because there was
-nowhere else to put a rule: the three sections other gates parse must not appear
-in `CLAUDE.md`.
+The gates that read those sections by heading still throw when one changes shape,
+and G37 (`agents-import`) holds the rest: the import line is there, and the Invariants,
+Commands and Frontmatter contract sections must not appear in `CLAUDE.md`.
 
 ## Why not a symlink, and why not the reverse
 
@@ -43,7 +35,7 @@ Pointing `AGENTS.md` at `CLAUDE.md` instead is cheaper and inverts the problem
 rather than solving it: the file with the rules would still be named after one
 agent, and the pointer would sit in the file every *other* agent reads.
 
-## What is not verified, and cannot be
+## What no gate here can verify
 
 ⚠️ **No second agent runs on this repo today.** Codex, Cursor and Jules read
 `AGENTS.md` by convention; that convention is not exercised here, so "other
@@ -51,17 +43,13 @@ agents can now read the rules" is a **bet this change makes, not a fact it
 establishes**. This ADR would rather say so than let a later session read the
 rename as evidence.
 
-⚠️ **The import is a claim about a tool, and it is still unobserved.** G37
-asserts the line is present, alone on its line, outside a code span — that is
-the whole of what the tree can hold. Whether the harness expands it is
-version-dependent, and the session that made this change **could not check**:
-`/context` is interactive and a headless probe failed to authenticate. The
-check is one command and it is owed by a human before this is trusted; it is
-written down, with what to look for, in
+⚠️ **The import is a claim about a tool, and no gate here can hold it.** G37
+asserts the line is present, alone on its line, outside a code span — that is the
+whole of what the tree can hold. Whether the harness expands it is
+version-dependent. It was seen working on 2026-12-28: a Claude Code session in
+this repository was handed the full text of `AGENTS.md` beside `CLAUDE.md`. How to
+check it again is in
 [`docs/log/2026-08-19-the-constitution-leaves-claude-md.md`](../log/2026-08-19-the-constitution-leaves-claude-md.md).
-Recording it as owed rather than as done is the entire point of the file it is
-recorded in. [#166](https://github.com/mephistopheles4/stacks/issues/166) was
-right that no gate here can hold this.
 
 ## How this was decided
 
@@ -102,3 +90,7 @@ right that no gate here can hold this.
   invariants in it. They were repointed by hand. The gap is recorded here rather
   than gated, because "this link is about what it says it is about" is a
   judgement, and a gate that made it would be a gate that matches prose.
+
+- **2026-12-28** — The import has been observed, so it is no longer recorded as
+  owed. The argument with ADR-0026's old wording is gone, because that page names
+  `AGENTS.md` now (STACKS-67).

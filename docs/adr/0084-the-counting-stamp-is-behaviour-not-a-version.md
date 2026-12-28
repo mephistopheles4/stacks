@@ -9,41 +9,31 @@
 Three changes, all of which reach the **mutation floor and the complexity cap
 together**, because one `streakOf` walks both.
 
-1. **`fixtureHashOf` stops digesting the three installed versions.** `eslint`,
-   `@typescript-eslint/parser` and `eslint-plugin-sonarjs` leave the hash. The
-   two rule-option sets and the two inventories stay, and the inventories are
-   what now stand for behaviour.
-2. **One sample is one distinct commit**, not one build. `RunRow` gains
+1. **`fixtureHashOf` digests no installed version.** The two rule-option sets and
+   the two inventories are its only inputs, and the inventories are what stand for
+   behaviour.
+2. **One sample is one distinct commit**, not one build. `RunRow` carries
    `commit`, and a row carrying none is its own sample.
-3. **The window is ten samples**, not twenty. The deploy print says `trees`.
+3. **The window is ten samples.** The deploy print says `trees`.
 
-`CounterInputs.eslintVersion`, `.parserVersion` and `CognitiveInputs.sonarjsVersion`
-are **kept and no longer hashed**. They are provenance, read off the installed
-package rather than off `package.json`, and nothing downstream may treat them as
-an input to a number.
+**A stamp that moves is explained in `renovations.json`**, which G57 requires and
+the trend page draws as a marker, and an entry there may keep the window
+([ADR-0085](./0085-a-renovation-is-declared-and-the-window-may-survive.md)). Old
+counts are kept either way: nothing deletes a record, and the rows a restart steps
+over stay on the `metrics` branch.
 
 **Not decided here**: whether merges join the window. See *Consequences*.
-
-⚠️ **The triage's fourth row — *old counts are kept, with a marker naming the
-upgrade* — is only half built, and the half that is missing is the marker.**
-*Kept* needs no code and never did: nothing deletes a record, and the rows a
-restart steps over stay on the `metrics` branch. *Marked* means a reader of the
-trend page can tell a step change from a regression, and that is
-[#227](https://github.com/mephistopheles4/stacks/issues/227)'s renovation markers,
-which this record does not implement. What lands instead is the dated paragraph in
-`stryker.floors.json` — the same practice the four refreshes before it used, now
-written only when a genuine counting change moves the stamp. Calling that "the
-marker" would overstate it: it marks the *file*, not the series.
 
 ## Context
 
 A complexity cap and a mutation floor are both derived from a calibration
 window: the extremum a scope reached across a run of healthy nightlies. A stamp
 records the rule those numbers were produced under, so numbers from two
-different rules are never compared — a sound guard, and
-[ADR-0079](./0079-the-floors-stamp-is-compared-at-merge.md) deliberately leaves
-`fixtureHash` unwatched at merge because a gate over an installed version would
-redden on every Dependabot bump.
+different rules are never compared — a sound guard. Until this decision the stamp
+held the installed versions of `eslint`, `@typescript-eslint/parser` and
+`eslint-plugin-sonarjs`, and the window was twenty runs. The counters run Oxlint
+now ([ADR-0268](./0268-one-compiler-and-one-linter.md)); the measurements below are
+from September 2026, under ESLint.
 
 **The window had never filled, and could not.** Measured on #341:
 
@@ -96,31 +86,9 @@ on a construct no fixture exercises, and the stamp would not move. The guarantee
 is bounded by how total the inventories are. That is a real gap and it is smaller
 than the failure it replaces: a window that never filled at all.
 
-## What this does to ADR-0079, which is not amended
-
-[ADR-0079](./0079-the-floors-stamp-is-compared-at-merge.md) decided that a gate
-watches `configHash` **only**, and left `fixtureHash` unwatched at merge with a
-reason this record must answer: *a gate over an installed version goes red on
-every Dependabot bump, and a bot cannot re-derive a stamp.* Its Consequences also
-state *"the window stays at **20 runs, counted in runs**"*.
-
-Both sentences were correct about the stamp as it then was. This record removes
-their premise rather than their conclusion: the stamp no longer holds an installed
-version, so the objection that kept it ungated no longer describes it — and the
-refusal still lives in `pnpm deploy:site` rather than in a gate, because nothing
-here decided to move it. Whether `fixtureHash` should now be watched at merge is a
-question ADR-0079's reasoning no longer settles, and it is **not decided here**.
-
-ADR-0079 is left exactly as written: this repository's records carry their
-original reasoning verbatim, and a decision that was right about the world it was
-made in is not corrected by a later change to that world.
-
 ## Alternatives considered
 
-- **Count merges as well as nightlies.** Rejected by
-  [ADR-0068](./0068-the-complexity-cap-only-falls.md), and see *Consequences* —
-  that rejection turns out to be narrower than it reads, but nothing here decides
-  to include them.
+- **Count merges as well as nightlies.** Not taken; see *Consequences*.
 - **Shorten the window and change nothing else.** Ten runs still race a 6.8-day
   reset, and ten runs deliver about five trees. It buys nothing and costs half
   the evidence.
@@ -138,32 +106,39 @@ made in is not corrected by a later change to that world.
 
 ## Consequences
 
-- **Every window reads 0 of 10 from this commit**, because no run in the record
-  carries the new stamp. It fills in about 18 days. Unlike the four refreshes
-  before it, **no dependency bump can restart it**, which is the point.
-- **`pnpm deploy:site` refuses until the first record carrying the new stamp
+- **No dependency bump restarts a window unless it changes what is counted**, which
+  is the point. When this landed every cap's window read 0 of 10, because no
+  record carried the new stamp, and a window was expected to fill in about 18 days.
+- **A moved stamp makes `pnpm deploy:site` refuse until the first record carrying it
   lands.** Push records carry counts, so the merge itself clears it; no nightly
-  wait. Observed refusing on this branch on purpose.
+  wait.
 - **The mutation floor moves too**, though #341 was about the cap. One `streakOf`
   walks both and `stryker.floors.json` states that as deliberate; splitting them
   would add a second path to keep in step. The floor had no never-fills problem —
   `configHash` moves on configuration edits, not weekly bumps — but it shares the
-  distinct-tree correction, and its print immediately fell from `14/20 runs` to
+  distinct-tree correction, and its print fell that day from `14/20 runs` to
   `1/10 trees` because four consecutive nightlies had measured one commit. That
-  number is not a regression; it is what the record always held.
-- ⚠️ **ADR-0068 is narrower than it reads, and is not amended.** It rejects
-  merges because *twenty merges can land in two days, so the maximum covers less
+  number was not a regression; it is what the record always held.
+- ⚠️ **Merges stay out of the window because nothing has decided otherwise.** The
+  old reason was *twenty merges can land in two days, so the maximum covers less
   history* — an argument about **calendar time**, sound while each build is a
   sample. Counting trees, twenty merges are twenty distinct trees: more code
-  variety, not less. So merges are no longer excluded *for that reason*. They
-  stay excluded because nothing has decided otherwise. Including them is the
-  cheapest way to shorten the 18 days if that ever matters.
-- **A row with no commit is its own sample, permanently.** Records are not
-  rewritten, so every row written before this ADR lacks one, and two unknown
-  trees cannot be proved equal.
+  variety, not less. Including them is the cheapest way to shorten the 18 days if
+  that ever matters.
+- **A row whose commit is missing or `unknown` is its own sample**, because two
+  unknown trees cannot be proved equal.
 - **The gap clause still reads run timestamps**, never sample timestamps. It asks
   whether CI kept running, not whether the code moved; a branch idle for a week
   is a filling window and not a broken one.
 - **Nothing is armed and nothing refuses differently.** Every floor and cap in
-  `stryker.floors.json` ships `unarmed`, so this lowers nothing and owes no
+  `stryker.floors.json` is `unarmed`, so this lowered nothing and owed no
   `notes` entry.
+
+## How this was decided
+
+- **2026-12-28** — Brought up to date (STACKS-67). The three version fields it said
+  were kept as provenance are gone from the code, and the marker it called missing
+  was built the same day as
+  [ADR-0085](./0085-a-renovation-is-declared-and-the-window-may-survive.md). Two
+  sections said what this did to ADR-0079 and ADR-0068 without editing them; both
+  pages now say it themselves.

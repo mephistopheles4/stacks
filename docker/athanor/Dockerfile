@@ -8,8 +8,8 @@ FROM node:24-bookworm-slim
 
 # git, so athanor's boot script makes the snapshot a one-commit repo for the
 # gates that call `git ls-files`. No browser: the one gate that needed
-# Chromium, with its `--no-sandbox` shim, left in #618 (ADR-0171, which amends
-# ADR-0122 on this point), so the accepted sandbox risk left with it.
+# Chromium, with its `--no-sandbox` shim, left in #618 (ADR-0171), so the
+# accepted sandbox risk left with it.
 # procps, for `ps`: Stryker ends a timed-out test runner through tree-kill,
 # which spawns it, and without it the whole mutation run crashes.
 RUN apt-get update \

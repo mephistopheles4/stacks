@@ -1,17 +1,17 @@
 # A clone is a relation between two places, so duplication is measured per scope *and* whole-tree
 
 Duplication publishes **eight** trend series where every other measure in this
-repository publishes four: the four counts over the eight declared scopes, and
+repository publishes four: the four counts over the declared scopes, and
 the same four over whole-tree TypeScript.
 
 > **A clone is a relation between two places, and a relation does not partition
 > into scopes.**
 
-Eight per-scope numbers are structurally blind to a clone whose halves sit in two
+Per-scope numbers are structurally blind to a clone whose halves sit in two
 different scopes, and `gates/` is read by no scope at all. One whole-tree
-TypeScript number sits beside the eight, and **no scope list can shrink it**.
+TypeScript number sits beside them, and **no scope list can shrink it**.
 
-The eight scope samples therefore **do not sum** to the tree number, deliberately:
+The scope samples therefore **do not sum** to the tree number, deliberately:
 a clone spanning two scopes is counted by both scopes it touches.
 
 ## Why this is not the obvious shape
@@ -26,19 +26,20 @@ complexity and get a complete answer, because every function belongs to exactly
 one place. Duplication is a property of a **pair**. Ask a scope for its own
 duplication and the answer is complete only for clones that happen to sit inside
 it; a clone between `packages/core/src` and `scripts` belongs to neither scope
-alone, and eight independent runs cannot see it at all.
+alone, and one run per scope cannot see it at all.
 
-**The hole is latent today rather than hypothetical, and that is the argument for
-closing it now.** [#232](https://github.com/mephistopheles4/stacks/issues/232)
-ran the eight scopes separately and ran their union, and the two agree exactly —
-12 clones, 133 duplicated lines, either way. There is no cross-scope clone in
-this tree at the moment. So switching to a union run **costs nothing today**, and
-it cannot be done cheaply once the first one appears: the numbers would move on
-the commit that changed the method, and nothing would separate the two causes.
+**The hole was latent when it was closed, and that was the argument for closing it
+then.** [#232](https://github.com/mephistopheles4/stacks/issues/232)
+ran the eight scopes of August 2026 separately and ran their union, and the two
+agreed exactly — 12 clones, 133 duplicated lines, either way. There was no
+cross-scope clone in the tree. So switching to a union run **cost nothing**, and
+it could not have been done cheaply once the first one appeared: the numbers would
+move on the commit that changed the method, and nothing would separate the two
+causes.
 
-⚠️ **The per-scope numbers still come from one run, not eight.** The union run is
+⚠️ **The per-scope numbers come from one run, not one per scope.** The union run is
 where every clone count and duplicated-line count comes from, attributed to every
-scope whose glob matches either half. Eight separate runs are the configuration
+scope whose glob matches either half. Separate runs are the configuration
 this record exists to refuse.
 
 ## Why whole-tree is TypeScript only
@@ -89,13 +90,14 @@ Measures column, in `docs/commands.md`, and printed under the table
 `pnpm duplication:report` produces, because a reader who discovers it by
 subtraction concludes the counter is broken.
 
-**A population that cannot carry a cap.** Caps in `stryker.floors.json` are keyed
-by declared mutation scope, and the whole tree is not one and never will be —
-which is also why the duplication counters live in `jscpd.floors.json` rather
-than beside the complexity caps: `correspondence()` compares that file's keys to
-the declared scopes in both directions and would refuse every deploy over a
-`whole-tree` key, and `parseCaps` treats any non-complexity cap name as a parse
-error on purpose.
+**A population that cannot carry a cap in `stryker.floors.json`.** Caps there are
+keyed by declared mutation scope, and the whole tree is not one and never will be:
+`correspondence()` compares that file's keys to the declared scopes in both
+directions and would refuse every deploy over a `whole-tree` key, and `parseCaps`
+treats any cap name outside `CAPPED_SERIES` as a parse error on purpose. So the
+duplication caps live in `jscpd.floors.json`, calibrated under `duplicationHash`:
+three for each scope and three for the tree, all `unarmed`. ⚠️ **`pnpm deploy:site`
+does not read them**, so the deploy check has to be written before one is armed.
 
 ## What was considered and refused
 
@@ -103,7 +105,7 @@ error on purpose.
 blind spot at all. It buys that by giving up the per-scope reading every panel
 offers, and by leaving no key for a cap to hang on.
 
-**Eight separate runs, no whole-tree number.** The configuration this record
+**One run per scope, no whole-tree number.** The configuration this record
 refuses. Structurally blind to the clone the effort exists to catch.
 
 **Whole-tree over every file type.** Refuted by measurement, above.
@@ -115,30 +117,16 @@ whole-tree number could then disappear entirely with no row going red.
 ## Consequences
 
 - `duplication-*` and `duplication-tree-*` are eight names in `TREND_SERIES`,
-  eight rows in `## Trends`, and eight entries in `GATED_SERIES`. The first
-  `pnpm deploy:site` after this lands **refuses** until a CI run writes a record
-  carrying them — inherent to adding any series, and failing in the safe
-  direction.
-- `jscpd.floors.json` carries **nine** populations: the eight scopes and
+  eight rows in `## Trends`, and eight entries in `GATED_SERIES`, so
+  `pnpm deploy:site` refuses when a record without them is all it has.
+- `jscpd.floors.json` carries one population per declared scope, and
   `whole-tree`.
-- **No duplication name joins `CAPPED_SERIES` here.** `countedIn` filters to
-  records where every member of that roster has samples, keyed on the whole set
-  on purpose — so a name added before twenty records carry its samples makes it
-  return **nothing**.
-
-  ⚠️ **What that breaks is the *reading*, not the window, and an earlier draft
-  of this record said otherwise.** The calibration window is untouched:
-  `capCalibration` derives it from `streakOf`, which reads `row.ok` and the
-  fixture hash and **never** `row.counts`. What collapses is
-  `scripts/deploy.ts`'s `newestCount`, which becomes `undefined` — so **every
-  cap line prints `null`**, and `countedElsewhere` requires a `countedRun` it no
-  longer has, so the counting-rule refusal **switches itself off**. Blind caps
-  and a disarmed guard, with nothing red. ⚠️ **The wrong version was
-  reassuring in the wrong direction** — *a delayed window* sounds survivable
-  where *a silently disarmed refusal* does not, so anyone weighing an early add
-  against it weighed it against the lesser harm. Corrected against the code by
-  [#258](https://github.com/mephistopheles4/stacks/issues/258); that ticket owns
-  the step and it may not be folded in here.
+- **No duplication name ever joins `CAPPED_SERIES`.** That list is calibrated
+  under `fixtureHash`, and a duplication number is produced under
+  `duplicationHash`. ⚠️ A name that joins before the records carry its samples
+  does harm of its own: `countedIn` keeps only records where every member has
+  samples, so it returns nothing, **every cap line prints `null`**, and the
+  counting-rule refusal **switches itself off** with nothing red.
 - The tool is **jscpd**, pinned exact. The ESLint rule that sounds like it does
   this job compares whole function bodies only and gets a fresh closure per file,
   so it is structurally unable to look across files — and it found **zero** clones
@@ -148,3 +136,9 @@ Decided in [#237](https://github.com/mephistopheles4/stacks/issues/237) and
 [#232](https://github.com/mephistopheles4/stacks/issues/232); assembled in
 [`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md)
 §5; built in [#254](https://github.com/mephistopheles4/stacks/issues/254).
+
+## How this was decided
+
+- **2026-12-28** — The duplication caps this page called impossible exist, in
+  `jscpd.floors.json`, and there are ten scopes where it said eight. Both
+  corrected (STACKS-67).

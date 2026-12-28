@@ -39,10 +39,6 @@ gap. An Open Library primary is completed from Google and then Apple, and a
 Google primary from Apple alone. Asking only when something is missing would
 make the ids a note records depend on how full another provider's answer was.
 
-**This is more than older texts say.** ADR-0005, ADR-0147 and the provider line
-in `AGENTS.md` have Apple asked for cover art only. The code asks it about every
-book, for its id and the fields below as well.
-
 Google fills three fields of an Open Library primary: the cover, the page count
 and the author. It never lends an ISBN, and a primary's title is never replaced.
 
@@ -198,7 +194,7 @@ end.
 Without an ISBN, an answer that is not probably the same book is refused and
 nothing is written.
 
-One command overwrites on purpose, by hand and one yes at a time:
+One command replaces provider data on purpose, by hand and one yes at a time:
 [`covers --bigger`](#a-small-cover-is-swapped-only-by-hand).
 
 `--dry-run` lists the keys it would fill. It never says a description would be
