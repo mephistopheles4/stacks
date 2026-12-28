@@ -136,7 +136,7 @@ describe('G4 — hand-edited notes are first-class', () => {
   });
 
   it('leaves a key alone when its value is an inline list', async () => {
-    // The same documented rule — AGENTS.md says "a key whose value is a list is
+    // The same documented rule — docs/vault-contract.md says "a key whose value is a list is
     // left alone", not "a block list". `tags: [a, b]` and `author: [X, Y]` are
     // ordinary YAML flow sequences and entirely normal in a note typed by hand.
     //

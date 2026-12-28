@@ -1,8 +1,8 @@
 /**
  * G21 — no test makes a live network call.
  *
- * `AGENTS.md`'s Phase 1 gate says "use cached API fixtures, no live calls in
- * tests", and `packages/core/src/covers/download.test.ts` opens by stating "No
+ * `AGENTS.md` says that tests make no live calls and use cached API
+ * fixtures, and `packages/core/src/covers/download.test.ts` opens by stating "No
  * test makes a live call". Both were prose, and both were false: for months
  * `packages/core/src/enrich.test.ts` downloaded a real cover from
  * `covers.openlibrary.org` on every run. It went unnoticed because it still
@@ -31,7 +31,7 @@
  * near its cause; it is just not what makes the gate red.
  *
  * **What it covers is `fetch`, in this process** — which is every request this
- * repo makes, since nothing here uses `node:http` directly. Two things are
+ * repo sends out: `node:http` appears only for servers on this machine. Two things are
  * therefore outside it: a test that shells out to a script making its own
  * requests (`gates/deploy-branch.test.ts` really does spawn one, driven onto
  * paths that upload nothing — but that is the script's own guard, not this one),

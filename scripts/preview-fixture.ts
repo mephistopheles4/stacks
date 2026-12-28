@@ -2,7 +2,8 @@
  * `pnpm preview:fixture` — the fixture site on a named preview of the site Worker (ADR-0165).
  *
  *     pnpm preview:fixture                    the room, as built, for the real `_headers`, size and Safari rows
- *     pnpm preview:fixture --probe            the confinement probe at the worker's path
+ *     pnpm preview:fixture --probe            the confinement probe at the worker's path; open `/probe.html`:
+ *                                             green is eval reached, and fetch, worker and importScripts blocked
  *     pnpm preview:fixture --probe --control  the same with the worker's policy loosened: must come back red
  *     pnpm preview:fixture --dry-run          build and judge, print the command, upload nothing
  *     pnpm preview:fixture --delete           delete the named preview
@@ -101,7 +102,7 @@ if (args.probe) {
   console.log(
     args.control
       ? 'the probe is at the worker path with the worker policy loosened: it must come back red'
-      : 'the probe is at the worker path, under the worker policy',
+      : 'the probe is at the worker path, under the worker policy: on /probe.html, green is eval reached, and fetch, worker and importScripts blocked',
   );
 }
 

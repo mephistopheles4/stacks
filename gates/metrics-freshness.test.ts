@@ -77,7 +77,7 @@ const COMPLEXITY = [
  *
  * **On the merge record too**, for `COMPLEXITY`'s reason exactly: both halves of
  * `metrics.yml` write it, because the counter runs inside the emitter rather
- * than as a workflow step. Two scopes and a tree, because the scoped families
+ * than as a workflow step. A scope and a tree, because the scoped families
  * and the unlabelled tree families render differently and a fixture carrying
  * only the first would plant a record that is half of what CI writes.
  */
@@ -94,7 +94,7 @@ const DUPLICATION = {
   tree: { clones: 34, duplicatedLines: 357, ignoredLines: 0, totalLines: 47_209 },
 };
 
-/** A nightly — all eight series, which is what the bound covers. */
+/** A nightly — every series the bound covers. */
 function nightly(agoSeconds: number, sha = 'aaaaaaaa', overrides: Partial<RunFacts> = {}): Planted {
   const timestamp = NOW - agoSeconds;
   return {
@@ -120,8 +120,8 @@ function nightly(agoSeconds: number, sha = 'aaaaaaaa', overrides: Partial<RunFac
 }
 
 /**
- * A merge row — the runtime and the four counts, which is what `push: main`
- * legitimately writes. Still not a scored record: the mutation series are
+ * A merge row — the runtime and the complexity, duplication and cognitive counts,
+ * which is what `push: main` legitimately writes. Still not a scored record: the mutation series are
  * nightly.
  */
 function merge(agoSeconds: number, sha = 'bbbbbbbb', overrides: Partial<RunFacts> = {}): Planted {

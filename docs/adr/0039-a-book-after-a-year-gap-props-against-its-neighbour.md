@@ -73,8 +73,9 @@ steeper lean leaves a bigger one. Closing 9cm of daylight on the left opens
 roughly 9cm at the top right, where the run meets the next face-out book. The
 render is why this shipped anyway: a slab of empty shelf at eye level reads as a
 missing book, and a wedge above a slumped run reads as a shelf somebody uses.
-`docs/progress.md` describes the two crops that were compared; the images
-themselves are not in the repo, `artifacts/` being gitignored.
+[The log of that day](../log/2026-08-08-the-gaps-the-owner-had-always-noticed.md)
+describes the two crops that were compared; the images themselves are not in the
+repo.
 
 **A face-out book now ends the run behind it**, which it did not before. The
 slump used to carry straight through one, so every shelved book between two year
@@ -122,13 +123,11 @@ Neither review axis caught this; it fell out of asking what the ceiling would co
 if it were raised. **A scoreboard row does not protect an invariant — the
 assertion does, and only while it still names the right number.**
 
-**The packer got looser, in the safe direction.** `shelfCost` charges a year gap
-in full while the cursor hands `propShiftOf` of it straight back, because the
-prop angle depends on which neighbour the book lands beside and that is the very
-thing the wrap has not decided yet. So G25's named excess grows a second term —
-one maximal prop per gap, on top of one maximal swing per angle change. Charging
-more than you spend is the direction that keeps books inside the case; the ceiling
-on it is what stops "conservative" from meaning "unchecked".
+**G25's model charges a year gap in full** while the cursor hands `propShiftOf` of
+it straight back. The model bounds what the cursor may spend and decides nothing:
+the packer runs the cursor itself ([ADR-0042](0042-the-packer-runs-the-placer.md)).
+So the excess it names has a term for one maximal prop per gap, on top of one
+maximal swing per angle change.
 
 ## "A run packs flush" was false the whole time
 
@@ -152,9 +151,9 @@ the same error with the other sign, and the one that clamping the push at zero
 left in place while calling the collision fixed. Half an error is not a fix, and
 "no worse than before in one direction" is not a bound.
 
-The packer charges it at `MAX_PROP_LEAN`, per book rather than per angle change,
-which is the part that had no precedent: every clearance before this was charged
-where the angle *changed*, on the belief that nothing was owed where it did not.
+The cursor spends the real push, book by book; G25's model charges it at
+`MAX_PROP_LEAN`. Every other clearance is spent where the angle *changes*. G28
+(`no-board-collisions`) holds that no board passes through its neighbour's.
 
 ## Two things that were quietly wrong, and only showed up at this angle
 
@@ -175,3 +174,7 @@ The wedge where a leaning run meets a face-out book is geometrically forced and
 is left alone. A face-out book is turned a quarter turn and its 0.06 tilt swings
 in Y and Z, not along the row — it cannot lean back to meet the run, and making
 it lean along the row would mean a cover that is not facing the room.
+
+## How this was decided
+
+- **2026-12-28** — **The packer no longer charges anything**, so what this page said of its charges is said of G25's model (STACKS-67).

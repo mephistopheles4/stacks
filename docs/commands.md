@@ -328,20 +328,18 @@ text shows — `[[wikilinks]]` flatten to their alias or their note's name. Any
 other shape withholds the **whole** section, and the build warns naming the
 note and the shape, never quoting it: a quote or callout, code or a code fence,
 a nested list, a table, HTML, a link whose address is written in angle
-brackets, `[text](<My Note.md>)`, an image or embed, a footnote, a Dataview
-field, a character reference such as `&amp;`, a web address, an `About`
+brackets, `[text](<My Note.md>)`, a link definition, an image or embed,
+a footnote, a Dataview field, a character reference such as `&amp;`, a web address, an `About`
 heading or a lone `About` line, or **two `$` anywhere in the section, escaped
 or not**, since they may be math — write one price as words. A `%%` comment, a
 code fence, a `$$` or HTML anywhere **above** the section withholds it too,
 because Obsidian may draw those blocks differently from the parser. A section over
 8,000 characters is withheld, never cut, and a note body over 20,000 withholds its
 section unread, since the parser slows sharply on some shapes past that. To publish a
-withheld section, rewrite
-the shape the warning names. The list and its reasons are
+withheld section, rewrite the shape the warning names. The reasons are
 [ADR-0106](adr/0106-thoughts-ship-only-plain-prose.md) and
-[ADR-0107](adr/0107-thoughts-are-read-by-a-commonmark-parser.md); the steps and
-their order are in the comments of
-`packages/core/src/adapters/thoughts-section.ts`.
+[ADR-0107](adr/0107-thoughts-are-read-by-a-commonmark-parser.md); every rule
+is in `packages/core/src/adapters/thoughts-section.ts`.
 
 **`stacks add` and `stacks enrich` write a provider description under
 `## About`, as a quote.** Each skips a note in four cases, and warns which note
@@ -1757,4 +1755,4 @@ When the zone answers automated requests with a Cloudflare challenge (`403`, `Cf
 - **`gate:public` and the fixture build for the device check each stage a fixture vault into `packages/site/public/`.** Running them while `pnpm dev:watch` is up swaps the live site to fixture data until the next vault edit. Rebuild with `pnpm stacks build --public --assets packages/site/public`.
 - **Verify covers by eye, not by counting.** A contact sheet shows a placeholder graphic or a different book that no count distinguishes.
 - Configuration lives in `.env` (gitignored): `STACKS_VAULT`, and `GOOGLE_BOOKS_API_KEY`, without which Google Books 429s on a shared quota. There is exactly one, in the main checkout, and every worktree reads it.
-- Everything in `fixtures/` is invented. No copyrighted material, ever; see [`fixtures/README.md`](../fixtures/README.md).
+- The vault in `fixtures/` is invented, and the provider replies beside it keep only facts and invented blurbs. No copyrighted material, ever; see [`fixtures/README.md`](../fixtures/README.md).

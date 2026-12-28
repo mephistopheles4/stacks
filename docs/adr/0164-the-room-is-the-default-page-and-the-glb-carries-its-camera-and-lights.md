@@ -2,62 +2,68 @@
 
 **Date:** 2026-11-16
 **Status:** accepted, built in [#602](https://github.com/mephistopheles4/stacks/issues/602)
-**Issue:** [#602](https://github.com/mephistopheles4/stacks/issues/602), ticket T3 of the room spec ([#593](https://github.com/mephistopheles4/stacks/issues/593), revision 3, S2, S3, S7, S8 and S14.4)
+**Issue:** [#602](https://github.com/mephistopheles4/stacks/issues/602), part of the room ([#593](https://github.com/mephistopheles4/stacks/issues/593))
 **Spec:** [revision 3](https://github.com/mephistopheles4/stacks/issues/593#issuecomment-6904699109)
 
 ## Decision
 
 1. **The room is the default page.** `/` loads the baked room round the bookcase. `?shelf` draws the
-   bookcase alone, exactly as before; `?solo` is unchanged and wins over `?shelf`. A visitor whose
+   bookcase alone, and `?solo` wins over `?shelf`. A visitor whose
    browser says `prefers-reduced-data: reduce` gets the bookcase alone. `?room=<id>` names a room,
    and only an id on the fixed list in `room-mode.ts` reaches a path: anything else is the default,
    so no query value is ever joined into a URL.
 2. **The GLB carries where the camera opens and where it may go.** Named empties in the room's
-   file: `view_open` (the camera and its target, with the span, height and aspect the view was
-   framed for), `bounds_min` and `bounds_max` (the box the camera stays in), and `live_ambient`,
-   `live_key`, `live_fill` and `live_lamp` (the lights the page adds, with their colour, intensity
-   and, for the key, the shadow). No room position lives in code. The page reads them in one
-   place, `room-data.ts`, and a room that lacks one is a failed room.
-3. **They were written into the packed GLB, and the room was not rebaked.** The Blender inputs are
-   fetched, not committed ([ADR-0161](0161-the-room-is-committed-baked-with-a-record-and-fetchable-inputs.md)),
-   and a rebake could change the room's look, which only the owner's screenshot sign-off may do.
+   file: `view_open` (the camera and its target, the span, height and aspect the view was framed for,
+   and optionally the lens, `fov`), `bounds_min` and `bounds_max` (the box the opening view is framed
+   in; how far out the camera may go from there is in
+   [ADR-0193](0193-the-room-is-a-cutaway-the-camera-may-stand-outside-it-and-its-walls-are-drawn-from-the-inside.md)),
+   `live_ambient`, `live_key`, `live_fill` and `live_lamp` (the lights the page adds, with their colour
+   and intensity), and the slots the bookcases and stacks stand at. The page reads them in one place,
+   `room-data.ts`. A room that lacks the view, the box, the ambient, key or fill light, or
+   `slot_abandoned` is a failed room. **The lamp is optional**: without it the shelf's own lamp is put
+   out. The one kind of place kept in code is where a lamp or chandelier with no flame in the GLB can be
+   tapped (`spots`, `room-switches.ts`).
+3. **They are written into the packed GLB, so moving the camera or a light needs no rebake.** The
+   Blender inputs are fetched, not committed
+   ([ADR-0161](0161-the-room-is-committed-baked-with-a-record-and-fetchable-inputs.md)), and a rebake
+   can change the room's look, which only the owner's screenshot sign-off may do.
    `rooms/shared/add_room_data.mjs` adds the empties to the JSON chunk and leaves the binary chunk
-   byte for byte, so every mesh and every texture is the one already approved. `build_room.py --pack`
-   runs it last, so a rebake carries them.
-4. **`live_lamp` is a fourth light** beside the spec's three. The prototype's look has a point light
-   in the lamp, and dropping it would change the room's look. Only `live_key` casts a shadow.
+   byte for byte, so every mesh and every texture stays the one approved. A bake runs it last, so a
+   rebake carries them.
+4. **`live_lamp` is a point light in the reading corner's lamp.** The prototype's look had one, and
+   dropping it would change the room's look. Only `live_key` casts a shadow.
 5. **A failed room is the plain shelf, once.** A GLB that does not fetch or parse, a room that is
    dressed wrongly, or a load that has not settled after 60 seconds, takes the room out, lifts the
    loading screen and warns once. A texture that does not load counts as settled, so one missing
    file cannot hold the screen up. After a lost WebGL context the page rebuilds the plain shelf,
    painted, and does not fetch the room again ([ADR-0091](0091-a-lost-context-falls-back-to-painted-shadows.md)).
-6. **Every check that does not need the room runs on `?shelf`.** `smoke:render` keeps one cell on the
-   default page that reaches `dressed`, writes `artifacts/room.png`, picks a book up and puts it back,
-   and G60 and G61 each gain the room page; the rest of the run, G59's frames included, is the
-   bookcase alone, so the room adds one boot and not one per cell.
+   In a room that is not the default, it also forgets the visitor's pick of that room and takes it out
+   of the address, so a reload does not walk back into it (`forgetLostRoom`).
 
 ## Why
 
 The room's look is the owner's, and it is signed off from a picture; a decision that kept every
 position in the file the artist already approved moves nothing. Putting the camera and lights in the
-GLB means a second room is a second folder and no code, which is what the list in `room-mode.ts`
-is for. Failing to the plain shelf is the one outcome that costs the visitor nothing: the library is
+GLB means a new room brings its own view and light as data, and the page's code reads any room the same
+way. What else a room needs is in [ADR-0180](0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md). Failing to the plain shelf is the one outcome that costs the visitor nothing: the library is
 the product, and the room is a setting for it.
 
 ## Consequences
 
-- Portrait windows open on `view_open` clamped into the box, not on the shelf's back-off, so an
-  upright phone sees the same corner a desktop does, nearer.
-- The T3 layout is the `?shelf` layout. Moving the abandoned books off the main bookcase is T5.
-- `slot_bookcase`'s position is not honoured: the bookcase stays at the origin until a second room
-  needs it elsewhere.
-- Following the room's camera box costs the damped orbit one clamp a frame (`keepInRoom`).
+- A window the box cannot hold, such as an upright phone's, opens on the same line of sight as a desktop,
+  nearer ([ADR-0178](0178-the-room-is-closed-by-its-own-wall-pieces-and-the-camera-comes-in-at-the-box.md)).
+- `slot_bookcase`'s position is not honoured: the main bookcase stands at the origin in every room, and
+  the room is built round it.
+- What a real device draws is checked after merge, in the default room on all three devices and in the
+  scriptorium on the two phones
+  ([ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
 
 ## How this was decided
 
 No Decision Log entries exist for this record: the log was retired before it. The sources are the
 owner-signed spec ([revision 3](https://github.com/mephistopheles4/stacks/issues/593#issuecomment-6904699109):
 S2, S3, S7, S8, S14.4) and two picks made while building. A failed room draws the plain shelf
-**painted**, as a lost context does (S2.5, C13). The cabinet under the mantel clock is the live
-abandoned bookcase T5 builds, so until then the room shows the clock shelf without it, and nothing is
-deployed between T3 and T5.
+**painted**, as a lost context does (S2.5, C13).
+
+- **2026-12-28** — brought up to date (STACKS-67): the lamp and the lens are optional, `slot_abandoned` is
+  required, a lost room is forgotten, and the browser checks that left with the smoke gate are gone.

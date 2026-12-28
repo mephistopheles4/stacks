@@ -1,8 +1,8 @@
 # The invariants get gates, and the gates get a scoreboard
 
-Every rule in CLAUDE.md has a named test that can go red, scored in [`docs/gates.md`](../gates.md). A rule nothing can fail on is a comment, and a gate never *observed* failing is not yet a gate.
+Every invariant in `AGENTS.md` is scored in [`docs/gates.md`](../gates.md): either a named test can go red on it, or it is visibly not gated. A rule nothing can fail on is a comment, and a gate never *observed* failing is not yet a gate.
 
-Gate code lives in `gates/` because it belongs to no package — it reads CLAUDE.md, `.env.example` and the source tree itself. Two habits make the difference between a gate and a decoration: every gate asserts its own extraction found something, and every structural allowlist reverse-asserts so a stale entry fails.
+Gate code lives in `gates/` because it belongs to no package — it reads `AGENTS.md`, `.env.example` and the source tree itself. Two habits make the difference between a gate and a decoration: every gate asserts its own extraction found something, and every structural allowlist reverse-asserts so a stale entry fails.
 
 ## How this was decided
 
@@ -17,3 +17,5 @@ Gate code lives in `gates/` because it belongs to no package — it reads CLAUDE
 - **2026-07-31** — **Every gate asserts its own extraction found something.** A gate built on a regex reports an empty set when the format it parses changes, and every "each of these is documented" check passes trivially over an empty set. `expectFound` in `gates/repo.ts` is the guard, and it is why a reworded CLAUDE.md section fails loudly instead of going quietly green.
 
 - **2026-07-31** — **Structural allowlists must fail when they go stale.** `gates/adapter-boundary.test.ts` and `gates/cover-path.test.ts` both reverse-assert: every allowlisted file must still exist *and* still need its exemption. Without that a list only ever grows, and the easiest way to fix a red sweep becomes adding a line to it.
+
+- **2026-12-28** — The rules are in `AGENTS.md` now ([ADR-0056](0056-the-constitution-is-agents-md.md)), and a rule may be scored as not gated, so the opening says both (STACKS-67).

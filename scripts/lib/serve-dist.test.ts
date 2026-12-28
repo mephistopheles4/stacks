@@ -14,55 +14,23 @@
 
 import { describe, expect, it } from 'vitest';
 import { resolve, sep } from 'node:path';
-import { fileWithin, LIBRARY_PATHS, resolveServedPath } from './serve-dist.ts';
+import { fileWithin, resolveServedPath } from './serve-dist.ts';
 
 describe('resolveServedPath — what the build serves', () => {
   it('serves the index for the site root', () => {
-    expect(resolveServedPath('/')).toEqual({ from: 'root', segments: ['index.html'] });
+    expect(resolveServedPath('/')).toEqual(['index.html']);
   });
 
   it('serves a bundled file from the build, whatever its query', () => {
-    expect(resolveServedPath('/_astro/boot.BX12.js?v=3#x')).toEqual({
-      from: 'root',
-      segments: ['_astro', 'boot.BX12.js'],
-    });
+    expect(resolveServedPath('/_astro/boot.BX12.js?v=3#x')).toEqual(['_astro', 'boot.BX12.js']);
   });
 
   it('serves a folder index for a trailing slash', () => {
-    expect(resolveServedPath('/wood/')).toEqual({ from: 'root', segments: ['wood', 'index.html'] });
+    expect(resolveServedPath('/wood/')).toEqual(['wood', 'index.html']);
   });
 
   it('decodes an escaped name before deciding anything', () => {
-    expect(resolveServedPath('/covers/a%20b.png')?.segments).toEqual(['covers', 'a b.png']);
-  });
-});
-
-describe('resolveServedPath — the library overlay', () => {
-  it('serves library.json and covers from the overlay', () => {
-    expect(resolveServedPath('/library.json')).toEqual({
-      from: 'overlay',
-      segments: ['library.json'],
-    });
-    expect(resolveServedPath('/covers/tidal.png')).toEqual({
-      from: 'overlay',
-      segments: ['covers', 'tidal.png'],
-    });
-  });
-
-  it('serves everything else from the build, even under a name that starts the same', () => {
-    expect(resolveServedPath('/covers-old/x.png')?.from).toBe('root');
-    expect(resolveServedPath('/library.json.bak')?.from).toBe('root');
-  });
-
-  it('serves the library from the build when there is no overlay', () => {
-    expect(resolveServedPath('/library.json', [])).toEqual({
-      from: 'root',
-      segments: ['library.json'],
-    });
-  });
-
-  it('names exactly the two paths a staged library occupies', () => {
-    expect(LIBRARY_PATHS).toEqual(['library.json', 'covers']);
+    expect(resolveServedPath('/covers/a%20b.png')).toEqual(['covers', 'a b.png']);
   });
 });
 
@@ -70,7 +38,7 @@ describe('resolveServedPath — what it refuses', () => {
   it.each([
     ['a parent segment', '/../package.json'],
     ['an escaped parent segment', '/%2e%2e/package.json'],
-    ['a parent segment inside the overlay', '/covers/../../.env'],
+    ['a parent segment inside a folder', '/covers/../../.env'],
     ['a dot segment', '/./index.html'],
     ['an empty segment', '//index.html'],
     ['a backslash', '/covers/..%5C..%5C.env'],

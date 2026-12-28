@@ -1,7 +1,7 @@
 # ADR-0091 — A lost context falls back to painted shadows, and the device remembers
 
 **Date:** 2026-09-25
-**Status:** proposed
+**Status:** accepted
 **Ticket:** [#381](https://github.com/mephistopheles4/stacks/issues/381)
 **Builds on:** [ADR-0088](./0088-one-program-samples-the-shadow-map-in-two-draws.md)
 
@@ -11,8 +11,10 @@
    shadows for that page.** The page writes one small record first, unless
    item 4 says it may not, then redraws the shelf painted: on the same canvas
    if the browser restores the context within 2.5 s, on a new `<canvas>` if it
-   does not, and with a sentence if neither is given a context. One attempt a
-   page; a second loss only says so. See
+   does not, and with a sentence if neither is given a context. The painted
+   redraw is the plain shelf: a page in a room gives the room up, and forgets a
+   pick of any room but the default
+   ([the room's guide](../spec/room/02-design-patterns.md)). One attempt a page; a second loss only says so. See
    [`context-recovery.ts`](../../packages/site/src/shelf/context-recovery.ts).
    **A sentence replaces the canvas; it never sits over it.** While any notice
    is up the canvas behind it is hidden, and the page shows its own background:
@@ -49,7 +51,9 @@
 5. **Nothing decides by device.** No user agent, GPU name, memory figure or
    platform check chooses a path. The GPU string is compared only with itself,
    to retire a record on the same device.
-6. **A restore never resumes real-time shadows.** The restored-context handler
+6. **A restore never resumes real-time shadows once the page has fallen back.**
+   A hidden page's loss is the exception, and resumes as it was (item 4). The
+   restored-context handler
    may dispose the shelf, and a disposed shelf never draws again: both
    `handleContextRestored` and `renderLoop` check `disposed`.
 7. **The debug panel writes the URL as a difference from the page's base.** A
@@ -146,13 +150,12 @@ the runs: [a lost context falls back to painted](../log/2026-09-25-a-lost-contex
   way. The device evidence is thin — on 1 August a painted plane on the Pixel
   *"compiles clean and will not link"* under `?shadows=1`, and this change's
   own phone runs of the default page did not reproduce it — so the cost is
-  paid only by a device that shows the failure. G60's `link failure` case
-  stages it on a desktop by appending a compile error to every program three
-  compiles with the shadow map on; the phone's cause is not staged.
+  paid only by a device that shows the failure.
+  [`context-recovery.test.ts`](../../packages/site/src/shelf/context-recovery.test.ts)
+  holds the decision; nothing stages a link failure in a browser.
 - **The black box's promise narrows.** `diagnostics.ts` said nothing is written
   to a visitor's device unless they ask. That stays true of the black box; the
-  shelf now writes this one record, after an observed failure, and says so
-  there.
+  shelf writes this record after an observed failure, and says so there.
 - **A same-canvas rebuild warns.** Disposing the restored shelf deletes handles
   from the lost context on the restored one, and Chrome logs a burst of
   `INVALID_OPERATION: delete: object does not belong to this context`. They
@@ -180,3 +183,10 @@ the runs: [a lost context falls back to painted](../log/2026-09-25-a-lost-contex
   fault is not a matter of time — throttled to 1.9 fps the page died at the
   same frame — and its cause is not known, so a long survival proves nothing
   about the next frame.
+
+## How this was decided
+
+- **2026-12-28** — Accepted, and brought up to date (STACKS-67). It had said
+  "proposed" while every visitor ran it. The browser check that staged a loss,
+  G60, is retired, so the page names the unit test that holds the decision. A
+  fallback giving up the room is now said.

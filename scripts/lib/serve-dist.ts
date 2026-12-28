@@ -9,20 +9,10 @@
  * on stdout is a race that hangs rather than fails, and a gate that can hang is
  * worse than one that can fail. Serving the build also means what is measured
  * is what ships.
- *
- * **An overlay** replaces the two paths a library lives at — `/library.json`
- * and `/covers/` — with another folder's, and serves everything else from the
- * build, so another library can go under the same bundle without a second
- * `astro build`, and without staging a fixture into `packages/site/public/`,
- * which `pnpm deploy:site` assumes only the gates write, in a fixed order. G59
- * (`large-library-lit`) used it until it retired (#618).
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { join, resolve, sep } from 'node:path';
-
-/** The paths a staged library occupies. Everything else is the build's. */
-export const LIBRARY_PATHS: readonly string[] = ['library.json', 'covers'];
 
 const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -39,26 +29,18 @@ const CONTENT_TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-/** Where a request is served from, as path segments under that folder. */
-export interface ServedPath {
-  readonly from: 'root' | 'overlay';
-  readonly segments: readonly string[];
-}
-
 /**
- * The file a URL path names, or `undefined` for one that must not be served.
+ * The path segments a URL names under the served folder, or `undefined` for one
+ * that must not be served.
  *
  * Pure, and it returns **segments rather than a joined path**, so what it
  * decides does not depend on the host's path dialect: the caller joins them
- * under a folder it chose. A segment that could climb out of that folder or
+ * under the folder it serves. A segment that could climb out of that folder or
  * name another drive — `..`, `.`, an empty one mid-path, a backslash, a colon,
  * a NUL — refuses the whole request, rather than being normalised into
  * something that happens to exist.
  */
-export function resolveServedPath(
-  urlPath: string,
-  overlaid: readonly string[] = LIBRARY_PATHS,
-): ServedPath | undefined {
+export function resolveServedPath(urlPath: string): readonly string[] | undefined {
   let path: string;
   try {
     path = decodeURIComponent(urlPath.split(/[?#]/)[0] ?? '');
@@ -70,10 +52,7 @@ export function resolveServedPath(
   const segments = path.slice(1).split('/');
   // A trailing slash names the folder's index, and `/` names the site's.
   if (segments.at(-1) === '') segments[segments.length - 1] = 'index.html';
-  if (segments.some((segment) => !safe(segment))) return undefined;
-
-  const from = overlaid.includes(segments[0] ?? '') ? 'overlay' : 'root';
-  return { from, segments };
+  return segments.every(safe) ? segments : undefined;
 }
 
 /**
@@ -111,8 +90,6 @@ function safe(segment: string): boolean {
 export interface ServeOptions {
   /** The build to serve: a `dist/` folder. */
   readonly root: string;
-  /** A folder whose `library.json` and `covers/` replace the build's. */
-  readonly overlay?: string;
   /** `0`, the default, asks the operating system for a free one. */
   readonly port?: number;
   readonly host?: string;
@@ -136,11 +113,8 @@ export interface Served {
  */
 export function serveDist(options: ServeOptions): Promise<Served> {
   const server = createServer((request, response) => {
-    const url = request.url ?? '/';
-    const served = resolveServedPath(url, options.overlay === undefined ? [] : LIBRARY_PATHS);
-    const base = served?.from === 'overlay' ? options.overlay : options.root;
-    const named =
-      served === undefined || base === undefined ? undefined : fileWithin(base, served.segments);
+    const segments = resolveServedPath(request.url ?? '/');
+    const named = segments === undefined ? undefined : fileWithin(options.root, segments);
     // The site links to `/privacy`, which the host answers with that folder's page.
     const isFolder = named !== undefined && existsSync(named) && statSync(named).isDirectory();
     const file = isFolder ? join(named, 'index.html') : named;

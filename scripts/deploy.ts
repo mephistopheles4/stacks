@@ -292,8 +292,7 @@ const siteOrigin = identity.origin ?? fail('SITE_URL is not set.');
 //
 // ⚠️ **The honest cost, stated rather than papered over: if you go a long time
 // without deploying, you go that long without learning.** The surface is only
-// as frequent as the deploys, nothing here fixes that, and it is the second of
-// three places that shape appears in the trend layer (ADR-0061 has the third).
+// as frequent as the deploys, and nothing here fixes that.
 reportTrendRecord();
 
 /**

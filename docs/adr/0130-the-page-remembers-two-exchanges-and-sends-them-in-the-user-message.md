@@ -1,10 +1,8 @@
 # ADR-0130 — The page remembers two exchanges and sends them in the user message
 
 **Date:** 2026-11-05
-**Status:** accepted. The owner signed off the memory spec on 2026-11-05 ("start the
-memory build"). It reverses `docs/spec/ask-the-library.md` S14 Q7 and S16, which had
-chosen one question at a time and ruled memory out. The owner's words: "i think it
-needs memory", then "we do need to spec it". Nothing here is deployed yet.
+**Status:** accepted. The owner's words: "i think it needs memory", then "we do need to
+spec it", and on 2026-11-05 "start the memory build".
 
 ## Decision
 
@@ -25,7 +23,7 @@ like the most about the book?" got a list of other books, with the false line "I
 written thoughts on them yet". Two exchanges is the least that fixes it and the most that
 the cost allows.
 
-**The browser holds it, not the server,** so S4's "not stored" stays true and no new
+**The browser holds it, not the server,** so the Worker still stores no question and no new
 storage exists to protect.
 
 **User message, not `assistant` turns,** because a visitor can forge the history in a
@@ -35,18 +33,24 @@ the rules already treat as data, and it can only name books whose Thoughts are p
 
 ## What this costs, and what is hard to reverse
 
-The worst question goes from about 114 to about 130 Neurons (S5, S14 Q8), so abuse uses up
-the day sooner. **Changed by [ADR-0132](./0132-the-model-searches-the-library-with-two-tools-and-the-catalogue-leaves-the-prompt.md):
-the worst question is now about 300 Neurons.** The request shape gains a field the Worker must keep accepting for as long
-as old pages are cached. Removing memory later means dropping the field and the rules that
-mention it (`ask-the-library.contract.md`), which is a small change; the part that does not
-undo itself is a visitor's habit of expecting a follow-up to work.
+Memory adds up to about 600 estimated tokens to every model call of a question; what a
+question costs in all is in
+[ADR-0136](./0136-ask-the-library-runs-on-deepseek-v4-1-flash.md). The request shape has a
+field the Worker must keep accepting for as long as old pages are cached. Removing memory
+later means dropping the field and the rules that mention it
+(`packages/ask/ask-the-library.contract.md`), which is a small change; the part that does
+not undo itself is a visitor's habit of expecting a follow-up to work.
 
 ## What was rejected
 
-- **Server-side memory.** A Durable Object per conversation would store visitors' questions,
-  against S4, and need its own deletion.
+- **Server-side memory.** A Durable Object per conversation would store visitors' questions
+  and need its own deletion.
 - **`assistant` turns.** Forgeable, as above.
 - **More than 2 exchanges.** Each costs about 300 estimated tokens at the limit, and 2 fixes
   "the book" and "the other one".
 - **Memory in `localStorage`.** It would survive reloads and make "not stored" false.
+
+## How this was decided
+
+- **2026-12-28** — brought up to date (STACKS-67): the cost figures were for an earlier
+  model and prompt, and the page said nothing was deployed.

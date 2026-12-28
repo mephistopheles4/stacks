@@ -1,5 +1,5 @@
 /**
- * The pickup tuner — the first instrument in the debug pane, behind `?debug`.
+ * The pickup tuner — the debug pane's second instrument, behind `?debug`.
  *
  * A view file: it takes the folder `debug-pane.ts` made for it and fills it,
  * and imports nothing from Tweakpane, not even as a type: it types its folder with
