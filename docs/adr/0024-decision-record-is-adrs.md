@@ -1,12 +1,22 @@
-# The decision record is ADRs, extracted from a chronological log
+# The decision record is ADRs, and a page says only what holds now
 
-Decisions live here, in `docs/adr/`, one file per decision. They were extracted from a 138-entry chronological Decision Log that had grown to 85% of CLAUDE.md by weight.
+Decisions live here, in `docs/adr/`, one file per decision. The unit is one decision, not one log entry.
 
-The log's other genres went where they already belonged: gate observations to [`docs/gates.md`](../gates.md), environment findings to [`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md). Entries are carried verbatim under each decision rather than paraphrased, because the reasoning is the value and several of these were expensive to learn.
+**A page says only what holds now.** A partial change is edited in place, with a dated line under "How this was decided". A page that is replaced is deleted once whatever still holds has moved to its new home; its links are fixed in the same change, and it gets a line in the [Deleted list](./README.md#deleted). Its number is never used again. The steps are in the [index](./README.md#when-a-decision-changes), and G58 (`adr-index`) holds the part a check can see.
+
+## Why not append-only
+
+Until 28 December 2026 the rule was to leave an old record alone: a decision that turned out wrong earned a new record saying so. An agent reads the page it finds, not the chain after it, so it followed decisions that had ended, and most replaced pages did not say they were replaced. Git already keeps every old text. What this costs: the old wording is one `git log` away instead of on the page, and moving what still holds needs a careful second reader, because no check can tell whether a page is true.
+
+## Where the first records came from
+
+They were extracted from a 138-entry chronological Decision Log that had grown to 85% of CLAUDE.md by weight.
+
+The log's other genres went where they already belonged: gate observations to [`docs/gates.md`](../gates.md), environment findings to what is now [`docs/commands.md`](../commands.md#environment-findings). The entries were carried over verbatim under each decision rather than paraphrased, because the reasoning is the value and several of these were expensive to learn.
 
 ## How this was decided
 
-*Carried verbatim from the Decision Log this repository kept from July 2026, newest last.*
+*The entries of August 2026 are verbatim from the Decision Log this repository kept from July 2026, newest last.*
 
 - **2026-08-02** — **The Decision Log moved to `docs/decisions.md`, unchanged, because it was 85% of CLAUDE.md by weight.** Measured before deciding: the operative part of that file — invariants, contracts, commands, working rules, the things an agent must actually obey — was 187 lines and 2,261 words; the log was 152 lines and 12,977 across 132 entries. So the rules were outnumbered five to one in their own file by the record of decisions *about* them. Nothing parses the log, which is why it could move at all; `gates/commands.test.ts` and `gates/frontmatter-contract.test.ts` both **throw** on a missing `## Commands` or `## Frontmatter contract` heading, so those two stay where they are permanently. Not one entry was edited — the file is byte-identical below its new header.
 
@@ -19,3 +29,5 @@ The log's other genres went where they already belonged: gate observations to [`
 - **2026-08-02** — **`sharp` added to the root devDependencies, for the crop.** It has been a `packages/core` dependency since Phase 1 and is already in the lockfile; pnpm's strict layout just will not resolve it from a root-level script. The alternative was a hand-rolled PNG decoder over `node:zlib` — the repo has a ~40-line *encoder* for the fixture covers, so it is not unthinkable — and it is the same trade this project already refused when it declined to hand-roll a YAML parser. Third use for a library chosen twice over.
 
 - **2026-08-02** — **Reversed on the same day, and the entry above is left standing because the correction is the point.** "Not ADRs" rested on the claim that these entries are only legible in sequence. Measured rather than asserted, that is **15 of 138 with an explicit back-reference — 11%**, and two saying "superseded". The narrative problem is real and confined; it did not characterise the file, and it was presented as though it did. What actually holds is `ADR-FORMAT.md`'s own rule — *offer ADRs sparingly*, all three of hard-to-reverse, surprising-without-context, real-trade-off — under which most entries are not decisions at all but findings, bug post-mortems and gate observations. Migrating all 138 would have put ~120 non-ADRs in `docs/adr/` and buried the ones that matter. So: 25 records, each carrying its own entries verbatim; nine gate lessons to [`docs/gates.md`](../gates.md); one duplicate of an environment finding already in `progress.md` dropped. The unit is one *decision*, not one entry — which is why the shadow investigation is a single record holding twenty-five.
+
+- **2026-12-28** — **Records are edited or deleted, no longer append-only** (STACKS-67). The owner asked for the cleanup the pact and Grimoire had already had, under the same rule. Of 175 records read whole, 20 had been replaced and 12 of those did not say so.

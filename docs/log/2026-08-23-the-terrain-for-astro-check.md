@@ -15,7 +15,7 @@ below contradict a document in this tree, and one of them contradicts
 > ✅ **The block cleared the same evening, and the gate landed in this branch.**
 > [#259](https://github.com/mephistopheles4/stacks/pull/259) merged at
 > `bc59bf9`, and **G50** (`astro-types`) followed —
-> [ADR-0077](../adr/0077-astro-check-is-the-checker-for-astro-files.md).
+> [ADR-0077](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0077-astro-check-is-the-checker-for-astro-files.md).
 > **Everything below is left as written**, because a terrain survey read after
 > the fact is worth more as a record of what was and was not known in advance
 > than as a tidy retrospective. Read the present tense as *"at `2f672b1`,
@@ -76,7 +76,7 @@ Result (44 files):
 
 One error, at the address
 [§4](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md#s4-runs-inside-pnpm-build) names, over
-the 44 files [ADR-0066](../adr/0066-typescript-6-until-7-1.md) counted. **The
+the 44 files [ADR-0066](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0066-typescript-6-until-7-1.md) counted. **The
 spec's claim about the block holds at this tip** — worth stating, because it was
 measured on a throwaway branch a week ago and nothing has held it since.
 
@@ -139,7 +139,7 @@ dependency at any version, so no run here can contradict it and none ever
 could."**
 
 ⚠️ **Installing it does not settle that.** The repository is pinned to
-`typescript@6.0.3` by [ADR-0066](../adr/0066-typescript-6-until-7-1.md), so a run
+`typescript@6.0.3` by [ADR-0066](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0066-typescript-6-until-7-1.md), so a run
 here tests the tool against TS 6 and says nothing about TS 7. The specimen
 survives, with a narrower reason: *unfalsifiable without unpinning the compiler*
 rather than *unfalsifiable because the tool is absent*. **But "not a dependency
