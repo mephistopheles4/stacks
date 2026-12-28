@@ -123,6 +123,19 @@ describe('G48 — the Markdown check runs on every pull request', () => {
     ).not.toMatch(/matrix\.node/);
   });
 
+  it('has the command that repairs a finding', () => {
+    // G14 holds AGENTS.md to package.json, so a script gone from both is
+    // invisible to it. With this, the remedy a red run names has to exist.
+    const manifest = JSON.parse(readRepoFile('package.json')) as {
+      scripts?: Record<string, string>;
+    };
+
+    expect(
+      manifest.scripts?.['lint:md:fix'],
+      'a red `pnpm lint:md` tells people to run `pnpm lint:md:fix`, and package.json has no such script',
+    ).toBeDefined();
+  });
+
   it('keeps `fixtures/` and nested `node_modules` out of the population', () => {
     // Both exclusions are measured rather than tidy. The fixture vault is data:
     // one of its notes is malformed on purpose, because invariant 3 requires it.
