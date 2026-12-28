@@ -36,7 +36,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { DAY, GATED_SERIES, SPINE_LANDED, judgeRecord } from '../scripts/lib/metrics-read.ts';
-import { RECORD_DIR } from '../scripts/lib/metrics-record.ts';
+import { RECORD_DIR, STATE_FILE } from '../scripts/lib/metrics-record.ts';
 import {
   COMPLEXITY_SERIES,
   COGNITIVE_SERIES,
@@ -45,6 +45,7 @@ import {
   type RunFacts,
 } from '../scripts/lib/metrics.ts';
 import { trendGate } from '../scripts/lib/trend-gate.ts';
+import { serializeState } from '../scripts/lib/trend-state.ts';
 import { expectFound, REPO_ROOT } from './repo.ts';
 
 const NOW = Math.floor(Date.now() / 1000);
@@ -154,8 +155,8 @@ const scratch: string[] = [];
 /**
  * A throwaway repository holding a planted record, for the child's git to read.
  *
- * `stored` is what the last `pnpm trend:sync` mirrored — the local store's view
- * — and `branch` is what the `metrics` branch holds **now**. Passing different
+ * `stored` is what the last sync imported, named by `.trend/state.json`, and
+ * `branch` is what the `metrics` branch holds **now**. Passing different
  * sets is what makes the disambiguating fetch's two messages testable: they are
  * one symptom with opposite fixes, and the whole point of spending a request is
  * telling them apart.
@@ -207,19 +208,26 @@ function repoWith(stored: readonly Planted[] | undefined, branch?: readonly Plan
   );
   git('branch', '-M', 'main');
 
-  if (stored !== undefined) {
-    // The mirror `pnpm trend:sync` writes and nothing else moves. `update-ref`
-    // rather than a fetch: what is being planted is the state a sync left
-    // behind, and reaching a network to establish it would defeat the point.
-    git('update-ref', 'refs/remotes/origin/metrics', commit(stored));
-  }
+  const imported = stored === undefined ? undefined : commit(stored);
   if (branch !== undefined) {
     git('branch', 'metrics', commit(branch));
     // Origin is this same repository, so the probe fetch is a real fetch of a
     // real branch and reaches nothing outside the temp directory.
     git('remote', 'add', 'origin', dir);
   }
+  if (imported !== undefined) plantState(dir, imported);
   return dir;
+}
+
+/** What a good sync leaves behind: the tip it imported. After the commits, so none holds it. */
+function plantState(repo: string, tip: string): void {
+  mkdirSync(join(repo, '.trend'), { recursive: true });
+  writeFileSync(join(repo, '.trend', STATE_FILE), serializeState({ tip, imported: [] }), 'utf8');
+}
+
+function gitIn(repo: string, ...args: string[]): void {
+  const identity = ['-c', 'user.name=gate', '-c', 'user.email=gate@example.invalid'];
+  execFileSync('git', [...identity, ...args], { cwd: repo, stdio: 'ignore', timeout: 60_000 });
 }
 
 afterAll(() => {
@@ -428,28 +436,40 @@ describe(
 describe('G39 — one fetch, two messages', { timeout: SPAWN_BUDGET_MS }, () => {
   it('sends you to the sync when the branch has rows the store lacks', () => {
     const repo = repoWith([nightly(4 * DAY)], [nightly(4 * DAY), nightly(600, 'cccccccc')]);
-    const before = refAt(repo, 'refs/remotes/origin/metrics');
-    const { kind, output } = gate(repo);
+    const tracked = 'refs/remotes/origin/metrics';
+    gitIn(repo, 'update-ref', tracked, 'refs/heads/metrics~1');
+    const before = refAt(repo, tracked);
+    expect(before).not.toBe(refAt(repo, 'refs/heads/metrics'));
 
-    expect(kind).toBe('refuse');
-    expect(output).toContain('pnpm trend:sync');
-    expect(output).not.toContain('actions/workflows/metrics.yml');
+    // Twice, because the first run fetches: a refusal that clears by being hit twice
+    // teaches you to get past it (ADR-0060).
+    for (const { kind, output } of [gate(repo), gate(repo)]) {
+      expect(kind).toBe('refuse');
+      expect(output).toContain('pnpm trend:sync');
+      expect(output).not.toContain('actions/workflows/metrics.yml');
+    }
+    expect(refAt(repo, tracked), 'the probe has a ref of its own').toBe(before);
+  });
 
-    // ⚠️ **The probe must not move the mirror**, and the first implementation
-    // did. An explicit refspec does not stop git *opportunistically* updating
-    // the remote-tracking branch a fetched ref would normally land on, so the
-    // probe was fast-forwarding the ref the staleness check reads — and the
-    // refusal cleared itself on the second run, over a local Prometheus that
-    // had imported nothing. Every test here passed either way; it was found by
-    // running the refusal by hand and reading git's own output. See ADR-0060.
-    expect(
-      refAt(repo, 'refs/remotes/origin/metrics'),
-      'only `pnpm trend:sync` may move the mirror — a probe that moves it lets the ' +
-        'next deploy publish against a store that imported nothing',
-    ).toBe(before);
-    expect(refAt(repo, 'refs/remotes/origin/metrics-probe'), 'the probe ref is written').not.toBe(
-      '',
+  it('judges what was imported, whatever a fetch brought since', () => {
+    const repo = repoWith([nightly(4 * DAY)], [nightly(4 * DAY), nightly(600, 'cccccccc')]);
+    gitIn(repo, 'fetch', 'origin', '+refs/heads/metrics:refs/remotes/origin/metrics');
+    expect(refAt(repo, 'refs/remotes/origin/metrics'), 'the fetch must have moved it').toBe(
+      refAt(repo, 'refs/heads/metrics'),
     );
+
+    const { kind, output } = gate(repo);
+    expect(kind).toBe('refuse');
+    expect(output).toContain('4 days ago');
+  });
+
+  it("judges the main checkout's store from a linked worktree", () => {
+    const repo = repoWith([nightly(600)]);
+    const linked = `${repo}-linked`;
+    scratch.push(linked);
+    gitIn(repo, 'worktree', 'add', '--detach', linked);
+
+    expect(gate(linked).kind).toBe('go');
   });
 
   it('sends you to Actions when the branch is no fresher', () => {

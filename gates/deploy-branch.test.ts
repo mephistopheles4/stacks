@@ -26,10 +26,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { GATED_SERIES } from '../scripts/lib/metrics-read.ts';
-import { RECORD_DIR } from '../scripts/lib/metrics-record.ts';
+import { RECORD_DIR, STATE_FILE } from '../scripts/lib/metrics-record.ts';
 import { renderMetrics, type RunFacts } from '../scripts/lib/metrics.ts';
 import { branchDecision } from '../scripts/lib/deploy-branch.ts';
 import { gitOutput } from '../scripts/lib/git.ts';
+import { serializeState } from '../scripts/lib/trend-state.ts';
 import { readRepoFile, REPO_ROOT } from './repo.ts';
 
 /**
@@ -109,10 +110,9 @@ function freshNightly(): { name: string; document: string } {
  * one, the guard is the real guard, and git really does resolve the branch —
  * nothing is stubbed except the checkout being asked about.
  *
- * It also carries a fresh trend record at `refs/remotes/origin/metrics` — the
- * mirror `pnpm trend:sync` leaves behind, planted with `update-ref` exactly as
- * G39 does — so the run that crosses the branch guard reaches the vault
- * refusal rather than the freshness one. Each test here wants to observe one
+ * It also carries a fresh trend record, named by `.trend/state.json` as a sync
+ * leaves it and planted as G39 plants it, so the run that crosses the branch
+ * guard reaches the vault refusal rather than the freshness one. Each test here wants to observe one
  * decision, and this is the other decision on the path to the sentinel.
  */
 function repoOn(branch: string): string {
@@ -149,10 +149,12 @@ function repoOn(branch: string): string {
   const record = freshNightly();
   mkdirSync(join(dir, RECORD_DIR), { recursive: true });
   writeFileSync(join(dir, RECORD_DIR, record.name), record.document, 'utf8');
-  git('update-ref', 'refs/remotes/origin/metrics', commit('records'));
-  // The record is on the mirrored ref, not on the branch under test — the
-  // working tree goes back to the fixture it was, and HEAD stays on `branch`.
+  const tip = commit('records');
+  // The record is not on the branch under test: the working tree goes back to the
+  // fixture it was, and HEAD stays on `branch`.
   git('reset', '--hard', '--quiet', 'HEAD~1');
+  mkdirSync(join(dir, '.trend'), { recursive: true });
+  writeFileSync(join(dir, '.trend', STATE_FILE), serializeState({ tip, imported: [] }), 'utf8');
   return dir;
 }
 
@@ -392,7 +394,7 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     // a merge, by two unrelated mechanisms, with every pull request green. This
     // runs the same checkout, with no planted record and no `GIT_DIR`, down
     // the same path, on every pull request: the state behind the first
-    // incident (a checkout with no metrics mirror) and the cold spawn behind
+    // incident (a checkout with no imported record) and the cold spawn behind
     // the second.
     //
     // ⚠️ **What it does not prove.** `--any-branch` returns before git is read,
@@ -426,10 +428,10 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
 
     // ⚠️ **Not `PAST_THE_GUARD`, and the difference is the whole bug this
     // line was written for.** The vault refusal sits past G39's freshness
-    // check, which reads a mirrored `refs/remotes/origin/metrics` that **no
-    // `actions/checkout` has** — so on a CI checkout of `main` the run
+    // check, which reads the commit a sync imported, and **no
+    // `actions/checkout` has one** — so on a CI checkout of `main` the run
     // refuses on the record and never reaches the vault at all. The scratch
-    // repositories above can plant that mirror; this one is the real
+    // repositories above can plant that; this one is the real
     // checkout by definition and cannot. So the sentinel moves *upstream* of
     // every environment-dependent check to the one line that is printed
     // unconditionally at step 0b — which `fail()` never returning makes
@@ -438,8 +440,8 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     //
     // It was invisible until it was red on `main` and nowhere else: CI on
     // `pull_request` is never on `main`, so no pull request can run this
-    // branch of it. The old sentinel also held only while the owner's local
-    // mirror was fresh, and would have failed on their machine after four
+    // branch of it. The old sentinel also held only while the owner's last
+    // sync was fresh, and would have failed on their machine after four
     // quiet days. **The test above is this branch's pull-request twin** — the
     // same checkout and the same path, through `--any-branch` — and the one
     // thing it cannot carry is the `main` decision itself, which stays here.
@@ -456,8 +458,7 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     // so a cost that grows is now red before a merge rather than after one.
     //
     // ⚠️ **#270 blamed the trend record growing from 8 series to 20, and on CI
-    // that cannot be the cost.** Step 0b reads the mirrored ref, not `.trend/`,
-    // and a CI checkout has no mirror — so it prints `no record yet` and
+    // that cannot be the cost.** A CI checkout has no imported record — so it prints `no record yet` and
     // renders no series at all. What the budget covers is the spawn itself on
     // a loaded runner.
     //
@@ -469,9 +470,8 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     //
     // **`--stop-after-record` is what keeps it under that number.** Until
     // #321 the run ended just after step 0b only because an `actions/checkout`
-    // has no `refs/remotes/origin/metrics` mirror, so G39 (`metrics-freshness`)
-    // refused — the absence of a ref, not a stop anybody built, and a workflow
-    // that fetched the ref would have let the run go on. The stop sits before
-    // G39's verdict, so where this run ends no longer depends on that ref.
+    // has no imported record, so G39 (`metrics-freshness`) refused — an absence,
+    // not a stop anybody built. The stop sits before G39's verdict, so where this
+    // run ends no longer depends on it.
   });
 });

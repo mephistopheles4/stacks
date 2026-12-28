@@ -437,7 +437,7 @@ export function renderRefusal(
     probe.kind === 'newer'
       ? `\n\n  The branch holds ${String(probe.newer)} record(s) this machine has not imported, so this\n` +
         '  is a store that is behind rather than a pipe that has stopped:\n' +
-        '      pnpm trend:sync'
+        '      pnpm trend:sync   (in the main checkout)'
       : probe.kind === 'same'
         ? `\n\n  The branch is no fresher${
             probe.branchNewest === undefined ? '' : `, newest row ${probe.branchNewest}`
