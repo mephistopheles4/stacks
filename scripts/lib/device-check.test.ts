@@ -179,7 +179,7 @@ describe('the room a device draws', () => {
       'utf8',
     );
     const uploaded = [...workflow.matchAll(/device-screenshots\/([a-z-]+)\.png/g)].map((m) => m[1]);
-    expect(uploaded).toHaveLength(7);
+    expect(uploaded).toHaveLength(5);
     expect(
       DEVICES.flatMap(visitsOf)
         .map((v) => v.slug)
