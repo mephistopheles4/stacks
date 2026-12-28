@@ -70,7 +70,9 @@ import {
 } from './lib/ratchet-inputs.ts';
 import { readRenovations } from './lib/renovations.ts';
 import { gitOutput } from './lib/git.ts';
+import { deployProblems, GIT_ANSWER_MS } from './lib/checkout.ts';
 import { branchDecision } from './lib/deploy-branch.ts';
+import { optionRefusal } from './lib/deploy-options.ts';
 import { trendGate } from './lib/trend-gate.ts';
 import { storedRecords } from './lib/metrics-record.ts';
 import { readDeclarations } from './lib/mutation-score.ts';
@@ -82,6 +84,10 @@ import { REPO_ROOT } from './lib/repo-root.ts';
 import { runShell } from './lib/run.ts';
 import { emptyScopes, sourceFiles } from './lib/scope-check.ts';
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
+
+// Before anything else runs, so a mistyped `--dry-run` cannot become a deploy. No flag clears this.
+const optionProblem = optionRefusal(process.argv.slice(2));
+if (optionProblem !== undefined) fail(optionProblem);
 
 // The same loader the CLI uses, rather than a third hand-rolled `.env` parser:
 // a real environment variable still wins, so `SITE_URL=... pnpm deploy` does
@@ -242,6 +248,23 @@ function assertPublishableBranch(): void {
   );
   if (decision.kind === 'override') console.log(decision.line);
   if (decision.kind === 'refuse') fail(decision.message);
+}
+
+/**
+ * Refuses to publish unsaved changes to tracked files, or a `main` that is not GitHub's, for
+ * `deployProblems` to find.
+ *
+ * **`--dry-run` and `--check-only` say it and go on**, since neither uploads. `--any-branch` clears
+ * the comparison with GitHub's `main` and never the unsaved changes. Not asked beside
+ * `--stop-after-record`, which publishes nothing and must end where it always does (#321).
+ */
+if (!stopAfterRecord) {
+  if (!anyBranch) console.log('asking GitHub for its main');
+  const problems = deployProblems((args) => gitOutput(args, REPO_ROOT, GIT_ANSWER_MS), {
+    anyBranch,
+  });
+  if (problems.length > 0 && !dryRun && !checkOnly) fail(problems.join('\n'));
+  for (const problem of problems) console.warn(`\n! a deploy would stop here: ${problem}`);
 }
 
 // SITE_URL is required rather than optional. Without it the build emits a

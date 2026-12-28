@@ -117,7 +117,10 @@ function tagsLine(tags: readonly string[]): string | undefined {
  */
 function readingLine(book: LibraryBook): string {
   const parts: string[] = [book.status];
-  if (book.finished !== undefined) parts.push(`finished ${book.finished}`);
+  // `finished` on a book being read is an earlier reading's date, and on an abandoned one it is the
+  // day the book was given up.
+  const ended = book.status === 'reading' ? undefined : book.finished;
+  if (ended !== undefined) parts.push(book.status === 'abandoned' ? ended : `finished ${ended}`);
   else if (book.started !== undefined) parts.push(`started ${book.started}`);
   if (book.rating !== undefined) parts.push('★'.repeat(book.rating));
   return parts.join(' · ');
@@ -135,7 +138,8 @@ function objectLine(book: LibraryBook): string | undefined {
   if (book.publisher !== undefined) parts.push(book.publisher);
   const year = publicationYear(book.published);
   if (year !== undefined) parts.push(year);
-  if (book.pages !== undefined) parts.push(`${String(book.pages)} pages`);
+  if (book.pages !== undefined)
+    parts.push(`${String(book.pages)} page${book.pages === 1 ? '' : 's'}`);
   // Shown only when declared, never inferred from the shelf's per-book hash: the
   // card must not present a guess as a fact.
   if (book.binding !== undefined) parts.push(book.binding);

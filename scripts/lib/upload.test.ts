@@ -106,10 +106,13 @@ describe('uploadEnv — the upload gets no .env key it does not need', () => {
         Cf_Send_Telemetry: 'true',
         Do_Not_Track: '0',
         Cf_Delegation: '',
+        INVENTED_CF_KEY: 'planted-key',
         KEPT: '1',
       },
-      ['CLOUDFLARE_API_TOKEN', 'CF_AUTH_PROFILE_X', 'GOOGLE_BOOKS_API_KEY'],
+      ['CLOUDFLARE_API_TOKEN', 'CF_AUTH_PROFILE_X', 'GOOGLE_BOOKS_API_KEY', 'INVENTED_CF_KEY'],
     );
+    // Only a name that starts as one of cf's is cf's.
+    expect(env['INVENTED_CF_KEY']).toBeUndefined();
     expect(env['CLOUDFLARE_API_TOKEN']).toBe('planted-token');
     expect(env['CF_AUTH_PROFILE_X']).toBe('kept');
     expect(env['GOOGLE_BOOKS_API_KEY']).toBeUndefined();

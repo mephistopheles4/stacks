@@ -43,6 +43,7 @@ describe('withoutShadowFetch', () => {
   it('undefines the flag at the top of the body three hands it', () => {
     const body = compile(withoutShadowFetch(new THREE.MeshStandardMaterial()), 'BODY');
     expect(body).toBe(`${NO_SHADOW_FETCH_LINE}\nBODY`);
+    expect(body).toMatch(/^#undef USE_SHADOWMAP$/m);
   });
 
   it('lands before the sampler is declared, in the body a MeshStandardMaterial compiles', () => {
