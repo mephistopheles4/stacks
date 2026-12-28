@@ -97,3 +97,13 @@ What must stay true of the default page's room and bookcase, each with the test 
 **C40.** The picker goes away while a book is in the hand, and while the Ask panel is open in a window at most 68rem wide, where the panel would cover it. Held by no test: it is a rule of the stylesheet, and only a browser lays it out.
 
 **C41.** The picker is a plate 44px high, with one ring round the whole of it on keyboard focus and 1rem text on a touch screen, and it covers no other control. Held by no test, for the reason in C40.
+
+## The globe
+
+**C42.** A press on the visible part of the globe turns the globe and not the room. A press beside it, on a thing in front of it, or with a book in the hand is the room's. Test: [`packages/site/src/shelf/room-globe.test.ts`](../../../packages/site/src/shelf/room-globe.test.ts), "turns it the way the hand goes, lets it spin on, and never reaches the room" and the cases of "a press that is the room’s".
+
+**C43.** A second finger gives the first back to the room, so a pinch that starts on the globe moves the camera. Test: [`packages/site/src/shelf/room-globe.test.ts`](../../../packages/site/src/shelf/room-globe.test.ts), "gives the first finger back to the room when a second comes down, for a pinch".
+
+**C44.** A globe that is let go keeps the hand's speed and slows down to rest, farther on after a harder flick. For a visitor who asks for less motion it stops where it is let go. Test: [`packages/site/src/shelf/globe-spin.test.ts`](../../../packages/site/src/shelf/globe-spin.test.ts), "spins on the way it was flicked, farther after a harder flick", "stays where it is let go for a visitor who asks for less motion".
+
+**C45.** The light on the globe stays while the map turns. Held by no test.

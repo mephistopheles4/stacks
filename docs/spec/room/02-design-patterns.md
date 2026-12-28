@@ -10,6 +10,7 @@ How the default page draws a bookcase in a room, and the reasons a person changi
 - [How a room loads, and how it fails](#how-a-room-loads-and-how-it-fails)
 - [The GLB carries the room's data](#the-glb-carries-the-rooms-data)
 - [The room is unlit](#the-room-is-unlit)
+- [The globe turns under a still light](#the-globe-turns-under-a-still-light)
 - [Two texture sets and one worker](#two-texture-sets-and-one-worker)
 - [The bake is committed with its record](#the-bake-is-committed-with-its-record)
 - [The camera turns about an anchor](#the-camera-turns-about-an-anchor)
@@ -58,6 +59,12 @@ Every room mesh is a `MeshBasicMaterial` with its light baked into its textures,
 The room is dark, so a book in the hand would be dark too. [`pickup.ts`](../../../packages/site/src/shelf/pickup.ts) fades the room's lights out of the held book's pass and fades in a key and a fill that travel with the camera. They are invisible outside a room, because every visible light is counted in every lit program.
 
 [ADR-0088](../../adr/0088-one-program-samples-the-shadow-map-in-two-draws.md) · [ADR-0164](../../adr/0164-the-room-is-the-default-page-and-the-glb-carries-its-camera-and-lights.md)
+
+## The globe turns under a still light
+
+The scriptorium's floor globe can be turned, behind `?clickables` until the phone check has tried it. Its light is baked, so the mesh itself must not turn: its bright side would go round with it. When the room has loaded, [`room-globe.ts`](../../../packages/site/src/shelf/room-globe.ts) takes the ball's triangles out of the baked mesh and draws a sphere there with two pictures, laid out by longitude and latitude about the globe's own axis. The colour slides round the axis, and the light stays. [`globe_lift.py`](../../../packages/site/rooms/scriptorium/globe_lift.py) reads both back out of the bake and [`globe_maps.py`](../../../packages/site/rooms/scriptorium/globe_maps.py) writes them, so a new bake of the `scans` sheet needs both run again. They are served from `public/room-globe/`, since the room gates take every folder under `public/rooms/` for a whole baked room.
+
+A press on the visible ball is taken before the canvas hears it, and is the globe's to its end. A second finger announces the first to the canvas again, because the camera counts only the fingers whose press it saw. [`globe-spin.ts`](../../../packages/site/src/shelf/globe-spin.ts) works the angle out from the time since the globe was let go, so it stops at the same place at any frame rate.
 
 ## Two texture sets and one worker
 
