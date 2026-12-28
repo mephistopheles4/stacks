@@ -197,6 +197,14 @@ read no shadow map, which keeps them clear of
 [the one program that may](../../adr/0088-one-program-samples-the-shadow-map-in-two-draws.md).
 In a room the held book has a light of its own, so a dark room does not swallow it.
 
+A book in its slot is hidden by the upright and the books beside it. A book in the hand
+is hidden by nothing, however close the camera is: the held place can lie across a
+shelf board, which would cut the book. The change from one to the other runs with the
+turn, by squeezing the book's depths towards the camera, and ends with the room's depth
+cleared ([`held-depth.ts`](../../../packages/site/src/shelf/held-depth.ts)). It is not a
+switch at the end of the slide, because a book slides out by less than its own depth and
+would show through its neighbours in one frame.
+
 A lost WebGL context puts every book back at once, with no motion, and no pickup is
 resumed after the shelf is rebuilt.
 
