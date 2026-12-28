@@ -318,10 +318,10 @@ describe('route', () => {
   });
 
   it('leaves a file no scope declares outside, silently', () => {
-    const routed = route(['docs/plan.md', 'packages/cli/src/index.ts'], declarations);
+    const routed = route(['docs/gates.md', 'packages/cli/src/index.ts'], declarations);
 
     expect(routed.measured).toEqual([]);
-    expect(routed.outside).toEqual(['docs/plan.md', 'packages/cli/src/index.ts']);
+    expect(routed.outside).toEqual(['docs/gates.md', 'packages/cli/src/index.ts']);
   });
 
   it('drops a spec, which is in no population', () => {
