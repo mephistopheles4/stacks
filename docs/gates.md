@@ -266,21 +266,24 @@ checked in silence — and is raised as the corpus grows.
 
 **A guide's code names things too, and sessions follow the names.** The guides
 kept naming a retired page and a removed command. So in every tracked page
-except the decisions, the logs and the invented notes:
+except the decisions, the logs, the changelog and the invented notes:
 
 - a path in backticks that starts at a top-level folder, or ends in a source
-  file's name, must be tracked by git. A path that is never committed goes in
+  file's name (`.ts`, `.astro`, `.py`, `.md`), must be tracked by git, whole or
+  as the end of a longer path. A path that is never committed goes in
   `NEVER_COMMITTED` with its reason, and an entry nothing needs is red;
-- `pnpm <name>`, in backticks or a fence, must be a script, an installed tool
-  or one of pnpm's own commands;
-- a test title quoted after a claim's `Test:` must be in a test file that claim
-  links. ⚠️ That the title exists does not say the test holds the claim.
+- `pnpm <name>`, in backticks or a fence, must be a script, the package name of
+  a root dev dependency, or one of pnpm's own commands;
+- a test title quoted after a claim's first link to a test file must be in
+  a test file that claim links. ⚠️ It is matched as text, so part of a longer
+  title passes, and that a title exists does not say the test holds the claim.
 
-What it does not read: a bare file name, a path in a fence, any other path with
-a slash (`origin/main`, `dist/`), a glob, a `<placeholder>`, and a `pnpm` name
-that follows a flag. Reading every path with a slash gave mostly false alarms.
-So a path whose top-level folder is itself gone is read only when it ends in a
-source file's name.
+What it does not read: a bare file name, a path in a fence or against other
+punctuation, any other path with a slash (`origin/main`, `dist/`), a glob, a
+`<placeholder>`, a `pnpm` name that follows a flag, and what follows the name,
+such as the command after `pnpm stacks` or `pnpm exec`. Reading every path with
+a slash gave mostly false alarms. So a path whose top-level folder is itself
+gone is read only when it ends in a source file's name.
 
 **The slug is `github-slugger`'s — the offline reimplementation of GitHub's
 anchors that G29 follows — and not a hand-kept imitation of it.** A slug that

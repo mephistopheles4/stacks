@@ -424,7 +424,8 @@ function namedPaths(source: string, tracked: ReadonlySet<string>): Named[] {
   ).filter(
     ({ name }) =>
       !name.startsWith('../') &&
-      (tracked.has(name.split('/')[0] ?? '') || /\.(ts|js|mjs|astro|py|md)$/.test(name)),
+      !/^docs\/\d+-[\w-]+$/.test(name) && // a branch, `docs/<issue>-<slug>`
+      (tracked.has(name.split('/')[0] ?? '') || /\.(ts|astro|py|md)$/.test(name)),
   );
 }
 
@@ -452,7 +453,7 @@ function unneededEntries(paths: readonly string[], tracked: ReadonlySet<string>)
 
 /** Each `pnpm <name>`, in inline code or a fence. One with a flag before the name is not read. */
 function pnpmNames(source: string): Named[] {
-  const pattern = /(?<![\w./-])pnpm\s+(?:run\s+)?([a-z][\w-]*(?::[\w-]+)*)/g;
+  const pattern = /(?<![\w./-])pnpm\s+(?:run\s+)?([a-z][\w-]*(?::[\w-]+)*)(?![\w*]|:\*)/g;
   const prose = withoutFences(source).split('\n');
   const fenced = source
     .split('\n')
@@ -490,7 +491,7 @@ describe('G29 — a path or a command a guide names exists', () => {
   it('refuses a dead path, and leaves what is not a path of this repo', () => {
     const source = [
       'live `docs/gates.md:12`, `gates/`, `node scripts/deploy.ts --dry-run`, `covers/cover-keys.ts`',
-      'not read `origin/main`, `dist/`, `@stacks/core`, `docs/adr/*.md`, `docs/log/<date>.md`',
+      'not read `origin/main`, `dist/`, `@stacks/core`, `docs/adr/*.md`, `docs/67-a-branch`',
       '```',
       'docs/fenced.md',
       '```',
@@ -510,7 +511,7 @@ describe('G29 — a path or a command a guide names exists', () => {
   it('refuses a dead pnpm name, in a sentence or in a fence', () => {
     const source = [
       'live `pnpm test`, `pnpm install`, `pnpm run build`, `pnpm tsx x.ts`, `pnpm --filter a gone`',
-      'dead `pnpm smoke:render`',
+      'dead `pnpm smoke:render`, `pnpm run gone:too`, and not read `pnpm mutation:*`',
       '```sh',
       'pnpm gone && pnpm lint',
       '```',
@@ -518,6 +519,7 @@ describe('G29 — a path or a command a guide names exists', () => {
 
     expect(deadPnpmNames(source)).toEqual([
       { name: 'smoke:render', line: 2 },
+      { name: 'gone:too', line: 2 },
       { name: 'gone', line: 4 },
     ]);
   });
@@ -576,37 +578,48 @@ describe('G29 — a path or a command a guide names exists', () => {
   });
 });
 
-/** The quoted titles after a claim's `Test:` that are in none of the test files the claim links. */
-function deadTitles(source: string, read: (target: string) => string): Named[] {
+/** Every title a claim quotes after its first link to a test file, and whether a linked file has it. */
+function quotedTitles(
+  source: string,
+  read: (target: string) => string,
+): (Named & { exists: boolean })[] {
   return source.split('\n').flatMap((text, index) => {
-    const files = [...text.matchAll(/\]\(([^)\s#]+\.test\.ts)\)/g)].map((m) => read(m[1] ?? ''));
-    const tests = files.join('\n').replace(/\\(['"`])/g, '$1');
-    const quoted =
-      files.length === 0
-        ? ''
-        : text
-            .split(/\bTests?:/)
-            .slice(1)
-            .join(' ');
-    return [...quoted.matchAll(/"([^"]+)"/g)]
-      .map((match) => ({ name: match[1] ?? '', line: index + 1 }))
-      .filter(({ name }) => !tests.includes(name));
+    const links = [...text.matchAll(/\]\(([^)\s#]+\.test\.ts)\)/g)];
+    const tests = links
+      .map((link) => read(link[1] ?? ''))
+      .join('\n')
+      .replace(/\\(['"`])/g, '$1');
+    const quoted = links[0] === undefined ? '' : text.slice(links[0].index);
+    return [...quoted.matchAll(/"([^"]+)"/g)].map(([, name = '']) => ({
+      name,
+      line: index + 1,
+      exists: tests.includes(name),
+    }));
   });
 }
 
 describe('G29 — a test title a claim quotes exists', () => {
   it('refuses a title that is in none of the linked files', () => {
-    const claim = '**C1.** A "word". Test: [`a`](a.test.ts), "keeps it" · "lost it".';
-    expect(deadTitles(claim, () => "it('keeps it', …)")).toEqual([{ name: 'lost it', line: 1 }]);
+    const claim = '**C1.** A "word", held by [`a`](a.test.ts), "keeps it" · "lost it".';
+    expect(quotedTitles(claim, () => "it('keeps it', …)").filter(({ exists }) => !exists)).toEqual([
+      { name: 'lost it', line: 1, exists: false },
+    ]);
   });
 
   it('quotes no dead title in a claims page', () => {
-    const pages = guides().filter(({ path }) => path.endsWith('/04-claims.md'));
-    const dead = expectFound(pages, 'claims pages', 5).flatMap(({ path, source }) =>
-      deadTitles(source, (target) => readRepoFile(posix.join(posix.dirname(path), target))).map(
-        ({ name, line }) => `${path}:${line} → "${name}"`,
-      ),
-    );
+    // A linked file that is gone holds no title, and is the link check's to name.
+    const read = (path: string): string =>
+      existsSync(join(REPO_ROOT, path)) ? readRepoFile(path) : '';
+    const titles = guides()
+      .filter(({ path }) => path.endsWith('/04-claims.md'))
+      .flatMap(({ path, source }) =>
+        quotedTitles(source, (target) => read(posix.join(posix.dirname(path), target))).map(
+          (title) => ({ ...title, path }),
+        ),
+      );
+    const dead = expectFound(titles, 'test titles quoted in the claims pages', 450)
+      .filter(({ exists }) => !exists)
+      .map(({ path, line, name }) => `${path}:${line} → "${name}"`);
     expect(
       dead,
       'a claim quotes a test title that is in none of the test files it links. Quote the title ' +
