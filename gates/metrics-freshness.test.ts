@@ -463,6 +463,15 @@ describe('G39 — one fetch, two messages', { timeout: SPAWN_BUDGET_MS }, () => 
     expect(output).toContain('4 days ago');
   });
 
+  it("judges the main checkout's store from a linked worktree", () => {
+    const repo = repoWith([nightly(600)]);
+    const linked = `${repo}-linked`;
+    scratch.push(linked);
+    gitIn(repo, 'worktree', 'add', '--detach', linked);
+
+    expect(gate(linked).kind).toBe('go');
+  });
+
   it('sends you to Actions when the branch is no fresher', () => {
     // Same symptom, opposite fix. Getting this backwards sends somebody to look
     // at CI while their own store is the thing that is behind.

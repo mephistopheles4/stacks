@@ -94,6 +94,7 @@ import {
   isFastForward,
   readRecord,
   selectNewRecords,
+  STATE_FILE,
   storedRecords,
   type FetchedRecord,
 } from './lib/metrics-record.ts';
@@ -108,7 +109,7 @@ const TSDB = join(STORE, 'tsdb');
 /** Surface D's rows. **Never on the branch** — that is what keeps both ends credential-free. */
 const LOCAL = join(STORE, 'local');
 const INCOMING = join(STORE, 'incoming.prom');
-const STATE = join(STORE, 'state.json');
+const STATE = join(STORE, STATE_FILE);
 const CONFIG = join(STORE, 'prometheus.yml');
 
 /**
@@ -914,13 +915,19 @@ async function main(): Promise<number> {
   // the store down. That is what "restarts Prometheus" means here, and it is
   // also what makes the new blocks visible without waiting for a reload.
   stopStore();
-  if (rebuild) rmSync(TSDB, { recursive: true, force: true });
+  if (rebuild) {
+    // The state goes first: a rebuild that fails must not leave a file naming records
+    // the store no longer holds, because the deploy's check trusts it.
+    rmSync(STATE, { force: true });
+    rmSync(TSDB, { recursive: true, force: true });
+  }
   mkdirSync(TSDB, { recursive: true });
 
   try {
     backfill();
   } catch (error) {
-    // Nothing was imported, so the state is still true. Bring the store back
+    // Nothing was imported, so the state is still true (a rebuild has none by now).
+    // Bring the store back
     // up regardless — it was stopped by this command, and leaving it down is a
     // second fault on top of the one being reported.
     startStore();

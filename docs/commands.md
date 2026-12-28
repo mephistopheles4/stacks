@@ -1167,10 +1167,9 @@ again, so the only record a second run adds is surface D's own.
 **It also imports the renovation markers**, which are the orange vertical lines
 on the page. They are rendered from `renovations.json` in the repository rather
 than read off the branch — a renovation is a repository fact, so CI emits none —
-and the store remembers them **by a digest of the document** rather than by
-filename, because that one document is rewritten where a record is immutable.
-So an unchanged file re-imports nothing, and an appended entry re-imports the
-whole set once. ⚠️ **An entry appended on a day no nightly ran still syncs**: it
+and the store remembers them **by a digest of each entry** rather than by
+filename, because they all live in one file. So an unchanged file re-imports
+nothing, and an appended entry imports only itself. ⚠️ **An entry appended on a day no nightly ran still syncs**: it
 is the one thing that can make an otherwise empty import worth doing, and taking
 the *nothing new* path would leave the page with no line at the moment the
 counting rule changed. `--rebuild` re-imports them with everything else.
@@ -1220,7 +1219,7 @@ off* is a weakness of the **store**, never of the **record**.
 
 **<http://localhost:3000/d/stacks-trend-layer>**, and the sync brings it up. It is
 a second pinned container, `stacks-grafana`, provisioned **read-only from
-[`grafana/`](../grafana) in this repository** — one datasource, one dashboard,
+[`grafana/`](../grafana) in this repository** — one datasource, two dashboards,
 `allowUiUpdates: false`, nothing mounted for it to write to.
 
 **Read panel 1 before panel 2, and the page says so at the top.** Panel 1 asks
@@ -1262,12 +1261,13 @@ them, and a version disagreement between the two surfaces as *the sync worked an
 the dashboard is empty*. A `promtool` on your PATH is deliberately not used. See
 [ADR-0058](adr/0058-the-trend-store-is-a-container.md).
 
-⚠️ **A container is reused only when its image *and* its mount match.** A
+⚠️ **A container is reused only when its image, mounts, ports and settings match**,
+so a setting added here reaches a running dashboard at the next sync. A
 `stacks-prometheus` left by another checkout of this repo keeps that checkout's
 `.trend/`, so the sync would write blocks here and Prometheus would serve there.
 `pnpm worktree` makes two checkouts on one machine the ordinary case, and the
 container name is global to the Docker daemon. A mismatch recreates the container
-and says which path it was serving.
+and says what differed.
 
 If Docker is not answering, the command says so and imports nothing. The next run
 imports those records instead: the store's state advances only after a backfill

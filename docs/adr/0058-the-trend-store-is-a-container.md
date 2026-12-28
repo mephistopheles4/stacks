@@ -21,8 +21,8 @@ Taking both from one pinned tag makes it unrepresentable rather than unlikely.
 
 **Pinned, for the reason every other tool here is pinned.** A tag is mutable. A
 store that changes under you is not a record of anything, and the calibration
-window the ratchet's floors depend on is twenty runs long — long enough for an
-image to move twice.
+window the ratchet's floors depend on is ten runs over different code, long enough
+for an image to move.
 
 ## What it costs, stated rather than discovered
 
@@ -58,3 +58,6 @@ and a local Prometheus and does not say where either comes from; the environment
 finding it rests on was itself measured against `prom/prometheus` in Docker
 ([`docs/progress.md`](https://github.com/mephistopheles4/stacks/blob/bd9a080/docs/progress.md)), which is what made the single-image
 answer the obvious one to check first.
+
+**Edited on 2026-12-28 ([STACKS-66](https://linear.app/mephistopheles4/issue/STACKS-66)):** the calibration
+window is given at its length today, ten runs.
