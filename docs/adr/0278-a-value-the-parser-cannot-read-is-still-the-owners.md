@@ -14,7 +14,7 @@ A command that fills gaps in a note asks the adapter which keys hold a value, an
 - **`updateBook` edits the value and no other byte**, and reads its own edit back before it writes. It used to rewrite the fences, every line ending in the properties and the comment beside the value. [ADR-0011](0011-frontmatter-ordering-and-updates.md) still holds: a list is left alone.
 - **A note that is not UTF-8, or an edit that does not read back as asked, is refused.** Nothing is written, and a run over many notes goes on and names the note at the end.
 
-`covers --bigger` and `order --renumber` replace values on purpose, and still do. They leave a value they cannot read, because an undo or a renumbering could not bring it back.
+`covers --bigger` and `order --renumber` replace values on purpose, and still do. They leave a value they cannot read, because an undo or a renumbering could not bring it back. So does `covers --undo`, for a source typed after the swap.
 
 ## What it costs
 

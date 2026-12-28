@@ -47,12 +47,17 @@ export function editBlock(
     edited = next;
   }
 
-  const wanted = Object.fromEntries(
-    Object.entries({ ...before.data, ...Object.fromEntries(plain) }).filter(
-      ([, value]) => value !== undefined,
-    ),
-  );
-  return isDeepStrictEqual(parseBlock(edited)?.data, wanted) ? edited : undefined;
+  // A removed key may stay as an empty line, for the comment beside it.
+  const removed = new Set(plain.filter(([, value]) => value === undefined).map(([key]) => key));
+  const without = (data: object): object =>
+    Object.fromEntries(
+      Object.entries(data).filter(
+        ([key, value]) => !(removed.has(key) && (value ?? null) === null),
+      ),
+    );
+  const wanted = without({ ...before.data, ...Object.fromEntries(plain) });
+  const after = parseBlock(edited);
+  return after !== undefined && isDeepStrictEqual(without(after.data), wanted) ? edited : undefined;
 }
 
 function setKey(
@@ -76,6 +81,9 @@ function setKey(
 
   const lineStart = block.lastIndexOf('\n', at.colon) + 1;
   const newline = block.indexOf('\n', at.end);
+  if (block.slice(at.end, newline === -1 ? undefined : newline).includes('#')) {
+    return block.slice(0, at.colon + 1) + block.slice(at.end);
+  }
   return newline === -1
     ? block.slice(0, lineStart).replace(/\r?\n$/, '')
     : block.slice(0, lineStart) + block.slice(newline + 1);

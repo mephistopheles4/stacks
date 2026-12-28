@@ -4,14 +4,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { Command } from 'commander';
 import { terminalAsker } from './ask-line.ts';
+import { backfillReport } from './backfill-report.ts';
 import { loadEnv } from './env.ts';
-import {
-  enrichReport,
-  enrichSummary,
-  notChanged,
-  reportEntry,
-  type EnrichEntry,
-} from './enrich-report.ts';
+import { enrichReport, enrichSummary, reportEntry, type EnrichEntry } from './enrich-report.ts';
 import { writeOptions } from './import-options.ts';
 import { importSummary, outcomeLines } from './import-report.ts';
 import { metadataOptionsFromEnv } from './metadata-options.ts';
@@ -302,42 +297,12 @@ program
       dryRun: options.backfill !== true || options.dryRun === true,
     });
 
-    for (const outcome of result.outcomes) {
-      if (outcome.kind === 'recorded') {
-        console.log(`  ${outcome.source.padEnd(14)} ${outcome.title}`);
-      } else if (outcome.kind === 'already-known') {
-        console.log(`  ${outcome.source.padEnd(14)} ${outcome.title}   (already recorded)`);
-      } else if (outcome.kind === 'unreadable') {
-        console.warn(`  ${'?'.padEnd(14)} ${outcome.title}   (cover missing or unreadable)`);
-      } else if (outcome.kind === 'kept') {
-        console.warn(
-          `  ${'?'.padEnd(14)} ${outcome.title}   (left alone: cover_source holds a value Stacks cannot read)`,
-        );
-      }
-    }
-    const refused = result.outcomes.filter((outcome) => outcome.kind === 'refused');
-
-    const counts = [...result.bySource].sort((a, b) => b[1] - a[1]);
-    if (counts.length > 0) {
-      console.log('');
-      for (const [source, n] of counts) console.log(`  ${String(n).padStart(4)}  ${source}`);
-    }
-
-    if (options.backfill !== true) {
-      console.log(`\n${String(result.recorded)} book(s) have no cover_source.`);
-      console.log('run with --backfill to record it, inferred from each cover image');
-      if (refused.length > 0) console.log(notChanged(refused.map(({ title }) => title)));
-      return;
-    }
-
-    const verb = options.dryRun === true ? 'would record' : 'recorded';
-    console.log(`\n${verb} cover_source on ${String(result.recorded)} book(s)`);
-    if (options.dryRun !== true && result.recorded > 0) {
-      // Said out loud, because it is a guess written into files the owner
-      // edits by hand, and it will outlive anyone's memory of this run.
-      console.log('inferred from image dimensions, not observed at download time');
-    }
-    if (refused.length > 0) console.log(notChanged(refused.map(({ title }) => title)));
+    console.log(
+      backfillReport(result, {
+        backfill: options.backfill === true,
+        dryRun: options.dryRun === true,
+      }),
+    );
   });
 
 program
@@ -376,20 +341,14 @@ program
       return;
     }
 
-    const { written, refused } = await renumber(vault, shelved, {
+    const summary = await renumber(vault, shelved, {
       step,
       dryRun: options.dryRun === true,
       print: (line) => {
         console.log(line);
       },
     });
-
-    const verb = options.dryRun === true ? 'would renumber' : 'renumbered';
-    console.log(
-      `\n${verb} ${String(written)} of ${shelved.length} book(s), in steps of ${String(step)}` +
-        `\nleaving gaps so a book can be slotted in with a number between two others` +
-        notChanged(refused),
-    );
+    console.log(summary);
   });
 
 program

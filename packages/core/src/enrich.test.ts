@@ -106,6 +106,7 @@ describe('enrichBook', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     await rm(dir, { recursive: true, force: true });
   });
@@ -291,6 +292,5 @@ describe('enrichBook', () => {
     expect(after).toEqual(bytes);
     expect(covers).toEqual([]);
     expect(warn.lines).toHaveLength(1);
-    warn.restore();
   });
 });

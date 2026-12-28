@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObsidianAdapter } from './adapters/obsidian-adapter.ts';
 import { backfillCoverSources, type MeasureCover } from './backfill-covers.ts';
 import { spyOnWarn } from './test-support.ts';
@@ -31,6 +31,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await rm(vaultPath, { recursive: true, force: true });
 });
 
@@ -135,7 +136,7 @@ describe('backfillCoverSources', () => {
   });
 
   it('leaves a source it cannot read, and a note it cannot edit, and records the rest', async () => {
-    const warn = spyOnWarn();
+    spyOnWarn();
     const kept = 'type: book\ntitle: A Kept\ncover: covers/f.jpg\ncover_source: my own scan';
     await note('A Kept', kept);
     const latin1 = Buffer.from(
@@ -143,6 +144,9 @@ describe('backfillCoverSources', () => {
       'latin1',
     );
     await writeFile(join(vaultPath, 'Library', 'B Refused.md'), latin1);
+    // Its properties parse, and a new line under the braces would not.
+    const braces = '---\n{type: book, title: D Braces, cover: covers/f.jpg}\n---\n';
+    await writeFile(join(vaultPath, 'Library', 'D Braces.md'), braces);
     await note('C Empty', 'type: book\ntitle: C Empty\ncover: covers/f.jpg\ncover_source:');
 
     const result = await backfillCoverSources(vault, {
@@ -153,9 +157,11 @@ describe('backfillCoverSources', () => {
       { kind: 'kept', title: 'A Kept' },
       { kind: 'refused', title: 'B Refused' },
       { kind: 'recorded', title: 'C Empty', source: 'open-library' },
+      { kind: 'refused', title: 'D Braces' },
     ]);
+    expect(result.recorded).toBe(1);
+    expect(await readFile(join(vaultPath, 'Library', 'D Braces.md'), 'utf8')).toBe(braces);
     expect(await readFile(join(vaultPath, 'Library', 'A Kept.md'), 'utf8')).toContain(kept);
     expect(await readFile(join(vaultPath, 'Library', 'B Refused.md'))).toEqual(latin1);
-    warn.restore();
   });
 });

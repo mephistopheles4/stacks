@@ -238,10 +238,18 @@ async function usableCover(
 async function whyNotEditable(vault: VaultAdapter, book: BookRecord): Promise<string | undefined> {
   const held = await vault.keysWithValues(book.sourcePath);
   if (held === undefined) return 'its note cannot be edited safely';
-  // Undo puts back only a source it could read, so this one would be lost.
-  return book.coverSource === undefined && held.has('cover_source')
-    ? 'its cover_source holds a value that cannot be read'
-    : undefined;
+  // Neither a swap nor an undo could bring back a source it cannot read.
+  if (book.coverSource === undefined && held.has('cover_source')) {
+    return 'its cover_source holds a value that cannot be read';
+  }
+  // Tried before a cover moves: one of these keys may share its value with another.
+  const changes = {
+    cover_source: 'unknown',
+    ...(book.spineColor === undefined ? {} : { spine_color: 'unknown' }),
+  };
+  return (await vault.updateBook(book.sourcePath, changes, { preview: true }))
+    ? undefined
+    : 'its note cannot be edited safely';
 }
 
 /** Throws on a refusal: the steps after it depend on the note saying what it was told to. */
@@ -442,6 +450,11 @@ export async function undoSwap(vault: VaultAdapter, title: string): Promise<stri
     throw new Error(
       `the cover of "${printable(book.title)}" changed after the swap, so it is left alone; the old file is covers/${REPLACED_DIR}/${record.kept}`,
     );
+  }
+
+  const blocked = await whyNotEditable(vault, book);
+  if (blocked !== undefined) {
+    throw new Error(`the cover of "${printable(book.title)}" is left alone: ${blocked}`);
   }
 
   const replaced = join(vault.coverDir(), REPLACED_DIR);

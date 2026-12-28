@@ -20,6 +20,8 @@ describe('renumber', () => {
     await note('B', 'shelf_order: after A', 'Two.');
     await note('C', 'rating: 4', 'Caf\u00e9.');
     await note('D', 'rating: 4', 'Four.');
+    // Its properties parse, and a new line under the braces would not.
+    await writeFile(join(dir, 'Library', 'E.md'), '---\n{type: book, title: E}\n---\n');
   });
 
   afterEach(async () => {
@@ -35,7 +37,7 @@ describe('renumber', () => {
 
   const notes = async (): Promise<string[]> =>
     Promise.all(
-      ['A', 'B', 'C', 'D'].map((t) => readFile(join(dir, 'Library', `${t}.md`), 'latin1')),
+      ['A', 'B', 'C', 'D', 'E'].map((t) => readFile(join(dir, 'Library', `${t}.md`), 'latin1')),
     );
 
   const run = async (dryRun: boolean): ReturnType<typeof renumber> =>
@@ -46,15 +48,19 @@ describe('renumber', () => {
     });
 
   it('numbers the notes it can, and leaves and names the others', async () => {
-    const [a, b, c, d] = await notes();
+    const [a, b, c, d, e] = await notes();
 
-    expect(await run(false)).toEqual({ written: 2, refused: ['C'] });
+    const summary = await run(false);
+
+    expect(summary).toContain('\nrenumbered 2 of 5 book(s)');
+    expect(summary).toMatch(/not changed[^]*\n {2}C\n {2}E$/);
 
     expect(await notes()).toEqual([
       a?.replace('shelf_order: 3', 'shelf_order: 10'),
       b,
       c,
       d?.replace('rating: 4', 'rating: 4\nshelf_order: 40'),
+      e,
     ]);
     expect(printed.join('\n')).toMatch(/B — left alone: shelf_order/);
   });
@@ -63,21 +69,21 @@ describe('renumber', () => {
     const books = await vault.listBooks();
     await rm(join(dir, 'Library', 'A.md'));
 
-    const { written } = await renumber(vault, books, {
+    const summary = await renumber(vault, books, {
       step: 10,
       dryRun: false,
       print: (line) => printed.push(line),
     });
 
-    expect(written).toBe(1);
+    expect(summary).toContain('renumbered 1 of 5');
     expect(printed.join('\n')).toMatch(/! A — ENOENT/);
   });
 
   it('writes nothing on a dry run, and says the same', async () => {
     const before = await notes();
 
-    expect(await run(true)).toEqual({ written: 2, refused: ['C'] });
-    expect(printed.join('\n')).toMatch(/10 {2}A\n.*\n +40 {2}D/);
+    expect(await run(true)).toMatch(/would renumber 3 of 5[^]*\n {2}C$/);
+    expect(printed.join('\n')).toMatch(/10\s+A\n[^]*40\s+D/);
 
     expect(await notes()).toEqual(before);
   });

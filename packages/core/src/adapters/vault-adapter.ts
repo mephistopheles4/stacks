@@ -3,7 +3,8 @@ import type { BookInput, BookRecord } from '../types.ts';
 
 /**
  * Frontmatter keys to set, by their contract names (`shelf_order`, not
- * `shelfOrder`). `undefined` removes the key.
+ * `shelfOrder`). `undefined` removes the key, or only its value when a comment
+ * stands beside it.
  */
 export type FrontmatterChanges = Readonly<Record<string, string | number | boolean | undefined>>;
 
@@ -62,8 +63,13 @@ export interface VaultAdapter {
    *
    * **Returns `false` when the note was refused**, with a warning naming it and
    * nothing written: it is not UTF-8, or the edit would not read back as asked.
+   * With `preview` it writes nothing and returns whether it would have.
    */
-  updateBook(sourcePath: string, changes: FrontmatterChanges): Promise<boolean>;
+  updateBook(
+    sourcePath: string,
+    changes: FrontmatterChanges,
+    options?: { preview?: boolean },
+  ): Promise<boolean>;
 
   /**
    * Add one format to a note's `formats` list, and change nothing else.

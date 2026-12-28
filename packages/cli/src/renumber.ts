@@ -1,4 +1,5 @@
 import type { BookRecord, VaultAdapter } from '@stacks/core';
+import { notChanged } from './enrich-report.ts';
 
 /**
  * What `stacks order --renumber` does to the notes, apart from the command so a
@@ -6,6 +7,7 @@ import type { BookRecord, VaultAdapter } from '@stacks/core';
  *
  * It writes over a number, on purpose. It does not write over a `shelf_order`
  * that holds anything else: that is something the owner wrote (ADR-0278).
+ * Returns the closing lines.
  */
 export async function renumber(
   vault: Pick<VaultAdapter, 'keysWithValues' | 'updateBook'>,
@@ -15,7 +17,7 @@ export async function renumber(
     readonly dryRun: boolean;
     readonly print: (line: string) => void;
   },
-): Promise<{ written: number; refused: string[] }> {
+): Promise<string> {
   let written = 0;
   const refused: string[] = [];
 
@@ -46,5 +48,10 @@ export async function renumber(
     }
   }
 
-  return { written, refused };
+  return (
+    `\n${options.dryRun ? 'would renumber' : 'renumbered'} ${String(written)} of ` +
+    `${String(shelved.length)} book(s), in steps of ${String(options.step)}\n` +
+    'leaving gaps so a book can be slotted in with a number between two others' +
+    notChanged(refused)
+  );
 }

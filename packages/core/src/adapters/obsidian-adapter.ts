@@ -131,7 +131,11 @@ export class ObsidianAdapter implements VaultAdapter {
    * untouched. These are files the owner edits by hand; a tool that reformats
    * them on every write would be a tool you stop pointing at your vault.
    */
-  async updateBook(sourcePath: string, changes: FrontmatterChanges): Promise<boolean> {
+  async updateBook(
+    sourcePath: string,
+    changes: FrontmatterChanges,
+    options: { preview?: boolean } = {},
+  ): Promise<boolean> {
     const { path, source, block, start, eol, isUtf8 } = await this.#openForEdit(sourcePath);
     const edited = isUtf8 ? editBlock(block, changes, eol) : undefined;
     if (edited === undefined) {
@@ -139,7 +143,7 @@ export class ObsidianAdapter implements VaultAdapter {
       return false;
     }
 
-    if (edited !== block) {
+    if (edited !== block && options.preview !== true) {
       await writeFile(
         path,
         source.slice(0, start) + edited + source.slice(start + block.length),

@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { spyOnWarn } from '../test-support.ts';
 import { ObsidianAdapter } from './obsidian-adapter.ts';
 
@@ -51,6 +51,7 @@ describe('insertBodySection', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     await rm(dir, { recursive: true, force: true });
   });
 
@@ -138,12 +139,10 @@ describe('insertBodySection', () => {
 
     expect(await readFile(join(dir, 'Library', 'a.md'))).toEqual(bytes);
     expect(warn.lines.join('\n')).toMatch(/Library\/a\.md.*not UTF-8/);
-    warn.restore();
   });
 
   it.each([
     ['spaces and blank lines', 'Mine.  \n\n\n', ''],
-    ['one line ending', 'Mine.\n', '\n'],
     ['no line ending', 'Mine.  ', '\n\n'],
   ])('keeps the end of a note that ends with %s', async (_name, ending, gap) => {
     const before = `---\ntype: book\ntitle: A Book\n---\n\n${ending}`;

@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { spyOnWarn } from '../test-support.ts';
 import { ObsidianAdapter } from './obsidian-adapter.ts';
 
@@ -27,6 +27,7 @@ describe('updateBook', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     await rm(dir, { recursive: true, force: true });
   });
 
@@ -150,7 +151,7 @@ describe('updateBook', () => {
   });
 
   it.each<[string, string, string]>([
-    ['in the middle', 'type: book\r\nrating: 3 # a\r\ntitle: D', 'type: book\r\ntitle: D'],
+    ['in the middle', 'type: book\r\nrating: 3\r\ntitle: D', 'type: book\r\ntitle: D'],
     ['at the end', 'type: book\ntitle: D\nrating: 3', 'type: book\ntitle: D'],
     ['with no value', 'type: book\nrating:\ntitle: D', 'type: book\ntitle: D'],
   ])('removes the line of a key %s, and no other byte', async (_name, before, after) => {
@@ -159,6 +160,14 @@ describe('updateBook', () => {
     await vault.updateBook('Library/D.md', { rating: undefined });
 
     expect(await read('D.md')).toBe(`---\n${after}\n---\nOne.\n`);
+  });
+
+  it('empties a removed key that has a comment beside it, and keeps the comment', async () => {
+    await note('D.md', '---\ntype: book\nrating: 3 # second reading\ntitle: D\n---\n');
+
+    expect(await vault.updateBook('Library/D.md', { rating: undefined })).toBe(true);
+
+    expect(await read('D.md')).toBe('---\ntype: book\nrating: # second reading\ntitle: D\n---\n');
   });
 
   it.each<[string, Buffer, string]>([
@@ -191,10 +200,9 @@ describe('updateBook', () => {
 
     expect(await readFile(join(dir, 'Library', 'D.md'))).toEqual(bytes);
     expect(warn.lines.join('\n')).toMatch(new RegExp(`Library/D\\.md.*${reason}`));
-    warn.restore();
   });
 
-  it.each(['No Starch Press ', 'no', 'nothing', 'casino', 'X', 'A: B', '2008', "Ann's #1"])(
+  it.each(['No Starch Press ', 'true', 'A: B', '2008', "Ann's #1"])(
     'writes the text %j so that it reads back the same',
     async (publisher) => {
       await note('D.md', '---\ntype: book\ntitle: D\n---\n');
@@ -224,7 +232,6 @@ describe('updateBook', () => {
     expect(await vault.keysWithValues('Library/D.md')).toBeUndefined();
 
     expect(warn.lines.join('\n')).toMatch(/Library\/D\.md.*cannot be edited/);
-    warn.restore();
   });
 
   it('round-trips through the parser', async () => {

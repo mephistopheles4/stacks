@@ -493,9 +493,10 @@ describe('bigger covers', () => {
       await book();
       serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
       const update = vault.updateBook.bind(vault);
-      vi.spyOn(vault, 'updateBook')
-        .mockImplementationOnce(update)
-        .mockRejectedValueOnce(new Error('disk full'));
+      vi.spyOn(vault, 'updateBook').mockImplementation(async (path, changes, options) => {
+        if (changes['cover_source'] === 'apple-books') throw new Error('disk full');
+        return update(path, changes, options);
+      });
 
       const output = await review(replies({ apple: apple(), google: NOTHING }));
 
@@ -637,6 +638,34 @@ describe('bigger covers', () => {
       });
 
       expect(output).toContain('not swapped: its note cannot be edited safely');
+      expect(await vaultFiles()).toEqual(before);
+    });
+
+    it('is not offered when its colour is shared with another key', async () => {
+      await book();
+      const colour = (await spineColour(join(dir, COVER))) ?? '';
+      await book(`cover_source: open-library\nspine_color: &c "${colour}"\naccent: *c\n`);
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      const before = await vaultFiles();
+
+      const output = await review(replies({ apple: apple(), google: NOTHING }));
+
+      expect(output).toContain('skipped, its note cannot be edited safely');
+      expect(await vaultFiles()).toEqual(before);
+    });
+
+    it('keeps a source typed after the swap when asked to undo it', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      await review(replies({ apple: apple(), google: NOTHING }));
+      const note = await readFile(join(dir, NOTE), 'utf8');
+      const typed = note.replace(/cover_source: .*/, 'cover_source: my own scan');
+      expect(typed).not.toBe(note);
+      await writeFile(join(dir, NOTE), typed);
+      const before = await vaultFiles();
+
+      await expect(undoSwap(vault, 'tidal')).rejects.toThrow('cover_source holds a value');
+
       expect(await vaultFiles()).toEqual(before);
     });
 
