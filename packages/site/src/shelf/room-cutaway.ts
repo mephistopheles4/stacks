@@ -275,9 +275,10 @@ function toneUnlit(part: THREE.Mesh, [across, down]: Place): void {
   const place = `vec2(${across.toFixed(5)}, ${down.toFixed(5)})`;
   let withTone: THREE.Material['onBeforeCompile'] | undefined;
   const addTone = (): void => {
-    const [before, key] = [toned.onBeforeCompile, toned.customProgramCacheKey()];
+    const before = toned.onBeforeCompile.bind(toned);
+    const key = toned.customProgramCacheKey();
     withTone = (shader, renderer) => {
-      before.call(toned, shader, renderer);
+      before(shader, renderer);
       // the switches' lines come after these, and read their pictures by `vMapUv`
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',

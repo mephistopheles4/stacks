@@ -365,7 +365,8 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
       };
       const [stays] = pieces.filter(({ mesh }) => mesh.material === toned);
       const draw = (): void => {
-        (stays!.mesh.onBeforeRender as () => void)();
+        const none = undefined as never;
+        stays!.mesh.onBeforeRender(none, none, none, none, none, none);
       };
       draw();
       const { version } = toned!;
