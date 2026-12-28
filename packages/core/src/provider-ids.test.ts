@@ -65,7 +65,7 @@ describe('a malformed id is dropped, never kept', () => {
 
   it('is a typo guard and not a correctness guarantee, and says so by passing this', () => {
     // O'Reilly's `archive_id` wrapped as a URN is exactly as well-formed as the
-    // right value, and AGENTS.md documents that trap. The shape check cannot
+    // right value, and ADR-0038 documents that trap. The shape check cannot
     // see it, which is why the *key name* does the work no validator can.
     expect(isWellFormedId('oreilly_ourn', 'urn:orm:book:9999999999999')).toBe(true);
   });

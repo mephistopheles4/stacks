@@ -357,9 +357,10 @@ jobs:
         run: pnpm metrics:commit
 
       # The per-mutant detail behind the ten scores. The runner is torn down at
-      # the end of the job and `artifacts/` goes with it, so without this a night's
-      # survivors exist only as ten numbers. Uploaded as-is, a truncated report
-      # included: whatever reached disk is the evidence.
+      # the end of the job and `artifacts/` goes with it, so without this the
+      # full report is gone: a clean night on `main` still records its survivors
+      # (ADR-0117), and a failed or partial one keeps nothing. Uploaded as-is, a
+      # truncated report included: whatever reached disk is the evidence.
       #
       # ⚠️ After `commit the record`, not before `emit`. `emit` and the commit
       # carry no `always()`, so an upload that errored ahead of them — the

@@ -106,7 +106,7 @@ function nightly(timestamp: number, overrides: Partial<RunFacts> = {}): string {
 }
 
 /**
- * A merge row: the runtime and the four counts, which is what `push: main`
+ * A merge row: the runtime and the counts, which is what `push: main`
  * legitimately writes. **Not the whole record** — the mutation series stay
  * nightly, so a merge record is still not a scored one.
  */

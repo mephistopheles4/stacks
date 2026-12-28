@@ -229,10 +229,11 @@ while (written < BOOK_COUNT) {
   }
 
   lines.push('---', '');
-  // Every third book has Thoughts, so the device check opens a held book to a
-  // page of them. Picked by position, never by `random()`, so every other
-  // field of every book is what it was before this section existed. Invented
-  // text, every word (ADR-0004), with the canary below it in `## Notes`.
+  // Every third book has Thoughts. The one the device check opens on a phone is
+  // the long book written after this loop. Picked by position, never by
+  // `random()`, so every other field of every book is what it was before this
+  // section existed. Invented text, every word (ADR-0004), with the canary below
+  // it in `## Notes`.
   if (written % 3 === 0) {
     lines.push('## Thoughts', '', ...(THOUGHTS[(written / 3) % THOUGHTS.length] ?? []), '');
   }
