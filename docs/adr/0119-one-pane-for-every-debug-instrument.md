@@ -13,7 +13,7 @@ readout and the tuning panel.
 
 - **A shell owns the pane.** `debug-pane.ts` is the only file that imports
   `tweakpane`, `@tweakpane/plugin-essentials` and the stylesheet as values, and
-  the only instrument file `boot.ts` imports dynamically, once. So a page
+  the only `?debug` instrument file `boot.ts` imports dynamically, once. So a page
   without `?debug` fetches no Tweakpane byte, though nothing checks that on a
   built page since G64 was retired. The black box's recording (`diagnostics.ts`)
   is a static import on purpose: it has to run before the thing it measures
@@ -36,8 +36,8 @@ readout and the tuning panel.
 
 Stryker allows a file two states only, excluded with a mechanism or measured, so
 a file that mixes view and model fits neither. The shell and the views are
-browser-only and carry exclusions in `stryker.scopes.json`; the model files and
-`pane-slots.ts` are measured. The cost accepted: the honesty checks of an
+browser-only and carry exclusions in `stryker.scopes.json`, except the mode
+switch, which is measured, as are the model files and `pane-slots.ts`. The cost accepted: the honesty checks of an
 instrument reach its model in Node, and nothing in CI reads the pane as it is
 drawn. The order the tuning panel writes in is tested against a stand-in for the
 pane (`tuning-panel.test.ts`).

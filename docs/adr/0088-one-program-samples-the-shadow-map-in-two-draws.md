@@ -123,7 +123,7 @@ made of, is not known. The runs are in
 
 ## Why `receiveShadow = false` is not the fix
 
-It is the obvious change, and it does nothing. three keys `USE_SHADOWMAP` on the
+It is the obvious change, and it does nothing: three.js keys `USE_SHADOWMAP` on the
 renderer alone (`WebGLPrograms.js:359`) and sends `receiveShadow` only as a
 uniform (`WebGLRenderer.js:2690`). The program still declares the sampler, still
 binds the map, and the ternary around the fetch is a decision the driver's

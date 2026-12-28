@@ -34,19 +34,20 @@ records its pieces: any one of them alone would have been the wrong change.
 6. **No browser flag is ever part of a fix.** A setting on a visitor's browser
    is not something this site can ship, and the one flag examined — ANGLE's
    Vulkan backend on Android — was prepared on the phone and never run.
-7. **The map is drawn once, not every frame.** Nothing on the shelf moves but
-   the camera, and a directional light's map does not depend on the camera. So
+7. **The map is drawn once, not every frame.** Nothing on a resting shelf moves
+   but the camera, and a directional light's map does not depend on the camera. So
    `shadowMap.autoUpdate` is `false` and each redraw is asked for: at first
-   paint, after a restored context, when the light moves, and when a held book
-   leaves its slot, comes to rest and is back.
+   paint, after a restored context, when the panel applies a setting, and when a
+   held book leaves its slot, comes to rest and is back.
 
 ## How the painted shading works
 
 It is computed from the same contacts the books were placed with, so the two
 cannot disagree, and drawn to canvas textures: no depth target and no read per
 fragment. That is the right tool for a scene that stands still, and it is why
-the fallback costs a visitor so little. It is the whole of the shading after a
-lost context and under `?shadows=0`. See
+the fallback costs a visitor so little. It is the whole of the shading under
+`?shadows=0`, after a lost context or a program that would not link, and when a
+room fails to load. See
 [`contact-shadow.ts`](../../packages/site/src/shelf/contact-shadow.ts).
 
 ## Context
@@ -124,8 +125,9 @@ shipped program would die on every load.
 - **PCF only.** `?shadowtype=basic` with only the bookcase reading the map still
   died, at frame 11; `vsm` was never run.
 - **Few devices are watched.** Another GPU could have a lower edge. The device
-  check after merge holds the shelf on a Pixel 9 for 60 seconds and on an iPhone
-  16 Pro for 10; the Pixel 10 Pro XL and every other GPU are watched by nothing
+  check after merge holds the shelf on a Pixel 9 for 60 seconds, and on an
+  iPhone 16 Pro and Windows Chrome for 10. The Pixel 10 Pro XL and every other
+  device are watched by nothing
   ([ADR-0244](./0244-the-hand-run-phone-check-is-retired.md)). It checks that the
   shelf survives, and counts no readers.
 - **A still-broken driver loses one context a device every 30 days**, when the

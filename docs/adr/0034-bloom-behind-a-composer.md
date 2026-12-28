@@ -96,13 +96,14 @@ Three reasons, and the first is on its own sufficient:
    ([ADR-0090](0090-real-time-shadows-are-the-default.md)), because a directional
    shadow does not draw them. AO would compute the same darkening again, per
    fragment. It is replace-or-nothing.
-3. **Its one unique contribution is already painted.** What AO would have added is
+3. **Most of its one unique contribution is already painted.** What AO would have added is
    the *shaped* shadow a taller neighbour throws on a cover. The cover shade
    draws it (ADR-0088, decision 6), for one draw and no program that reads a map.
+   A spine still takes no neighbour's shadow (ADR-0088).
 
 Recorded as out of scope on the map rather than filed as work, because the
 decision is "not this", not "not yet". If it is ever revisited it starts as a
-`?ao=1` probe on the owner's phone, and is expected to close in one line.
+`?ao=1` probe, tried on a real phone, and is expected to close in one line.
 
 ## How this was decided
 

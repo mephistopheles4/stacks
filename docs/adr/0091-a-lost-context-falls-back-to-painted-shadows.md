@@ -12,8 +12,9 @@
    item 4 says it may not, then redraws the shelf painted: on the same canvas
    if the browser restores the context within 2.5 s, on a new `<canvas>` if it
    does not, and with a sentence if neither is given a context. The painted
-   redraw is the plain shelf: a page in a room gives the room up. One attempt a
-   page; a second loss only says so. See
+   redraw is the plain shelf: a page in a room gives the room up, and forgets a
+   pick of any room but the default
+   ([the room's guide](../spec/room/02-design-patterns.md)). One attempt a page; a second loss only says so. See
    [`context-recovery.ts`](../../packages/site/src/shelf/context-recovery.ts).
    **A sentence replaces the canvas; it never sits over it.** While any notice
    is up the canvas behind it is hidden, and the page shows its own background:
@@ -50,7 +51,9 @@
 5. **Nothing decides by device.** No user agent, GPU name, memory figure or
    platform check chooses a path. The GPU string is compared only with itself,
    to retire a record on the same device.
-6. **A restore never resumes real-time shadows.** The restored-context handler
+6. **A restore never resumes real-time shadows once the page has fallen back.**
+   A hidden page's loss is the exception, and resumes as it was (item 4). The
+   restored-context handler
    may dispose the shelf, and a disposed shelf never draws again: both
    `handleContextRestored` and `renderLoop` check `disposed`.
 7. **The debug panel writes the URL as a difference from the page's base.** A

@@ -22,7 +22,7 @@ plain constants to paste back into `shelf-settings.ts`.
   step **reads the package file as text** and never imports or evaluates it, so
   a compromised release cannot run code on the machine that deploys; it fails
   when the expected CSS is not found;
-- the placeholders need no hash in `style-src`.
+- the placeholders are empty, so they need no hash in `style-src`.
   [`tuner-css.test.ts`](../../packages/site/src/shelf/tuner-css.test.ts) holds the
   extractor's anchors and the placeholders.
 

@@ -9,8 +9,8 @@
 The URL-encoded JSON diff from the defaults, which rode in `?tune=`, rides in
 the value of `?debug`. `readSettings` reads it from there and from nowhere else;
 `writeSettings` writes it there, and writes bare `debug` when the diff is empty.
-In a room the diff names the room, and its lights and scene are a difference
-from that room's defaults, so a room's page never writes bare `debug`
+Once a room has loaded, the diff names the room, and its lights and scene are a
+difference from that room's defaults, so that page never writes bare `debug`
 ([ADR-0180](0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md)).
 When `debug` appears more than once the last non-empty value is the diff, so
 `?debug&debug=<json>` applies. A page ignores `?tune=` and prints one console

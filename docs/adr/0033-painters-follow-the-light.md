@@ -49,7 +49,9 @@ Three painted shadows follow the light: the shading on each plank
 shade. **Which pieces draw is decided on every paint** by `livePieces`: beside
 the real-time map, the pieces the map casts itself step aside
 ([ADR-0090](0090-real-time-shadows-are-the-default.md)), and turning shadows on
-or off in the panel repaints too.
+or off in the panel repaints too. The older band a shelved neighbour paints down
+a cover's edge (`makeNeighbourShadow`) does not follow the light: it is a fixed
+gradient, made with the book.
 
 ## Two details that are part of the decision
 
