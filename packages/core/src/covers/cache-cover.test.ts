@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -124,6 +124,40 @@ describe('cacheCover', () => {
       const cached = await cacheCover([COVER], 'The Tidal Engine', vault);
 
       expect(cached?.spineColor).toMatch(/^#[0-9a-f]{6}$/i);
+    });
+  });
+
+  describe('the file it is kept in', () => {
+    const RED = 'https://covers.openlibrary.org/b/id/2-L.jpg';
+    const BLUE = 'https://covers.openlibrary.org/b/id/3-L.jpg';
+    const plain = async (background: string): Promise<Buffer> =>
+      await sharp({ create: { width: 400, height: 600, channels: 3, background } })
+        .jpeg()
+        .toBuffer();
+
+    it.each([
+      ['two Japanese titles', '灯台', '庭園', 'cover'],
+      ['two books of one title', 'Selected Poems', 'Selected Poems', 'selected-poems'],
+    ])('is not shared by %s', async (_, first, second, stem) => {
+      const [red, blue] = [await plain('#aa2222'), await plain('#2222aa')];
+      serve({ [RED]: red, [BLUE]: blue });
+
+      const one = await cacheCover([RED], first, vault);
+      const two = await cacheCover([BLUE], second, vault);
+
+      expect(one?.relativePath).toBe(`covers/${stem}.jpg`);
+      expect(two?.relativePath).toBe(`covers/${stem}-2.jpg`);
+      expect(await readFile(join(vault.coverDir(), `${stem}.jpg`))).toEqual(red);
+      expect(await readFile(join(vault.coverDir(), `${stem}-2.jpg`))).toEqual(blue);
+      expect(two?.spineColor).not.toBe(one?.spineColor);
+    });
+
+    it('is used again when the same picture comes back', async () => {
+      serve({ [RED]: await plain('#aa2222'), [BLUE]: await plain('#2222aa') });
+
+      for (const url of [RED, BLUE, RED, BLUE]) await cacheCover([url], '灯台', vault);
+
+      expect((await readdir(vault.coverDir())).sort()).toEqual(['cover-2.jpg', 'cover.jpg']);
     });
   });
 
