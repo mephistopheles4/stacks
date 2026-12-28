@@ -167,6 +167,32 @@ describe('buildCredits', () => {
     ).toThrow(/credits a page no input names: https:\/\/example\.org\/gone/);
   });
 
+  it('names every creator of an asset, kept apart', () => {
+    const rows = buildCredits([input(), input({ author: 'Ben' })], { [DESK]: note() });
+    expect(rows[0]?.credit).toBe('by Ada, Ben');
+  });
+
+  it.each([{ name: '' }, { usedFor: '' }])(
+    'refuses a credit with a part left empty: %j',
+    (over) => {
+      expect(() => buildCredits([input()], { [DESK]: note(over) })).toThrow(
+        /empty name or usedFor/,
+      );
+    },
+  );
+
+  it('refuses an asset whose files name no creator', () => {
+    expect(() =>
+      buildCredits([input({ author: 'made here', derive: {} })], { [DESK]: note() }),
+    ).toThrow(/names no creator/);
+  });
+
+  it('refuses a page that is not an address', () => {
+    expect(() => buildCredits([input({ page: 'the desk' })], { 'the desk': note() })).toThrow(
+      /not an https link/,
+    );
+  });
+
   it('refuses an empty modified, a non-https link and mixed licences', () => {
     expect(() => buildCredits([input()], { [DESK]: note({ modified: '' }) })).toThrow(
       /empty `modified`/,

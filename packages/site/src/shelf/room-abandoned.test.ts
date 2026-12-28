@@ -95,6 +95,15 @@ describe('compareRecency', () => {
     expect(ids(books)).toEqual(['finished', 'only-started', 'none']);
   });
 
+  it('puts a dated book before an undated one, whichever is asked about first', () => {
+    const undated = book('undated');
+    for (const over of [{ finished: '2001-01-01' }, { started: '2001-01-01' }]) {
+      const known = book('known', over);
+      expect(compareRecency(known, undated)).toBeLessThan(0);
+      expect(compareRecency(undated, known)).toBeGreaterThan(0);
+    }
+  });
+
   it('reads an empty date as no date', () => {
     expect(
       ids([book('blank', { finished: '' }), book('dated', { finished: '2001-01-01' })]),

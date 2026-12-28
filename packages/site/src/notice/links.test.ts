@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creditsAnchor, noticeFor, type ClickRead } from './links.ts';
+import { creditsAnchor, NOTICE_LINK_SELECTOR, noticeFor, type ClickRead } from './links.ts';
 
 /** A plain left-click, which is what opens a notice (site-notices C2). */
 const plain: ClickRead = {
@@ -51,6 +51,19 @@ describe('noticeFor: which notice a click opens', () => {
     ['a name every object inherits', 'constructor'],
   ])('is not a notice link: %s', (_, href) => {
     expect(noticeFor(href, plain)).toBeUndefined();
+  });
+});
+
+describe('NOTICE_LINK_SELECTOR: the links the Ask drawer stays open for', () => {
+  it('names every link that opens a notice, and no other', () => {
+    const hrefs = [...NOTICE_LINK_SELECTOR.matchAll(/a\[href="([^"]*)"\]/g)].map(
+      ([, href]) => href,
+    );
+    expect(hrefs.map((href) => noticeFor(href ?? null, plain)).sort()).toEqual([
+      'attribution',
+      'credits',
+      'privacy',
+    ]);
   });
 });
 
