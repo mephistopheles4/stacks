@@ -4,7 +4,7 @@ Every book in `fixtures/vault/` is made up: titles, authors, note text and cover
 
 A real cover is somebody else's copyrighted image, and this is the easiest rule to break by accident and the most expensive to undo. No real cover is ever committed.
 
-**Provider replies are real, and are committed for their facts.** The other files in `fixtures/api/` are replies from Open Library, Google Books and Apple, nearly all about real books, so the parser is tested against their real shape ([ADR-0005](0005-three-metadata-providers.md)). Titles, authors, identifiers and dates are facts and may stay. A publisher's blurb is somebody's text and may not, so every blurb in these files is invented. The two capture scripts write the invented text themselves, and `scripts/lib/stand-in-text.test.ts` fails on any other.
+**Provider replies are real, and are committed for their facts.** The other files in `fixtures/api/` are replies from Open Library, Google Books and Apple, so the parser is tested against their real shape ([ADR-0005](0005-three-metadata-providers.md)). One is not: `google-books-volume-translation.json` is an invented record in Google's shape. Titles, authors, identifiers and dates are facts and may stay. A publisher's blurb is somebody's text and may not, so every blurb in these files is invented. The two capture scripts write the invented text themselves, and `scripts/lib/stand-in-text.test.ts` fails on any other in the Apple, Google ISBN and lookup files, the ones that carry blurbs.
 
 **Other third-party files are exceptions, each allowed for a stated reason:**
 

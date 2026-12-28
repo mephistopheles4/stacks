@@ -4,9 +4,10 @@ Mostly a miniature Obsidian vault, used by every phase's tests and gates. It
 mirrors the real layout: notes in `Library/`, covers cached in `Library/covers/`,
 so a note's `cover:` value stays relative to the note itself.
 
-**Not everything here is a vault.** `api/` holds provider replies, and
-[`complexity/`](#the-complexity-inventory) is two TypeScript files that exist to be
-*counted* rather than read as notes. Most of this page is about the vault.
+**Not everything here is a vault.** `api/` holds provider replies,
+[`local-binary/`](local-binary/README.md) holds throwaway signatures for the
+BrowserStack Local check, and [`complexity/`](#the-complexity-inventory) is two
+TypeScript files that exist to be *counted* rather than read as notes. Most of this page is about the vault.
 
 ## The vault is invented
 
@@ -22,8 +23,9 @@ reading history. Do not read anything into them.
 Real covers only ever exist at runtime: `stacks add` downloads them into the
 vault, which is gitignored.
 
-**The provider replies in `api/` are real**, nearly all about real books, so the
-parser is tested against their real shape. They are committed for their facts:
+**The provider replies in `api/` are real**, so the parser is tested against their
+real shape. One is not: `google-books-volume-translation.json` is an invented record
+in Google's shape. They are committed for their facts:
 titles, authors, identifiers and dates. A publisher's blurb is somebody's text, so
 every blurb in them is invented. The rule, and the third-party files allowed outside
 this folder, are in
@@ -179,7 +181,7 @@ rule over it and holds the result to the expected per-function totals in
 `INVENTORY`, so an Oxlint upgrade that changes the count goes **red** instead of
 moving all four complexity series at once with no code change to point at.
 
-Invented like everything else here, and for once that is trivially true — it is
+Invented like the vault, and for once that is trivially true — it is
 arithmetic, not prose.
 
 ⚠️ **It lives under `fixtures/` because it must not be counted.**

@@ -1754,4 +1754,4 @@ When the zone answers automated requests with a Cloudflare challenge (`403`, `Cf
 - **`gate:public` and the fixture build for the device check each stage a fixture vault into `packages/site/public/`.** Running them while `pnpm dev:watch` is up swaps the live site to fixture data until the next vault edit. Rebuild with `pnpm stacks build --public --assets packages/site/public`.
 - **Verify covers by eye, not by counting.** A contact sheet shows a placeholder graphic or a different book that no count distinguishes.
 - Configuration lives in `.env` (gitignored): `STACKS_VAULT`, and `GOOGLE_BOOKS_API_KEY`, without which Google Books 429s on a shared quota. There is exactly one, in the main checkout, and every worktree reads it.
-- Everything in `fixtures/` is invented. No copyrighted material, ever; see [`fixtures/README.md`](../fixtures/README.md).
+- The vault in `fixtures/` is invented, and the provider replies beside it keep only facts and invented blurbs. No copyrighted material, ever; see [`fixtures/README.md`](../fixtures/README.md).
