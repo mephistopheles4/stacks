@@ -232,9 +232,9 @@ is a round target whose edge shows when it is pointed at. A link in words is und
 - **Do** keep every new tap target at least 44 by 44 pixels. The Ask panel's close and send buttons
   are 36.
 - **Do** give every control a visible keyboard focus: a 2px ring, 2px away, cream (#f2e8dc) on
-  walnut and book ink (#2b2520) on a book's page. Two rings differ: a thing to click in the room and
-  the "Find a light" button have a 3px ring in lamp yellow (#ffd9a0), 2px away, and the first also has
-  a dark band behind it, because it lies on the picture.
+  walnut and book ink (#2b2520) on a book's page. One ring differs: a thing to click in the room has
+  a 3px ring in lamp yellow (#ffd9a0), 2px away, with a dark band behind it, because it lies on the
+  picture.
 - **Do** keep body text at 4.5:1 contrast or more against its plate, and a notice's at 7:1.
 - **Do** add no motion that is not switched off by `prefers-reduced-motion`.
 

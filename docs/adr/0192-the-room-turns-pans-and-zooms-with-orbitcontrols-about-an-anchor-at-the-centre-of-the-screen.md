@@ -19,8 +19,7 @@
 3. **It is placed at room open, after a reframe or a held book, at the start of every pan, and at the
    first turn after a walk, a pinch or a pan.** A turn on its own never moves it, so a drag orbits what
    the visitor was looking at, and a turn after moving orbits what is in front now. Turning the room to a
-   light, from the keyboard or "Find a light", swings the anchor round to that light's direction and keeps
-   its distance.
+   light the keyboard reaches swings the anchor round to that light's direction and keeps its distance.
 4. **A zoom walks the camera and the anchor together by a share of the distance ahead**, straight
    ahead and not toward the cursor or the fingers: half a unit a wheel notch, or 0.02 a pixel of pinch,
    times the distance to the first mesh at the centre, clamped to 1..40, over 6 — about 8% a wheel notch. The wheel is eased, a quarter of what is left a frame; the pinch is applied as the fingers move.
