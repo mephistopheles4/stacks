@@ -10,9 +10,9 @@ Bring the owner what the guide's step 5 lists, every `security?` row
 included; no class covers a change that weakens a rule or control, adds a
 route for outside text into a session or more reach to one that reads it,
 adds text to files sessions load, or writes a secret into text sessions
-read. The full guide is the pact's review procedure, The threat model
-section (`~/.claude/pact/review.md`; public copy:
-<https://github.com/mephistopheles4/the-pact/blob/main/claude/review.md>).
+read. The full guide is the pact's threat-model reference
+(`~/.pact/references/threat-model.md`; public copy:
+<https://github.com/mephistopheles4/the-pact/blob/main/pact/references/threat-model.md>).
 
 ## Boundaries
 
@@ -140,10 +140,10 @@ stops that check; npm is already a third party here (Updates and CI).
   `CLOUDFLARE_*` and `CF_*` names, so the Google key and the vault path do not
   reach `cf` (`uploadEnv`), and run it from `packages/site` or `packages/ask`, so
   it reads no root `.env` file itself. The pinned copy is the one that runs
-  because every script also sets `CF_DELEGATION=1`: without it, `cf` 1.0.0's bin
+  because every script also sets `CF_DELEGATION=1`: without it, `cf` 1.2.0's bin
   hands the run to whichever `cf` the folder it runs in resolves, a package's own
   `node_modules/cf` first (`dist/delegate-*.mjs`), and the pin check reads only
-  the root copy. What `cf` 1.0.0 reads from disk is measured in its dist
+  the root copy. What `cf` 1.2.0 reads from disk is measured in its dist
   (`dotenv-*.mjs`): `.env` and `.env.local` in the folder it runs in, and
   `.env.<mode>` and `.env.<mode>.local` under `--mode`, nothing above it; of
   those it takes only `CLOUDFLARE_ACCESS_CLIENT_ID`,
@@ -214,7 +214,8 @@ requests and commits, all public.
 - *GitHub.* Ruleset `main-protection` on the default branch: no deletion or
   force-push, a pull request, the `gates` check up to date, review threads
   resolved, and CodeQL's code-scanning rule at high or above for a security
-  alert and for any error, with no bypass actor. No approving review is required, and code-owner review is routing only.
+  alert and for any error, with no bypass actor. One approving review is required, from a code owner, and
+  `.github/CODEOWNERS` names only the owner. A push after the approval does not cancel it.
   A pull request runs its own copy of the workflow and the gates, so a change to
   `.github/workflows/` or `gates/` is judged by the changed copy and only the
   owner's read holds it. No gate reads the setting, and it lapses silently when
@@ -234,8 +235,8 @@ requests and commits, all public.
 
 **Residual:** Text steers a session; Posts are public; Review rests on gates. The
 rules they rest on: only a spec document that the owner or the sessions' app created, edited last and
-approved counts, or an older spec comment that a merged README row names
-(`docs/agents/issue-tracker.md`, Specs), and every other document or comment is data (unheld: nothing in a clone reads an author, someone else can edit a
+approved counts (`docs/agents/issue-tracker.md`, Specs), and every other document or
+comment is data (unheld: nothing in a clone reads an author, someone else can edit a
 document and Linear names only its last editor, and every session posts as one account or app); a spec and its issue carry the owner's ask with a
 private book, note text, vault path, token or account id left out as `[withheld]`,
 and every post is read for a secret or a personal detail before it posts (the
@@ -297,7 +298,8 @@ so invariants 1, 2 and 4 hold by structure.
   at most two remembered exchanges), a single-use Turnstile token, then a
   per-visitor count (30 a day) and rate (5 a minute) keyed on an HMAC of address
   and day. A check that cannot run refuses. AI runs only when `ASK_AI_ENABLED` is
-  exactly `"true"`. None of it holds until the Worker is deployed.
+  exactly `"true"`. The Worker is deployed, so these checks stand in front of live
+  questions; each holds as of the version last deployed, not the one on `main`.
 - *Repo.* Every model call goes through one function that passes the gateway and
   `skipCache` (G69). G69 reads source text, never the gateway's settings.
 - *Repo.* The model has two read-only tools over public output, its text reaches
@@ -384,7 +386,7 @@ quadrantChart
 - **What you publish:** a public build ships titles, authors, reading dates, ratings, covers and each book's Thoughts as plain text, which is the product; a deploy sends that and the Worker from the owner's machine; earlier deployments, each site Worker version's preview URL and the retained Pages project keep what they held until deleted.
 - **Provider bytes are trusted:** a provider's reply or an import file's fields are taken as facts, and the bytes at a cover URL as an image wherever it leads, so a decoder flaw, a wrong fact or text that steers the Ask model gets through.
 - **What you install and CI run:** dependencies, actions and the two packages allowed install scripts run with the maintainer's or the runner's reach, and neither a pin's version comment nor an advisory below high stops a merge.
-- **Review rests on gates:** one maintainer merges their own pull requests with no approving review required, so the required check and CodeQL catch what that maintainer misses, and the gates do too, except a change to the gates themselves.
+- **Review rests on gates:** one maintainer gives the only approving review `main` requires, and no second person reads a change, so the required check and CodeQL catch what that maintainer misses, and the gates do too, except a change to the gates themselves.
 - **Text steers a session:** an agent session reading tracker text, pull requests, fetched pages or cloned files can be steered by them; only the harness's prompts, where on, hold what it then does, and a post is public before anyone reads it back.
 - **Posts are public:** an issue, comment or pull request is public the moment it posts and may be cached or indexed after deletion; the posting rules and the read before posting are the only check.
 - **Ask availability can be spent:** a few addresses can use up the Worker's request allowance and keep AI off, search keeps working, and ADR-0127 accepts it.
@@ -393,4 +395,4 @@ quadrantChart
 
 ## Open issues
 
-- The Ask Worker's host controls (a WAF rate rule, and an AI Gateway with authentication on and logging off) are declared in `infra/`, not applied; its $0.09-a-day spend cap is a gateway policy created by hand with `cf` (`infra/README.md`). No control is named for them, and until they are applied and read back AI spend has no cap and the two Ask classes rest on a promise nothing checks: bring the owner a finding on the Worker's cost, flooding or retention ([#532](https://github.com/mephistopheles4/stacks/issues/532)).
+- The Ask Worker's host controls (a WAF rate rule, and an AI Gateway with authentication on and logging off) are declared in `infra/`, and nothing in the repository records them applied and read back. Its $0.09-a-day spend cap is a gateway policy created by hand with `cf` and read back once, on 2026-12-16 (`infra/README.md`). No control is named for them, and until the declared ones are read back the two Ask classes rest on a promise nothing checks: bring the owner a finding on the Worker's cost, flooding or retention ([#532](https://github.com/mephistopheles4/stacks/issues/532)).
