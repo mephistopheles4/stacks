@@ -109,7 +109,7 @@ import {
  * only really visible on the books that sit face-out (the ones you are
  * currently reading).
  *
- * Vanilla Three.js, no react-three-fiber (decided in CLAUDE.md).
+ * Vanilla Three.js, no react-three-fiber (decided in AGENTS.md).
  */
 
 /**
@@ -1847,7 +1847,8 @@ function buildBooks(
 }
 
 /**
- * The two painted shadows that are cast, and can therefore go stale.
+ * The three painted shadows that are cast, and can therefore go stale: the
+ * contacts, the backboard shade and the cover shade.
  *
  * `contact-shadow.ts` and `keyLightPosition` both carry the same warning in
  * prose: the painters derive their direction from the key light *so that* moving
@@ -1858,8 +1859,9 @@ function buildBooks(
  *
  * **Repainting rather than remounting, deliberately.** The alternative was to
  * rebuild the whole shelf, which is correct by construction and much more
- * expensive for the wrong reason: `TextureCache` is per-mount, so a remount
- * re-pays ~24 MB of cover upload on the real vault (measured, #41) to redraw a
+ * expensive for the wrong reason: a new renderer has none of the old one's
+ * textures, so a remount uploads every cover again (~24 MB, measured in #41,
+ * though `COVERS` spares it the fetch and the decode) to redraw a
  * shadow that is a handful of 2D canvas fills. Nothing about a book changes when
  * the light moves.
  *
@@ -1867,9 +1869,6 @@ function buildBooks(
  * a function of the *layout*, not of the light — the books have not moved, and
  * re-deriving them would be a second chance to disagree with where they were
  * actually put.
- *
- * **Three painted shadows are cast now, not two**: the cover shade across every
- * face-out cover follows the light as well.
  *
  * **Which pieces draw is decided on every paint, by `livePieces`**: every
  * shadow key as the shelf was *built*, and `enabled` as it is now. The
@@ -3465,17 +3464,18 @@ class TextureCache {
  * context with it — but the fetch and the decode do not, which is the expensive
  * half on a phone.
  *
- * Never disposed. It is bounded by the size of the library, which is the same
- * bound `gates/cover-budget.test.ts` already enforces, and the alternative is a
- * cache that empties itself exactly when it would start being useful.
+ * Never disposed. It is bounded by the size of the library, and the alternative
+ * is a cache that empties itself exactly when it would start being useful. ⚠️ No
+ * gate measures the real library's total: `gates/cover-budget.test.ts` (G15)
+ * holds the fixture covers to the budget.
  */
 export const COVERS = new TextureCache();
 
 /**
  * Click-to-inspect.
  *
- * The card itself is plain DOM positioned from the hit (CLAUDE.md) — this only
- * decides *which* book was hit and hands the record over.
+ * This only decides *which* book was hit and hands the record over; `pickup.ts`
+ * picks the book up.
  */
 class Picker {
   readonly #raycaster = new THREE.Raycaster();

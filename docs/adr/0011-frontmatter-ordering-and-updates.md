@@ -2,7 +2,7 @@
 
 A book you are reading sorts ahead of everything, numbered or not; `shelf_order` arranges the rest. `updateBook` edits a key's value and no other byte, reads its own edit back before it writes ([ADR-0278](0278-a-value-the-parser-cannot-read-is-still-the-owners.md)), and leaves any key whose value is a list alone — in either YAML spelling. `addFormat` is the one method that adds to a list ([ADR-0273](0273-a-book-lists-the-formats-it-is-owned-in.md)).
 
-Both rules exist because the obvious version was wrong in a way nothing noticed: `order --renumber` numbers every shelved book, so "unset means reading first" described an unreachable state; and an inline `author: [A, B]` was replaced whole by one plain value, which loses every name but one. Such a list reads as one line with commas now, so `enrich` no longer goes looking for an author, but the rule stays: a plain value written over a list always loses items.
+Both rules exist because the obvious version was wrong in a way nothing noticed: `order --renumber` numbers every shelved book, so "unset means reading first" described an unreachable state; and an inline `author: [A, B]` was replaced whole by a provider's plain value, which could drop names the owner wrote. Such a list reads as one line with commas now, so `enrich` no longer goes looking for an author, but the rule stays: a plain value written over a list destroys the owner's list.
 
 ## How this was decided
 

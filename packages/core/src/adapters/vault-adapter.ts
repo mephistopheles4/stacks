@@ -13,7 +13,7 @@ export type FrontmatterChanges = Readonly<Record<string, string | number | boole
  *
  * v1 ships `ObsidianAdapter` and nothing else. This interface exists so that a
  * Logseq or Anytype adapter stays *possible*, not so that adapters become a
- * framework — CLAUDE.md forbids a second adapter and any config plumbing beyond
+ * framework — AGENTS.md forbids a second adapter and any config plumbing beyond
  * a single vault-path constructor argument.
  */
 export interface VaultAdapter {

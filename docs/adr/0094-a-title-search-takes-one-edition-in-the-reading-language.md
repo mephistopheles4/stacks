@@ -96,7 +96,7 @@ in `fields`, `editions` comes back empty; `editions.<sub>` syntax does too.
 
 - **Right language, not right printing.** This yields *an* edition in the
   reading language that matches the query — Doubleday Canada here — not
-  necessarily the one on the owner's shelf.
+  necessarily the edition you own.
 - **It fixes new lookups, not notes already written.** `enrich` never
   overwrites a key a note has. An audit of foreign ISBNs already in the vault
   is separate work.

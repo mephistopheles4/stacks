@@ -221,13 +221,13 @@ export interface JudgeInput {
   records: readonly ParsedRecord[];
 }
 
-/** The eight CI-written series, which is every series the bound covers. */
+/** Every CI-written series, which is every series the bound covers. */
 export const GATED_SERIES: readonly TrendName[] = TREND_SERIES.map((series) => series.name);
 
 /**
  * Is this record fresh enough to deploy on?
  *
- * ⚠️ **Per-series, because the record is not one number.** Eight series written
+ * ⚠️ **Per-series, because the record is not one number.** Its series are written
  * by different things on different clocks, and an aggregate freshness check
  * **cannot see the failure the record was built to expose**: one series going
  * quiet while the others stay healthy. A working nightly keeps the newest row

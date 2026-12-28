@@ -12,7 +12,7 @@ A row ended well short of the band and turned away a book that would have fitted
 It had been over-charged, because `shelfCost` prices every lean at the steepest
 angle any book may reach: `MAX_LEAN` for a swing, `MAX_PROP_LEAN` for the parallel
 push, and a year gap in full where a propped book hands `propShiftOf` of it back.
-Books lean at about 3°, against a 14° ceiling.
+Most books lean at about 3°, against a 14° ceiling.
 
 ## Why the bound was thought unavoidable, and was not
 
@@ -62,9 +62,8 @@ containment is unchanged. Nothing measures the rendered scene to confirm it
 ## Where the cost model went, and why it did not die
 
 Nothing outside the tests calls `shelfCost` now. The tempting move is to delete it
-and the group that exercises it. That is backwards. `spent ≤ charged` is the only
-assertion bounding what the **cursor** spends against numbers the cursor cannot
-move. Restating capacity in terms of `rowExtent`, the code under test, would make
+and the group that exercises it. That is backwards. `spent ≤ charged` bounds what
+the **cursor** spends against numbers the cursor cannot move. Restating capacity in terms of `rowExtent`, the code under test, would make
 the cursor its own judge.
 
 So the model decides nothing and bounds everything. Its conservatism, which was a

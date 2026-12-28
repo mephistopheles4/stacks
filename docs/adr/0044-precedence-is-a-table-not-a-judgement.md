@@ -57,7 +57,7 @@ in [#95](https://github.com/mephistopheles4/stacks/issues/95).
 That ticket also corrected its own premise, which is the part most worth keeping:
 it opened by saying a merge change "can silently rewrite titles, authors and page
 counts on books that were fine", and under this project's write paths it cannot —
-every write to an existing note fills a gap and nothing else. See
+every write a merge makes to an existing note fills a gap and nothing else. See
 [ADR-0046](0046-absent-only-holds-unconditionally.md).
 
 - **2026-12-28** — **The prose half is named where it is now**, and O'Reilly is no longer counted among the providers that answer (STACKS-67).

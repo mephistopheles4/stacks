@@ -47,7 +47,7 @@ whole head.
 
 ## Consequences
 
-Nothing on a book stands outside its case at all.
+No printed face stands outside its case.
 
 ⚠️ **Anything laid over a printed face must carry the same offset**, through
 `onPrintedFace` in `cover-shade.ts`. The face's bias grows with its slope and a

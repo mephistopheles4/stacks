@@ -50,7 +50,8 @@ rather than a convention: `ourn` is not `archive_id`. An O'Reilly page's URL end
 in its internal `archive_id`, never in the ISBN, and that id can be a well-formed
 979 ISBN-13 a few digits off the book's real one. No check-digit or prefix test
 catches the mix-up; only the field name does. A key called `oreilly_id` would
-invite pasting the id from the URL. **The name does work no validator can.**
+invite pasting the id from the URL. For the same reason, never copy an ISBN out of
+an O'Reilly URL. **The name does work no validator can.**
 
 ## There is no inference route, which is why backfill is a real pass
 

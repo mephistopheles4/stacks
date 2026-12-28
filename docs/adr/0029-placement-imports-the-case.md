@@ -1,8 +1,8 @@
 # The placement arithmetic imports the case, rather than being handed one
 
 `placeShelf(rows)` takes no bookcase geometry. Its one other argument, an optional
-`rowCount`, sets only how high each row stands, for the room's abandoned bookcase
-of two rows. The bookcase's dimensions live in
+`rowCount`, sets only how high each row stands, for a bookcase whose height is not
+the library's own: the main one in a room, and the abandoned one of two rows. The bookcase's dimensions live in
 [`packages/site/src/shelf/bookcase.ts`](../../packages/site/src/shelf/bookcase.ts)
 and both halves of the shelf — the arithmetic in `placement.ts` and the scene
 graph in `scene.ts` — import the same `SHELF`.

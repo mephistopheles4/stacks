@@ -33,11 +33,16 @@ it, and returned nothing.
 **Re-adding O'Reilly starts from [#450's spec revision 2](https://github.com/mephistopheles4/stacks/issues/450#issuecomment-6728059674)**,
 which designed the route through O'Reilly's MCP (Model Context Protocol) search
 with a personal token, and carries its measurements and the findings of both
-review rounds. Revision 3 was written and never posted. Two facts from the old
+review rounds. Revision 3 was written and never posted. Facts from the old
 provider, for whoever builds it:
 
 - Search by ISBN with `query=<isbn>&field=isbn`. A bare `isbn=` parameter is
   silently ignored, and the answer is unrelated books.
+- `/api/v2/book/<id>/` answers 404 without a session, so an ISBN lookup went
+  through the search as well. A provider that can only search by title could
+  supply a book and then never complete it, because `enrich` asks by ISBN when a
+  note has one.
+- Ask for `formats=book`: the catalogue is videos, courses and live events too.
 - `virtual_pages` is O'Reilly's estimate for reflowable text, not a print page
   count.
 
@@ -86,4 +91,4 @@ owner fills in the note by hand.
 
 ## How this was decided
 
-- **2026-12-28** — **The two search facts came from the deleted record on O'Reilly.** Apple is no longer described as asked for covers only, nor `oreilly_ourn` as linked (STACKS-67).
+- **2026-12-28** — **The facts on O'Reilly's search came from the deleted record on O'Reilly.** Apple is no longer described as asked for covers only, nor `oreilly_ourn` as linked (STACKS-67).

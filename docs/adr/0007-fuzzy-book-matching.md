@@ -1,8 +1,8 @@
 # Matching a book is fuzzy, not exact
 
-`isProbablySameBook` accepts equal normalised forms, or high token containment one way with substantial overlap the other, or a shorter title of three tokens or more that is almost wholly contained in the longer one and begins it.
+`isProbablySameBook` accepts equal normalised forms, or high token containment one way with substantial overlap the other, or a shorter title-and-author of three tokens or more that is almost wholly contained in the longer one and starts with the same token.
 
-Found by running the tool for real: exact matching cannot tell that "Thinking in Systems" and "Thinking in systems : a primer" are one book, so it creates a second note for a book already shelved.
+Found by running the tool for real: exact matching cannot tell that "Thinking in Systems" and "Thinking in systems : a primer" are one book, so it makes a second note for one book.
 
 Two guards keep that looseness from over-matching. A title carrying a **derivative marker** — summary,
 workbook, study, guide, companion, analysis, takeaways, abridged, journal — is
@@ -11,7 +11,7 @@ requires the shorter title to begin the longer one** at its first token, because
 a subtitle extends a title at the end while words in front of it announce a
 different book.
 
-An import has a second pass, `probablyShelved`. It compares all of a book's
+`add` and `import` have a second pass, `probablyShelved`. It compares all of a book's
 authors first. Only when nothing matches is one shared full author name enough,
 because an export often names just one of them, and then the titles must be equal
 up to a colon.
@@ -28,4 +28,4 @@ up to a colon.
 
 - **2026-08-08** — **`MAX_PREFIX_DRIFT` was suspected first and was not the cause.** The containment rule does produce this shape — a bare "12 Rules for Life" matched *Beyond Order: 12 More Rules for Life*, because `Beyond Order:` is two tokens and the drift allowance is two. But measured over real pairs (the vault's labels, the recall corpus's, and eight adjacent works), tightening the allowance to 1 or to 0 changes **no verdict at all**: the live false positives run through the scored rule, not containment, and the one containment case stopped mattering once the shorter title carried its subtitle. Recorded because the wrong diagnosis was stated confidently before it was measured.
 
-- **2026-12-28** — **The head names the third way two titles match and the second pass an import makes.** Both were in the code and not here (STACKS-67).
+- **2026-12-28** — **The head names the third way two titles match and the second pass `add` and `import` make.** Both were in the code and not here (STACKS-67).

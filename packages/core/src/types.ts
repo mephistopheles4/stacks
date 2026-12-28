@@ -1,7 +1,7 @@
 /**
  * The frontmatter contract, in types.
  *
- * Mirrors "Frontmatter contract" in CLAUDE.md. Changing anything here means
+ * Mirrors "Frontmatter contract" in AGENTS.md. Changing anything here means
  * changing that file in the same commit.
  *
  * Only `type: book` and `title` are required. Everything else is optional,

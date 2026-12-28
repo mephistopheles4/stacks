@@ -28,17 +28,18 @@ two more faults, both larger:
 A book rotated about its centre swings its corners out by half its height times
 the sine of the angle, which can be a thin book's whole thickness, while the
 cursor advances by thickness alone. So where the angle changes the cursor pays
-that swing (`swayOf`, `clearanceBefore`). Between two books at one angle it pays
-the smaller push that [ADR-0039](./0039-a-book-after-a-year-gap-props-against-its-neighbour.md)
-describes.
+the larger of the two swings (`swayOf`, `clearanceBefore`). Two cases differ, and
+[ADR-0039](./0039-a-book-after-a-year-gap-props-against-its-neighbour.md)
+describes both: a book propped across a year gap gives room back, and between two
+books at one angle the cursor moves by a smaller push, either way.
 
 G25 (`one-usable-width`) holds two inequalities:
 
 ```text
-spent ≤ USABLE_WIDTH        spent ≤ modelled
+row end ≤ -W/2 + USABLE_WIDTH        spent ≤ modelled
 ```
 
-The first is containment. The second bounds the cursor by a cost model that lives
+The first is containment, read at the last book's footprint. The second bounds the cursor by a cost model that lives
 in `shelf-width.test.ts` and decides nothing.
 
 ## The trade-off

@@ -423,6 +423,19 @@ describe('G20 — every rule goes red', () => {
     });
   });
 
+  it.each(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.txt', '.map', '.xml'])(
+    'note-body: reads every text file a build can hold: %s',
+    async (extension) => {
+      await mkdir(join(dist, '_astro'), { recursive: true });
+      await writeFile(join(dist, '_astro', `extra${extension}`), NOTE_BODY_CANARY);
+      const said = (await inspect()).problems
+        .filter((problem) => problem.rule === 'note-body')
+        .map((problem) => problem.message);
+      expect(said).toHaveLength(1);
+      expect(said[0]).toContain(`_astro/extra${extension} `);
+    },
+  );
+
   it('vault-path: a note path in the built page', async () => {
     await expectOnly('vault-path', async () => {
       await writeIndex(`${indexHtml()}\n<!-- Library/note.md -->`);
@@ -496,6 +509,13 @@ describe('G20 — every rule goes red', () => {
       // passes `cover` straight to an <img src> — which leaks a visitor's IP to
       // whatever host the note named.
       await writeLibrary([{ ...CLEAN_BOOK, cover: 'https://elsewhere.example/a.jpg' }]);
+      await rm(join(dist, 'covers'), { recursive: true, force: true });
+    });
+  });
+
+  it('foreign-cover: another host in front of a well-formed path', async () => {
+    await expectOnly('foreign-cover', async () => {
+      await writeLibrary([{ ...CLEAN_BOOK, cover: 'https://elsewhere.example/covers/a.jpg' }]);
       await rm(join(dist, 'covers'), { recursive: true, force: true });
     });
   });
@@ -728,6 +748,19 @@ describe('G20 — every rule goes red', () => {
       expect(problems[0]?.message).not.toContain('Invented');
     },
   );
+
+  it('cover-metadata: an APP13 segment sharp does not report', async () => {
+    const plain = await image(200, 300, { format: 'jpeg' });
+    const text = Buffer.from('Invented planted note', 'latin1');
+    const bytes = Buffer.concat([
+      plain.subarray(0, 2),
+      Buffer.from([0xff, 0xed, 0x00, text.length + 2]),
+      text,
+      plain.subarray(2),
+    ]);
+    await expectSharpSeesNone(bytes);
+    await expectOnly('cover-metadata', () => writeFile(join(dist, 'covers', 'a.jpg'), bytes));
+  });
 
   it('cover-metadata: a JPEG comment after the scan data, just before the end of image', async () => {
     // The walk reaches a segment by three routes: straight after the start of image (the plants
@@ -1213,6 +1246,15 @@ describe('G20 — every rule goes red', () => {
     });
   });
 
+  it.each(['Disallow: /', 'Disallow:/', '  Disallow: /', 'Disallow: /  '])(
+    'robots: the same Disallow however it is spaced: %j',
+    async (line) => {
+      await expectOnly('robots', () =>
+        writeFile(join(dist, 'robots.txt'), `User-agent: *\n${line}`),
+      );
+    },
+  );
+
   it('csp: a page that states no policy at all', async () => {
     /**
      * The state `main` was in until this rule existed. The shelf's one outbound
@@ -1622,6 +1664,13 @@ describe('G20 — every rule goes red', () => {
     });
   });
 
+  it('csp: a directive given twice is judged by the first, as a browser does', async () => {
+    await expectOnly('csp', async () => {
+      const connectSrc = "'self' https://elsewhere.example;connect-src 'self'";
+      await writeIndex(indexHtml({ csp: cspMeta({ connectSrc }) }));
+    });
+  });
+
   it('csp: a directive nobody named, widening the policy past `default-src`', async () => {
     /**
      * Raised by review on the pull request, and it is the sharper half of the
@@ -1685,6 +1734,15 @@ describe('G20 — every rule goes red', () => {
       // `max-age=0`, which the `/og.png` block below satisfies on its own, so
       // it went green over a covers block that no longer said anything.
       await writeFile(join(dist, '_headers'), headersFile({ coversCacheControl: false }));
+    });
+  });
+
+  it('headers: covers that revalidate at the CDN alone, not in the browser', async () => {
+    await expectOnly('headers', async () => {
+      const headers = headersFile();
+      const planted = headers.replace('/covers/*\n  Cache-', '/covers/*\n  CDN-Cache-');
+      expect(planted).not.toBe(headers);
+      await writeFile(join(dist, '_headers'), planted);
     });
   });
 
