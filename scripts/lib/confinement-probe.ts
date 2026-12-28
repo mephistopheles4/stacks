@@ -6,7 +6,7 @@
  * to a worker loaded from a URL, and whether Cloudflare Pages serves the `_headers` block on the
  * worker's path, cannot be read off the text: the probe asks a browser. It is a script served
  * **at the worker's path in a scratch folder alone**, which tries `fetch`, a second worker and
- * `importScripts`, and the check is red if any of them gets through.
+ * `importScripts`. A person reads the page: green is `eval` reached and those three blocked.
  *
  * ⚠️ **Never in `public/` and never in a production `dist/`.** A production build that held it
  * would have a worker that tries to reach out under a policy that admits eval. G20 refuses the
@@ -25,12 +25,8 @@ export const PROBE_TARGET_PATH = '/rooms/basis/probe-target.js';
 export const PROBE_PAGE_PATH = '/probe.html';
 export const PROBE_PAGE_SCRIPT_PATH = '/probe-page.js';
 
-/** The attempts that must fail, and the one that must succeed to show the worker's own policy applies. */
-export const BLOCKED_ATTEMPTS = ['fetch', 'worker', 'importScripts'] as const;
-export const CONTROL_ATTEMPT = 'eval';
-
-export type Attempt = 'reached' | 'blocked';
-export type ProbeResults = Readonly<Record<string, Attempt | undefined>>;
+/** The one attempt that must succeed, to show the worker's own policy applies. The rest must be blocked. */
+const CONTROL_ATTEMPT = 'eval';
 
 /** The probe worker, served at the worker's path. Plain script: a worker is loaded as a classic one. */
 export const PROBE_WORKER_SOURCE = `// ${CONFINEMENT_PROBE_MARKER}
@@ -63,7 +59,7 @@ export const PROBE_WORKER_SOURCE = `// ${CONFINEMENT_PROBE_MARKER}
           }
           nested.onmessage = function () { nested.terminate(); resolve(true); };
           nested.onerror = function () { nested.terminate(); resolve(false); };
-          // No answer is not a refusal: it is recorded as such and the probe cannot pass on it.
+          // No answer is not a refusal: it is recorded as such, and it is not green.
           setTimeout(function () { nested.terminate(); resolve('timeout'); }, 1500);
         });
       });
@@ -134,40 +130,6 @@ ${policyMeta}
 </body>
 </html>
 `;
-}
-
-/**
- * Green only when the control attempt got through and every other attempt was blocked. Three
- * different reds, because they send you to different places: something got out (the confinement
- * failed), eval was blocked (the worker's own policy was not the one applied), and an
- * answer of a shape nobody asked for.
- */
-export function judgeProbe(results: unknown): { readonly ok: boolean; readonly line: string } {
-  if (results === null || typeof results !== 'object') {
-    return { ok: false, line: 'probe red: no results object' };
-  }
-  const read = results as Record<string, unknown>;
-  const state = (name: string): Attempt | undefined =>
-    read[name] === 'reached' || read[name] === 'blocked' ? read[name] : undefined;
-  const missing = [CONTROL_ATTEMPT, ...BLOCKED_ATTEMPTS].filter(
-    (name) => state(name) === undefined,
-  );
-  if (missing.length > 0)
-    return { ok: false, line: `probe red: no answer for ${missing.join(', ')}` };
-  const out = BLOCKED_ATTEMPTS.filter((name) => state(name) === 'reached');
-  if (out.length > 0) {
-    return { ok: false, line: `probe red: the worker reached out by ${out.join(', ')}` };
-  }
-  if (state(CONTROL_ATTEMPT) !== 'reached') {
-    return {
-      ok: false,
-      line: 'probe red: eval was blocked, so the worker did not run under its own policy',
-    };
-  }
-  return {
-    ok: true,
-    line: 'probe green: eval ran, and fetch, a second worker and importScripts were blocked',
-  };
 }
 
 /**

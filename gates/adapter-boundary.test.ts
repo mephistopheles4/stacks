@@ -144,11 +144,10 @@ const ALLOWED = [
   // knows nothing about vaults, notes or builds, and the callers own what they
   // point it at.
   'scripts/lib/walk.ts',
-  // Serves a *built* folder — `dist/`, and for the phone view a staged library's
-  // `library.json` and `covers/` over it — to a browser. It reads only paths
-  // under the two folders its caller names, refuses any segment that could
-  // climb out of them, and writes nothing. The library it may serve was
-  // published by the CLI's public build; it never opens a note.
+  // Serves a *built* folder, a `dist/`, to a browser. It reads only paths under
+  // the folder its caller names, refuses any segment that could climb out of it,
+  // and writes nothing. The library in it was published by the CLI's public
+  // build; it never opens a note.
   'scripts/lib/serve-dist.ts',
   // Empties the one folder its caller names, where the phone view's builds go,
   // and watches the site's and core's source folders for file names. It opens
