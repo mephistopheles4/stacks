@@ -11,7 +11,8 @@
  * - no served file is over **25 MiB**, Cloudflare Pages' per-file limit.
  *
  * The files a room fetches are the GLB plus every image its extras name: the
- * WebP set as named, and the KTX2 set at `ktx-etc1s/<same path>.ktx2`.
+ * WebP set as named, and the KTX2 set at `ktx-etc1s/<same path>.ktx2`. A room whose globe turns
+ * fetches that globe's files too (`public/room-globe/<room>/`, STACKS-63), the same with either set.
  *
  * ⚠️ **MB is decimal here and MiB is binary**.
  *
@@ -41,6 +42,7 @@ import { describe, expect, it } from 'vitest';
 import { REPO_ROOT, ROOM_SUPPORT_FOLDERS, expectFound, imagesNamedBy, ktx2Of } from './repo.ts';
 
 const SERVED = 'packages/site/public/rooms';
+const GLOBES = 'packages/site/public/room-globe';
 
 const MAX_GLB = 5_000_000;
 const MAX_FETCHED = 40_000_000;
@@ -109,7 +111,19 @@ function measure(
       else problems.push(`${room}: the GLB names ${image} and ${path} is not served`);
     }
   }
-  const largestFile = Math.max(0, ...walk(root, dir).map((p) => sizeOf(root, `${dir}/${p}`)));
+  const globe = `${GLOBES}/${room}`;
+  const globeFiles = (existsSync(join(root, globe)) ? walk(root, globe) : [])
+    .filter((p) => !p.endsWith('.md'))
+    .map((p) => sizeOf(root, `${globe}/${p}`));
+  for (const size of globeFiles) {
+    webpSet += size;
+    ktx2Set += size;
+  }
+  const largestFile = Math.max(
+    0,
+    ...walk(root, dir).map((p) => sizeOf(root, `${dir}/${p}`)),
+    ...globeFiles,
+  );
   return { sizes: { glb, webpSet, ktx2Set, largestFile }, problems, images };
 }
 
@@ -182,6 +196,27 @@ describe('G74 — a room stays inside its budget', () => {
         expect(sizes.ktx2Set).toBe(glb.length + 300);
         expect(problems.join('\n')).toMatch(/names bake\/b\.webp and bake\/b\.webp is not served/);
         expect(problems.join('\n')).toMatch(/ktx-etc1s\/bake\/b\.ktx2 is not served/);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    });
+
+    it('adds the files of a globe that turns to both sets, and not the record beside them', () => {
+      const root = mkdtempSync(join(tmpdir(), 'room-budget-'));
+      try {
+        const dir = join(root, SERVED, 'r');
+        const globe = join(root, GLOBES, 'r');
+        mkdirSync(dir, { recursive: true });
+        mkdirSync(globe, { recursive: true });
+        const glb = glbNaming([]);
+        writeFileSync(join(dir, 'room.glb'), glb);
+        writeFileSync(join(globe, 'colour.webp'), Buffer.alloc(700));
+        writeFileSync(join(globe, 'ball.json'), '{}');
+        writeFileSync(join(globe, 'SOURCES.md'), '# where from');
+        const { sizes } = measure('r', root);
+        expect(sizes.webpSet).toBe(glb.length + 702);
+        expect(sizes.ktx2Set).toBe(glb.length + 702);
+        expect(sizes.largestFile).toBe(Math.max(glb.length, 700));
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
