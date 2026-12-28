@@ -138,12 +138,19 @@
     "room.glb": "25865b87ed9d6d3b7aac937a9103f8d87e40f2a2fe4b9b5f82977d2894555360"
   },
   "lights": {
-    "note": "The light each switch gives (2026-12-27, STACKS-59), from the same built room as the served bake, at 32 samples and 1024 px, all 13 parts. On a mean of 255, taking every switch's share away lands 0.5 to 1.8 from the bake with every candle out. Refresh `files` with record_build.mjs <room> lights.",
+    "note": "The light each switch gives (2026-12-27, STACKS-59), from the same built room as the served bake, at 32 samples and 1024 px, all 13 parts. Averaged over a sheet, taking every switch's share away lands 0.5 to 1.8 steps of 255 from the bake with every candle out. Refresh `files` with record_build.mjs <room> lights.",
     "bake": {
       "command": "blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/scriptorium/bake_switch.py -- --room artifacts/bakes/scriptorium/room.blend --group props --states on,desk,stand,tall,wall,none --samples 32 --res 1024 --out artifacts/bakes/scriptorium/lights"
     },
     "books": {
-      "command": "blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/scriptorium/bake_books_light.py -- --room artifacts/bakes/scriptorium/room.blend --samples 256 --out artifacts/bakes/scriptorium/lights"
+      "command": "blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/scriptorium/bake_books_light.py -- --room artifacts/bakes/scriptorium/room.blend --samples 256 --out artifacts/bakes/scriptorium/lights",
+      "left": {
+        "stand": 0.9481,
+        "desk": 0.9172,
+        "tall": 0.9365,
+        "wall": 0.9798,
+        "none": 0.7822
+      }
     },
     "shares": {
       "command": "node packages/site/rooms/shared/light_shares.mjs artifacts/bakes/scriptorium/lights packages/site/public/room-lights/scriptorium 256 desk,stand,tall,wall"

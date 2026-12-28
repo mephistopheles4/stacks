@@ -73,7 +73,7 @@ A visitor can put out the lights in a room, behind `?clickables` until the owner
 
 [`room-clickables.ts`](../../../packages/site/src/shelf/room-clickables.ts) is shared by everything in the room that can be clicked. It gives each thing a real button for the keyboard, turns the room to it on focus, and runs the "Find a light" button. A tap goes to the nearest light in sight, and a candle counts as in sight when its flame is hidden but its wax is not.
 
-To make a room's pictures: bake every sheet with each switch out and with all of them out ([`bake_switch.py`](../../../packages/site/rooms/scriptorium/bake_switch.py)), then run `light_shares.mjs`, `encode_ktx2.mjs <room> <ktx> lights` and `record_build.mjs <room> lights`, all in [`rooms/shared/`](../../../packages/site/rooms/shared/). The commands that made the scriptorium's are under `lights` in its `build.json`. A new bake of a room needs all of it again, or the lights go out by the old bake's shares.
+To make a room's pictures: bake every sheet with every light on, with each switch out, and with all of them out ([`bake_switch.py`](../../../packages/site/rooms/scriptorium/bake_switch.py)), then run `light_shares.mjs`, `encode_ktx2.mjs <room> <ktx> lights` and `record_build.mjs <room> lights`, all in [`rooms/shared/`](../../../packages/site/rooms/shared/). Then run [`bake_books_light.py`](../../../packages/site/rooms/scriptorium/bake_books_light.py), and copy what each switch leaves into `lights.books.left` in `build.json` and into `keeps`. The commands that made the scriptorium's are under `lights` in its `build.json`. A new bake of a room needs all of it again, or the lights go out by the old bake's shares.
 
 [ADR-0293](../../adr/0293-a-rooms-lights-go-out-by-shares-of-the-baked-light.md)
 

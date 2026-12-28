@@ -3,7 +3,8 @@
 //
 //   node packages/site/rooms/shared/encode_ktx2.mjs <room> <path to ktx> [lights]
 //
-// With `lights` it encodes the room's light shares (light_shares.mjs) in public/room-lights/<room>/.
+// With `lights` it encodes the room's light shares (light_shares.mjs) in public/room-lights/<room>/,
+// into `ktx-etc1s/` beside them. The `-rest` pictures there are UASTC despite the folder's name: see FINE.
 //
 // `ktx` is KTX-Software 4.4.2's command-line tool (github.com/KhronosGroup/KTX-Software, release
 // v4.4.2). Each WebP goes to PNG through sharp (core's own dependency), then `ktx create` encodes it
@@ -13,7 +14,7 @@
 // next one: the Willow wallpaper (768x1203) drew black until it was encoded at 768x1204.
 //
 // Measured on bake 10 (49 textures): WebP 23.7 MB to download and about 1.5 GB of GPU memory
-// unpacked with mipmaps; ETC1S 31.7 MB and about 190 MB. UASTC was 157 MB and was not taken.
+// unpacked with mipmaps; ETC1S 31.7 MB and about 190 MB. UASTC was 157 MB and was not taken for them.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -36,7 +37,8 @@ const dirs = (set ? ['.'] : ['bake', 'light', 'tex']).filter((dir) =>
   fs.existsSync(path.join(src, dir)),
 );
 if (!dirs.some((dir) => fs.readdirSync(path.join(src, dir)).some((f) => f.endsWith('.webp')))) {
-  throw new Error(`no texture in ${src}: it needs a bake, light or tex folder with .webp files`);
+  const needs = set ? '.webp files' : 'a bake, light or tex folder with .webp files';
+  throw new Error(`no texture in ${src}: it needs ${needs}`);
 }
 console.log(`[ktx2] ${room}: ${dirs.join(', ')}`);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'room-ktx2-'));

@@ -171,8 +171,9 @@ const CC0_BINARY_FILES = [
  * The rooms' baked files, allowed as a **directory** on a **provenance** that
  * each room's own `SOURCES.md` carries — [ADR-0162](../docs/adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md).
  *
- * ⚠️ **This is the one directory entry in the third-party list, and it widens
- * what the rule above says**: every other entry here names a file, and the only
+ * ⚠️ **This directory, and `room-lights/` made from it, are the only ones in the
+ * third-party list, and they widen what the rule above says**: every other entry
+ * here names a file, and the only
  * claim under which a third party's image may be committed is CC0. A room is a
  * GLB and its textures, baked from models whose licences are CC0, CC BY or public
  * domain (`packages/site/rooms/<room>/inputs.json`, read by G75), and CC BY wants

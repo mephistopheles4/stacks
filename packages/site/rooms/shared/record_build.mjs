@@ -8,11 +8,11 @@
 // `packages/site/public/rooms/<room>/`. Run it after a rebake or an encode and commit the result;
 // gates/room-build-record.test.ts holds the two to each other.
 //
-// With `lights` it refreshes only `lights.files`, the light pictures in `public/room-lights/<room>/`,
-// and needs no bake inputs on the disk.
-//
 // It refuses an input whose bytes differ from inputs.json, so a record is never written over a
 // bake that fetch_inputs.py would have refused.
+//
+// With `lights` it refreshes only `lights.files`, the light pictures in `public/room-lights/<room>/`,
+// and needs no bake inputs on the disk.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

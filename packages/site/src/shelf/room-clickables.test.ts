@@ -8,9 +8,10 @@ let looking: Vec3;
 let isFree: boolean;
 let isStill: boolean;
 
+const yaw = (p: Vec3): number => Math.atan2(p[0], p[2]);
+
 /** A camera at the origin that looks along +z, and sees what is within 45 degrees of where it looks. */
 function stage(): ClickableStage {
-  const yaw = (p: Vec3): number => Math.atan2(p[0], p[2]);
   return {
     canvas,
     project: (p) => {
@@ -197,15 +198,17 @@ describe('the finder', () => {
     isStill = true;
     const { finder, list } = mountWithFinder();
     const lit = { pressed: () => true };
-    list.add(thing('ahead', { ...lit, at: () => [0, 0, 5] }));
+    list.add(thing('ahead', { ...lit, at: () => [1, 0, 5] }));
     list.add(thing('globe', { at: () => [-5, 0, 0] }));
     list.add(thing('side', { ...lit, at: () => [5, 0, 0] }));
     const looks = [0, 1, 2].map((press) => {
       finder.click();
       list.step(press);
-      return looking[0] > 4 ? 'side' : looking[2] > 4 ? 'ahead' : 'elsewhere';
+      return yaw(looking).toFixed(3);
     });
-    expect(looks).toEqual(['ahead', 'side', 'ahead']);
+    // the first is in view already, a little off the middle, and is still turned to
+    const [ahead, side] = [yaw([1, 0, 5]).toFixed(3), yaw([5, 0, 0]).toFixed(3)];
+    expect(looks).toEqual([ahead, side, ahead]);
   });
 
   it('is there only with a light to find and no book in the hand', () => {
