@@ -425,6 +425,25 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     });
   });
 
+  it('lets deploy:ask --ai-off past a GitHub that does not answer, never past unsaved changes', () => {
+    // No SITE_URL, so a run past this check ends at the next one and never reaches `cf`.
+    const env = { SITE_URL: '', STACKS_ZONE: '' };
+    const repo = repoOn('main');
+    execFileSync('git', ['remote', 'set-url', 'origin', join(repo, 'gone')], {
+      cwd: repo,
+      timeout: 60_000,
+    });
+    const ask = (...args: string[]) => deploy({ repo, script: 'deploy-ask.ts', env, args }).output;
+
+    expect(ask()).toContain('FAILED: GitHub did not say');
+    const off = ask('--ai-off');
+    expect(off).not.toContain('GitHub did not say');
+    expect(off).toContain('SITE_URL');
+    writeFileSync(join(repo, 'tracked.txt'), 'changed');
+    expect(ask('--ai-off')).toContain('FAILED: files here have changes');
+    rmSync(repo, { recursive: true, force: true, maxRetries: 5 });
+  });
+
   it('names the branch, the site and the override in its refusal', () => {
     const decision = branchDecision(NONE, offMain, SITE);
     const message = decision.kind === 'refuse' ? decision.message : '';

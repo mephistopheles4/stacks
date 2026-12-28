@@ -4,6 +4,9 @@
  * thing in all three.
  */
 
+/** How long a deploy waits for one answer from git, its fetch from GitHub included. */
+export const GIT_ANSWER_MS = 60_000;
+
 /** Asks git one question; `undefined` when git gave no answer (`gitOutput`). */
 export type Git = (args: readonly string[]) => string | undefined;
 
@@ -55,20 +58,24 @@ export function deployProblems(git: Git, options: { readonly anyBranch: boolean 
   } else if (!checkout.trackedClean) {
     problems.push(
       'files here have changes that are not committed, and a deploy would publish them.\n' +
-        '  See them with `git status`. Commit and merge them, or undo them, then deploy again.',
+        '  See them with `git status`. Commit and merge them, set them aside with\n' +
+        '  `git stash`, or undo them, then deploy again.',
     );
   }
   if (options.anyBranch) return problems;
   if (fetched === undefined || checkout.headAtOriginMain === undefined) {
     problems.push(
       'GitHub did not say what its main is, so this cannot tell whether main here is the same.\n' +
-        '  Check the connection with `git fetch origin main`, then deploy again.',
+        '  Check the connection with `git fetch origin main`, then deploy again. If GitHub is down\n' +
+        '  and you know this is its main, `--any-branch` deploys without the comparison.',
     );
   } else if (!checkout.headAtOriginMain) {
     problems.push(
       'main here is not the main on GitHub.\n' +
-        '  Run `git pull --ff-only`, then deploy again. If main is still not the same, it holds\n' +
-        '  commits GitHub does not have: merge them through a pull request first.',
+        '  Run `git pull --ff-only`, then deploy again. If the pull is refused or changes\n' +
+        '  nothing, main here holds commits GitHub does not: merge them through a pull request.\n' +
+        '  Once they are merged, `git fetch origin` and `git reset --keep origin/main` put main\n' +
+        '  back in step, dropping the local copies of those commits.',
     );
   }
   return problems;

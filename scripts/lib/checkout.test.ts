@@ -97,6 +97,22 @@ describe('deployProblems: a deploy publishes saved work that is on GitHub’s ma
     expect(problems(true)).toEqual([]);
   });
 
+  it('is cleared by its own advice once a commit made here is squash-merged', () => {
+    commit(here, 'made on main');
+    // The squash merge: the same change on GitHub's main, as another commit.
+    commit(other, 'something else first');
+    commit(other, 'made on main');
+    run(other, 'push', '--quiet', 'origin', 'main');
+    expect(() => {
+      run(here, 'pull', '--quiet', '--ff-only');
+    }).toThrow();
+    expect(problems()).toEqual([expect.stringContaining('git reset --keep origin/main')]);
+
+    run(here, 'fetch', '--quiet', 'origin');
+    run(here, 'reset', '--quiet', '--keep', 'origin/main');
+    expect(problems()).toEqual([]);
+  });
+
   it('stops when GitHub’s main has moved on, though nothing here was fetched since', () => {
     commit(other, 'two');
     run(other, 'push', '--quiet', 'origin', 'main');
@@ -109,7 +125,7 @@ describe('deployProblems: a deploy publishes saved work that is on GitHub’s ma
 
   it('stops when GitHub does not answer, whatever an older fetch said', () => {
     run(here, 'remote', 'set-url', 'origin', join(root, 'gone.git'));
-    expect(problems()).toEqual([expect.stringContaining('GitHub did not say')]);
+    expect(problems()).toEqual([expect.stringMatching(/GitHub did not say[^]*--any-branch/)]);
     expect(problems(true)).toEqual([]);
   });
 

@@ -208,7 +208,8 @@ merging it. Pinned by `gates/deploy-branch.test.ts`.
 is not committed, or a `main` that is not the `main` on GitHub, which it fetches first.
 Each refusal says what to do next. `--dry-run` and `--check-only` say it and go on.
 `--any-branch` clears the comparison with GitHub's `main` and never the uncommitted
-changes. When git or GitHub gives no answer, it refuses. `pnpm deploy:ask` does the same, and
+changes. When git or GitHub gives no answer within a minute, it refuses. `pnpm deploy:ask`
+does the same, except that `--ai-off`, the emergency switch, does not ask GitHub, and
 `pnpm turnstile` reads the same facts (`scripts/lib/checkout.ts`).
 
 **`--stop-after-record` runs as far as the trend record, and stops.** It exits
