@@ -18,13 +18,13 @@
  * stale stamp, zero with the refreshed one.
  *
  * This closes it **at merge**, which is G43's and G47's reason exactly:
- * `main-protection` carries `required_approving_review_count: 0`, so the gate
- * suite and CodeQL are the only two things in this repository that can stop a
- * merge. It needs no armed scope and no metrics record — it compares two files
- * that sit beside each other in the repository root, which is what lets it run
- * here at all rather than at deploy.
+ * `main` also needs the owner's approval, but the gate suite and CodeQL are the
+ * only automatic checks that can stop a merge, and a stale hash is not something
+ * a reader of the diff can see. It needs no armed scope and no metrics record —
+ * it compares two files that sit beside each other in the repository root, which
+ * is what lets it run here at all rather than at deploy.
  *
- * ## `fixtureHash` is deliberately not watched, and this says so rather than staying quiet
+ * ## `fixtureHash` is deliberately not re-derived, and this says so rather than staying quiet
  *
  * ⚠️ **The hole beside this one is the same shape and the cost is not.**
  * `fixtureHash` digests both counting rules' options and both inventories, so
@@ -33,9 +33,8 @@
  * Declined in
  * [ADR-0079](../docs/adr/0079-the-floors-stamp-is-compared-at-merge.md), and
  * named here for G47's reason: a gate that quietly covers one of two stamps
- * reads as covering both. Whether a detected change with no declared reason
- * should itself refuse is [#227](https://github.com/mephistopheles4/stacks/issues/227)'s
- * question, and deciding it here would answer it early.
+ * reads as covering both. A stamp that moves with no declared reason is G57's
+ * (`renovation-markers`), and it reads `fixtureHash` too.
  *
  * ## What it declines to assert
  *
@@ -49,7 +48,7 @@
  * ⚠️ **It reads the real tree and *does* run inside Stryker's dry run**, unlike
  * G47, which `vitest.stryker.config.ts` excludes. Both files it reads —
  * `stryker.floors.json` and `stryker.config.mjs` — are matched by no `mutate`
- * glob, since all nine end `*.ts`, so the sandbox holds them uninstrumented and
+ * glob, since all ten end `*.ts`, so the sandbox holds them uninstrumented and
  * byte-identical to the checkout. G47's exclusion is about a gate asserting
  * counts over *rewritten source*; this asserts a hash over two files no mutant
  * can reach, and it reads two files rather than sweeping a tree, so neither the

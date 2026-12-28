@@ -26,8 +26,9 @@
  * fetched and only reaches the network for genuinely new requests.
  *
  * What is captured is bibliographic fact — titles, authors, identifiers, page
- * counts. No cover binaries, no book text. The API key is stripped from every
- * recorded URL, and the gate's reader strips it the same way before matching.
+ * counts. No cover binaries, no book text: a blurb is replaced by invented text
+ * of the same shape as it arrives. The API key is stripped from every recorded
+ * URL, and the gate's reader strips it the same way before matching.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -38,6 +39,7 @@ import { createCachedHttpGet, lookup, type HttpGet } from '../packages/core/src/
 import { RECALL_CORPUS } from '../gates/recall-corpus.ts';
 import { parseOnly, selectByPrefix, spliceCapture } from './lib/recall-splice.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
+import { standInProse } from './lib/stand-in-text.ts';
 
 const cacheFlag = process.argv.indexOf('--cache');
 const cacheDir = resolve(
@@ -61,6 +63,10 @@ const out = join(REPO_ROOT, 'fixtures', 'api');
 const corpusPath = join(out, 'lookup-recall.json');
 const cached = createCachedHttpGet(cacheDir);
 
+// Swapped on the way in, so an entry replayed from the committed file, whose
+// blurbs are already invented, is written back unchanged.
+const live: HttpGet = async (url) => standInProse(await cached(url));
+
 const runCorpus = async (get: HttpGet): Promise<void> => {
   for (const entry of RECALL_CORPUS) {
     await lookup(entry.term, get, key === undefined ? {} : { googleBooksKey: key });
@@ -75,22 +81,23 @@ const recorded = await spliceCapture({
       ? {}
       : (JSON.parse(readFileSync(corpusPath, 'utf8')) as Record<string, unknown>),
   selected: selectByPrefix(only),
-  live: cached,
+  live,
   run: runCorpus,
 });
 
 /**
  * Drops the bulky branches nothing parses — sale terms, snippets, access flags.
  *
- * Pruned by *removal* rather than by allowlist, so everything left is exactly as
- * the provider sent it and a field the parser starts reading tomorrow is still
- * there — against 1–5 KB for every other fixture in the folder.
+ * Pruned by *removal* rather than by allowlist, so everything left but the
+ * stand-in text is exactly as the provider sent it and a field the parser starts
+ * reading tomorrow is still there — against 1–5 KB for every other fixture in the folder.
  *
  * **`description` used to be on this list and has come off it.** That was the
  * one entry the comment above was wrong about: the merge now takes descriptions,
  * so pruning them would leave the corpus
  * unable to say anything about a field the parser reads — the exact failure the
- * removal-not-allowlist rule was written to avoid. It costs roughly 40 KB.
+ * removal-not-allowlist rule was written to avoid. What is kept is the stand-in
+ * text, never the provider's.
  */
 const BULK = new Set(['searchInfo', 'accessInfo', 'saleInfo', 'layerInfo']);
 

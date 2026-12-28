@@ -191,8 +191,8 @@ const ALLOWED = [
   // files it names literally and its output is `packages/site/public/` — it
   // takes no path from anywhere and has no way to reach a vault.
   'scripts/make-icons.ts',
-  // Crops the render gate's screenshot into the README's image. Its only input
-  // is `artifacts/shelf.png`, which the gate renders from the *fixture* vault —
+  // Crops the device check's desktop screenshot into the README's image. Its only
+  // input is the picture named on its command line, taken of the *fixture* build —
   // it checks that file exists and never looks at a vault at all.
   'scripts/make-readme-image.ts',
   // Reads the record files `emit-metrics.ts` and `mutation-scopes.ts` wrote
