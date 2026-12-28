@@ -67,8 +67,8 @@ exactly one `gates/*.test.ts` once and no other row names that same spec, the
 slug **must equal** the file's stem, so moving a spec forces the name to move
 with it. The clause self-exempts the rest without an allowlist: G5
 (`vault-is-truth`) and G13 (`no-third-party-material`) share
-`repo-hygiene.test.ts`, so neither uniquely claims it, and G18, G25 and G28 name
-no `gates/` spec at all. A row like these declares its slug. ⚠️ **Naming another
+`repo-hygiene.test.ts`, so neither uniquely claims it, and rows such as G18, G25
+and G28 name no `gates/` spec at all. A row like these declares its slug. ⚠️ **Naming another
 row's spec takes that row out of the check**: cite the other row by number and
 slug instead.
 
@@ -125,7 +125,7 @@ means the two have drifted.
 | **G19** | `constitution-scoreboard` | the constitution ↔ this scoreboard | an invariant nothing scores, a row naming a moved file, a gate nobody recorded | `gates/constitution-scoreboard.test.ts` | ✅ |
 | **G29** | `doc-links` | a document's links ↔ the file tree | a moved or renamed file leaves every route to it a dead end, and nothing says so | `gates/doc-links.test.ts` | ✅ |
 | **G30** | `library-seam` | `BookRecord` ↔ `library.json`, both ways | a field the vault holds and no `keyIfPresent` line ships: the note has it, the shelf never sees it, every other test passes | `gates/library-seam.test.ts` | ✅ |
-| **G31** | `merge-precedence` | the precedence table in the [metadata merge design patterns](spec/metadata-merge/02-design-patterns.md#precedence-is-a-table) ↔ the merge | a provider order the code implements and no document names, or the reverse — and the subjects separator, which `packages/core/src/subjects.ts` both joins and splits on, so the site never splits by hand | `gates/merge-precedence.test.ts` | ✅ |
+| **G31** | `merge-precedence` | the precedence table in the [metadata merge design patterns](spec/metadata-merge/02-design-patterns.md#precedence-is-a-table) ↔ the merge | a provider order the code implements and no document names, or the reverse — and the subjects separator, which `packages/core/src/subjects.ts` both joins and splits on | `gates/merge-precedence.test.ts` | ✅ |
 | **G32** | `absent-only` | a key a note already carries is never rewritten, a value the parser cannot read included ([ADR-0278](adr/0278-a-value-the-parser-cannot-read-is-still-the-owners.md)) | a merge change quietly replacing values on books that were correct — the characteristic failure of this effort, and structurally prevented rather than detected | `gates/absent-only.test.ts` | ✅ |
 | **G33** | `enrich-idempotence` | running `enrich` twice changes nothing the second time | the only gate that reaches the `## About` body insert, since a body section is not a `FILLABLE` key and the absent-only gate cannot see it | `gates/enrich-idempotence.test.ts` | ✅ |
 | **G34** | `enrich-convergence` | a book a provider failed on is filled by the next run | the pacing answer for iTunes' ~20/min is "run it twice", and it rests entirely on an `http.ts` property nothing checked: a success is cached forever, a failure is never cached at all | `gates/enrich-convergence.test.ts` | ✅ |
@@ -641,9 +641,8 @@ the anchor is robust to layout and brittle only to the behaviour changing.
 The other half is asserted too, for G17's reason: *a positive check cannot
 detect a missing one*. "No file defines its own" is satisfied perfectly by a
 repo where every caller has gone back to writing the key unconditionally, so the
-gate also names the files that must go on calling the helper — the same clause
-G22 carries, for the same reason, which suggests it belongs in any row promising
-"one rule, one implementation". `key-if-present.test.ts` is not among them: it
+gate also names the files that must go on calling the helper — a clause
+that belongs in any row promising "one rule, one implementation". `key-if-present.test.ts` is not among them: it
 names the helper on every line and *uses* it for nothing, and a spec is not a
 caller. **An inflated floor is slack, and slack in a floor is indistinguishable
 from the defect it is meant to stop** — the general form of this file's rule for
@@ -1002,7 +1001,8 @@ Two checks, two claims. **G2 (`public-build`) proves the filter works**, on
 `publish()`'s output. **The artifact rules prove it ran**, on the built folder:
 they live in `scripts/lib/public-build.ts`, and `gate:public` and `deploy:site`
 both apply them. `gate:public` adds the half about the *source*: it refuses to
-run unless each case is planted in the fixture vault, then builds from it.
+run unless the canary, both ship phrases and the held-cover cases are planted in
+the fixture vault, then builds from it. G20 plants the rest in a folder of its own.
 
 1. **No note bodies.** A canary sits in several fixture note bodies, and no
    shipped file may hold it.
@@ -1439,7 +1439,7 @@ failure in this file.
 | **An agent's session files hold no note text** | A coding agent that reads a note keeps what it read, in plain text, in its own files on your machine, such as Claude Code's transcripts under `~/.claude`. Every leak check here reads `library.json`, `notes/` or `dist/`, and no gate can read a folder outside the repository. Nothing there is published, so invariant 2 holds. **Do not upload or share those files as if they were logs.** |
 | **A branch name follows the convention** ([ADR-0057](adr/0057-the-pull-request-title-is-the-commit-subject.md)) | The pull request title is gated, as G55 (`pr-conventions`). The branch name exists in CI **only on a pull request**, so a branch that never opens one is never checked, and a check that fires on some branches reads as covering all of them. |
 | **The linter's own config** (`.oxlintrc.json`) | G46 (`lint`) gates the tree and nothing gates the rule set. Four tuned options and G6's two opt-in rules can each be widened or switched off in a diff that reads as configuration. A gate would need a second copy of the rule set. What stands in its place is the comment convention: **do not remove a reason without removing the option it justifies.** The same goes for `zizmor`'s `--min-severity=low` and its two `# zizmor: ignore[artipacked]` comments in `metrics.yml`: G55 asserts only that the tool runs and is pinned exact ([ADR-0082](adr/0082-zizmor-lints-the-workflows.md)). |
-| **Test-code complexity as a series or a population** | **Refused on measurement.** No test function here was over McCabe 10 when it was measured, across 1931 of them, so the counts that take a cap would be flat lines. Cognitive complexity does not reopen it: its over-the-cut count is zero for the same functions. One form is not ruled out: all test files as one population, the two volume counts, uncapped, behind its own ADR. |
+| **Test-code complexity as a series or a population** | **Refused on measurement.** No test function here was over McCabe 10 when it was measured, across 1931 of them, so the two cyclomatic counts that take a cap would be flat lines. Cognitive complexity does not reopen it: its over-the-cut count was zero too. `cognitive-max` would not be flat, since any test helper with a `for` or an `if` scores at least 1; the refusal rests on the over-the-cut count. One form is not ruled out: all test files as one population, the two volume counts, uncapped, behind its own ADR. |
 | **Markdown line length (MD013)** | **No limit works.** It gave 1540 findings when G48 (`markdown`) landed, 76% of everything markdownlint reported, with no auto-fix. The longest lines are table rows, and a table row does not wrap. The rule is off in `.markdownlint.jsonc`, and this row is the reason. |
 | **Claiming an issue before working it** (the rule in `AGENTS.md`'s *Working rules for agents*) | A claim is a property of the tracker and of the clock, not of the tree: a check would go red for a contributor who never touched an issue, as in [G39's section](#g39--the-row-that-could-not-live-in-pnpm-test), and reading it needs the network, which G21 forbids. **The assignee and its one-hour window are an advisory, not a lock**: every session here signs in as the same account, so nothing on the tracker can tell two of them apart. The window needs no cleanup, where a `claimed` label would. |
 | **Prose posted to GitHub is safe for a GitHub body** | There is nothing in the tree to check. The risk, such as prose hard-wrapped at 80 columns that renders as broken lines, lives in bodies that never touch the repository. No tool here stands in its place (ADR-0115). |
@@ -1478,6 +1478,7 @@ Each line is a standing rule. The decisions behind the gates are in
 - Do not pin an incidental property such as the quote character. Accept `['"]`, and plant both forms.
 - Use the real algorithm when its output is what the author types next: G29 slugs headings with `github-slugger` itself ([ADR-0086](adr/0086-g29-slugs-with-github-slugger.md)).
 - After a rename, search for every form of the name, comments included, and run the search against a control you know is there. In a decision record, change the link's target and leave its words.
+- G14 (`commands`) does not read the README, so its lists point at the gated ones.
 - Put no count in prose. A number belongs in a gate's output or its floor, where it can go red. Measure a width or a line number from the data; never freeze today's.
 
 **Fixtures and environments**
