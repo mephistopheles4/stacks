@@ -62,31 +62,16 @@ banned as a goal, not as an input.** An input is consumed by a formula and
 thrown away; a goal is a number somebody is asked to move. Only one of those was
 ever refused.
 
-## What this makes historical elsewhere
+## What this moves in a refusal that stands
 
-Two documents said something that this commit falsifies, and a decision that
-quietly leaves them saying it is the drift this repository's docs culture exists
-to catch. Both are recorded here rather than left to be rediscovered.
+[`docs/gates.md`](../gates.md)'s *Changed-lines coverage floor* row argues in part
+that *"a pull request adding a wholly untested module scores 100%"* — true of a
+report with no `coverage.include`, and not true of this repository's report. The
+row's **disposition does not move**: its other two legs are Clause B and the
+AI-volume argument, and either alone is fatal to a floor.
 
-**[`no-coverage-floor.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/no-coverage-floor.md) is amended, because it
-asked to be.** Its title's second clause — *"and no coverage tooling at all"* —
-is no longer true, and its own §5 *Decay* item named the re-check trigger as
-*"the implementation session"*, which this was. A banner at the top of that file
-now says what changed and what did not. ⚠️ **§5 predicted the wrong failure**:
-it expected a Stryker release to force a provider in. Nothing about #109 moved —
-Stryker's vitest-runner still needs none. A consumer that spec had no reason to
-anticipate arrived instead.
-
-**[`docs/gates.md`](../gates.md) is deliberately untouched**, and one clause in
-it is now historical. The *Changed-lines coverage floor* row argues in part that
-*"a pull request adding a wholly untested module scores 100%"* — true of a report
-with no `coverage.include`, and not true of this repository's report any more.
-The row's **disposition does not move**: its other two legs are Clause B and the
-AI-volume argument, and either alone is fatal to a floor. The row is left as
-written because [#205](https://github.com/mephistopheles4/stacks/issues/205)
-asks for exactly that, and because editing the standing refusal in the commit
-that reopens the dependency is the shape of change that should never be quiet.
-**Named here so it is a known limit rather than an unnoticed one.**
+Stryker is no part of the reason coverage is here: its vitest-runner needs no
+coverage provider. The CRAP print is the one consumer.
 
 ## What holds the reopening open
 
@@ -107,10 +92,9 @@ from the report is a broken pipe, and the print says so rather than inventing
 the worst number in the table out of a plumbing fault. The two cases are
 different states in `lib/crap.ts` and are specced apart.
 
-**The exclusions are applied here and nowhere else.** Twenty-eight files in this
-repo read 0% because their only oracle is a browser or a child process. A CRAP
+**The exclusions are applied here and nowhere else.** The files excluded in
+`stryker.scopes.json` read 0% because no in-process test reaches them. A CRAP
 of 420 for `scene.ts` would be a fact about Vitest's reach, not about the code,
-so an excluded file prints *no in-process oracle* and no number. The four
 complexity series do the opposite — they never read `exclusions`, because a
 function's complexity is a fact about the code whatever runs it.
 
@@ -119,24 +103,20 @@ function's complexity is a fact about the code whatever runs it.
 - One dev dependency, `@vitest/coverage-v8`, pinned **exact** to the installed
   Vitest rather than by range. It is a peer of the test runner and reads its
   internals; a caret here is a silently mismatched pair.
-- ⚠️ **`vitest` itself moves from `^4.1.11` to `4.1.11`, and that is the half
-  that makes "exact-peer" mean anything.** `@vitest/coverage-v8@4.1.11` declares
-  `"vitest": "4.1.11"` as an exact peer, and this repository has no `.npmrc`, so
+- ⚠️ **`vitest` itself is pinned to the same exact version, and that is the half
+  that makes "exact-peer" mean anything.** `@vitest/coverage-v8` declares its own
+  version of `vitest` as an exact peer, and this repository has no `.npmrc`, so
   pnpm's default is to *warn* on an unmet peer rather than refuse. Pinning only
   the provider would leave a minor Vitest bump producing a mismatched pair and a
-  warning nobody reads. Both are now pinned the way `@stryker-mutator/core` and
+  warning nobody reads. Both are pinned the way `@stryker-mutator/core` and
   `@stryker-mutator/vitest-runner` are: exact, together, in one edit.
 - `pnpm test` is unchanged — same command, same duration, no report written.
 - `.coverage/` is gitignored. Nothing commits, uploads or publishes a number.
-- The print is **opt-in per clone** (`git config core.hooksPath .githooks`) and
-  never blocks a commit. `CONTRIBUTING.md`'s promise that a contributor with no
-  agent skills installed passes every gate is untouched: this is not a gate.
-  ⚠️ **The opt-in moved on 2026-09-08**, to
-  `git config --bool stacks.hooks.crap true`, when husky took the one
-  `core.hooksPath` slot — [ADR-0083](./0083-hooks-arrive-with-pnpm-install.md).
-  **The print is still opt-in and still blocks nothing**, so this bullet's
-  conclusion is unchanged; only the incantation is. Annotated rather than
-  rewritten, because the sentence records what was decided on the day.
+- The print is **opt-in per clone** (`git config --bool stacks.hooks.crap true`,
+  read by husky's pre-commit hook,
+  [ADR-0083](./0083-hooks-arrive-with-pnpm-install.md)) and never blocks a commit.
+  `CONTRIBUTING.md`'s promise that a contributor with no agent skills installed
+  passes every gate is untouched: this is not a gate.
 
 **Revisit condition.** If anything ever proposes reading this number outside the
 hook — a floor, a badge, a series, a threshold, a pull-request comment — that is
@@ -177,5 +157,11 @@ before the coverage answer was worth anything:
 
 All three are answered: this record is the ADR; function identity is
 `file:line`, printed and never stored, because Istanbul's `anonymous_N` ids are
-positional and move when an unrelated arrow is added above them; and the 28
-files are the exclusion list, applied by the hook and by nothing else.
+positional and move when an unrelated arrow is added above them; and the
+out-of-process files are the exclusion list, applied by the hook and by nothing
+else.
+
+- **2026-12-28** — The hook's opt-in, the pinned version and the number of excluded
+  files had changed and are corrected. The note about a banner on
+  `no-coverage-floor.md` is gone with that file, which is out of the tree
+  (STACKS-67).

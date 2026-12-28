@@ -1,8 +1,9 @@
 # The complexity cap only falls, and a record counted under another rule is refused
 
-`complexity-max` and `complexity-mass-over-10` get **per-scope caps** in
-`stryker.floors.json` — the mutation ratchet mirrored, because for these two
-series the bad direction is up.
+`complexity-max`, `complexity-mass-over-10` and `cognitive-max` get **per-scope
+caps** in `stryker.floors.json` — the mutation ratchet mirrored, because for these
+series the bad direction is up. Why `cognitive-max` is the only cognitive one is
+[ADR-0073](./0073-cognitive-complexity-is-published-beside-cyclomatic.md).
 
 > **Cap for a scope = the highest value observed for that scope across its
 > calibration window, applied once, at arming.** After arming it moves **down
@@ -11,7 +12,9 @@ series the bad direction is up.
 An armed cap that a scope exceeds **refuses `pnpm deploy:site`**, and no flag
 clears it. Two refusals ship beside it: a declared scope carrying no cap entry
 for a capped series, and a record counted under a different counting rule from
-the one the caps were derived under.
+the one the caps were derived under. When a cap has been slack for a whole window,
+the deploy print and the trend page ask for a tighter one
+([ADR-0111](./0111-the-ratchet-asks-to-tighten-in-a-print.md)).
 
 **It ships with every cap `unarmed`**, so today it refuses nothing. Arming is a
 human judgement, per scope, after that scope's window fills — there is no moment
@@ -59,16 +62,18 @@ notes.
 `stryker.floors.json` carries a top-level `fixtureHash` beside `configHash`, and
 the floors reader **requires** it.
 
-**An ESLint upgrade that counts one more construct raises every count with no
-branch written.** Without the stamp, that upgrade would breach every armed cap at
-once and read as a regression nobody caused — and the deploy would report it as
-one. So a record counted under a different rule is **refused rather than
-compared**, naming both hashes, and nothing else is compared until they agree.
+**An upgrade that counts one more construct raises every count with no branch
+written.** Without the stamp, that upgrade would breach every armed cap at once
+and read as a regression nobody caused — and the deploy would report it as one. So
+a record counted under a different rule is **refused rather than compared**, naming
+both hashes, and nothing else is compared until they agree.
 
-Canonical inputs, in this order: the exact `eslint` and
-`@typescript-eslint/parser` versions **as installed**, the `complexity` rule's
-**resolved** options, and the inventory fixture's expected totals. Hashed
-positionally, so swapping the two version strings is a different hash.
+Canonical inputs, in this order: the **resolved** options of the cyclomatic rule
+and of the cognitive one, then the expected totals of the two inventory fixtures.
+Hashed positionally, so swapping the two inventories is a different hash. **No tool
+version is an input**: an upgrade that counts the same moves nothing, and one that
+counts differently turns an inventory red first
+([ADR-0084](./0084-the-counting-stamp-is-behaviour-not-a-version.md)).
 
 Two judgements inside that are worth recording:
 
@@ -77,50 +82,43 @@ Two judgements inside that are worth recording:
   and hashing it would refuse every record across a `warn` → `error` edit whose
   numbers were identical either side. This is `SCORE_NEUTRAL_OPTIONS` applied to
   a different config: hash what changes the number, and nothing else.
-- **The options are read back off the config ESLint actually resolved**, never
+- **The options are read back off the config Oxlint actually resolved**, never
   kept as a second literal. A copy in TypeScript is the one input the hash cannot
   see.
 
 ⚠️ **`MCCABE_CUT` is deliberately not an input, and the gap it leaves is closed
-elsewhere.** It decides what `complexity-mass-over-10` means, but §4's canonical
-list is the three above and a fourth would change a contract two implementations
+elsewhere.** It decides what `complexity-mass-over-10` means, but the canonical
+list is the four above and a fifth would change a contract two implementations
 are meant to agree on. The inventory fixture cannot see it either — its only
 over-the-cut function scores 13, so a cut of 10, 11 or 12 produces identical
 expected totals and an identical hash while every real count moves.
 
 What closes it is the **series name**, asserted against the constant: change the
 cut and the assertion is red, or the series is renamed and G36 catches the
-missing Trends row. Cheaper than a fourth hash input, and it makes the
+missing Trends row. Cheaper than a fifth hash input, and it makes the
 relationship between the name and the number structural rather than a
 convention.
 
-## The cap window is the floor's window, and a draft got this wrong
+## The cap window is the floor's window
 
-**CI nightlies only, twenty consecutive healthy runs, no gap over three days** —
-`the-ratchet.md`'s rule, unchanged, walked by the same `streakOf` so that
-"inherited verbatim" is structural rather than a claim in a comment.
+**CI nightlies only, ten distinct trees across consecutive healthy runs, no gap
+over three days** — the floor's own rule
+([ADR-0084](./0084-the-counting-stamp-is-behaviour-not-a-version.md)), walked by
+the same `streakOf` so that "the same window" is structural rather than a claim in
+a comment. A changed counting rule restarts it, unless the change is declared to
+preserve it
+([ADR-0085](./0085-a-renovation-is-declared-and-the-window-may-survive.md)).
 
-⚠️ **A draft counted merges as well, and the reasoning was unsound.** It is
-recorded here rather than quietly dropped, because the mistake is easy to make
-twice and it survived a round of review.
+⚠️ **Merges stay out because nothing has decided otherwise, and for no stronger
+reason.** The counts are emitted on merges too, and this page first argued against
+counting them: twenty merges can span two days where twenty nightlies span three
+weeks, so the maximum would cover less history and the cap would come out tighter.
+That is sound while each **build** is a sample. The window counts **trees**, and
+twenty merges are twenty different trees.
 
-The draft argued: the counts are emitted on merges too, so counting them gives
-the window more samples, and *more samples can only raise a derived cap, never
-lower one, because the rule takes a maximum* — therefore the divergence was safe
-in the direction that matters.
-
-**That is false for a run-bounded window.** `slice(0, WINDOW_RUNS)` takes the
-newest twenty *runs*. Counting merges does not add samples over a fixed period;
-it makes twenty runs span two days instead of three weeks. The maximum is then
-taken over a strictly **narrower** slice of history, and the derived cap comes
-out **lower and tighter** — likelier to refuse, not less likely. The claim would
-only have held for a *time*-bounded window, which this is not. `the-ratchet.md`
-is explicit on the point it turns on: *"Counted in **runs**, not days."*
-
-**What §6's per-merge resolution actually buys** is unaffected: the record still
-carries counts on both events, and the print block still reads them per merge.
-That is about what is *measured and displayed*, never about which runs a cap is
-*derived* from.
+The record still carries counts on both events, and the print block still reads
+them per merge. That is about what is *measured and displayed*, never about which
+runs a cap is *derived* from.
 
 **The comparison and the window read different rows, on purpose.** A cap is
 derived from nightlies and then applied to whatever ran last, including a merge
@@ -143,8 +141,16 @@ is the event worth refusing on, whichever half of the workflow produced it.
 
 ## Status
 
-Accepted. Ships disarmed: every cap `unarmed`, nothing refused today.
+Accepted. Every cap is `unarmed`, so nothing is refused today.
 
 Spec: [`docs/spec/complexity-on-the-trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/complexity-on-the-trend-layer.md) §4
 and §9 step 4. Issue:
 [#204](https://github.com/mephistopheles4/stacks/issues/204).
+
+## How this was decided
+
+- **2026-12-28** — Brought up to date with what later decisions did to it: a third
+  capped series, no versions in the hash, a window of ten trees, and a print that
+  asks for a tighter cap (STACKS-67). An early draft counted merges in the
+  window on the claim that more samples can only raise a cap; that is false for a
+  window bounded by runs.

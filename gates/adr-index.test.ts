@@ -135,8 +135,6 @@ const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
   '0198': 'delete',
   '0215': 'delete',
   '0247': 'delete',
-  // Lane 7: mutation, coverage, floors
-  '0085': 'edit',
   // Lane 8: book data, shelf layout
   '0005': 'edit',
   '0017': 'delete',

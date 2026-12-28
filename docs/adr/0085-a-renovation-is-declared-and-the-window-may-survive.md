@@ -38,25 +38,22 @@ about three weeks. Every one was individually justified, and
 `stryker.floors.json` recorded each as dated prose in its own `$comment`. Nothing
 summed them, and dated prose marks the **file** rather than the series.
 
-**What triggers a renovation changed under this ticket's feet, and the issue body
-is now partly wrong about it.** #227's table says a version upgrade *"shifts, and
-refuses"*. Since [#342](https://github.com/mephistopheles4/stacks/pull/342) a
-version bump moves **`fixtureHash`** no longer — the three installed versions left
-that digest. The same table already measured that extra ESLint rules, markdownlint
-and Prettier move no count.
+**A version bump no longer moves `fixtureHash`** since
+[#342](https://github.com/mephistopheles4/stacks/pull/342) took the installed
+versions out of that digest
+([ADR-0084](./0084-the-counting-stamp-is-behaviour-not-a-version.md)). Extra lint
+rules, markdownlint and Prettier move no count either.
 
-⚠️ **That is true of two stamps and false of the third, and an earlier draft of
-this record over-generalised it.** `duplicationHashOf` digests
-`inputs.jscpdVersion` — the version **as installed** — because a clone detector's
-own version decides what a clone is, which is a different claim from a linter's
-version deciding what a branch is. So a jscpd bump still moves `duplicationHash`,
-and the seeded entry for [#339](https://github.com/mephistopheles4/stacks/pull/339)
-is exactly that. Two of the three triggers are human-caused; the third is a bot.
+⚠️ **That is true of two stamps and false of the third.** `duplicationHashOf`
+digests `inputs.jscpdVersion` — the version **as installed** — because a clone
+detector's own version decides what a clone is, which is a different claim from a
+linter's version deciding what a branch is. So a jscpd bump still moves
+`duplicationHash`, as [#339](https://github.com/mephistopheles4/stacks/pull/339)
+did. Two of the three triggers are human-caused; the third is a bot.
 
 **The consequence is stated rather than discovered.** A jscpd Dependabot pull
-request now reddens **G47 and G57 together**, and a bot can re-derive neither — so
-ADR-0079's *"a bot cannot re-derive a stamp"* objection is alive for this one
-stamp. It is accepted rather than answered, on a measurement: **G47 already
+request reddens **G47 and G57 together**, and a bot can re-derive neither stamp nor
+reason. It is accepted rather than answered, on a measurement: **G47 already
 reddened that pull request**, so the human was already required and this adds a
 second red to a build that was not going to merge itself. #328 and #339 are both
 that case, and both were handled by a person in minutes.
@@ -82,23 +79,12 @@ blocked a deploy for two days ([#292](https://github.com/mephistopheles4/stacks/
 G57 reads the disk and needs no metrics record, which is what lets it run at
 merge — [G56](../gates.md)'s footing exactly.
 
-## What this does to ADR-0079, which is not amended
+## The gate watches the reason, not `fixtureHash`'s value
 
-[ADR-0079](./0079-the-floors-stamp-is-compared-at-merge.md) declined a gate over
-`fixtureHash` because *a gate over an installed version goes red on every
-Dependabot bump, and a bot cannot re-derive a stamp*. #342 removed the first half
-of that premise.
-
-**This record does not restore the gate it declined, and the distinction is the
-point.** G57 watches the **reason**, never the value. Re-deriving `fixtureHash`
-still needs a full counting run, which a merge check will not do, so the value
-stays unwatched at merge — on **cost** now, rather than on ADR-0079's reason. The
-question that record left for #227 was *whether a detected change with no
-declared reason should itself refuse*, and the answer here is **yes, at merge,
-about the reason**.
-
-ADR-0079 is left exactly as written, per this repository's rule that records
-carry their original reasoning verbatim.
+G57 answers one question: does a detected change with no declared reason refuse?
+**Yes, at merge, about the reason.** `fixtureHash`'s **value** stays unwatched at
+merge, because re-deriving it needs a full counting run, which a merge check will
+not do ([ADR-0079](./0079-the-floors-stamp-is-compared-at-merge.md)).
 
 ## Why the free entry is not a hole
 
@@ -126,22 +112,20 @@ field nobody thought about reading as a field somebody answered. This is
 `private:`'s fail-closed reasoning applied to a different question: the safe value
 is still stated rather than fallen into.
 
-⚠️ **All three seeded entries are `false`, and that is deliberate rather than
-lazy.** [ADR-0084](./0084-the-counting-stamp-is-behaviour-not-a-version.md)
-landed the same day, saying every window reads `0 of 10` from that commit and that
-records are not rewritten. Seeding `true` would silently reverse an ADR one day
-old, on the strength of a measurement (#342's 64 identical rows) that was taken to
-prove a stamp need not move — not to prove that two windows may be joined. **The
-mechanism applies forward.**
+⚠️ **`true` is a claim about a measurement.** It says runs counted under the
+previous value still count, so it is for a change whose counts were measured
+unchanged. The three entries seeded when the file landed were `false` for that
+reason: the measurement at hand had been taken to prove a stamp need not move, not
+to prove that two windows may be joined.
 
 ## Alternatives considered
 
 - **A label on the CI run record.** Declined: CI writes the record to an orphan
   branch *after* the merge, so no merge gate can read it, and a restamp writes no
   run record. It would also date the marker at the run rather than at the change.
-- **Dated prose in each floors file, as today.** Declined: prose carries no field
-  a gate can compare, no date a series can plot, and it marks the file rather than
-  the series — which is exactly what ADR-0084 said was still missing.
+- **Dated prose in each floors file, as it was done before.** Declined: prose
+  carries no field a gate can compare, no date a series can plot, and it marks the
+  file rather than the series.
 - **An annotation typed into Grafana.** Declined: nothing in the repository can
   read Grafana's store, so no gate, command or deploy could check it, and
   [ADR-0062](./0062-the-dashboard-is-provisioned-from-the-repo.md) exists to keep
@@ -162,8 +146,8 @@ mechanism applies forward.**
 
 ## Consequences
 
-- **G57 is green on the commit that lands it**, because three entries are seeded
-  carrying the three values now on disk. Observed red three ways first.
+- **G57 was green on the commit that landed it**, because three entries were seeded
+  carrying the three values then on disk. Observed red three ways first.
 - **Every stamp change now costs a sentence.** That is the intended friction, and
   it is smaller than the two-day deploy block the same machinery has already
   caused once.
@@ -175,28 +159,29 @@ mechanism applies forward.**
   it rots into an empty section with no red anywhere. The only signal is a reader
   meeting a step change the record does not explain — which is the original
   complaint, surviving in the one corner no gate can reach.
-- **`preserves` is built and unused.** Every seeded entry says `false`, so no
-  window is joined today. The first `true` will be a deliberate act with a
-  measurement behind it.
-
-  > ⚠️ **Superseded on 2026-10-17 by [#464](https://github.com/mephistopheles4/stacks/issues/464).**
-  > The 2026-10-09 `configHash` entry was corrected in place to `true`, on the
-  > owner's decision. That is the first `true` to join a window: both files
-  > whose exclusions moved the stamp were created in the same commit, and a
-  > Stryker run on the newest tree under the previous value scored the same
-  > mutants, mutant for mutant, under both configurations. The measurement
-  > is in the entry's `reason` and in
-  > [`docs/spec/a-full-window-read.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/a-full-window-read.md) §S6.
-  > The bullet above is left verbatim, as records here are.
+- **`preserves` is in use.** The first `true` to join a window is the 2026-10-09
+  `configHash` entry, corrected in place on 2026-10-17 on the owner's decision
+  ([#464](https://github.com/mephistopheles4/stacks/issues/464)): both files whose
+  exclusions moved the stamp were created in the same commit, and a Stryker run on
+  the newest tree under the previous value scored the same mutants, mutant for
+  mutant, under both configurations. The measurement is in the entry's `reason` and
+  in
+  [`docs/spec/a-full-window-read.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/a-full-window-read.md) §S6.
 - ⚠️ **Preservation reaches two of the three stamps, because the third has no
   window yet.** `calibration` and `capCalibration` consume `configHash` and
-  `fixtureHash`; there is no duplication calibration window anywhere, since the
-  six duplication caps are [#269](https://github.com/mephistopheles4/stacks/issues/269)'s
-  and unbuilt. So `preserves` on a `duplicationHash` entry is **required by the
-  parser and read by nothing**, and a future `true` there would do nothing at
-  all. Uniformity was chosen over a special case: a field required on two stamps
-  and forbidden on the third is a rule nobody remembers, and the entry is still
-  the honest record of a decision somebody made. **Whoever lands #269 wires
-  `acceptedValues(…, 'duplicationHash', …)` into the duplication window**, and
-  this bullet plus the note in `renovations.json` are what say so — nothing
-  reddens to remind them, which is the cost.
+  `fixtureHash`. The six duplication caps exist in `jscpd.floors.json`, all
+  `unarmed`, and nothing computes a window for them. So `preserves` on a
+  `duplicationHash` entry is **required by the parser and read by nothing**, and a
+  `true` there does nothing at all. Uniformity was chosen over a special case: a
+  field required on two stamps and forbidden on the third is a rule nobody
+  remembers, and the entry is still the honest record of a decision somebody made.
+  **Whoever builds that window wires `acceptedValues(…, 'duplicationHash', …)` into
+  it**, and this bullet plus the note in `renovations.json` are what say so —
+  nothing reddens to remind them, which is the cost.
+
+## How this was decided
+
+- **2026-12-28** — The page said `preserves` was unused, with a box below it saying
+  otherwise, and that the duplication caps were unbuilt. It now says what is there.
+  A section on what this did to ADR-0079 without editing it is cut to the one point
+  that holds (STACKS-67).
