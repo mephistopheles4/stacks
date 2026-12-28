@@ -33,3 +33,5 @@ A real cover is somebody else's copyrighted image, and this is the easiest rule 
 - **2026-07-31** — `artifacts/` is gitignored, so screenshots stay out of the repo. The human reviews them locally.
 
 - **2026-12-28** — **The page names its exceptions** (STACKS-67). It said every book in `fixtures/` was invented and that no third-party material was ever committed. Later records had allowed the exceptions above, and the provider replies were real from the start. Their blurbs became invented ones the same day (STACKS-70).
+
+- **2026-12-28** — **The globe exception covers both rooms** (STACKS-73). The reading corner's globe can turn now, and its model is CC BY 4.0, where the scriptorium's is CC0.

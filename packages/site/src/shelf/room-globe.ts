@@ -114,7 +114,11 @@ export async function loadGlobe(
   };
 }
 
-/** The scan is round to 4 thousandths of its radius, and the ring that hugs it starts at 5. */
+/**
+ * How far from round a corner of the ball may be, in parts of its radius. The scriptorium's scan is round
+ * to 4 thousandths, and the ring that hugs it starts at 5; the reading corner's is round to 3, and nothing
+ * else of it comes nearer than 24.
+ */
 const ROUND = 0.0045;
 
 /** Takes the ball's own triangles out of the room's mesh, and says how many there were. */

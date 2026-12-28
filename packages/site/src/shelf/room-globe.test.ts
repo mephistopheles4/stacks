@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import {
   ROOM_GLOBES,
   type Ball,
@@ -19,12 +19,6 @@ const SHARES = {
   rest: new THREE.Texture(),
   shares: { desk: new THREE.Texture() },
   night: { picture: new THREE.Texture(), scale: 3 },
-};
-
-/** The sheet each room's ball gets its light from, as the room's light pictures name it. */
-const SHEET_FILES: Readonly<Record<string, string>> = {
-  'reading-corner': 'light/room-audition-globe.webp',
-  scriptorium: 'bake/scans.webp',
 };
 
 let canvas: HTMLCanvasElement;
@@ -139,6 +133,28 @@ describe('the light on the globe', () => {
   });
 });
 
+describe('the globe’s pictures', () => {
+  it('come back as what each switch gives, what stays, and the night light at its own strength', async () => {
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve({ ok: true, json: () => Promise.resolve({ night: 3 }) }),
+    );
+    const load = vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation((url) => {
+      const texture = new THREE.Texture<HTMLImageElement>();
+      texture.name = url;
+      return Promise.resolve(texture);
+    });
+    const { colour, light, shares } = await loadGlobe('/g/', { shares: ['a', 'b'], night: true });
+    load.mockRestore();
+    vi.unstubAllGlobals();
+    expect([colour.name, light.name]).toEqual(['/g/colour.webp', '/g/light.webp']);
+    expect(shares).toMatchObject({
+      rest: { name: '/g/light-rest.webp' },
+      shares: { a: { name: '/g/light-a.webp' }, b: { name: '/g/light-b.webp' } },
+      night: { picture: { name: '/g/light-night.webp' }, scale: 3 },
+    });
+  });
+});
+
 describe('a picture of the globe that does not load', () => {
   it('is named, for a browser says nothing of its own', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
@@ -161,10 +177,17 @@ describe.each(Object.entries(ROOM_GLOBES))('the globe of the %s', (room, entry) 
   const json = (path: string): unknown => JSON.parse(readFileSync(served(path), 'utf8'));
 
   it('has a picture for each light that falls on its sheet, and for no other', () => {
-    const { shares, night } = entry!;
+    const { sheet, shares, night } = entry!;
+    // the room's own file says which sheet the named mesh is drawn from
+    const folder = served(`/rooms/${room}/`);
+    const glb = readFileSync(folder + readdirSync(folder).find((file) => file.endsWith('.glb'))!);
+    const { nodes } = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))) as {
+      nodes: { name?: string; extras?: { lightmap?: string; baked?: string } }[];
+    };
+    const extras = nodes.find(({ name }) => name === sheet)?.extras;
+    const drawn = extras?.lightmap ?? extras?.baked;
     const sheets = Object.entries(json(`/room-lights/${room}/index.json`) as SharesIndex);
-    const name = SHEET_FILES[room]!;
-    const files = sheets.find(([path]) => path === name)![1];
+    const files = sheets.find(([path]) => path === drawn)![1];
     expect([...shares].sort()).toEqual(Object.keys(files.shares).sort());
     expect(night).toBe(files.night !== undefined);
     expect((json(`${globeFolder(room)}ball.json`) as Ball).night).toBe(files.night?.scale);

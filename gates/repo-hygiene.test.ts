@@ -133,7 +133,7 @@ const BRAND_BINARY_FILES = [
  * entry above — `poweredby-google.png` is committed because a ToS clause
  * *requires* it displayed, and the brand art is committed because this project
  * drew it — and it is the only claim under which a third party's image may be
- * committed here at all. [#281](https://github.com/mephistopheles4/stacks/issues/281)
+ * committed here, apart from the rooms' own files and pictures made from them. [#281](https://github.com/mephistopheles4/stacks/issues/281)
  * settled that the bookcase takes a committed CC0 file rather than a browser
  * bake, and the choice of sheet is
  * [#284](https://github.com/mephistopheles4/stacks/issues/284)'s.
@@ -175,7 +175,8 @@ const CC0_BINARY_FILES = [
  * ⚠️ **This directory, and `room-lights/` made from it, are the only ones in the
  * third-party list, and they widen what the rule above says**: every other entry
  * here names a file, and the only
- * claim under which a third party's image may be committed is CC0. A room is a
+ * claim under which a third party's image may be committed is CC0, but for a globe's pictures,
+ * which are read out of a room and stand on its licences (`GLOBE_BINARY_FILES`). A room is a
  * GLB and its textures, baked from models whose licences are CC0, CC BY or public
  * domain (`packages/site/rooms/<room>/inputs.json`, read by G75), and CC BY wants
  * the author credited, which a filename list cannot say. So the claim for

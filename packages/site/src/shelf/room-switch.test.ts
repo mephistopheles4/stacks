@@ -426,6 +426,7 @@ describe('the shader', () => {
     expect(shader.uniforms['uShare1']?.value).toBe(stand);
     expect(shader.uniforms['uNightShare']?.value).toBe(picture);
     expect(shader.uniforms['uNightScale']?.value).toBe(3);
+    expect(shader.uniforms['uHere']?.value).toBe(1); // its pictures are here from the start
     expect(shader.uniforms['uShare0']?.value).not.toBe(stand); // a switch with no picture gives nothing
     lights.dispose();
   });

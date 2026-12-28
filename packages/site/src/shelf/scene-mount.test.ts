@@ -42,6 +42,7 @@ const globes = vi.hoisted(() => ({
   /** What `loadGlobe` answers with: nothing yet, unless a test says otherwise. */
   found: undefined as Promise<unknown> | undefined,
   lights: undefined as unknown,
+  sheet: undefined as string | undefined,
 }));
 
 vi.mock('./room-globe.ts', async (importOriginal) => ({
@@ -51,8 +52,9 @@ vi.mock('./room-globe.ts', async (importOriginal) => ({
     globes.entry = entry;
     return globes.found ?? new Promise(() => {});
   },
-  mountRoomGlobe: ({ lights }: { lights?: unknown }) => {
+  mountRoomGlobe: ({ lights, sheet }: { lights?: unknown; sheet: string }) => {
     globes.lights = lights;
+    globes.sheet = sheet;
     return {};
   },
 }));
@@ -192,6 +194,7 @@ beforeEach(() => {
   globes.asked.length = 0;
   globes.found = undefined;
   globes.lights = undefined;
+  globes.sheet = undefined;
   three.refuse = false;
   // the room's keys listen on the window (#637)
   vi.stubGlobal('window', {
@@ -643,13 +646,18 @@ describe('what a visitor is served to take hold of (STACKS-63)', () => {
     await until(() => {
       expect(globes.lights).toHaveProperty('dress');
     });
+    expect(globes.sheet).toBe('room_scans');
     shelf.dispose();
   });
 
   it('asks for the reading corner’s own globe, and for no light picture of the room', async () => {
+    globes.found = Promise.resolve({});
     const { shelf, fetched, dress } = await mountRoom('reading-corner');
     await dress();
     expect(globes.asked).toEqual(['/room-globe/reading-corner/']);
+    await until(() => {
+      expect(globes.sheet).toBe('room_globe');
+    });
     expect(fetched).not.toHaveBeenCalled();
     shelf.dispose();
   });
