@@ -171,7 +171,7 @@ Four lines never invent a fact or vanish by accident:
 - `published` shows its first four-digit run, and the whole string when it has none.
 
 Every string reaches the page through `textContent`. Icons are built as elements.
-[The frontmatter contract](../../../AGENTS.md#frontmatter-contract-do-not-change-without-updating-this-file)
+[The frontmatter contract](../../vault-contract.md#the-frontmatter-keys)
 says how each key is stored.
 
 ## The links out
@@ -260,7 +260,7 @@ as `HELD_COVER_EDGE` in the build and `HELD_EDGE_CAP` in the check.
 ## A description is written so it cannot become Thoughts
 
 The merge writes a provider's description under `## About`, in the same body.
-[The adapter contract](../../../AGENTS.md#vault-adapter-contract) lists how it is
+[The adapter contract](../../vault-contract.md#the-adapter-method-by-method) lists how it is
 disarmed and the writes that are refused. The block quote is the last guard. If
 the owner demotes or deletes that heading, the quote lands in the section above, and
 a quote withholds it.

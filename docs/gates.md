@@ -333,8 +333,8 @@ renumbered, and a row's number is not knowable until it lands.
 | **G76** | `doc-toc` | a doc whose table of contents names headings it no longer has, so a model that reads only part of it is misled about what it holds ([ADR-0254](adr/0254-doctoc-writes-the-tables-of-contents.md)). It checks each doc that has a table, under the paths in `package.json`'s `toc` script. The remedy is `pnpm toc`. ⚠️ **A long doc with no table passes**, and so does one whose markers were deleted. ⚠️ **Nothing here holds the step**: deleting it passes every other gate | the `style` job in `.github/workflows/gates.yml`, running `pnpm toc --dryrun` | ✅ |
 | **G77** | `test-hygiene` | a test that passes or fails on how busy the machine is, or hangs its worker. Read as a syntax tree, every tracked test, setup file and `gates/` helper is refused a timer, a stopwatch, a difference with `Date.now()`, a `vi.waitFor` or `vi.waitUntil` of its own, a numeric limit under 60 s, a `spawnSync`, `execFileSync` or `execSync` without a written `timeout`, and a copy of the kit's names. `gates/test-kit.ts` is the one file allowed them: `until` (one 90 s deadline that only ends a hang) and `growthRatio` (a ratio, not a stopwatch). Ported from grimoire (GRIM-491, GRIM-468; STACKS-34). ⚠️ **No comment lifts a rule and there is no exception list**: a case nothing fits goes to the owner by name. ⚠️ **A syntax scan cannot see** a timer in an imported product module, a short time handed to the product as a setting, a name built at run time, a wait in a program written as a string, or a count of event-loop turns; the header of the spec lists them | `gates/test-hygiene.test.ts` | ✅ |
 
-**G21 gates a rule that two files already claimed was true.** `AGENTS.md`'s
-Phase 1 gate says "use cached API fixtures, no live calls in tests", and
+**G21 gates a rule that two files already claimed was true.** `AGENTS.md`
+says that tests make no live calls and use cached API fixtures, and
 `packages/core/src/covers/download.test.ts` opens by stating "No test makes a
 live call". Prose does not hold that; the gate records every request a test
 makes.

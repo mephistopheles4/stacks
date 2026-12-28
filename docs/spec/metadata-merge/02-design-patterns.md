@@ -39,9 +39,9 @@ gap. An Open Library primary is completed from Google and then Apple, and a
 Google primary from Apple alone. Asking only when something is missing would
 make the ids a note records depend on how full another provider's answer was.
 
-**This is more than older texts say.** ADR-0005, ADR-0147 and the provider line
-in `AGENTS.md` have Apple asked for cover art only. The code asks it about every
-book, for its id and the fields below as well.
+**This is more than older texts say.** ADR-0005 and ADR-0147 have Apple asked
+for cover art only. The code asks it about every book, for its id and the
+fields below as well.
 
 Google fills three fields of an Open Library primary: the cover, the page count
 and the author. It never lends an ISBN, and a primary's title is never replaced.
@@ -175,7 +175,7 @@ A description goes into the note body under `## About`, never into a property,
 so no build can carry it. Its markup is removed at the provider, and the adapter
 disarms what is left.
 [Why the body](../../adr/0045-a-description-lives-in-the-note-body.md) ·
-[What the write does](../../../AGENTS.md#vault-adapter-contract)
+[What the write does](../../vault-contract.md#the-adapter-method-by-method)
 
 ## `enrich` fills gaps and corrects nothing
 
@@ -238,7 +238,7 @@ the book is often not the one whose picture was kept. `stacks covers --backfill`
 can only guess it from the picture's size, so it fills an absent value and never
 replaces one.
 [Provenance](../../adr/0013-cover-provenance-and-rehosting.md) ·
-[The rules for the key](../../../AGENTS.md#frontmatter-contract-do-not-change-without-updating-this-file)
+[The rules for the key](../../vault-contract.md#cover_source)
 
 ## A small cover is swapped only by hand
 
