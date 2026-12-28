@@ -1,4 +1,5 @@
 import { boot } from './boot.ts';
+import { pageCover } from './room-loading.ts';
 
 /**
  * The page's one entry point: find the elements, hand them to `boot`.
@@ -24,6 +25,7 @@ export function start(): void {
   const putBack = document.getElementById('held-put-back');
   const open = document.getElementById('held-open');
   const hint = document.getElementById('shelf-hint');
+  const cover = document.querySelector('[data-loading-screen]');
 
   if (
     !(canvas instanceof HTMLCanvasElement) ||
@@ -31,17 +33,20 @@ export function start(): void {
     !(root instanceof HTMLElement) ||
     !(putBack instanceof HTMLButtonElement) ||
     !(open instanceof HTMLButtonElement) ||
-    !(hint instanceof HTMLElement)
+    !(hint instanceof HTMLElement) ||
+    !(cover instanceof HTMLElement)
   ) {
     // Nothing to boot into. Silent rather than thrown: a missing element here
     // means the template changed, which is a build-time mistake, and throwing on
     // a page whose whole content is a WebGL scene would leave a blank screen
-    // with a console message nobody opened.
+    // with a console message nobody opened. The cover goes, so what is there shows.
+    cover?.remove();
     return;
   }
 
   void boot(canvas, {
     status,
     controls: { root, putBack, open, hint },
+    cover: pageCover(cover),
   });
 }

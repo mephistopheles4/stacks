@@ -12,6 +12,7 @@ import {
   ROOMS,
   startingRoom,
 } from './room-mode.ts';
+import type { PageCover } from './room-loading.ts';
 import { mountRoomPicker } from './room-picker.ts';
 import { reloadUnlessFinished, shelfFinished } from './page-return.ts';
 import {
@@ -168,6 +169,8 @@ export interface PageHandles {
   readonly status: HTMLElement;
   /** The X, the Open button and the hint, outside the pages. See `pickup.ts`. */
   readonly controls: HeldControls;
+  /** The loading screen, up since the page's first paint. See `room-loading.ts`. */
+  readonly cover: PageCover;
 }
 
 /**
@@ -183,6 +186,12 @@ export async function boot(
 ): Promise<ShelfHandle | undefined> {
   const params = new URLSearchParams(window.location.search);
   const limit = bookLimit(params);
+  const mode = pageMode(
+    window.location.search,
+    matchMedia('(prefers-reduced-data: reduce)').matches,
+  );
+  // Only a room is loaded behind the cover. Every other page is what is under it.
+  if (mode !== 'room') page.cover.lift();
   // The list of books first, then the room.
   let finished = (): boolean => false;
   reloadUnlessFinished(
@@ -195,8 +204,13 @@ export async function boot(
   const all = await loadLibrary((message) => {
     if (message === undefined) clearNotice(canvas);
     else showNotice(canvas, message);
+    // The notice is under the cover while a room is waited for, so the cover says it too.
+    page.cover.say(message);
   });
-  if (all === undefined) return undefined;
+  if (all === undefined) {
+    page.cover.lift();
+    return undefined;
+  }
   finished = () => true;
   const books = limit === undefined ? all : all.slice(0, limit);
   const debug = params.has('debug');
@@ -280,10 +294,6 @@ export async function boot(
    * room that failed, end with the plain shelf painted and no room, and the page does not reload
    * the room. The panel's rebuild keeps it.
    */
-  const mode = pageMode(
-    window.location.search,
-    matchMedia('(prefers-reduced-data: reduce)').matches,
-  );
   // Which room (ADR-0180): `?room=`, then a `?debug` link's, then the visitor's last pick, then the
   // default, each checked against the one list before it is used. A link that carries a diff and no
   // room id skips the last pick and opens the default room (`roomIdFrom`).
@@ -300,6 +310,7 @@ export async function boot(
       ? {
           id: chosen,
           entry: roomEntry(chosen),
+          screen: () => page.cover.show(),
           ...(linkNamesRoom ? { overrides: roomGroups.groups } : {}),
           // The room's lights are in the settings now: the panel shows them.
           onDressed: () => {
@@ -506,7 +517,10 @@ export async function boot(
   // record chose. `shelf-url.ts` owns the query vocabulary in both directions;
   // nothing else parses or writes it.
   handle = mount(resolveSettings(mode === 'room' ? roomGroups.rest : asked, base));
-  if (handle === undefined) showNotice(surface, failure);
+  if (handle === undefined) {
+    showNotice(surface, failure);
+    page.cover.lift();
+  }
 
   const initial = initialState(record, asked.shadows?.enabled, handle?.gpu);
   // A record from a different GPU string is retired: this load was mounted
