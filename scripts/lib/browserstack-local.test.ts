@@ -13,11 +13,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import {
   binaryArgs,
   configFileText,
+  makeLogFolder,
   onlyList,
   parseLauncherArgs,
   readKey,
@@ -28,6 +29,7 @@ import {
   startBinary,
   stopReason,
   sweepStaleConfigs,
+  sweepStaleLogs,
   writeConfigFile,
   type ConfigFile,
   type Tunnel,
@@ -245,6 +247,41 @@ describe('sweepStaleConfigs', () => {
       expect(existsSync(join(root, 'other', 'local.yml'))).toBe(true);
       expect(existsSync(join(root, 'bs-local-file'))).toBe(true);
     } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('sweepStaleLogs', () => {
+  it('removes the folders of bridges that have ended, and an unnamed one only when none runs', () => {
+    const root = mkdtempSync(join(tmpdir(), 'sweep-logs-'));
+    try {
+      const add = (name: string, file = 'tunnel.log'): void => {
+        mkdirSync(join(root, name), { recursive: true });
+        writeFileSync(join(root, name, file), 'a made-up log\n');
+      };
+      for (const name of ['TMPDIR', 'TEMP', 'TMP']) vi.stubEnv(name, root);
+      const live = basename(makeLogFolder());
+      const unnamed = 'bridge-log-abc123';
+      add(live);
+      add('bridge-log-999999999-xyz');
+      add(unnamed);
+      add('bridge-log-999999999-abc');
+      add('bridge-log-999999999-abc', 'notes.txt');
+      add('other');
+      expect(sweepStaleLogs(root)).toBe(1);
+      const kept = ['bridge-log-999999999-abc', 'other'];
+      expect(readdirSync(root).sort()).toEqual([live, unnamed, ...kept].sort());
+      // A bridge of the older kind has a pid on its config folder alone.
+      rmSync(join(root, live), { recursive: true });
+      const config = `bs-local-${String(process.pid)}-xyz`;
+      add(config, 'local.yml');
+      expect(sweepStaleLogs(root)).toBe(0);
+      rmSync(join(root, config), { recursive: true });
+      expect(sweepStaleLogs(root)).toBe(1);
+      expect(readdirSync(root).sort()).toEqual([...kept].sort());
+    } finally {
+      vi.unstubAllEnvs();
       rmSync(root, { recursive: true, force: true });
     }
   });
