@@ -112,16 +112,6 @@ const ROW_CELL = /^\[(\d{4})\]\(\.\/([^)]+)\)$/;
  * `docs/adr/README.md` and G58's row.
  */
 const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
-  // Lane 6: compiler, linter, records, specs
-  '0003': 'edit',
-  '0040': 'delete',
-  '0066': 'delete',
-  '0077': 'delete',
-  '0078': 'delete',
-  '0145': 'delete',
-  '0198': 'delete',
-  '0215': 'delete',
-  '0247': 'delete',
   // Lane 8: book data, shelf layout
   '0005': 'edit',
   '0017': 'delete',

@@ -4,45 +4,43 @@
 **Status:** accepted
 **Decided on:** [#233](https://github.com/mephistopheles4/stacks/issues/233),
 across a resolution and two amendments. Executed by
-[#253](https://github.com/mephistopheles4/stacks/issues/253), which is
-[`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md)
-§6 step 5.
+[#253](https://github.com/mephistopheles4/stacks/issues/253).
 
 ## Decision
 
-Two dependencies join the tree, **pinned exact** beside `eslint` and
-`@typescript-eslint/parser`:
+`pnpm lint` is Oxlint with `"typeAware": true` in `.oxlintrc.json`: one rule set
+over every `.ts` file, tests included. Two dev dependencies decide its verdict,
+and both are **pinned exact**:
 
-| Package | Version | Why it is here |
-| --- | --- | --- |
-| `typescript-eslint` | `8.67.0` | The plugin and the preset. `recommendedTypeChecked` is the rule set; the version is the same as the parser already pinned, so no second copy of `@typescript-eslint/parser` resolves. |
-| `@eslint/js` | `10.0.1` | `eslint:recommended`. ESLint 10 does not depend on it — the core rules ship as their own package now — so a linter that wants them has to name it. |
+| Package | Why it is here |
+| --- | --- |
+| `oxlint` | The linter, and the rules that need only syntax. |
+| `oxlint-tsgolint` | The rules that need types. It carries a TypeScript of its own, and its version names which. |
 
-They are consumed by `eslint.lint.config.mjs`, which sets
-`parserOptions.projectService: true`. **Every verdict `pnpm lint` reaches
-therefore depends on the TypeScript version**, and this record exists to say that
-out loud rather than let it be discovered.
+**Every type-aware verdict therefore depends on the TypeScript inside
+`oxlint-tsgolint`**, not on the `typescript` package, and this record exists to
+say that out loud rather than let it be discovered.
 
-## Context — the two dependencies are the small half
+## Context — the dependencies are the small half
 
-Adding two dev dependencies would not normally earn a record. What earns it is
-`projectService`, which is not a performance setting: it is the difference
-between a linter that reads syntax and one that asks the compiler what a value
-*is*. Every rule this repository actually wanted is on the far side of that
-line. Measured over 188 files on `c8ba4ee`:
+What earns a record is the type information. It is not a performance setting: it
+is the difference between a linter that reads syntax and one that asks the
+compiler what a value *is*. Every rule this repository actually wanted is on the
+far side of that line. Measured over 188 files on `c8ba4ee` in August 2026, with
+ESLint and typescript-eslint, whose rules `.oxlintrc.json` carries over:
 
-| Rule set | Findings | Wall clock |
-| --- | --- | --- |
-| `eslint:recommended` alone | 702, of which **632 are false** | 2.3s |
-| `+ typescript-eslint` recommended, syntactic | 6 | 2.1s |
-| `recommendedTypeChecked` | 75 | 7.8s |
-| `recommendedTypeChecked`, tuned, plus opt-ins | **36** | **7.5s** |
-| `strictTypeChecked` | 267 | 9.9s |
+| Rule set | Findings |
+| --- | --- |
+| `eslint:recommended` alone | 702, of which **632 are false** |
+| `+ typescript-eslint` recommended, syntactic | 6 |
+| `recommendedTypeChecked` | 75 |
+| `recommendedTypeChecked`, tuned, plus opt-ins | **36** |
+| `strictTypeChecked` | 267 |
 
-`tsc --noEmit` over the same tree is 2.2s, so type-aware lint costs about 5.5
-seconds more than syntactic lint, per run.
+Type-aware lint cost about 5.5 seconds more than syntactic lint then, under
+ESLint.
 
-⚠️ **The syntactic option is not a cheaper version of the same thing.** It finds
+⚠️ **The syntactic option is not a cheaper version of the same thing.** It found
 **2** defects across 188 files. `no-floating-promises` exists only in the two
 type-aware presets, and `switch-exhaustiveness-check` — the rule
 [#233](https://github.com/mephistopheles4/stacks/issues/233) opened by naming —
@@ -80,13 +78,11 @@ changed and nothing said so*. A linter cannot produce that failure, because its
 output is not a number.
 
 ⚠️ **What this does not buy: the two upgrade hazards are not the same size, and
-the smaller one is still real.** A `typescript-eslint` minor that adds a rule to
-`recommendedTypeChecked` reddens an unchanged tree, on a pull request that has
+the smaller one is still real.** An `oxlint` or `oxlint-tsgolint` bump that
+changes what a rule reports reddens an unchanged tree, on a pull request that has
 nothing to do with it. That is why both packages are pinned exact — the same
-reasoning as [ADR-0067](./0067-the-counters-inputs-are-pinned-exact.md), which
-pinned `eslint` and the parser for the counter. The recurring half of this
-problem is [#227](https://github.com/mephistopheles4/stacks/issues/227)'s and is
-not solved here.
+reasoning as [ADR-0067](./0067-the-counters-inputs-are-pinned-exact.md). A bump
+cannot add a rule in silence: `.oxlintrc.json` lists every rule by name.
 
 ⚠️ **And the reach of the pin is narrower than it looks.** `configHash` and
 `fixtureHash` make the *counter's* inputs part of the record. **Nothing hashes
@@ -101,7 +97,7 @@ finding that named **deliberate, documented repository idiom and no defect**, an
 the four together took the report from 75 findings to 36 without removing one
 real finding:
 
-- **`require-await` off** — 37 of its 38 findings were async test helpers that
+- **`require-await` left out** — 37 of its 38 findings were async test helpers that
   await nothing. A helper is `async` because its callers await it.
 - **`no-unused-vars` honouring `_`** — the repository already marks an
   intentionally unused binding that way; the rule honours the prefix only when
@@ -125,35 +121,25 @@ later, and no gate reads a lint config.
   verdict cannot move with the Node version. It is in the `gates` aggregator's
   `needs:` list **and** in one of its `= "success"` assertions; a job missing
   from either is a red that merges anyway.
-- The counter's config is untouched, and the split is what keeps it that way.
-  Flat config merges every config object whose `files` glob matches, so one file
-  would put `projectService` on the counter's run — measured at 1.5s → 7.3s, of
-  which **0.7s is the 88 extra rules and 5.1s is the one option**. The counter
-  cannot opt out: `scripts/lib/complexity.ts` builds `new ESLint({ cwd })` with no
-  `overrideConfigFile`.
-- **The counter's run time is unchanged, measured either side of this change**:
-  over `packages/core/src`, 1.29s before and 1.23s after; over the whole tree,
-  2.04s before and 2.06s after, medians of three and five runs. Its resolved
-  config is byte-identical — the only diff to `eslint.config.mjs` is comment
-  lines, which is checkable rather than asserted.
-- ⚠️ **`eslint-plugin-sonarjs` is still installed and still not enabled.** This
-  record does not touch it; the cognitive counter is
-  [#255](https://github.com/mephistopheles4/stacks/issues/255)'s, and it needs a
-  **third** config file for the same reason this needed a second.
-- ⚠️ **The two rules that reproduce G6 (`site-core-imports`) are not enabled**,
-  and it is worth being exact about this because #253's brief is loose on it.
-  `no-restricted-imports` and `no-import-type-side-effects` reproduce G6 on all
-  four of its documented cases — measured on
-  [#233](https://github.com/mephistopheles4/stacks/issues/233), and **only
-  together**, because `no-restricted-imports` alone allows the inline
-  `import { type X }` form G6 exists for. **Neither is in any of the five
-  presets**, so neither arrives by adopting `recommendedTypeChecked`; they
-  appear only if somebody names them, and this config does not. Enabling them is
-  [#245](https://github.com/mephistopheles4/stacks/issues/245)'s question and its
-  expected answer is *keep both* — but until it answers, the import rule is held
-  by G6 alone, and no gate is touched here either way.
+- The two complexity counters keep configs of their own,
+  `oxlint.complexity.json` and `oxlint.cognitive.json`, each loaded by name with
+  `--config`. So a lint rule added here moves no count.
+- **The two rules that reproduce G6 (`site-core-imports`) are on, for the site
+  package only.** `no-restricted-imports` and `no-import-type-side-effects`
+  reproduce G6 on all four of its documented cases, and **only together**,
+  because `no-restricted-imports` alone allows the inline `import { type X }`
+  form G6 exists for. Neither is in any preset. G6 is kept beside them, and its
+  row in [`docs/gates.md`](../gates.md) says why.
 - **If this ever proves too noisy, the cheapest reversal is named and it is not
-  loosening a rule.** *Skip test code* removes 52 of the 75 untuned findings at
+  loosening a rule.** *Skip test code* removed 52 of the 75 untuned findings at
   no cost to product code, and nothing in #233's box refuses it. It was declined
-  on a judgement rather than on evidence: `gates/` is 38 test files and it is the
-  code that holds every other rule.
+  on a judgement rather than on evidence: `gates/` is mostly test files, and it is
+  the code that holds every other rule.
+
+## How this was decided
+
+- **2026-08-23**: decided on #233, for ESLint.
+- **2026-12-24**: the tool became Oxlint
+  ([ADR-0268](./0268-one-compiler-and-one-linter.md)). The rules, the tuned
+  options and their reasons came over.
+- **2026-12-28**: this page brought up to that change (STACKS-67).
