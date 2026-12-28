@@ -81,7 +81,8 @@ different commit is reporting about code that is not there.**
 - **One file per run**, because both events write: a merge and a nightly can land
   minutes apart, and appending to one shared file makes them contend on the same
   bytes — a lost row, or a conflict CI has to resolve unattended. Separate paths
-  reduce the race to a ref update, which `git pull --rebase` retries cleanly.
+  reduce the race to a ref update: the job builds its commit again on the new tip and
+  pushes again, up to three times.
 - **A row is written unconditionally, red `main` included.** A crashed run writes
   **`run_ok 0` plus whatever computed** and still exits red, so *never ran* — a
   gap in the branch — stays distinguishable from *ran and broke*, an explicit
@@ -113,4 +114,4 @@ different commit is reporting about code that is not there.**
 **Edited in place on 2026-12-28, for [STACKS-66](https://linear.app/mephistopheles4/issue/STACKS-66)**, when the
 sync began to run by itself. Until then it ran only by hand, and this record refused
 a scheduled one because it could stop with nobody noticing. The age on the page
-answers that.
+answers that. The line on how two runs at once are settled was corrected the same day.
