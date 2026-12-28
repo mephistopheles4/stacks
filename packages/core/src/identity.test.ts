@@ -6,6 +6,7 @@ import {
   looksDerivative,
   normaliseIsbn,
   normaliseTitleAuthor,
+  probablyShelved,
   rankingScore,
   toObsidianTag,
   titleMatchScore,
@@ -306,5 +307,58 @@ describe('toObsidianTag', () => {
     };
     expect(growthRatio(run(2_000), run(16_000), 24)).toBeLessThan(24);
     expect(toObsidianTag(`x${'-/'.repeat(40_000)}y`)).toBe(`x${'-/'.repeat(40_000)}y`);
+  });
+});
+
+describe('one book or two', () => {
+  it('knows a book whose author is written first', () => {
+    expect(isProbablySameBook('Mara Vell: Harbour Lights', 'Harbour Lights, Mara Vell')).toBe(true);
+  });
+
+  it('knows a two-word title with one word added, and not a one-word title', () => {
+    expect(isProbablySameBook('Harbour Lights', 'Harbour Lights: Stories')).toBe(true);
+    expect(isProbablySameBook('Lanterns', 'Lanterns Rising')).toBe(false);
+  });
+
+  it('refuses an ISBN-10 with a wrong check digit, and ten good digits in a longer number', () => {
+    expect(isValidIsbn('0306406153')).toBe(false);
+    expect(isValidIsbn('030640615212')).toBe(false);
+  });
+
+  it('ranks the very title above one that adds a word made of the same letters', () => {
+    const exact = rankingScore('harbour lights', 'Harbour Lights');
+    expect(exact).toBeCloseTo(1);
+    expect(exact).toBeGreaterThan(rankingScore('harbour lights', 'Harbour Lights Tour'));
+  });
+});
+
+describe('probablyShelved', () => {
+  const COAST = 'Harbour Lights Along the Coast';
+
+  it('does not take another author’s book of the same title', () => {
+    const shelved = [{ title: COAST, author: 'Mara Vell' }];
+    expect(probablyShelved({ title: COAST, author: 'Tom Oake' }, shelved)).toEqual([]);
+  });
+
+  it('knows a book when neither copy names an author', () => {
+    const shelved = [{ title: 'Harbour Lights' }];
+    expect(probablyShelved({ title: 'Harbour Lights' }, shelved)).toEqual(shelved);
+  });
+
+  it('does not take two books with no author for one because their main titles agree', () => {
+    const shelved = [{ title: 'Harbour Lights: A Novel' }];
+    expect(probablyShelved({ title: 'Harbour Lights: Cooking by the Sea' }, shelved)).toEqual([]);
+  });
+
+  it('does not take titles made of punctuation alone for one book', () => {
+    const shelved = [{ title: '!!!', author: 'Mara Vell' }];
+    expect(probablyShelved({ title: '???', author: 'Mara Vell, Tom Oake' }, shelved)).toEqual([]);
+  });
+
+  it('knows a shared author through a doubled space', () => {
+    const shelved = [{ title: 'Lanterns: Notes From an Island', author: 'Mara  Vell, Tom Oake' }];
+    expect(probablyShelved({ title: 'Lanterns: Stories', author: 'Mara Vell' }, shelved)).toEqual(
+      shelved,
+    );
   });
 });

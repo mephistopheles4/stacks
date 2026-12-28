@@ -492,3 +492,30 @@ describe('importBooks', () => {
     });
   });
 });
+
+describe('one record of an export', () => {
+  const parse = (fields: object) =>
+    parseAudibleExport([{ Title: 'Harbour Lights', AuthorNames: 'Mara Vell', ...fields }])[0]
+      ?.input;
+
+  it('has the title alone when there is no subtitle', () => {
+    expect(parse({})?.title).toBe('Harbour Lights');
+  });
+
+  it.each([
+    [1, 1],
+    [4, 4],
+    [5, 5],
+    ['4', 4],
+    [0, undefined],
+    [6, undefined],
+    [null, undefined],
+    ['none', undefined],
+  ])('reads a rating of %j as %j', (given, rating) => {
+    expect(parse({ MyRatingOverall: given })?.rating).toBe(rating);
+  });
+
+  it.each([undefined, null, 0, 'long'])('gives no running time for %j', (LengthInMinutes) => {
+    expect(parse({ LengthInMinutes })?.extra).not.toHaveProperty('duration');
+  });
+});

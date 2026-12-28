@@ -55,3 +55,38 @@ describe('importReport', () => {
     expect(report(undefined, true)).toContain('would add 0');
   });
 });
+
+describe('what became of each book', () => {
+  it('names every book in a line of its own', () => {
+    expect(outcomeLines({ kind: 'added', title: 'Harbour Lights', path: 'x.md' })).toEqual([
+      '  + Harbour Lights',
+    ]);
+    expect(outcomeLines({ kind: 'would-add', title: 'Harbour Lights' })).toEqual([
+      '  + Harbour Lights  (dry run)',
+    ]);
+    const [failed, ...rest] = outcomeLines({
+      kind: 'failed',
+      title: 'Harbour Lights',
+      reason: 'invented reason',
+    });
+    expect(failed).toMatch(/Harbour Lights.*invented reason/);
+    expect(rest).toEqual([]);
+    expect(outcomeLines({ kind: 'duplicate', title: 'Lanterns A', existing: 'Lanterns' })).toEqual([
+      expect.stringMatching(/Lanterns A.*"Lanterns"/),
+    ]);
+  });
+
+  it('says a format was added, or left off for the wishlist, and asks for nothing', () => {
+    const added = report({ state: 'added', formats: ['audiobook'] });
+    expect(added).toMatch(/added to its formats: audiobook/);
+    const wished = report({ state: 'wishlist', formats: ['audiobook'] });
+    expect(wished).toContain('wishlist');
+    expect(added + wished).not.toContain('by hand');
+  });
+
+  it('counts what was added, skipped and failed', () => {
+    const counted: ImportResult = { outcomes: [], added: 3, duplicates: 2, failed: 1 };
+    const [line] = importSummary(counted, {});
+    expect(line).toMatch(/^added 3\b.*\b2 already shelved.*\b1 failed/);
+  });
+});
