@@ -11,6 +11,7 @@
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { dimGlass, evenTint } from './night_light.mjs';
 
 const [from, to, sizeArg, quality = '80'] = process.argv.slice(2);
 const n = Number(sizeArg);
@@ -196,11 +197,18 @@ for (const part of parts) {
     }
   }
 
+  if (part === 'desk_glints') dimGlass(night, real, n);
+
   const nights = night.filter((_, k) => known[Math.floor(k / 3)]).sort((a, b) => a - b);
   const nightScale = Math.max(
     0.05,
     Number(nights[Math.floor(nights.length * (COVERED[part] ? 0.9999 : 0.995))].toPrecision(3)),
   );
+  if (part === 'desk_props') {
+    // cut to what the picture can hold first: that cut is what turns the light yellow
+    for (let k = 0; k < night.length; k++) night[k] = Math.min(night[k], nightScale);
+    evenTint(night, real);
+  }
   const files = {};
   for (const [id, px] of [...lit, ['night', night]]) {
     spread(px, known);
