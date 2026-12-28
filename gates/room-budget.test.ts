@@ -122,17 +122,17 @@ function measure(
     }
   }
   const lights = `${ROOM_LIGHTS}/${room}`;
-  const lit = existsSync(join(root, lights)) ? walk(root, lights) : [];
-  if (lit.length > 0) {
+  const servedLights = existsSync(join(root, lights)) ? walk(root, lights) : [];
+  if (servedLights.length > 0) {
     const index = sizeOf(root, `${lights}/index.json`);
     webpSet += index;
     ktx2Set += index;
     for (const picture of lightPicturesNamedBy(readFileSync(join(root, lights, 'index.json')))) {
-      if (lit.includes(picture)) webpSet += sizeOf(root, `${lights}/${picture}`);
+      if (servedLights.includes(picture)) webpSet += sizeOf(root, `${lights}/${picture}`);
       else
         problems.push(`${room}: the light pictures' index names ${picture}, which is not served`);
       const packed = ktx2Of(picture);
-      if (lit.includes(packed)) ktx2Set += sizeOf(root, `${lights}/${packed}`);
+      if (servedLights.includes(packed)) ktx2Set += sizeOf(root, `${lights}/${packed}`);
       else problems.push(`${room}: light picture ${packed} is not served`);
     }
   }
@@ -147,7 +147,7 @@ function measure(
   const largestFile = Math.max(
     0,
     ...walk(root, dir).map((p) => sizeOf(root, `${dir}/${p}`)),
-    ...lit.map((p) => sizeOf(root, `${lights}/${p}`)),
+    ...servedLights.map((p) => sizeOf(root, `${lights}/${p}`)),
     ...globeFiles,
   );
   return { sizes: { glb, webpSet, ktx2Set, largestFile }, problems, images };

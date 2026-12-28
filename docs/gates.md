@@ -183,7 +183,7 @@ size check either way. G5 pins the same seam from the other side, asserting that
 no ignore rule names `og.png` while everything else `publish()` stages is
 ignored.
 
-**`packages/site/public/rooms/` is the one directory the third-party list admits** ([ADR-0162](adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)), on a `SOURCES.md` beside each room's files rather than on CC0 alone: a room is baked from CC0, CC BY and public-domain models, and CC BY wants the author credited. A room folder with a binary and no `SOURCES.md` is red, and so is a binary outside any room folder. ⚠️ **The claim is the owner's**; nothing here tells a CC0 model from a stolen one.
+**`packages/site/public/rooms/` is the one directory of third-party files the list admits, and `packages/site/public/room-lights/` stands on it** ([ADR-0162](adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)), on a `SOURCES.md` beside each room's files rather than on CC0 alone: a room is baked from CC0, CC BY and public-domain models, and CC BY wants the author credited. The light pictures in `room-lights/` are worked out from a room's own bake, and stand on that room's `SOURCES.md` ([ADR-0293](adr/0293-a-rooms-lights-go-out-by-shares-of-the-baked-light.md)). A room folder with a binary and no `SOURCES.md` is red, and so is a binary outside any room folder. ⚠️ **The claim is the owner's**; nothing here tells a CC0 model from a stolen one.
 
 The assertion that no ignore rule names `og.png` reads the ignore
 *rule* rather than asking whether the file is ignored. `git check-ignore`

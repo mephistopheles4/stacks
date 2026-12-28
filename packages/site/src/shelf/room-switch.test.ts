@@ -161,6 +161,16 @@ describe('a switch', () => {
     expect(loadPicture.mock.calls.flat().sort()).toEqual(['rug-desk', 'rug-rest', 'rug-stand']);
   });
 
+  it('fetches its pictures as soon as somebody is about to use it, and changes nothing yet', async () => {
+    const { lights, desk, loadPicture } = mount();
+    desk.near?.();
+    await settle();
+    run(lights, 0);
+    expect(loadPicture).toHaveBeenCalledTimes(3);
+    expect(desk.pressed?.()).toBe(true);
+    expect(lamp.intensity).toBe(8);
+  });
+
   it('puts its own flames out and dims the live lamp by its share, and brings both back', async () => {
     const { lights, desk } = mount();
     desk.act();
@@ -213,6 +223,70 @@ describe('a switch', () => {
   });
 });
 
+describe('a slow or missing picture', () => {
+  /** Two sheets, of which the vault's own pictures come when the test says. */
+  const twoSheets = () => {
+    const vault = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
+    vault.userData['baked'] = 'bake/vault.webp';
+    group.add(vault);
+    let come = (_texture: THREE.Texture): void => {};
+    let fail = (_error: Error): void => {};
+    const late = new Promise<THREE.Texture>((resolve, reject) => {
+      come = resolve;
+      fail = reject;
+    });
+    const made = mount({
+      loadIndex: () =>
+        Promise.resolve({ ...INDEX, 'bake/vault.webp': { rest: 'vault-rest', shares: {} } }),
+      loadPicture: (file) => (file === 'vault-rest' ? late : Promise.resolve(new THREE.Texture())),
+    });
+    const here = (sheet: string) => made.lights.sheet(`bake/${sheet}.webp`)?.here.value;
+    return { ...made, come: () => come(new THREE.Texture()), fail, here };
+  };
+
+  it('holds the room for a second and a half at most, and then fades its own sheet in', async () => {
+    const { lights, desk, come, here } = twoSheets();
+    desk.act();
+    lights.step(0);
+    await settle();
+    lights.step(1400);
+    expect(lamp.intensity).toBe(8);
+    run(lights, 1600);
+    expect(lamp.intensity).toBeCloseTo(2);
+    expect([here('rug'), here('vault')]).toEqual([1, 0]);
+    come();
+    await settle();
+    lights.step(3000);
+    lights.step(3350);
+    expect(here('vault')).toBeGreaterThan(0.1);
+    expect(here('vault')).toBeLessThan(0.9);
+    lights.step(4000);
+    expect(here('vault')).toBe(1);
+  });
+
+  it('leaves its own sheet as it was baked, says so once, and holds back no other', async () => {
+    const { lights, desk, fail, here, warn } = twoSheets();
+    desk.act();
+    fail(new Error('404'));
+    await settle();
+    run(lights, 0);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.[0]).toContain('bake/vault.webp');
+    expect([here('rug'), here('vault')]).toEqual([1, 0]);
+    expect(lamp.intensity).toBeCloseTo(2);
+  });
+
+  it('frees a picture that comes after the room has gone', async () => {
+    const texture = new THREE.Texture();
+    const freed = vi.spyOn(texture, 'dispose');
+    const { lights, desk } = mount({ loadPicture: () => Promise.resolve(texture) });
+    desk.act();
+    lights.dispose();
+    await settle();
+    expect(freed).toHaveBeenCalled();
+  });
+});
+
 describe('the night light', () => {
   const night = { colour: 0x8899ff, intensity: 0.5 };
   const ambient = (): number =>
@@ -238,6 +312,7 @@ describe('the night light', () => {
     const { lights, desk, loadPicture } = mount({ night, loadIndex: () => Promise.resolve(index) });
     desk.act();
     await settle();
+    lights.step(0);
     expect(loadPicture.mock.calls.flat().sort()).toEqual(['n', 'r']);
     expect(lights.sheet('bake/rug.webp')?.nightScale.value).toBe(3);
   });

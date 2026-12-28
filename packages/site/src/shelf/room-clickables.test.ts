@@ -70,6 +70,25 @@ describe('a tap', () => {
   });
 });
 
+describe('a thing somebody is about to use', () => {
+  it('hears of it from the mouse over it, the keyboard on it and the finder, and not from afar', () => {
+    const finder = document.createElement('button');
+    const list = mountClickables({ ...stage(), finder });
+    const near = vi.fn();
+    list.add(thing('candle', { hit: (x) => (x === 1 ? 4 : undefined), near, pressed: () => true }));
+    const over = (x: number) =>
+      canvas.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: x }));
+    over(2);
+    expect(near).not.toHaveBeenCalled();
+    over(1);
+    expect(near).toHaveBeenCalledTimes(1);
+    document.querySelector<HTMLButtonElement>('.room-clickable')?.focus();
+    expect(near).toHaveBeenCalledTimes(2);
+    finder.click();
+    expect(near).toHaveBeenCalledTimes(3);
+  });
+});
+
 describe('the cursor', () => {
   const move = (x: number) =>
     canvas.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: x }));

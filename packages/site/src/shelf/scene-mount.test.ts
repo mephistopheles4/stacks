@@ -52,11 +52,17 @@ vi.mock('./room-loading.ts', async (importOriginal) => ({
 }));
 
 /** The room's list of things to click, stood in for: what the scene mounts, and what it lets go. */
-const clicks = vi.hoisted(() => ({ mounted: 0, added: 0, disposed: 0 }));
+const clicks = vi.hoisted(() => ({
+  mounted: 0,
+  added: 0,
+  disposed: 0,
+  finder: undefined as unknown,
+}));
 
 vi.mock('./room-clickables.ts', () => ({
-  mountClickables: () => {
+  mountClickables: ({ finder }: { finder?: unknown }) => {
     clicks.mounted += 1;
+    clicks.finder = finder;
     return {
       add: () => (clicks.added += 1),
       tap: () => false,
@@ -495,7 +501,7 @@ describe('the lights of a room (STACKS-59)', () => {
 
   /** Mounts the default room at an address, and gives the hint's line and the shelf once it is dressed. */
   async function dressed(search: string) {
-    Object.assign(clicks, { mounted: 0, added: 0, disposed: 0 });
+    Object.assign(clicks, { mounted: 0, added: 0, disposed: 0, finder: undefined });
     const THREE = await import('three');
     vi.stubGlobal(
       'ResizeObserver',
@@ -526,9 +532,10 @@ describe('the lights of a room (STACKS-59)', () => {
       matchMedia: () => ({ matches: false }),
     });
     const hint = { textContent: OLD_HINT };
+    const findLight = { id: 'find-light' };
     Object.assign(document, {
       getElementById: (id: string) => (id === 'shelf-hint' ? hint : null),
-      querySelector: () => null,
+      querySelector: (selector: string) => (selector === '#find-light' ? findLight : null),
     });
     const onDressed = vi.fn();
     const shelf = mountShelf(page.canvas, [], {
@@ -538,7 +545,7 @@ describe('the lights of a room (STACKS-59)', () => {
     await until(() => {
       expect(onDressed).toHaveBeenCalled();
     });
-    return { shelf, hint };
+    return { shelf, hint, findLight };
   }
 
   it('cannot be clicked, and are not spoken of, unless the address asks', async () => {
@@ -549,8 +556,9 @@ describe('the lights of a room (STACKS-59)', () => {
   });
 
   it('are there with ?clickables, and go with the shelf, the hint too', async () => {
-    const { shelf, hint } = await dressed('?clickables');
+    const { shelf, hint, findLight } = await dressed('?clickables');
     expect(clicks.mounted).toBe(1);
+    expect(clicks.finder).toBe(findLight);
     expect(clicks.added).toBeGreaterThan(0);
     expect(hint.textContent).toBe('Drag to look around · click a book or a light');
     shelf.dispose();

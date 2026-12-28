@@ -16,8 +16,9 @@ import {
  * The room's light is baked into its sheets, so a light that goes out has to take its own part off
  * them. Each sheet has a small picture of every switch's share of its light, and one of the rest,
  * which cannot be switched off (`light_shares.mjs`). The page draws the committed sheet times
- * (shares still lit) / (all the shares), each at most 1. **The pictures load on the first use of a switch**: until
- * then the shares are one white texel and a black one, and the shader skips them.
+ * (shares still lit) / (all the shares), each at most 1. **The pictures load once somebody is about to use a
+ * switch**: until then the shares are one white texel and a black one, and the shader skips them. A sheet whose
+ * pictures come late darkens when they are here, and one whose pictures fail stays as it was baked.
  */
 
 /** Where a room's share pictures are served from: beside the room's folder, which stays as it was baked. */
@@ -35,6 +36,8 @@ export interface SheetFiles {
 export type SharesIndex = Readonly<Record<string, SheetFiles>>;
 
 const EASE_MS = 700;
+/** The longest the room waits for a late picture before it darkens without that sheet: on a phone one came 6.5 s in. */
+const WAIT_MS = 1500;
 /** How far in front of a flame a hit is still the candle's own. */
 const DEPTH = 0.3;
 /** How far below a flame its wax and its stick can still be tapped, in the room's units. */
@@ -68,6 +71,7 @@ export function sharesShader(
     Array.from({ length: count }, (_, i) => line(i)).join('\n');
   return {
     declare: `uniform float uAnyOut;
+uniform float uHere;
 uniform float uOut[${count}];
 uniform float uNight;
 uniform float uNightScale;
@@ -79,7 +83,7 @@ if (uAnyOut > 0.0) {
   vec3 whole = texture2D(uRest, ${uv}).rgb;
   vec3 left = whole;
   vec3 share;
-${each((i) => `  share = texture2D(uShare${i}, ${uv}).rgb; whole += share; left += share * (1.0 - uOut[${i}]);`)}
+${each((i) => `  share = texture2D(uShare${i}, ${uv}).rgb; whole += share; left += share * (1.0 - uOut[${i}] * uHere);`)}
   left += texture2D(uNightShare, ${uv}).rgb * uNightScale * uNight;
   // where a sheet was clipped, more light fell than it can hold, and the shares add up to more than 1
   diffuseColor.rgb *= min(left, 1.0) / clamp(whole, 0.001, 1.0);
@@ -103,6 +107,8 @@ export interface Sheet {
   readonly shares: readonly Uniform<THREE.Texture>[];
   readonly night: Uniform<THREE.Texture>;
   readonly nightScale: Uniform<number>;
+  /** How far the sheet follows the switches: 0 until its pictures are here, then up to 1. */
+  readonly here: Uniform<number>;
 }
 
 /** The light no switch puts out, and each switch's share of it, by the switch's id. */
@@ -153,6 +159,7 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
     material.onBeforeCompile = (compiled) => {
       compiled.uniforms['uAnyOut'] = anyOut;
       compiled.uniforms['uOut'] = outs;
+      compiled.uniforms['uHere'] = sheet.here;
       compiled.uniforms['uNight'] = nightOut;
       compiled.uniforms['uNightScale'] = sheet.nightScale;
       compiled.uniforms['uNightShare'] = sheet.night;
@@ -178,7 +185,8 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
       rest: { value: white },
       shares: switches.map(() => ({ value: black })),
       night: { value: black },
-      nightScale: { value: 1 },
+      nightScale: { value: 0 },
+      here: { value: 0 },
     };
     sheets.set(path, sheet);
     follow(node.material, slot, sheet);
@@ -187,44 +195,79 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
   // ---- the pictures, on the first use -------------------------------------------------------------
   let disposed = false;
   let loading: Promise<void> | undefined;
-  let loaded = false;
+  /** The sheets whose pictures are here, each with the fade it comes in by. */
+  const landed: { sheet: Sheet; nightScale: number; fade: Ease }[] = [];
+  let settled = false;
+  const free = (): void => {
+    for (const { rest, shares, night } of sheets.values())
+      for (const slot of [rest, ...shares, night]) slot.value.dispose();
+  };
+  /** One sheet's pictures, all of them or none: with some of its shares it would draw a light that is not there. */
+  const loadSheet = async (sheet: Sheet, files: SheetFiles): Promise<void> => {
+    const wanted: [string | undefined, Uniform<THREE.Texture>][] = [
+      [files.rest, sheet.rest],
+      ...switches.map(({ id }, i): [string | undefined, Uniform<THREE.Texture>] => [
+        files.shares[id],
+        sheet.shares[i]!,
+      ]),
+      [files.night?.picture, sheet.night],
+    ];
+    const jobs = wanted.flatMap(([file, slot]) =>
+      file === undefined ? [] : [loadPicture(file).then((texture) => ({ texture, slot }))],
+    );
+    const put = await Promise.allSettled(jobs);
+    const come = put.flatMap((p) => (p.status === 'fulfilled' ? [p.value] : []));
+    const failed = put.find((p) => p.status === 'rejected');
+    if (failed !== undefined || disposed) {
+      for (const { texture } of come) texture.dispose();
+      if (failed !== undefined) throw failed.reason;
+      return;
+    }
+    for (const { texture, slot } of come) {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.flipY = false;
+      texture.anisotropy = 4;
+      slot.value = texture;
+    }
+    const fade = ease();
+    fade.to(1);
+    if (anyOut.value === 0) fade.at(Infinity, 0); // nothing is out yet, so there is nothing to fade
+    landed.push({ sheet, nightScale: files.night?.scale ?? 1, fade });
+  };
   const loadShares = async (): Promise<void> => {
     const index = await loadIndex();
-    const jobs: Promise<() => void>[] = [];
-    for (const [path, sheet] of sheets) {
+    const jobs = [...sheets].map(([path, sheet]) => {
       const files = index[path];
       if (files === undefined) throw new Error(`no light shares for ${path}`);
       const unknown = Object.keys(files.shares).find((id) => !switches.some((s) => s.id === id));
       if (unknown !== undefined) throw new Error(`${path} has a share for no switch, "${unknown}"`);
-      const take = (file: string | undefined, slot: Uniform<THREE.Texture>): void => {
-        if (file === undefined) return;
-        jobs.push(
-          loadPicture(file).then((texture) => {
-            texture.colorSpace = THREE.SRGBColorSpace;
-            texture.flipY = false;
-            texture.anisotropy = 4;
-            return () => (slot.value = texture);
-          }),
-        );
-      };
-      take(files.rest, sheet.rest);
-      switches.forEach(({ id }, i) => {
-        take(files.shares[id], sheet.shares[i]!);
-      });
-      take(files.night?.picture, sheet.night);
-      sheet.nightScale.value = files.night?.scale ?? 1;
-    }
-    // all of them or none: a sheet with only some of its shares would draw a light that is not there
-    const put = await Promise.allSettled(jobs);
-    const failed = put.find((p) => p.status === 'rejected');
-    if (failed !== undefined) throw failed.reason;
-    for (const p of put) if (p.status === 'fulfilled') p.value();
-    if (disposed) free();
-    else loaded = true;
+      return { path, sheet, files };
+    });
+    const failed: string[] = [];
+    await Promise.all(
+      jobs.map(({ path, sheet, files }) =>
+        loadSheet(sheet, files).catch((error: unknown) => failed.push(`${path}: ${String(error)}`)),
+      ),
+    );
+    if (failed.length > 0) throw new Error(failed.join('; '));
   };
-  const free = (): void => {
-    for (const { rest, shares, night } of sheets.values())
-      for (const slot of [rest, ...shares, night]) slot.value.dispose();
+  const fetchShares = (): void => {
+    loading ??= loadShares()
+      .catch((error: unknown) => {
+        warn(`room: some of the light shares did not load (${String(error)})`);
+      })
+      .finally(() => (settled = true));
+  };
+  /** When a switch was first used, by the frames' clock. */
+  let used = false;
+  let usedAt: number | undefined;
+  let going = false;
+  /** Whether the light on the room may follow its flames: every sheet is here, or the wait is over. */
+  const mayGo = (now: number): boolean => {
+    if (used) usedAt ??= now;
+    const waited = usedAt !== undefined && now - usedAt >= WAIT_MS;
+    going ||= used && landed.length > 0 && (settled || waited);
+    return going;
   };
 
   // ---- the switches ---------------------------------------------------------------------------------
@@ -302,10 +345,10 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
       act: () => {
         light.lit = !light.lit;
         light.flame.to(light.lit ? 0 : 1);
-        loading ??= loadShares().catch((error: unknown) => {
-          warn(`room: the light shares did not load (${String(error)})`);
-        });
+        used = true;
+        fetchShares();
       },
+      near: fetchShares,
       at: () => [middle.x, middle.y, middle.z],
       pressed: () => light.lit,
     };
@@ -320,20 +363,26 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
         rest: { value: rest },
         shares: switches.map(({ id }) => ({ value: shares[id] ?? black })),
         night: { value: black },
-        nightScale: { value: 1 },
+        nightScale: { value: 0 },
+        here: { value: 1 },
       });
     },
     sheet: (path) => sheets.get(path),
     step: (now) => {
       const at = still() ? Infinity : now;
+      const go = mayGo(now);
       for (const [i, light] of lights.entries()) {
         const { flames, flame, out, lit } = light;
         // the flame answers at once; the light on the room follows it, once its pictures are here
         for (const node of flames) node.userData['lit'] = 1 - flame.at(at, EASE_MS / 2);
-        if (loaded) out.to(lit ? 0 : 1);
+        if (go) out.to(lit ? 0 : 1);
         outs.value[i] = out.at(at, EASE_MS);
       }
       anyOut.value = Math.max(0, ...outs.value);
+      for (const { sheet, nightScale, fade } of landed) {
+        sheet.here.value = fade.at(at, EASE_MS);
+        sheet.nightScale.value = nightScale * sheet.here.value;
+      }
       nightOut.value = nightShare(outs.value);
       if (nightLight !== undefined)
         nightLight.intensity = options.night!.intensity * nightOut.value;
@@ -351,8 +400,13 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
   };
 }
 
+interface Ease {
+  to: (goal: number) => void;
+  at: (now: number, ms: number) => number;
+}
+
 /** A value on its way to 0 or 1. It starts on the first frame after it is sent. */
-function ease(): { to: (goal: number) => void; at: (now: number, ms: number) => number } {
+function ease(): Ease {
   let from = 0;
   let goal = 0;
   let value = 0;
