@@ -279,9 +279,3 @@ book with the longest Thoughts and scrolls its page with a finger.
 [`gates.md`](../../gates.md), row G35 (`enhanced-card`), lists what lost its check with the smoke gate. The
 open spread, focus, the controls, the flat layer, the held cover and the veil are
 checked by opening the page.
-
-Closing an open book back to the closed rest also reaches `landed`: `markClosed` in
-[`pickup-state.ts`](../../../packages/site/src/shelf/pickup-state.ts) calls it, and
-`landed` in [`pickup.ts`](../../../packages/site/src/shelf/pickup.ts) sends "Book
-Picked Up". So that event is probably sent again on each close. This was read in the
-code and not run.
