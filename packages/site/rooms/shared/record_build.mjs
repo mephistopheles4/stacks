@@ -1,12 +1,15 @@
 // #593, ADR-0161: refresh a room's build record from the disk.
 //
-//   node packages/site/rooms/shared/record_build.mjs <room>
+//   node packages/site/rooms/shared/record_build.mjs <room> [lights]
 //
 // `packages/site/rooms/<room>/build.json` is written by hand for what a person decides (the bake
 // and encode commands, the tool versions, the note) and by this script for what a machine can
 // read: the SHA-256 of every bake input in `artifacts/rooms/<room>/` and of every served file in
 // `packages/site/public/rooms/<room>/`. Run it after a rebake or an encode and commit the result;
 // gates/room-build-record.test.ts holds the two to each other.
+//
+// With `lights` it refreshes only `lights.files`, the light pictures in `public/room-lights/<room>/`,
+// and needs no bake inputs on the disk.
 //
 // It refuses an input whose bytes differ from inputs.json, so a record is never written over a
 // bake that fetch_inputs.py would have refused.
@@ -15,9 +18,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const room = process.argv[2];
-if (!room || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(room)) {
-  throw new Error('usage: node record_build.mjs <room>');
+const [room, set] = process.argv.slice(2);
+if (!room || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(room) || (set && set !== 'lights')) {
+  throw new Error('usage: node record_build.mjs <room> [lights]');
 }
 const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.resolve(here, '..', '..');
@@ -41,6 +44,14 @@ function walk(dir, prefix = '') {
 }
 
 const record = JSON.parse(fs.readFileSync(recordPath, 'utf8'));
+if (set === 'lights') {
+  const folder = path.join(site, 'public', 'room-lights', room);
+  const pictures = walk(folder).map((rel) => [rel, sha256(path.join(folder, ...rel.split('/')))]);
+  record.lights = { ...record.lights, files: sorted(Object.fromEntries(pictures)) };
+  fs.writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`);
+  console.log(`[room] ${room}: recorded ${pictures.length} light pictures`);
+  process.exit(0);
+}
 const entries = JSON.parse(fs.readFileSync(inputsPath, 'utf8')).inputs;
 
 const inputs = {};

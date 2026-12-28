@@ -17,6 +17,10 @@
  *   no auto-run flag: the record is read by the next person to run it, on their
  *   machine, and the bake command runs scripts.
  *
+ * The room's light pictures (`public/room-lights/<room>/`, STACKS-59) are held the same way by the
+ * record's `lights.files`, and to their `index.json`: each picture it names is served in both formats,
+ * and nothing else is.
+ *
  * ## What it does not say
  *
  * ⚠️ **It proves the files are the ones recorded, not that the bake would make
@@ -38,7 +42,15 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { REPO_ROOT, ROOM_SUPPORT_FOLDERS, expectFound, imagesNamedBy, ktx2Of } from './repo.ts';
+import {
+  REPO_ROOT,
+  ROOM_LIGHTS,
+  ROOM_SUPPORT_FOLDERS,
+  expectFound,
+  imagesNamedBy,
+  ktx2Of,
+  lightPicturesNamedBy,
+} from './repo.ts';
 
 const ROOMS = 'packages/site/rooms';
 const SERVED = 'packages/site/public/rooms';
@@ -105,6 +117,7 @@ interface BuildRecord {
   encode?: { command?: unknown };
   inputs?: Record_;
   files?: Record_;
+  lights?: { files?: Record_ };
 }
 type Record_ = { [key: string]: unknown };
 
@@ -184,6 +197,43 @@ function recordFaults(
     if (!(tool in (record.tools ?? {}))) faults.push(`${room}: no ${tool} version is recorded`);
   }
   return faults;
+}
+
+/** What is wrong with a room's light pictures, given the record, the index and the disk. */
+function lightFaults(
+  room: string,
+  recorded: Record_ | undefined,
+  served: ReadonlyMap<string, string>,
+  named: readonly string[],
+): string[] {
+  const faults: string[] = [];
+  const files = recorded ?? {};
+  for (const [path, hash] of Object.entries(files)) {
+    if (served.get(path) !== hash)
+      faults.push(`${room}: light picture ${path} is not the one the record holds`);
+  }
+  const wanted = new Set(['index.json', ...named, ...named.map(ktx2Of)]);
+  for (const path of served.keys()) {
+    if (!(path in files)) faults.push(`${room}: light picture ${path} is not in the record`);
+    if (!wanted.has(path)) faults.push(`${room}: ${path} is served and the index does not name it`);
+  }
+  for (const path of wanted)
+    if (!served.has(path)) faults.push(`${room}: light picture ${path} is named and not served`);
+  return faults;
+}
+
+/** The folders of light pictures: one a room that has any. */
+function lightRooms(): string[] {
+  return readdirSync(join(REPO_ROOT, ROOM_LIGHTS)).sort();
+}
+
+function loadLights(room: string) {
+  const dir = `${ROOM_LIGHTS}/${room}`;
+  return {
+    recorded: load(room).record.lights?.files,
+    served: new Map(walk(dir).map((p) => [p, sha256(`${dir}/${p}`)])),
+    named: lightPicturesNamedBy(readFileSync(join(REPO_ROOT, dir, 'index.json'))),
+  };
 }
 
 function load(room: string) {
@@ -286,6 +336,36 @@ describe('G73 — a room serves what its build record says', () => {
       expect(recordFaults(room, record, disk)).toEqual([]);
     },
   );
+
+  describe('the light pictures', () => {
+    it('finds a room with some, and each such room has a record', () => {
+      expectFound(lightRooms(), 'rooms with light pictures', 1);
+      expect(unrecordedFolders(lightRooms(), rooms)).toEqual([]);
+    });
+
+    it.each(lightRooms())('%s: every one is recorded, named by the index and served', (room) => {
+      const { recorded, served, named } = loadLights(room);
+      expectFound(named, 'light pictures the index names', 10);
+      expect(lightFaults(room, recorded, served, named)).toEqual([]);
+    });
+
+    it('is shown red on a swapped, a stray, an unrecorded and a missing picture', () => {
+      const served = new Map([
+        ['index.json', 'i'],
+        ['a.webp', 'swapped'],
+        ['ktx-etc1s/a.ktx2', 'k'],
+        ['cover.webp', 'c'],
+      ]);
+      const recorded = { 'index.json': 'i', 'a.webp': 'a', 'cover.webp': 'c' };
+      expect(lightFaults('r', recorded, served, ['a.webp', 'b.webp'])).toEqual([
+        'r: light picture a.webp is not the one the record holds',
+        'r: light picture ktx-etc1s/a.ktx2 is not in the record',
+        'r: cover.webp is served and the index does not name it',
+        'r: light picture b.webp is named and not served',
+        'r: light picture ktx-etc1s/b.ktx2 is named and not served',
+      ]);
+    });
+  });
 
   describe('is shown red on a copy of the real record', () => {
     const room = rooms[0] as string;

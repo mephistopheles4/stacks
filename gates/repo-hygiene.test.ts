@@ -21,7 +21,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { BINARY, expectFound, REPO_ROOT, ROOM_SUPPORT_FOLDERS, trackedFiles } from './repo.ts';
+import {
+  BINARY,
+  expectFound,
+  REPO_ROOT,
+  ROOM_LIGHTS,
+  ROOM_SUPPORT_FOLDERS,
+  trackedFiles,
+} from './repo.ts';
 
 function isIgnored(path: string): boolean {
   try {
@@ -187,6 +194,12 @@ const inRoom = (path: string): boolean =>
   path.startsWith(ROOM_BINARY_DIR) &&
   !ROOM_SUPPORT_FOLDERS.some((folder) => path.startsWith(`${ROOM_BINARY_DIR}${folder}/`));
 
+/**
+ * A room's light pictures, allowed on the same provenance: they are worked out from that room's own
+ * bake and hold nothing it does not, so the claim is the `SOURCES.md` beside the room's baked files.
+ */
+const ROOM_LIGHTS_DIR = `${ROOM_LIGHTS}/`;
+
 describe('G5 — library.json is a build artifact', () => {
   it('is not tracked by git', () => {
     const tracked = trackedFiles();
@@ -285,6 +298,7 @@ describe('G13 — no third-party material is committed', () => {
         BINARY.test(path) &&
         !GENERATED_BINARY_DIRS.some((dir) => path.startsWith(dir)) &&
         !inRoom(path) &&
+        !path.startsWith(ROOM_LIGHTS_DIR) &&
         !allowedFiles.has(path),
     );
 
@@ -376,6 +390,19 @@ describe('G13 — no third-party material is committed', () => {
       (path) => BINARY.test(path) && !path.slice(ROOM_BINARY_DIR.length).includes('/'),
     );
     expect(loose, `binaries directly in ${ROOM_BINARY_DIR}, outside any room folder`).toEqual([]);
+  });
+
+  it('holds a room’s light pictures to the SOURCES.md of the room they were baked from', () => {
+    const tracked = trackedFiles();
+    const pictures = tracked.filter(
+      (path) => path.startsWith(ROOM_LIGHTS_DIR) && BINARY.test(path),
+    );
+    expectFound(pictures, 'light pictures', 10);
+    const unsourced = pictures.filter((path) => {
+      const [room, ...rest] = path.slice(ROOM_LIGHTS_DIR.length).split('/');
+      return rest.length === 0 || !tracked.includes(`${ROOM_BINARY_DIR}${room}/SOURCES.md`);
+    });
+    expect(unsourced, 'light pictures of no room that tracks a SOURCES.md').toEqual([]);
   });
 
   it('tracks every allowlisted dependency binary', () => {

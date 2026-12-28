@@ -57,6 +57,13 @@ describe('nearestSwitch', () => {
 });
 
 describe('liveShare', () => {
+  it('leaves the scriptorium books the light the bake measured with every candle out', () => {
+    const left = (['key', 'fill', 'lamp', 'ambient'] as const).map((light) =>
+      liveShare(ROOM_SWITCHES.scriptorium, [1, 1, 1, 1], light),
+    );
+    for (const share of left) expect(share).toBeCloseTo(0.782, 2);
+  });
+
   const entries = [
     { id: 'a', label: 'A', flames: [], keeps: { lamp: 0.4 } },
     { id: 'b', label: 'B', flames: [], keeps: { lamp: 0.7, fill: 0.5 } },
