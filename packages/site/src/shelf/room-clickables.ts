@@ -14,15 +14,15 @@ export interface Clickable {
   /** The button's name. Set as text, never as markup. */
   readonly label: string;
   /** How far from the camera it is at this screen point, or `undefined` when it is not there or is hidden. */
-  hit(x: number, y: number): number | undefined;
+  readonly hit: (x: number, y: number) => number | undefined;
   /** What a tap, Enter or Space does. */
-  act(): void;
+  readonly act: () => void;
   /** Its place in the room's coordinates: where the button lies and what the room turns to. */
-  at(): Vec3;
+  readonly at: () => Vec3;
   /** On or off, for a thing that is a switch. Left out, the button is a plain one. */
-  pressed?(): boolean;
-  step?(now: number): void;
-  dispose?(): void;
+  readonly pressed?: () => boolean;
+  readonly step?: (now: number) => void;
+  readonly dispose?: () => void;
 }
 
 export interface ClickableStage {
@@ -40,13 +40,13 @@ export interface ClickableStage {
 }
 
 export interface Clickables {
-  add(thing: Clickable): void;
+  readonly add: (thing: Clickable) => void;
   /** Gives the tap to the nearest thing under it, and says whether there was one. */
-  tap(x: number, y: number): boolean;
+  readonly tap: (x: number, y: number) => boolean;
   /** Turns the room to a thing, when it is off the screen. */
-  turnTo(id: string): void;
-  step(now: number): void;
-  dispose(): void;
+  readonly turnTo: (id: string) => void;
+  readonly step: (now: number) => void;
+  readonly dispose: () => void;
 }
 
 const TURN_MS = 600;
