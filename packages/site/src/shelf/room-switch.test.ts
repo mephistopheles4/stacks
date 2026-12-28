@@ -422,9 +422,10 @@ describe('the shader', () => {
 
   it('gives a mesh of its own the same switches, with each share in the switch’s place', () => {
     const { lights } = mount();
-    const [rest, stand] = [new THREE.Texture(), new THREE.Texture()];
+    const [rest, stand, picture] = [new THREE.Texture(), new THREE.Texture(), new THREE.Texture()];
     const material = new THREE.MeshBasicMaterial();
-    lights.dress(material, 'lightMap', { rest, shares: { stand } });
+    const night = { picture, scale: 3 };
+    lights.dress(material, 'lightMap', { rest, shares: { stand }, night });
     const shader = {
       uniforms: {} as Record<string, { value: unknown }>,
       vertexShader: '',
@@ -436,6 +437,9 @@ describe('the shader', () => {
     expect(shader.uniforms['uAnyOut']).toBe(lights.anyOut);
     expect(shader.uniforms['uRest']?.value).toBe(rest);
     expect(shader.uniforms['uShare1']?.value).toBe(stand);
+    expect(shader.uniforms['uNightShare']?.value).toBe(picture);
+    expect(shader.uniforms['uNightScale']?.value).toBe(3);
+    expect(shader.uniforms['uHere']?.value).toBe(1); // its pictures are here from the start
     expect(shader.uniforms['uShare0']?.value).not.toBe(stand); // a switch with no picture gives nothing
     lights.dispose();
   });

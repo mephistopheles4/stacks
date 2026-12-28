@@ -38,21 +38,23 @@ vi.mock('./room-assets.ts', () => ({
 /** The folders a globe's pictures were asked for from. They never arrive. */
 const globes = vi.hoisted(() => ({
   asked: [] as string[],
-  switches: [] as readonly string[],
+  entry: undefined as unknown,
   /** What `loadGlobe` answers with: nothing yet, unless a test says otherwise. */
   found: undefined as Promise<unknown> | undefined,
   lights: undefined as unknown,
+  sheet: undefined as string | undefined,
 }));
 
 vi.mock('./room-globe.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./room-globe.ts')>()),
-  loadGlobe: (folder: string, switches: readonly string[]) => {
+  loadGlobe: (folder: string, entry: unknown) => {
     globes.asked.push(folder);
-    globes.switches = switches;
+    globes.entry = entry;
     return globes.found ?? new Promise(() => {});
   },
-  mountRoomGlobe: ({ lights }: { lights?: unknown }) => {
+  mountRoomGlobe: ({ lights, sheet }: { lights?: unknown; sheet: string }) => {
     globes.lights = lights;
+    globes.sheet = sheet;
     return {};
   },
 }));
@@ -192,6 +194,7 @@ beforeEach(() => {
   globes.asked.length = 0;
   globes.found = undefined;
   globes.lights = undefined;
+  globes.sheet = undefined;
   three.refuse = false;
   // the room's keys listen on the window (#637)
   vi.stubGlobal('window', {
@@ -639,17 +642,22 @@ describe('what a visitor is served to take hold of (STACKS-63)', () => {
     globes.found = Promise.resolve({});
     const { shelf, dress } = await mountRoom('scriptorium');
     await dress();
-    expect(globes.switches).toEqual(['desk', 'stand', 'tall', 'wall']);
+    expect(globes.entry).toMatchObject({ shares: ['desk', 'stand', 'tall', 'wall'] });
     await until(() => {
       expect(globes.lights).toHaveProperty('dress');
     });
+    expect(globes.sheet).toBe('room_scans');
     shelf.dispose();
   });
 
-  it('asks for nothing in a room with no globe', async () => {
+  it('asks for the reading corner’s own globe, and for no light picture of the room', async () => {
+    globes.found = Promise.resolve({});
     const { shelf, fetched, dress } = await mountRoom('reading-corner');
     await dress();
-    expect(globes.asked).toEqual([]);
+    expect(globes.asked).toEqual(['/room-globe/reading-corner/']);
+    await until(() => {
+      expect(globes.sheet).toBe('room_globe');
+    });
     expect(fetched).not.toHaveBeenCalled();
     shelf.dispose();
   });
