@@ -27,6 +27,11 @@
       "usedFor": "the clock",
       "modified": "Placed and scaled in the room, decimated for the bake, and baked with the room's light into new textures."
     },
+    "https://polyhaven.com/a/vintage_grandfather_clock_01": {
+      "name": "Vintage Grandfather Clock 01",
+      "usedFor": "the tall clock",
+      "modified": "Its glass taken out and its hands set to three o'clock, darkened, placed and scaled in the room, and baked with the room's light into new textures."
+    },
     "https://polyhaven.com/a/book_encyclopedia_set_01": {
       "name": "Book Encyclopedia Set 01",
       "usedFor": "the encyclopedias",
@@ -44,8 +49,8 @@
     },
     "https://polyhaven.com/a/american_walnut_veneer": {
       "name": "American Walnut Veneer",
-      "usedFor": "the picture frames",
-      "modified": "Its diffuse map only, used as the wood of frames built here."
+      "usedFor": "the picture frames, the door, the coat stand and the umbrella handles",
+      "modified": "Its diffuse map only, used as the wood of pieces built here, darkened for the door and the coat stand."
     },
     "https://polyhaven.com/a/floral_jacquard": {
       "name": "Floral Jacquard",

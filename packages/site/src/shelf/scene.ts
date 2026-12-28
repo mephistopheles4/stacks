@@ -27,7 +27,7 @@ import { fogOutside, fogRange, FOV, frameBookcase } from './framing.ts';
 import { woodSeed, type RoomView } from './shelf-url.ts';
 import { bookcaseBox, frameRoom, lightsPatch, type RoomData, type Slot } from './room-data.ts';
 import { createCentrePick, warmCentrePick } from './room-anchor.ts';
-import { stripOuterFaces } from './room-cutaway.ts';
+import { hideWithWall, stripOuterFaces, wallPieces, type WallPiece } from './room-cutaway.ts';
 import { createRoomOrbit } from './room-orbit.ts';
 import { BOOKCASE_STANDOFF } from './room-walk.ts';
 import { roomAssets, type LoadedRoom } from './room-assets.ts';
@@ -834,6 +834,9 @@ function assembleShelf(
   /** Puts the shelf's own hint back when the lights it speaks of go. */
   let restoreHint: (() => void) | undefined;
 
+  /** What goes away with the room's front wall when the camera is outside it. */
+  let onFrontWall: readonly WallPiece[] = [];
+
   const roomBox = new THREE.Box3();
   const renderLoop = (): void => {
     if (halted || disposed) return;
@@ -850,6 +853,7 @@ function assembleShelf(
       roomBox.max.set(...max);
       placeFog(roomBox.distanceToPoint(camera.position));
     }
+    hideWithWall(onFrontWall, camera.position);
     roomLights?.step(performance.now());
     renderer.info.reset();
     if (hooks === undefined) renderFrame();
@@ -1232,6 +1236,7 @@ function assembleShelf(
           room = loaded;
           // every wall drawn from the inside only, before a frame can draw an outer face (#637)
           stripOuterFaces(loaded.group, loaded.data.bounds);
+          onFrontWall = wallPieces(loaded.group);
           warmCentrePick(loaded.group);
           scene.add(loaded.group);
         },
@@ -1267,6 +1272,7 @@ function assembleShelf(
           clearAbandoned();
           clearStacks();
           loaded?.group.removeFromParent();
+          onFrontWall = [];
           room = undefined;
           roomData = undefined;
           roomOrbit.leave();

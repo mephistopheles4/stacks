@@ -8,7 +8,8 @@ records the bake and the SHA-256 of every file here. The bake is **made here**, 
 below; every model is changed by it (placed, decimated, retextured where noted, baked together with
 the room's light), so none of them is shipped as its author made it. The room's walls, floor,
 ceiling, picture frames, mouldings, the throw over the chest, the standing lamp, the candles, the
-hero chair and the rug's fold are built by the scripts in `packages/site/rooms/` and are made here.
+hero chair, the rug's fold, the door, the rug before it, the coat stand, its hat and scarf, and the
+umbrella stand are built by the scripts in `packages/site/rooms/` and are made here.
 
 ## CC BY 4.0: credited as the licence asks
 
@@ -35,10 +36,11 @@ Each is used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), ch
 | Vintage Pocket Watch | Tal Swicegood | <https://polyhaven.com/a/vintage_pocket_watch> | CC0 | the watch on the desk |
 | Postcard Set 01 | James Ray Cock, Jurita Burger | <https://polyhaven.com/a/postcard_set_01> | CC0 | the postcards |
 | Mantel Clock 01 | Yann Kervran, Rico Cilliers | <https://polyhaven.com/a/mantel_clock_01> | CC0 | the clock |
+| Vintage Grandfather Clock 01 | James Ray Cock, Yann Kervran | <https://polyhaven.com/a/vintage_grandfather_clock_01> | CC0 | the tall clock by the door, its hands set to the mantel clock's time |
 | Book Encyclopedia Set 01 | John Malcolm | <https://polyhaven.com/a/book_encyclopedia_set_01> | CC0 | the encyclopedias |
 | Side Table Tall 01 | James Ray Cock | <https://polyhaven.com/a/side_table_tall_01> | CC0 | the side table, baked with the room's light into its own unwrap |
 | Floral Jacquard | colormass, Rico Cilliers | <https://polyhaven.com/a/floral_jacquard> | CC0 | the desk chair's damask, recoloured crimson |
-| American Walnut Veneer | Jenelle van Heerden | <https://polyhaven.com/a/american_walnut_veneer> | CC0 | the frames |
+| American Walnut Veneer | Jenelle van Heerden | <https://polyhaven.com/a/american_walnut_veneer> | CC0 | the frames, the door, the coat stand and the umbrella handles |
 | Black Walnut Veneer 01 | Jenelle van Heerden | <https://polyhaven.com/a/black_walnut_veneer_01> | CC0 | the hero chair's wood |
 | Leather Red 02 | Rob Tuytel | <https://polyhaven.com/a/leather_red_02> | CC0 | the hero chair's leather |
 | Plank Flooring | Dario Barresi, Dimitrios Savva, Rico Cilliers | <https://polyhaven.com/a/plank_flooring> | CC0 | the floor (`tex/plank_flooring_diff.webp`, darkened on the page) |

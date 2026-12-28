@@ -639,6 +639,51 @@
         "from": "met/DP306739.jpg",
         "command": "blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/shared/wallpaper_from_scan.py -- --src <inputs>/met/DP306739.jpg --out <inputs>/derived/wallpaper-willow.png --crop 190,200,2500,3700 --period-y 2453 --contrast 1.4"
       }
+    },
+    {
+      "dest": "polyhaven/vintage_grandfather_clock_01/vintage_grandfather_clock_01_2k.gltf",
+      "title": "Vintage Grandfather Clock 01",
+      "author": "James Ray Cock, Yann Kervran",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+      "sha256": "2b25571b438ca9f225f9f611e422e071ef76bea0c3f38a269042dd07c681d734",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/vintage_grandfather_clock_01/vintage_grandfather_clock_01_2k.gltf"
+    },
+    {
+      "dest": "polyhaven/vintage_grandfather_clock_01/textures/vintage_grandfather_clock_01_nor_gl_2k.jpg",
+      "title": "Vintage Grandfather Clock 01",
+      "author": "James Ray Cock, Yann Kervran",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+      "sha256": "1562948ddb6dd0cc505d0e04aa0798a97e481c92595c85073739e0269f3ac162",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_grandfather_clock_01/vintage_grandfather_clock_01_nor_gl_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/vintage_grandfather_clock_01/textures/vintage_grandfather_clock_01_arm_2k.jpg",
+      "title": "Vintage Grandfather Clock 01",
+      "author": "James Ray Cock, Yann Kervran",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+      "sha256": "a1e8a24a439cc98fde64549ff4b70ac4ac99ca7c2d827a353914fb350d57ad11",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_grandfather_clock_01/vintage_grandfather_clock_01_arm_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/vintage_grandfather_clock_01/textures/vintage_grandfather_clock_01_diff_2k.jpg",
+      "title": "Vintage Grandfather Clock 01",
+      "author": "James Ray Cock, Yann Kervran",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+      "sha256": "568aa20873f72f7a3fd57e90cdf756e6ddd32f1e7e2d2e91656600d7070d34ba",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_grandfather_clock_01/vintage_grandfather_clock_01_diff_2k.jpg"
+    },
+    {
+      "dest": "polyhaven/vintage_grandfather_clock_01/vintage_grandfather_clock_01.bin",
+      "title": "Vintage Grandfather Clock 01",
+      "author": "James Ray Cock, Yann Kervran",
+      "licence": "CC0",
+      "page": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+      "sha256": "a6369fa664dd13d281e87c63f0ba31a0350291c93322fd10ec63f2ba4d252fd3",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/vintage_grandfather_clock_01/vintage_grandfather_clock_01.bin"
     }
   ]
 }

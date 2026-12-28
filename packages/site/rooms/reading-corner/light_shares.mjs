@@ -36,6 +36,13 @@ const MOST_NIGHT = 2;
 const NOISY = 40;
 /** Above this a texel is a flame, which glows at 12, and not metal or glass that the chandelier lights. */
 const FLAME = 3;
+/**
+ * The front wall's paper is dark behind the door and the clock, where nobody sees it. There the night light is
+ * many times the paper's own, which set the scale for the whole sheet and drew the rest of it in coloured blocks.
+ * A texel with less than this share of the middle one's light counts as not baked.
+ * The rest of that sheet keeps its brightest night light: cut short, the coat stand's shadow turned yellow.
+ */
+const COVERED = { wallpaper_front: 0.25 };
 /** A share this dark, encoded, is not worth a picture. */
 const UNSEEN = 4;
 fs.mkdirSync(to, { recursive: true });
@@ -139,6 +146,12 @@ for (const part of parts) {
   for (let i = 0; i < n * n; i++)
     known[i] = total(i * 3) + total(i * 3 + 1) + total(i * 3 + 2) < 1e-5 ? 0 : 1;
   if (!known.includes(1)) throw new Error(`${part}: the bake is black`);
+  if (COVERED[part]) {
+    const grey = (i) => total(i * 3) + total(i * 3 + 1) + total(i * 3 + 2);
+    const all = Array.from(known.keys(), grey).sort((a, b) => a - b);
+    const least = COVERED[part] * all[all.length >> 1];
+    for (let i = 0; i < n * n; i++) if (grey(i) < least) known[i] = 0;
+  }
   if (part.startsWith('wallpaper'))
     for (let i = 0; i < 3; i++) for (const px of [...lit.values(), night]) smooth(px, known);
 
@@ -186,7 +199,7 @@ for (const part of parts) {
   const nights = night.filter((_, k) => known[Math.floor(k / 3)]).sort((a, b) => a - b);
   const nightScale = Math.max(
     0.05,
-    Number(nights[Math.floor(nights.length * 0.995)].toPrecision(3)),
+    Number(nights[Math.floor(nights.length * (COVERED[part] ? 0.9999 : 0.995))].toPrecision(3)),
   );
   const files = {};
   for (const [id, px] of [...lit, ['night', night]]) {

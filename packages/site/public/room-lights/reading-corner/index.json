@@ -11,7 +11,7 @@
     },
     "night": {
       "picture": "candles-night.webp",
-      "scale": 5.925000000000001
+      "scale": 5.745
     }
   },
   "bake/room-audition-ceiling.webp": {
@@ -23,7 +23,7 @@
     },
     "night": {
       "picture": "ceiling-night.webp",
-      "scale": 1.905
+      "scale": 1.875
     }
   },
   "bake/room-audition-chair.webp": {
@@ -38,7 +38,7 @@
     },
     "night": {
       "picture": "chair-night.webp",
-      "scale": 2.8649999999999998
+      "scale": 2.91
     }
   },
   "bake/room-audition-chandelier.webp": {
@@ -53,7 +53,7 @@
     },
     "night": {
       "picture": "chandelier-night.webp",
-      "scale": 5.88
+      "scale": 6.105
     }
   },
   "light/room-audition-chest.webp": {
@@ -65,7 +65,7 @@
     },
     "night": {
       "picture": "chest-night.webp",
-      "scale": 20.1
+      "scale": 21
     }
   },
   "light/room-audition-desk.webp": {
@@ -77,7 +77,7 @@
     },
     "night": {
       "picture": "desk-night.webp",
-      "scale": 22.5
+      "scale": 23.25
     }
   },
   "bake/room-audition-desk_chair.webp": {
@@ -89,7 +89,7 @@
     },
     "night": {
       "picture": "desk_chair-night.webp",
-      "scale": 9.66
+      "scale": 9.899999999999999
     }
   },
   "bake/room-audition-desk_glints.webp": {
@@ -101,7 +101,7 @@
     },
     "night": {
       "picture": "desk_glints-night.webp",
-      "scale": 1.83
+      "scale": 1.815
     }
   },
   "light/room-audition-desk_props.webp": {
@@ -113,7 +113,30 @@
     },
     "night": {
       "picture": "desk_props-night.webp",
-      "scale": 21.75
+      "scale": 21.9
+    }
+  },
+  "bake/room-audition-doormat.webp": {
+    "rest": "doormat-rest.webp",
+    "shares": {
+      "lamp": "doormat-lamp.webp",
+      "chandelier": "doormat-chandelier.webp"
+    },
+    "night": {
+      "picture": "doormat-night.webp",
+      "scale": 26.700000000000003
+    }
+  },
+  "bake/room-audition-doorway.webp": {
+    "rest": "doorway-rest.webp",
+    "shares": {
+      "lamp": "doorway-lamp.webp",
+      "desk": "doorway-desk.webp",
+      "chandelier": "doorway-chandelier.webp"
+    },
+    "night": {
+      "picture": "doorway-night.webp",
+      "scale": 5.07
     }
   },
   "light/room-audition-floor.webp": {
@@ -125,7 +148,7 @@
     },
     "night": {
       "picture": "floor-night.webp",
-      "scale": 12.825000000000001
+      "scale": 12.945
     }
   },
   "light/room-audition-floor_books.webp": {
@@ -137,7 +160,7 @@
     },
     "night": {
       "picture": "floor_books-night.webp",
-      "scale": 15.75
+      "scale": 16.200000000000003
     }
   },
   "bake/room-audition-frames.webp": {
@@ -152,7 +175,7 @@
     },
     "night": {
       "picture": "frames-night.webp",
-      "scale": 1.092
+      "scale": 1.0574999999999999
     }
   },
   "light/room-audition-fringe.webp": {
@@ -164,7 +187,7 @@
     },
     "night": {
       "picture": "fringe-night.webp",
-      "scale": 28.950000000000003
+      "scale": 27.599999999999998
     }
   },
   "light/room-audition-globe.webp": {
@@ -176,7 +199,19 @@
     },
     "night": {
       "picture": "globe-night.webp",
-      "scale": 11.64
+      "scale": 11.355
+    }
+  },
+  "bake/room-audition-hall.webp": {
+    "rest": "hall-rest.webp",
+    "shares": {
+      "lamp": "hall-lamp.webp",
+      "desk": "hall-desk.webp",
+      "chandelier": "hall-chandelier.webp"
+    },
+    "night": {
+      "picture": "hall-night.webp",
+      "scale": 23.25
     }
   },
   "bake/room-audition-lamp.webp": {
@@ -191,7 +226,7 @@
     },
     "night": {
       "picture": "lamp-night.webp",
-      "scale": 2.2800000000000002
+      "scale": 2.205
     }
   },
   "light/room-audition-map.webp": {
@@ -203,7 +238,7 @@
     },
     "night": {
       "picture": "map-night.webp",
-      "scale": 3.54
+      "scale": 3.495
     }
   },
   "light/room-audition-pictures.webp": {
@@ -215,7 +250,7 @@
     },
     "night": {
       "picture": "pictures-night.webp",
-      "scale": 3.75
+      "scale": 3.5999999999999996
     }
   },
   "light/room-audition-plant.webp": {
@@ -227,7 +262,7 @@
     },
     "night": {
       "picture": "plant-night.webp",
-      "scale": 16.799999999999997
+      "scale": 17.25
     }
   },
   "light/room-audition-rug.webp": {
@@ -242,7 +277,7 @@
     },
     "night": {
       "picture": "rug-night.webp",
-      "scale": 17.700000000000003
+      "scale": 17.25
     }
   },
   "light/room-audition-shelf.webp": {
@@ -254,7 +289,7 @@
     },
     "night": {
       "picture": "shelf-night.webp",
-      "scale": 5.76
+      "scale": 5.58
     }
   },
   "bake/room-audition-shell.webp": {
@@ -269,7 +304,7 @@
     },
     "night": {
       "picture": "shell-night.webp",
-      "scale": 2.7750000000000004
+      "scale": 3.1500000000000004
     }
   },
   "bake/room-audition-table.webp": {
@@ -284,7 +319,7 @@
     },
     "night": {
       "picture": "table-night.webp",
-      "scale": 2.0100000000000002
+      "scale": 1.995
     }
   },
   "light/room-audition-wallpaper.webp": {
@@ -299,7 +334,7 @@
     },
     "night": {
       "picture": "wallpaper-night.webp",
-      "scale": 3.81
+      "scale": 3.705
     }
   },
   "light/room-audition-wallpaper_front.webp": {
@@ -311,7 +346,7 @@
     },
     "night": {
       "picture": "wallpaper_front-night.webp",
-      "scale": 2.505
+      "scale": 9.72
     }
   },
   "light/room-audition-wallpaper_left.webp": {
@@ -323,7 +358,7 @@
     },
     "night": {
       "picture": "wallpaper_left-night.webp",
-      "scale": 3.99
+      "scale": 3.93
     }
   },
   "light/room-audition-wallpaper_right.webp": {
@@ -335,7 +370,7 @@
     },
     "night": {
       "picture": "wallpaper_right-night.webp",
-      "scale": 3.435
+      "scale": 3.135
     }
   },
   "bake/room-audition-walls.webp": {
@@ -350,7 +385,7 @@
     },
     "night": {
       "picture": "walls-night.webp",
-      "scale": 2.5949999999999998
+      "scale": 2.46
     }
   }
 }
