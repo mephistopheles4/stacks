@@ -59,10 +59,8 @@ vi.mock('./room-globe.ts', async (importOriginal) => ({
   },
 }));
 
-vi.mock('./room-loading.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./room-loading.ts')>()),
-  showLoadingScreen: () => ({ update: () => {}, done: () => {} }),
-}));
+/** The loading screen a room's load is handed. */
+const screen = () => ({ update: () => {}, done: () => {} });
 
 /** The room's list of things to click, stood in for: what the scene mounts, and what it lets go. */
 const clicks = vi.hoisted(() => ({
@@ -292,7 +290,7 @@ describe('a mount asked for a room that throws', () => {
     const page = listeningCanvas();
     expect(() =>
       mountShelf(page.canvas, [], {
-        room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'] },
+        room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], screen },
       }),
     ).toThrow(LATE);
 
@@ -376,7 +374,7 @@ describe('a room taken down (#637)', () => {
     };
     const shelf = mountShelf(page.canvas, [], {
       settings,
-      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'] },
+      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], screen },
     });
     expect(shelf.room.id).toBe(DEFAULT_ROOM_ID);
     const camera = three.cameras[0]!;
@@ -441,7 +439,7 @@ describe('a room taken down (#637)', () => {
     const book = { id: 'w', title: 'Wanted', status: 'wishlist', tags: [] } as const;
     const shelf = mountShelf(listeningCanvas().canvas, [book], {
       settings: DEFAULT_SETTINGS,
-      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'] },
+      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], screen },
     });
 
     await until(() => {
@@ -500,7 +498,7 @@ describe('a room with a lens of its own (ADR-0262)', () => {
     const onDressed = vi.fn();
     const shelf = mountShelf(page.canvas, [], {
       settings: DEFAULT_SETTINGS,
-      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], onDressed },
+      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], screen, onDressed },
     });
     const camera = three.cameras[0]!;
     expect(camera.fov).toBe(FOV);
@@ -557,7 +555,7 @@ describe('the lights of a room (STACKS-59)', () => {
     const onDressed = vi.fn();
     const shelf = mountShelf(page.canvas, [], {
       settings: DEFAULT_SETTINGS,
-      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], onDressed },
+      room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], screen, onDressed },
     });
     await until(() => {
       expect(onDressed).toHaveBeenCalled();
@@ -616,7 +614,7 @@ describe('what a visitor is served to take hold of (STACKS-63)', () => {
     const onDressed = vi.fn();
     const shelf = mountShelf(page.canvas, [], {
       settings: DEFAULT_SETTINGS,
-      room: { id: id as typeof DEFAULT_ROOM_ID, entry: ROOMS[id], onDressed },
+      room: { id: id as typeof DEFAULT_ROOM_ID, entry: ROOMS[id], screen, onDressed },
     });
     await until(() => {
       expect(prepared).toHaveBeenCalled();

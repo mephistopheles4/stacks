@@ -1,0 +1,111 @@
+---
+// The room's loading screen, in the page's own HTML so that it is the first thing painted: the
+// script that moves its bar arrives later. Markup and styles only; ../shelf/room-loading.ts drives it.
+import markSvg from '../assets/stacks-mark-inverse.svg?raw';
+---
+
+<!--
+  First in the body, over everything else on the page. `start.ts` hands it to the room's load, which
+  takes it away when the room is on or has failed, and `boot.ts` takes it away at once on a page that
+  draws no room. The attributes are what the script finds each part by.
+-->
+<div class="loading" role="status" aria-live="polite" data-loading-screen>
+  <div class="loading-brand">
+    <span class="loading-mark" aria-hidden="true" set:html={markSvg} />
+    <span class="loading-word">stacks</span>
+  </div>
+  <div class="loading-label" data-loading-label>Lighting the room…</div>
+  <div class="loading-track"><div class="loading-bar" data-loading-bar></div></div>
+  <div class="loading-percent" data-loading-percent>0%</div>
+</div>
+
+<style>
+  .loading {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background: #1a1613;
+    color: var(--ink);
+    /*
+      Gives way by itself after a minute if no script has taken it over: one that never arrived, or
+      broke before the room's load began, must not leave the page covered. The script ends this.
+    */
+    animation: loading-give-up 0s 60s forwards;
+  }
+
+  @keyframes loading-give-up {
+    to {
+      visibility: hidden;
+    }
+  }
+
+  /* No room loads without a script, or for a visitor who asked for less data (room-mode.ts). */
+  @media (scripting: none) {
+    .loading {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-data: reduce) {
+    .loading {
+      display: none;
+    }
+  }
+
+  .loading-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .loading-mark :global(svg) {
+    display: block;
+    width: 36px;
+    height: 36px;
+  }
+
+  /* The header's wordmark, in index.astro. */
+  .loading-word {
+    font-family:
+      'IBM Plex Mono', ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', 'Roboto Mono', monospace;
+    font-size: 1.75rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+
+  .loading-label {
+    font-size: 0.875rem;
+    color: var(--ink-dim);
+  }
+
+  .loading-track {
+    width: min(220px, 60vw);
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(168, 150, 132, 0.2);
+    overflow: hidden;
+  }
+
+  .loading-bar {
+    width: 100%;
+    height: 100%;
+    border-radius: 2px;
+    background: #c98a2b;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 200ms linear;
+  }
+
+  .loading-percent {
+    font-family:
+      'IBM Plex Mono', ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', 'Roboto Mono', monospace;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-dim);
+  }
+</style>

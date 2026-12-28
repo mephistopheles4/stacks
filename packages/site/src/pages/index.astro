@@ -1,6 +1,7 @@
 ---
 import Ask from '../ask/Ask.astro';
 import Attribution from '../components/Attribution.astro';
+import Loading from '../components/Loading.astro';
 import Shelf from '../components/Shelf.astro';
 import Notices from '../notice/Notices.astro';
 import { absoluteUrl } from '../site-meta.ts';
@@ -75,6 +76,8 @@ const pageUrl = absoluteUrl('/', Astro.site);
     <style is:inline data-tp-style="plugin-essentials"></style>
   </head>
   <body>
+    <!-- First, so it covers the logo and the attribution from the first paint. -->
+    <Loading />
     <Shelf />
     <header>
       <!--

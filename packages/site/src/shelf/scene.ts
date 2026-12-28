@@ -47,8 +47,7 @@ import {
   abandonedShelf,
   mainShelfBooks,
 } from './room-abandoned.ts';
-import { runRoomLoad } from './room-load.ts';
-import { showLoadingScreen } from './room-loading.ts';
+import { runRoomLoad, type ScreenPort } from './room-load.ts';
 import {
   interiorCell,
   layWishlist,
@@ -488,6 +487,8 @@ export interface RoomRequest {
   readonly id: RoomId;
   /** The room's entry on the list the id was found on: its GLB and its ground colour. */
   readonly entry: RoomEntry;
+  /** The loading screen for this load, asked for once as it begins. */
+  readonly screen: () => ScreenPort;
   /**
    * What a `?debug` link that names this room says of its lighting and scene, laid over the room's own
    * defaults once it is dressed (ADR-0180). Absent: the room's defaults stand.
@@ -1286,7 +1287,7 @@ function assembleShelf(
           }
         },
       },
-      showLoadingScreen(),
+      request.screen(),
       {
         warn: (message) => {
           console.warn(message);
