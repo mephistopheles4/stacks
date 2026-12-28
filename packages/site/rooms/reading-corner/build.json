@@ -197,7 +197,7 @@
     "what": "The T3 ticket (#602) added the camera and live-light empties to the packed GLB without a rebake: this writes room-data.json into the GLB's JSON chunk and leaves the binary chunk, every mesh and every texture byte for byte. build_room.py --pack now runs it as its last step, so a rebake carries them."
   },
   "lights": {
-    "note": "The light each switch gives (2026-12-27, STACKS-62), baked with Blender 5.3.1 in the scene build_room.py builds and on the served GLB's own layout, at 192 samples and 1024 px, all 27 lit sheets. A table candle has pictures only for the 10 sheets it visibly reaches. All the lights added up differ from the served sheet by a mean of 1 to 33 steps of 255, depending on the sheet, and by 64 on the chandelier, so the pictures are shares of the served sheet and never replace it. The night light is in no served sheet. Refresh `files` with record_build.mjs <room> lights.",
+    "note": "The light each switch gives (2026-12-27, STACKS-62), baked with Blender 5.3.1 in the scene build_room.py builds and on the served GLB's own layout, at 192 samples and 1024 px, all 27 lit sheets. A table candle has pictures only for the 10 sheets it visibly reaches. All the lights added up differ from the served sheet by a mean of 1 to 33 steps of 255, depending on the sheet, and by 64 on the chandelier, so the pictures are shares of the served sheet and never replace it. The night light is in no served sheet. On the desk it was corrected afterwards (2026-12-28, STACKS-65), on the served pictures and not from a new bake: night_light.mjs, run once on the two pictures as commit c9ec939e has them, and only those two encoded again. light_shares.mjs now does the same to a new bake. Refresh `files` with record_build.mjs <room> lights.",
     "scene": {
       "command": "blender -b --factory-startup --python-exit-code 1 -P packages/site/rooms/reading-corner/save_scene.py -- --room reading-corner --out artifacts/bakes/reading-corner/lights/scene --chair hero --chair-height 3.45 --lamp hero --table polyhaven --candles hero --samples 512 --res 2048 --chair-res 4096 --lightmaps --rug-photo artifacts/rooms/reading-corner/derived/rug-met-446642.png --rug-span -3.7 7.14 -7.65 0.35 --rug-ruck -3.0 -5.5 --wallpaper artifacts/rooms/reading-corner/derived/wallpaper-willow.png --dress packages/site/rooms/reading-corner/dress.py --save-blend artifacts/bakes/reading-corner/lights/room.blend"
     },
@@ -283,12 +283,12 @@
       "desk_glints-chandelier.webp": "d8d34025e5cb5b44daeafd866411fb13e72dea9aad5d7a97a96bb188e56cc3fb",
       "desk_glints-desk.webp": "36a9df7d508fd17060c4852dece3d7f00e79e34beec805c5fd689ea7b0df3d6c",
       "desk_glints-lamp.webp": "8c38050e52f1edb5f36827a92b9f2eb33a7c58cefaf5a4e8fcf0c8843f8f7d48",
-      "desk_glints-night.webp": "ac643d3402fca92f8e6487c6f0053d6ec5d7c6ef90c23fe62674bbce163eb70f",
+      "desk_glints-night.webp": "d6b7ff9e88ac44b0245b85759382ed9df5b3251a134d03ced37fff3f73ed2313",
       "desk_glints-rest.webp": "1d46cb96e7935b9b65fe016fac42904fceecaabd62588600bbb61ce0ed0391c9",
       "desk_props-chandelier.webp": "36f5220bc7b2f2f7559194aa235eb6e1f3130f461212e7a1cc1388840213a4f2",
       "desk_props-desk.webp": "189307686beb2652818a1f248ef69e7503321580cbc516dc0ef11df0d4ebc968",
       "desk_props-lamp.webp": "0f42c9decf694236ac781aa1e25859cb3f1429f3a4a43c533a885d04dfa7aa02",
-      "desk_props-night.webp": "d8691d0c8ca853ead27bbef906ccb2a503f45b1f104664f8d621102ae4e55f50",
+      "desk_props-night.webp": "8fb98137da832d8a2fa9a5c4c8960fbedfc725ab3b2c3a9d966714a7110de74d",
       "desk_props-rest.webp": "1d46cb96e7935b9b65fe016fac42904fceecaabd62588600bbb61ce0ed0391c9",
       "doormat-chandelier.webp": "e81d30925043c57258df26cfe2c1a8933a93e0a9c21e8dbb1be7be1749eb8ccb",
       "doormat-lamp.webp": "40567948b95fe9d88b981d059f3d1d559d3cf2c75b90bc5bd47994824741ed6c",
@@ -380,12 +380,12 @@
       "ktx-etc1s/desk_glints-chandelier.ktx2": "6e953cdf4f368e9a761490788b3207899330216d3fb94286a1098cb20a2e2177",
       "ktx-etc1s/desk_glints-desk.ktx2": "d36babdccfea1720f69f6c3b9c51502d133880caf2d0c45a1b80321d16dbcd83",
       "ktx-etc1s/desk_glints-lamp.ktx2": "42fb88eac86444f0de1533818fdb6999f1a1d6068ab473c1b4a1246939ba4476",
-      "ktx-etc1s/desk_glints-night.ktx2": "5644466dfcbcba46e2dc5e0b6ba5d53574024bc02d0060f33257447a62f42430",
+      "ktx-etc1s/desk_glints-night.ktx2": "07818433d9b1a8d82b2679c478f74b9fa8c166040c1542a1e8d3c7aa9168baff",
       "ktx-etc1s/desk_glints-rest.ktx2": "fa1d7884cdef6d47b1b1879e7eae4e3c642f352cfc243071aef3274c99f9fbd7",
       "ktx-etc1s/desk_props-chandelier.ktx2": "35a8b7d884ba15c6735b9a8ad19cfc840b8a9c67b7fc931b3f8eb507974f0e21",
       "ktx-etc1s/desk_props-desk.ktx2": "f4236cde07e007c64e71ba6c6c9a3669fd6f382ed5af44d38adb0f61f0ce244c",
       "ktx-etc1s/desk_props-lamp.ktx2": "f949a48b6dbcf64e557b11d1e2b09289d7e8ac45157fc9273f4abc1261add7f6",
-      "ktx-etc1s/desk_props-night.ktx2": "79402362b1f3ac611c305408dd721ccf890c306fb2cde60fbe80626dc299e6e0",
+      "ktx-etc1s/desk_props-night.ktx2": "9397cdef8ead7b070e4fc0db5d4b428ee6eddd9670c0f4b4679b95eb172d8a4c",
       "ktx-etc1s/desk_props-rest.ktx2": "fa1d7884cdef6d47b1b1879e7eae4e3c642f352cfc243071aef3274c99f9fbd7",
       "ktx-etc1s/doormat-chandelier.ktx2": "53936db5053db7601710e1731049f977b879ad46a954b7ef5dd8df1e40dee16b",
       "ktx-etc1s/doormat-lamp.ktx2": "4c769fefb97ae9b57f0c2caa6b13755c467ef386de8ec5868f0dffa8d4649626",
