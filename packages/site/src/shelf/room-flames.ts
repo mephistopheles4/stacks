@@ -119,7 +119,7 @@ export function addCandleFlames(nodes: readonly THREE.Object3D[]): number {
     flame.renderOrder = 10;
     flame.onBeforeRender = () => {
       const f = reduced.matches ? STILL : flicker(performance.now() / 1000, seed);
-      const lit = (node.userData['lit'] as number | undefined) ?? 1; // the candle switch's trial (STACKS-59)
+      const lit = (node.userData['lit'] as number | undefined) ?? 1; // 0 when its switch has put it out (STACKS-59)
       uniforms.uH.value = height * lit;
       uniforms.uSway.value = f.sway;
       uniforms.uStretch.value = f.stretch;

@@ -1123,9 +1123,7 @@ function assembleShelf(
   const addClickables = (loaded: LoadedRoom): void => {
     const id = request?.id;
     if (id === undefined) return;
-    // the lights stay behind `?clickables` until they have been tried on the phones; the globe has been
-    const lightsOn = new URLSearchParams(window.location.search).has('clickables');
-    const switches = lightsOn ? ROOM_SWITCHES[id as string as keyof typeof ROOM_SWITCHES] : [];
+    const switches = ROOM_SWITCHES[id as string as keyof typeof ROOM_SWITCHES];
     const sheet = ROOM_GLOBES[id];
     if (switches.length === 0 && sheet === undefined) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
