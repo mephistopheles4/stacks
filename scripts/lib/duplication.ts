@@ -200,7 +200,7 @@ export interface IgnoreBlock {
  * resolves reads as current — silence that looks like health. Nothing here can
  * check that a link resolves either: G21 records any request the suite makes
  * and fails the test that made it, so a stored link would be shape-checked
- * only, which `AGENTS.md` already calls *a typo guard and explicitly not a
+ * only, which `docs/vault-contract.md` calls *a typo guard and explicitly not a
  * correctness guarantee*. The run knows its own commit, so it can spell a
  * current link every time and keep none.
  *

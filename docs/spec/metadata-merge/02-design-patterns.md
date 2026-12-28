@@ -171,7 +171,7 @@ A description goes into the note body under `## About`, never into a property,
 so no build can carry it. Its markup is removed at the provider, and the adapter
 disarms what is left.
 [Why the body](../../adr/0045-a-description-lives-in-the-note-body.md) ·
-[What the write does](../../../AGENTS.md#vault-adapter-contract)
+[What the write does](../../vault-contract.md#the-adapter-method-by-method)
 
 ## `enrich` fills gaps and corrects nothing
 
@@ -234,7 +234,7 @@ the book is often not the one whose picture was kept. `stacks covers --backfill`
 can only guess it from the picture's size, so it fills an absent value and never
 replaces one.
 [Provenance](../../adr/0013-cover-provenance-and-rehosting.md) ·
-[The rules for the key](../../../AGENTS.md#frontmatter-contract-do-not-change-without-updating-this-file)
+[The rules for the key](../../vault-contract.md#cover_source)
 
 ## A small cover is swapped only by hand
 
