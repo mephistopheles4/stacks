@@ -91,9 +91,9 @@ type Wall = readonly ['x' | 'z', number, number?, 'faces'?];
 /** A place in a mesh's baked picture, across and down, each 0 to 1. */
 type Place = readonly [number, number];
 
-/** A wall's place, and which way is out of the room there. */
+/** The place of a wall, or of the top of the vault, and which way is out of the room there. */
 interface WallPlane {
-  readonly axis: 'x' | 'z';
+  readonly axis: 'x' | 'y' | 'z';
   readonly at: number;
   /** 1 when outside is past the wall on its axis, -1 when it is short of it. */
   readonly side: 1 | -1;
@@ -103,7 +103,7 @@ interface WallPlane {
 export interface WallPiece {
   readonly mesh: THREE.Mesh;
   readonly walls: readonly WallPlane[];
-  /** The walls of the mesh this is a part of: it stands in for that mesh while the camera is outside one. */
+  /** The walls of the mesh this is a part of, and its top: it stands in for that mesh while the camera is past one. */
   readonly standsInAt?: readonly WallPlane[];
 }
 
@@ -125,8 +125,8 @@ interface Share {
  *
  * Stonework and the door are joined with things that stay, so their walls name a reach, and the mesh is
  * split by loose part. The whole mesh is what is drawn from inside, as if it were never split: its parts
- * stand in for it only while the camera is outside one of its walls, and `added` leaves them out. The
- * stonework that stays is then seen from behind, so it takes the tone its extras name (`toneUnlit`).
+ * stand in for it only while the camera is outside one of its walls or above it, and `added` leaves them
+ * out. The stonework is then seen from behind, so it takes the tone its extras name (`toneUnlit`).
  */
 export function wallPieces(
   root: THREE.Object3D,
@@ -149,13 +149,15 @@ export function wallPieces(
     });
     const reaches = walls.flatMap(([, , reach]) => (reach === undefined ? [] : [reach]));
     if (reaches.length === walls.length) {
+      const { max } = new THREE.Box3().setFromObject(mesh);
+      // the vault stands higher than the room's box, and the door ends far below it
+      const top: WallPlane = { axis: 'y', at: Math.max(max.y, box.max[1]), side: 1 };
       const tone = (mesh.userData.unlit_tone ?? mesh.parent?.userData.unlit_tone) as
         Place | undefined;
       const parts = sharesByPart(mesh, planes, reaches, walls[0]![3] === 'faces').map((share) => {
         const part = partOf(mesh, share);
-        // what goes with no wall is seen from behind
-        if (share.walls.length === 0 && tone !== undefined) toneUnlit(part.mesh, tone);
-        return { ...part, standsInAt: planes };
+        if (tone !== undefined) toneUnlit(part.mesh, tone);
+        return { ...part, standsInAt: [...planes, top] };
       });
       return [{ mesh, walls: planes }, ...parts];
     }

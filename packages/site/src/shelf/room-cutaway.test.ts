@@ -323,6 +323,24 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
         expect(heights(root, pieces, camera)).toEqual([3, 3]);
     });
 
+    it('from above the stonework its parts stand in for it, and none of them is gone', () => {
+      // the room's box ends at 10; a door ends below it, and a vault at 12 above it
+      for (const [highest, top] of [
+        [3, 10],
+        [11, 12],
+      ] as const) {
+        const root = joined(REACHING, stone(9.2, 10.2, 1), stone(0, 1, highest));
+        const [whole] = root.children[0]!.children as THREE.Mesh[];
+        const { pieces } = wallPieces(root, box);
+        const drawn = [1, 1, highest, highest];
+
+        expect(heights(root, pieces, new THREE.Vector3(0, top + 0.1, 0))).toEqual(drawn);
+        expect(whole!.visible).toBe(false);
+        expect(heights(root, pieces, new THREE.Vector3(0, top - 0.1, 0))).toEqual(drawn);
+        expect(whole!.visible).toBe(true);
+      }
+    });
+
     it('counted face by face, a sheet loses the faces within reach and keeps the rest', () => {
       const faces = REACHING.map((wall) => [...wall, 'faces']);
       // one sheet: the second stone starts where the first one ends
@@ -346,20 +364,17 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
       expect(pieces.filter(({ mesh }) => mesh.visible).map(({ mesh }) => mesh)).toEqual([whole]);
     });
 
-    it('only the stonework that stays takes the tone, over the light switches and with the late picture', () => {
+    it('the parts take the tone, over the light switches and with the late picture, and the whole mesh does not', () => {
       const root = joined(REACHING, stone(9.2, 10.2, 1), stone(0, 1, 3));
       root.children[0]!.userData.unlit_tone = [0.25, 0.75];
       const [whole] = root.children[0]!.children as THREE.Mesh[];
       const own = whole!.material as THREE.MeshBasicMaterial;
       const { pieces } = wallPieces(root, box);
-      const materialsOf = (stays: boolean): THREE.Material[] =>
-        pieces
-          .filter((piece) => piece.standsInAt !== undefined && (piece.walls.length === 0) === stays)
-          .map(({ mesh }) => mesh.material as THREE.Material);
-      const [toned] = materialsOf(true) as THREE.MeshBasicMaterial[];
+      const parts = pieces.filter(({ standsInAt }) => standsInAt !== undefined);
       expect(whole!.material).toBe(own);
-      expect(materialsOf(false)).toEqual([own]);
-      expect(toned).not.toBe(own);
+      expect(parts).toHaveLength(2);
+      for (const { mesh } of parts) expect(mesh.material).not.toBe(own);
+      const toned = parts[0]!.mesh.material as THREE.MeshBasicMaterial | undefined;
 
       // the page does both after the split: the picture on the whole mesh, the switches on every material
       own.map = new THREE.Texture();

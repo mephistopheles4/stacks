@@ -24,8 +24,8 @@
    lies within it goes whole, and one in a corner goes with either wall. A sheet that runs from wall to wall
    is counted face by face (`faces`). From inside, the mesh is drawn whole, as the bake left it, so the split
    costs no draw there. What belongs to no wall, such as a rib across the middle of a vault, stays.
-   Its back got no light in the bake, so from outside it takes the tone of one lit place in its own picture,
-   which the room names (`unlit_tone`).
+   The backs of the stones got no light in the bake, so from outside and from above the vault they take the
+   tone of one lit place in their own picture, which the room names (`unlit_tone`).
 4. **Nothing else changes.** No material changes but the copy that carries that tone, which is never drawn from
    inside, and the room's meshes still neither cast nor read shadows, so the main bookcase's woodwork stays the one program
    reading the shadow map ([ADR-0088](0088-one-program-samples-the-shadow-map-in-two-draws.md)).
