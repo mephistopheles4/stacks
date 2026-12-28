@@ -1132,6 +1132,7 @@ function assembleShelf(
         controls.target.set(...p);
       },
       free,
+      finder: document.querySelector<HTMLButtonElement>('#find-light') ?? undefined,
       still: () => reducedMotion.matches,
     });
     const folder = sharesFolder(id);
@@ -1160,6 +1161,8 @@ function assembleShelf(
       },
     });
     roomLights.clickables.forEach(list.add);
+    const hint = document.getElementById('shelf-hint');
+    if (hint !== null) hint.textContent = 'Drag to look around · click a book or a light';
     const sheet = ROOM_GLOBES[id];
     if (sheet !== undefined) {
       loadGlobe(globeFolder(id))

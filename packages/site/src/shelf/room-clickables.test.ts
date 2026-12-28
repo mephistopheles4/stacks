@@ -186,6 +186,46 @@ describe('the room turns', () => {
   });
 });
 
+describe('the finder', () => {
+  const mountWithFinder = () => {
+    const finder = document.createElement('button');
+    finder.hidden = true;
+    return { finder, list: mountClickables({ ...stage(), finder }) };
+  };
+
+  it('turns the room to each light in turn, and round again, past what is no light', () => {
+    isStill = true;
+    const { finder, list } = mountWithFinder();
+    const lit = { pressed: () => true };
+    list.add(thing('ahead', { ...lit, at: () => [0, 0, 5] }));
+    list.add(thing('globe', { at: () => [-5, 0, 0] }));
+    list.add(thing('side', { ...lit, at: () => [5, 0, 0] }));
+    const looks = [0, 1, 2].map((press) => {
+      finder.click();
+      list.step(press);
+      return looking[0] > 4 ? 'side' : looking[2] > 4 ? 'ahead' : 'elsewhere';
+    });
+    expect(looks).toEqual(['ahead', 'side', 'ahead']);
+  });
+
+  it('is there only with a light to find and no book in the hand', () => {
+    const { finder, list } = mountWithFinder();
+    list.add(thing('globe'));
+    list.step(0);
+    expect(finder.hidden).toBe(true);
+    list.add(thing('candle', { pressed: () => true }));
+    list.step(16);
+    expect(finder.hidden).toBe(false);
+    isFree = false;
+    list.step(32);
+    expect(finder.hidden).toBe(true);
+    isFree = true;
+    list.step(48);
+    list.dispose();
+    expect(finder.hidden).toBe(true);
+  });
+});
+
 describe('dispose', () => {
   it('takes the buttons away and lets each thing go', () => {
     const gone = vi.fn();

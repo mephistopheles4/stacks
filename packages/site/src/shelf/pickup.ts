@@ -483,7 +483,8 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
 
   // ---- the controls outside the pages ------------------------------------------
 
-  const hintText = controls.hint.textContent;
+  /** The shelf's own hint, taken each time a closed book's replaces it: a room with lights changes it (STACKS-59). */
+  let hintText = controls.hint.textContent;
   // Two lines, so it stays clear of the book at every width (#553).
   const CLOSED_HINT = 'Drag to turn it\nclick to open';
   /** A chat link's pickup in flight, so focus can move to Open when it lands. */
@@ -519,6 +520,8 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
     }
     controls.root.hidden = !showX;
     controls.open.hidden = !closed;
+    const shown = controls.hint.textContent;
+    if (shown !== CLOSED_HINT) hintText = shown;
     controls.hint.textContent = closed ? CLOSED_HINT : hintText;
     // A book still going back hides the hint as one in hand does.
     const returning = [...lifted.keys()].some((id) => id !== holding?.book.id);
