@@ -136,10 +136,18 @@ async function prepare(
 
   // The screen lifts once every texture is ON the room, not once its file has arrived: a KTX2 file
   // still has to go through the transcoder's worker.
+  let missing = 0;
   let resolveSettled: () => void = () => undefined;
   const settled = new Promise<void>((resolve) => {
     resolveSettled = resolve;
+  }).then(() => {
+    // One texture that fails leaves a plain patch. When most fail, as when the network goes once the
+    // GLB is in, the room is blank white surfaces, and the plain shelf is the better page.
+    const { asked } = settler.counts();
+    if (missing * 2 <= asked || gone()) return;
+    throw new Error(`only ${String(asked - missing)} of its ${String(asked)} textures loaded`);
   });
+  settled.catch(() => undefined); // nobody may be waiting when it fails
   const settler = createSettler(resolveSettled);
   type Slot = 'map' | 'lightMap' | 'aoMap';
   const texture = (
@@ -164,6 +172,7 @@ async function prepare(
         },
         () => {
           // A texture that fails counts as settled, and says which.
+          missing += 1;
           warn(`room: the texture ${path} did not load`);
         },
       )

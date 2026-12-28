@@ -432,6 +432,40 @@ describe('a room that cannot be drawn says so, so the page draws the plain shelf
   });
 });
 
+describe('a room whose pictures did not come', () => {
+  /** A room of eight textures, `count` of them arriving, each as WebP after its KTX2 failed. */
+  const only = (count: number): Loading => {
+    ktx.answer = () => Promise.reject(new Error('Failed to fetch'));
+    let through = 0;
+    webp.arrives = () => (through += 1) <= count;
+    serve(
+      glb(
+        Array.from({ length: 4 }, (_, i) => ({
+          name: `piece_${String(i)}`,
+          mesh: 0,
+          extras: { albedo: `tex/${String(i)}.webp`, lightmap: `light/${String(i)}.webp` },
+        })),
+      ),
+    );
+    return load();
+  };
+
+  it.each([0, 3])('is a failed room when %i of 8 are on it', async (count) => {
+    const room = await only(count).room;
+    await expect(room.settled).rejects.toThrow(`only ${String(count)} of its 8 textures loaded`);
+  });
+
+  it('is a room when half of them are', async () => {
+    const room = await only(4).room;
+    await expect(room.settled).resolves.toBeUndefined();
+  });
+
+  it('counts what is on it at the end: every KTX2 file replaced by its WebP is no loss', async () => {
+    const room = await only(8).room;
+    await expect(room.settled).resolves.toBeUndefined();
+  });
+});
+
 describe('a browser that hands the file over whole', () => {
   it('still reads it', async () => {
     const bytes = glb();

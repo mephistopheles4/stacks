@@ -101,6 +101,20 @@ describe('runRoomLoad', () => {
     expect(room.disposed()).toBe(1);
   });
 
+  it('draws the plain shelf, with one warning, when the textures did not come', async () => {
+    const h = harness();
+    const room: Fake = {
+      ...fakeRoom(),
+      settled: Promise.reject(new Error('only 1 of its 8 textures loaded')),
+    };
+    const run = runRoomLoad({ prepare: () => Promise.resolve(room) }, h.hooks, h.screen, {
+      warn: h.warn,
+    });
+    await expect(run).resolves.toBe(false);
+    expect(h.warnings).toEqual(['room: only 1 of its 8 textures loaded; drawing the plain shelf']);
+    expect(h.events).toEqual(['add', 'abandon-room', 'lift']);
+  });
+
   it('counts a load that never settled as failed after 60 seconds, however far it got', async () => {
     const h = harness();
     const room = fakeRoom(); // its textures never settle
