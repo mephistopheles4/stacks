@@ -2,11 +2,10 @@
 
 `prettier` is a dev dependency pinned **exact**, not a caret range. Its
 configuration is two settings, `singleQuote: true` and `printWidth: 100`, and one
-narrow override: `*.jsonc` gets no trailing comma. G48 (`markdown`) once read
-`.markdownlint.jsonc` with a parser that refused one; it accepts one now, and the
-override stayed. Four things are ignored: every `*.md` file, the whole of
-`fixtures/`, `pnpm-lock.yaml`, and `packages/site/public/rooms/basis/`. The last
-two are generated.
+narrow override: `*.jsonc` gets no trailing comma, which no gate needs any more.
+Four things are ignored: every `*.md` file, the whole of `fixtures/`,
+`pnpm-lock.yaml`, and `packages/site/public/rooms/basis/`. The last two are
+generated.
 `pnpm format` writes and `pnpm format:check` reports.
 
 One decision, one subject: **what a formatter is allowed to touch in a
@@ -33,8 +32,9 @@ formatter is a loud red with a one-command remedy. The pin is cheap either way.
 In August 2026 the tree held **9,490 single-quoted strings against 661** — 93
 percent — so the setting records a convention rather than imposing one.
 
-Both G14 (`commands`) and G45 (`deploy-flags`) read either quote form, so no gate
-rests on this setting.
+G14 (`commands`) and G45 (`deploy-flags`) read either quote form. A few assertions
+in `gates/env-contract.test.ts` and `gates/release-age.test.ts` still expect
+single quotes, so changing this setting means changing them too.
 
 ## Why `printWidth: 100`
 
@@ -150,6 +150,9 @@ Adopting `singleQuote` first would have frozen that trap out of sight.
 match `['"]`, and the formatter followed. The principle is
 [#229](https://github.com/mephistopheles4/stacks/issues/229)'s: a red must name a
 defect in the change.
+
+G48 (`markdown`) once read `.markdownlint.jsonc` with a parser that refused a
+trailing comma. It accepts one now, and the override stayed.
 
 The reformat as it landed was **91 files, +1276 / −650**, with every gate green on
 the result.

@@ -8,7 +8,7 @@
 
 A long reference doc should carry a table of contents. `pnpm toc` writes it from each doc's H2 and H3 headings with [doctoc](https://github.com/thlorenz/doctoc), a dev dependency, and CI runs it with `--dryrun` (G76). The check is Stacks' own.
 
-It reads only docs that already have a table (`--update-only`). `AGENTS.md`, `CLAUDE.md`, skills, `README.md`, records and logs carry none. Nor does `docs/threat-model.md`, which is read whole before any security ruling.
+It reads only docs that already have a table (`--update-only`). `AGENTS.md`, `CLAUDE.md`, skills, `README.md`, records and logs carry none. Nor does `docs/threat-model.md`, which is read before any security ruling.
 
 ## Why
 
