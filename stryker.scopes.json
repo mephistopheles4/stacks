@@ -69,7 +69,7 @@
     },
     {
       "path": "gates",
-      "mechanism": "`gates/repo.ts:13` is `REPO_ROOT = resolve(process.cwd())` and Stryker's sandbox is not the repository, so in a sandbox every repo-shape gate silently retargets at a copy of the tree: four gates shell out to git into a directory that is not a checkout, and G23 regex-matches source text Stryker has rewritten by construction. Mutating anything here pulls those specs in and the run dies at the dry run. Measured, and reversible on a stated condition: `REPO_ROOT` resolved from a marker rather than from `cwd`."
+      "mechanism": "`gates/repo.ts:13` is `REPO_ROOT = resolve(process.cwd())` and Stryker's sandbox is not the repository, so in a sandbox every repo-shape gate silently retargets at a copy of the tree, and G23 regex-matches source text Stryker has rewritten by construction. The gates that shell out to git still resolve the real repository, because the sandbox sits inside it. When mutating this directory was tried in August 2026, the run died at the dry run. Measured, and reversible on a stated condition: `REPO_ROOT` resolved from a marker rather than from `cwd`."
     },
     {
       "path": "packages/ask",
