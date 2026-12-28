@@ -7,7 +7,8 @@
 each served mesh is laid over the piece it was baked from and records that piece's light (selected to active)
 into the UVs the page draws. The room is baked through "Standard", so light adds: one picture a switch gives
 every mix of on and off. `rest` is the light nobody can switch off, and `night` is a faint cool light that the
-page brings up when every switch is off. <out>/<piece>-<set>.f32 is linear RGB, bottom row first.
+page brings up when every switch is off. <out>/<piece>-<set>.f32 is linear RGB, bottom row first, and
+<out>/books.json is what reaches the front of the books.
 """
 import argparse
 import json
@@ -32,11 +33,11 @@ out = os.path.abspath(args.out)
 os.makedirs(out, exist_ok=True)
 
 # a set of light -> the lights in it, by the start of their names; `rest` is the world and what glows by itself
-LAMPS = {"lamp": ("lamp_bulb",), "candle0": ("candle0",), "candle1": ("candle1",), "candle2": ("candle2",),
-         "desk": ("bankers_lamp",), "chandelier": ("chandelier_light",), "rest": (), "night": ("night",)}
+SETS = {"lamp": ("lamp_bulb",), "candle0": ("candle0",), "candle1": ("candle1",), "candle2": ("candle2",),
+        "desk": ("bankers_lamp",), "chandelier": ("chandelier_light",), "rest": (), "night": ("night",)}
 # the sheets a table candle visibly reaches: the others change by 4 of 255 or less, with every other light out
 CANDLELIT = {"candles", "table", "chair", "lamp", "frames", "rug", "wallpaper", "shell", "walls", "chandelier"}
-# what glows without being a light: material -> (its set, how its glow is put out)
+# what glows without being a light: material -> its set
 GLOWS = {"lamp_glass": "lamp", "lamp_bulb": "lamp", "chandelier_flame": "chandelier", "glass": "desk"}
 NIGHT = dict(at=(-1.0, -11.5, 8.5), to=(0.5, -1.0, 2.0), size=(7, 5), watts=900, colour=(0.42, 0.58, 1.0))
 
@@ -109,7 +110,7 @@ scene.camera = cam
 lights = {}
 for o in scene.objects:
     if o.type == "LIGHT":
-        for s, names in LAMPS.items():
+        for s, names in SETS.items():
             if o.name.startswith(names):
                 lights[o.name] = s
                 break
@@ -216,7 +217,7 @@ for name in sorted(served, key=lambda k: (order[source[k][1]], k)):
     if kind == "split":
         matte(high)
     t1, share = time.time(), {}
-    for which in LAMPS:
+    for which in SETS:
         if which.startswith("candle") and part not in CANDLELIT:
             continue
         light_only(which)
@@ -225,7 +226,7 @@ for name in sorted(served, key=lambda k: (order[source[k][1]], k)):
         share[which] = float(px.mean())
     print(f"[lights] {part} {kind} {time.time() - t1:.0f}s", {k: round(v, 4) for k, v in share.items()}, flush=True)
 
-# what reaches the books: a sheet of paper across the bookcase's front, one number a set
+# what reaches the books: a sheet of paper across the bookcase's front, one linear RGB a set
 if not only or "books" in only:
     me = bpy.data.meshes.new("books")
     me.from_pydata([(-1.7, -0.5, 0.2), (1.7, -0.5, 0.2), (1.7, -0.5, 4.4), (-1.7, -0.5, 4.4)], [], [(0, 1, 2, 3)])
@@ -237,7 +238,7 @@ if not only or "books" in only:
     paper = bpy.data.objects.new("books", me)
     scene.collection.objects.link(paper)
     books = {}
-    for which in LAMPS:
+    for which in SETS:
         light_only(which)
         books[which] = [round(float(v), 4) for v in bake(paper, None, "lit", False, 64).mean(0)]
     with open(os.path.join(out, "books.json"), "w", encoding="utf8", newline="\n") as f:

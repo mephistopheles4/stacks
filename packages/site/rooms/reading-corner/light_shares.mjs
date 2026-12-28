@@ -16,21 +16,23 @@ const [from, to, sizeArg, quality = '80'] = process.argv.slice(2);
 const n = Number(sizeArg);
 const sharp = createRequire(path.resolve('packages/core/package.json'))('sharp');
 const served = 'packages/site/public/rooms/reading-corner/';
-const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const srgb = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 const LIT = ['lamp', 'candle0', 'candle1', 'candle2', 'desk', 'chandelier', 'rest'];
-const four = new Set(
+/** The sheets whose `light_scale` is 4 in build_room.py and dress.py: keep the two alike. The rest have 2. */
+const SCALE_4 = new Set(
   'pictures map desk plant desk_props floor_books wallpaper wallpaper_front wallpaper_left wallpaper_right'.split(
     ' ',
   ),
 );
-/** How strong the night light is, over what bake_lights.py gave it: by eye, to look as it did in the trial. */
+/** How strong the night light is, over what bake_lights.py gave it: chosen by eye in the browser. */
 const NIGHT = 1.5;
-/** The night light's colour against the room's warm light, evened out: only the chandelier is drawn with it. */
+/** One night tint for the chandelier's whole sheet, in place of a share for each colour. */
 const NIGHT_TINT = [0.7, 1, 1.7];
+/** The dark green panelling: its night light keeps one tint, the average over the sheet. */
+const PANELLING = new Set(['walls', 'shell']);
 /** Below this, of 255, a colour of the served sheet is mostly compression noise. */
 const NOISY = 40;
-/** Brighter than anything the chandelier only lights: its flames glow at 12. */
+/** Above this a texel is a flame, which glows at 12, and not metal or glass that the chandelier lights. */
 const FLAME = 3;
 /** A share this dark, encoded, is not worth a picture. */
 const UNSEEN = 4;
@@ -59,10 +61,10 @@ function spread(px, known) {
       if (known[i]) continue;
       const x = i % n;
       const near = [x > 0 && i - 1, x < n - 1 && i + 1, i >= n && i - n, i < n * n - n && i + n];
-      const from = near.filter((j) => j !== false && known[j]);
-      if (from.length === 0) continue;
+      const filled = near.filter((j) => j !== false && known[j]);
+      if (filled.length === 0) continue;
       for (let c = 0; c < 3; c++)
-        px[i * 3 + c] = from.reduce((s, j) => s + px[j * 3 + c], 0) / from.length;
+        px[i * 3 + c] = filled.reduce((s, j) => s + px[j * 3 + c], 0) / filled.length;
       next[i] = 1;
     }
     known = next;
@@ -73,7 +75,7 @@ function spread(px, known) {
 function smooth(px, known) {
   const kernel = [1, 4, 7, 4, 1];
   for (const stride of [1, n]) {
-    const from = px.slice();
+    const before = px.slice();
     for (let i = 0; i < n * n; i++) {
       if (!known[i]) continue;
       const sum = [0, 0, 0];
@@ -82,11 +84,30 @@ function smooth(px, known) {
         const j = i + d * stride;
         if (j < 0 || j >= n * n || !known[j]) continue;
         if (stride === 1 && Math.floor(j / n) !== Math.floor(i / n)) continue;
-        for (let c = 0; c < 3; c++) sum[c] += from[j * 3 + c] * kernel[d + 2];
+        for (let c = 0; c < 3; c++) sum[c] += before[j * 3 + c] * kernel[d + 2];
         weight += kernel[d + 2];
       }
       for (let c = 0; c < 3; c++) px[i * 3 + c] = sum[c] / weight;
     }
+  }
+}
+
+const luminance = (px, k) => 0.2126 * px[k] + 0.7152 * px[k + 1] + 0.0722 * px[k + 2];
+
+/** A sheet's colour over its own luminance, averaged over the baked texels. */
+function averageTint(px, known) {
+  const sum = [0, 0, 0];
+  for (let k = 0; k < px.length; k += 3)
+    if (known[k / 3]) sum.forEach((_, c) => (sum[c] += px[k + c]));
+  const grey = luminance(sum, 0);
+  return sum.map((v) => v / grey);
+}
+
+/** Gives every texel the same colour, and leaves how bright it is. */
+function oneTint(px, tint) {
+  for (let k = 0; k < px.length; k += 3) {
+    const grey = luminance(px, k);
+    for (let c = 0; c < 3; c++) px[k + c] = grey * tint[c];
   }
 }
 
@@ -110,7 +131,7 @@ for (const part of parts) {
     .resize(n, n, { fit: 'fill' })
     .raw()
     .toBuffer();
-  const most = light ? (four.has(part) ? 4 : 2) : 1; // the light a served sheet's 255 stands for
+  const most = light ? (SCALE_4.has(part) ? 4 : 2) : 1; // the light a served sheet's 255 stands for
   const total = (k) => [...lit.values()].reduce((sum, px) => sum + px[k], 0);
   const known = new Uint8Array(n * n);
   for (let i = 0; i < n * n; i++)
@@ -119,7 +140,8 @@ for (const part of parts) {
   if (part.startsWith('wallpaper'))
     for (let i = 0; i < 3; i++) for (const px of [...lit.values(), night]) smooth(px, known);
 
-  // the chandelier's flames are solid shapes that glow: unlit, they would stand there white in the night light
+  // the chandelier's flames are solid shapes that glow: unlit, they would stand there white in the night light.
+  // How much they keep was chosen by eye
   const flames = part === 'chandelier' ? lit.get('chandelier') : undefined;
   if (flames)
     for (let k = 0; k < night.length; k++) if (flames[k - (k % 3) + 1] > FLAME) night[k] *= 0.06;
@@ -136,21 +158,21 @@ for (const part of parts) {
   }
   // The chandelier's bake is far from its served sheet, and a night share of its own for each colour drew the
   // glass bowls green, blue and yellow. One tint for the whole sheet keeps the colours it is served in.
-  if (flames)
-    for (let k = 0; k < night.length; k += 3) {
-      const grey = 0.2126 * night[k] + 0.7152 * night[k + 1] + 0.0722 * night[k + 2];
-      for (let c = 0; c < 3; c++) night[k + c] = grey * NIGHT_TINT[c];
-    }
+  if (flames) oneTint(night, NIGHT_TINT);
 
   // Where the served sheet is nearly black in one colour, the page would multiply its compression noise
   // into blotches. There the night light keeps nearer to its own grey.
   for (let k = 0; k < night.length; k += 3) {
-    const grey = 0.2126 * night[k] + 0.7152 * night[k + 1] + 0.0722 * night[k + 2];
+    const grey = luminance(night, k);
     for (let c = k; c < k + 3; c++) {
       const dark = Math.min(1, Math.max(0, (NOISY - real[c]) / (NOISY / 2)));
       night[c] += dark * (Math.min(night[c], 1.5 * grey) - night[c]);
     }
   }
+  // Blue patches stayed on the dark panelling. This comes after the step above, or the near-black texels,
+  // whose blue share is far too high, would set the average.
+  if (PANELLING.has(part)) oneTint(night, averageTint(night, known));
+
   const nights = night.filter((_, k) => known[Math.floor(k / 3)]).sort((a, b) => a - b);
   const nightScale = Math.max(
     0.05,
@@ -168,17 +190,21 @@ for (const part of parts) {
     if (id !== 'rest' && brightest <= UNSEEN) continue;
     const file = `${part}-${id}.webp`;
     await sharp(out, { raw: { width: n, height: n, channels: 3 } })
-      // the night light is all there is to see with every switch out, so it keeps its colour
-      .webp(id === 'night' ? { quality: 95, smartSubsample: true } : { quality: Number(quality) })
+      // `rest` and `night` are all there is to see with every switch out, so they keep their colour
+      .webp(
+        ['rest', 'night'].includes(id)
+          ? { quality: 95, smartSubsample: true }
+          : { quality: Number(quality) },
+      )
       .toFile(path.join(to, file));
     bytes[id] += fs.statSync(path.join(to, file)).size;
     files[id] = file;
   }
-  const { rest, night: dark, ...shares } = files;
+  const { rest, night: nightFile, ...shares } = files;
   index[sheet] = {
     rest,
     shares,
-    ...(dark && { night: { picture: dark, scale: nightScale * NIGHT } }),
+    ...(nightFile && { night: { picture: nightFile, scale: nightScale * NIGHT } }),
   };
   console.log(
     part.padEnd(16),

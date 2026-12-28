@@ -269,7 +269,7 @@
     },
     "night": {
       "picture": "shell-night.webp",
-      "scale": 7.5
+      "scale": 7.395
     }
   },
   "bake/room-audition-table.webp": {
@@ -350,7 +350,7 @@
     },
     "night": {
       "picture": "walls-night.webp",
-      "scale": 6.135
+      "scale": 6.0600000000000005
     }
   }
 }
