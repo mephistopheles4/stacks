@@ -34,6 +34,22 @@ export function isValidIsbn(value: string): boolean {
   return false;
 }
 
+/** Whether two ISBNs name one book: an ISBN-10 and its ISBN-13 do. */
+export function isSameIsbn(a: string, b: string): boolean {
+  return toIsbn13(a) === toIsbn13(b);
+}
+
+function toIsbn13(value: string): string {
+  const isbn = normaliseIsbn(value);
+  if (isbn.length !== 10) return isbn;
+  const body = `978${isbn.slice(0, 9)}`;
+  const sum = [...body].reduce(
+    (total, digit, i) => total + Number(digit) * (i % 2 === 0 ? 1 : 3),
+    0,
+  );
+  return `${body}${String((10 - (sum % 10)) % 10)}`;
+}
+
 /**
  * Strips leading and trailing `-` and `/`. A loop and not `/^[-/]+|[-/]+$/g`: the
  * trailing alternative retries from every position in a long mid-string run of
@@ -49,9 +65,15 @@ function trimSeparators(text: string): string {
 }
 
 /**
+ * What is no part of a word: a mark with no letter before it, such as an emoji's, and the
+ * apostrophes Unicode counts as letters, such as the ʻ of Hawaiʻi.
+ */
+const STRAY = /(?<![\p{L}\p{M}])\p{M}+|[\u02b0-\u02ff]/gu;
+
+/**
  * Rewrites a label into something Obsidian accepts as a tag.
  *
- * Obsidian allows letters, digits, `_`, `-` and `/` and nothing else — no
+ * Obsidian allows letters of any script, digits, `_`, `-` and `/` and nothing else — no
  * spaces, no ampersands — and shows anything else as invalid in the properties
  * panel. Audible's categories arrive as "Business & Careers" and "Computer
  * Science", so an import produces broken tags unless they are rewritten.
@@ -62,35 +84,53 @@ function trimSeparators(text: string): string {
 export function toObsidianTag(raw: string): string | undefined {
   const cleaned = trimSeparators(
     raw
+      .replace(VARIATION, '')
       .normalize('NFKD')
-      .replace(/[̀-ͯ]/g, '')
+      // Latin letters alone lose their accents: a tag is read, and й is not и.
+      .replace(/(\p{Script=Latin})[\u0300-\u036f]+/gu, '$1')
+      .normalize('NFC')
       .toLowerCase()
-      .replace(/[^a-z0-9_/-]+/g, '-')
+      .replace(STRAY, '-')
+      .replace(/[^\p{L}\p{M}\p{N}_/-]+/gu, '-')
       .replace(/-{2,}/g, '-'),
   );
 
   if (cleaned.length === 0) return undefined;
   // A tag of digits alone is not a valid Obsidian tag.
-  return /[a-z_]/.test(cleaned) ? cleaned : undefined;
+  return /[\p{L}_]/u.test(cleaned) ? cleaned : undefined;
 }
 
-const LEADING_ARTICLE = /\b(?:a|an|the)\b/g;
+/** Marks that only choose how the character before them is drawn, as in an emoji's ™. */
+const VARIATION = /\p{Variation_Selector}/gu;
+
+/** `\b` would see a word end beside `ø` or `ß`, so the edges are spelled out. */
+const LEADING_ARTICLE = /(?<![\p{L}\p{M}\p{N}_])(?:a|an|the)(?![\p{L}\p{M}\p{N}_])/gu;
 
 /**
  * Lowercase, unaccented, punctuation-free, article-free, single-spaced.
  *
  * Deliberately lossy — it exists to make near-misses collide, so
  * "Iglesias, Tomás" and "Tomas Iglesias" reduce to the same string.
+ *
+ * Letters, digits and vowel signs of every script stay. NFC puts back together what NFKD took
+ * apart, such as the Japanese が.
  */
 export function normaliseTitleAuthor(value: string): string {
-  return value
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(LEADING_ARTICLE, ' ')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
+  return (
+    value
+      .replace(VARIATION, '')
+      .normalize('NFKD')
+      // Not the breve of й and ў, or the dots of ї: they are letters of their own, not и, у and і
+      // with an accent.
+      .replace(/(?<!\p{Script=Cyrillic}(?=\u0306)|[іІ](?=\u0308))[\u0300-\u036f]/gu, '')
+      .normalize('NFC')
+      .toLowerCase()
+      .replace(STRAY, ' ')
+      .replace(LEADING_ARTICLE, ' ')
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+      .trim()
+      .replace(/\s+/g, ' ')
+  );
 }
 
 /**

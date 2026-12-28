@@ -191,8 +191,8 @@ A note that is not UTF-8 is never written. The run goes on and names it at the
 end.
 
 `enrich` looks a book up by its ISBN, or by title and author when it has none.
-Without an ISBN, an answer that is not probably the same book is refused and
-nothing is written.
+Without one, or with one whose check digit is wrong, an answer that is not
+probably the same book is refused and nothing is written.
 
 One command replaces provider data on purpose, by hand and one yes at a time:
 [`covers --bigger`](#a-small-cover-is-swapped-only-by-hand).
@@ -222,12 +222,15 @@ Apple listed the book.
 A cover URL is only a candidate. `cacheCover` downloads candidates in order and
 takes the first one shaped like a cover. A wider picture is probably a whole
 jacket, so it is used only when nothing better downloads. A blank "no image"
-card is skipped. The download limits, the allowed formats and the redirect
+card is skipped, and so is a picture that is broken or cut short: with no whole
+one the note gets no cover, and `enrich` asks again. The download limits, the allowed formats and the redirect
 rule are in [ADR-0018](../../adr/0018-bounded-cover-downloads.md) and
 [ADR-0205](../../adr/0205-a-cover-redirect-is-followed-only-to-its-own-host-or-archive-org.md).
 
-The file is named after the title. Two books with the same title share one file,
-and the later download replaces the earlier picture. No test covers that.
+The file is named after the title's letters a to z and digits. A name that
+another picture holds is never written over: the next book of that title, or the
+next whose title has none of them, gets `-2`, then `-3`. The same picture
+downloaded again uses the file that is there.
 
 `cover_source` comes from the URL that won, because the provider that described
 the book is often not the one whose picture was kept. `stacks covers --backfill`
@@ -274,18 +277,20 @@ names the file.
 
 ## Where a wrong book can still get in
 
-Four paths can take the wrong book's answer. No test covers them.
+Google matches an ISBN query loosely, so an answer that names another ISBN is
+dropped, and so is a search result for the number that does not name it. An
+ISBN-10 and its ISBN-13 are the same ISBN.
 
-- **An ISBN is taken as proof.** Google's first answer to an ISBN query is
-  accepted without checking that it carries that ISBN or that title. This holds
-  in a title search too, when Open Library's record brings an ISBN: Google's
-  cover, pages, date, description and id then come from that answer.
+Three paths can still take the wrong book's answer. No test covers them.
+
+- **An answer that names no ISBN is taken as proof.** Google's first answer to
+  an ISBN query is then accepted without checking its title. This holds in a
+  title search too, when Open Library's record brings an ISBN: Google's cover,
+  pages, date, description and id then come from that answer. Only the first
+  answer is asked for, so the right volume further down is not seen.
 - **`add` accepts a title that holds most of the words typed.** An answer that
   is not probably the same book still passes when it has at least 70% of them,
   so *12 rules for life* accepts its sequel when that is the best answer.
-- **An ISBN nobody holds becomes a search term.** `lookup` then runs a title
-  search on the number, and `add` and `enrich` skip their title check because
-  the term was an ISBN. Whatever Google returns for the number is written.
 - **An import takes a cover on trust.** `stacks import` uses the cover of the
   best title result without checking that it is the same book.
 

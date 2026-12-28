@@ -98,8 +98,16 @@ import {
   storedRecords,
   type FetchedRecord,
 } from './lib/metrics-record.ts';
+import { unknownOptionRefusal } from './lib/options.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runExe } from './lib/run.ts';
+
+const optionProblem = unknownOptionRefusal(
+  'trend:sync',
+  { flags: ['--rebuild'] },
+  process.argv.slice(2),
+);
+if (optionProblem !== undefined) fail(optionProblem);
 
 loadEnv();
 

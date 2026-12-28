@@ -120,6 +120,18 @@ describe('importBooks', () => {
     expect(await vault.listBooks()).toHaveLength(3);
   });
 
+  it('shelves each book in another script once', async () => {
+    const vault = new ObsidianAdapter(dir);
+    const books = parseAudibleExport([
+      { Title: 'Маяк и море', AuthorNames: 'Анна Белова' },
+      { Title: '灯台 2', AuthorNames: '山田花' },
+      { Title: '庭園 2', AuthorNames: '川口実' },
+    ]);
+
+    expect((await importBooks(books, vault)).added).toBe(3);
+    expect(await importBooks(books, vault)).toMatchObject({ added: 0, duplicates: 3 });
+  });
+
   it('knows a shelved book by its ISBN under another title, and no other book by it', async () => {
     const vault = new ObsidianAdapter(dir);
     await vault.writeBook({ title: 'The Salt Road Ledger', isbn: '9781000000016' });
@@ -490,5 +502,32 @@ describe('importBooks', () => {
       expect(result.failed).toBe(0);
       expect(await vault.listBooks()).toHaveLength(1);
     });
+  });
+});
+
+describe('one record of an export', () => {
+  const parse = (fields: object) =>
+    parseAudibleExport([{ Title: 'Harbour Lights', AuthorNames: 'Mara Vell', ...fields }])[0]
+      ?.input;
+
+  it('has the title alone when there is no subtitle', () => {
+    expect(parse({})?.title).toBe('Harbour Lights');
+  });
+
+  it.each([
+    [1, 1],
+    [4, 4],
+    [5, 5],
+    ['4', 4],
+    [0, undefined],
+    [6, undefined],
+    [null, undefined],
+    ['none', undefined],
+  ])('reads a rating of %j as %j', (given, rating) => {
+    expect(parse({ MyRatingOverall: given })?.rating).toBe(rating);
+  });
+
+  it.each([undefined, null, 0, 'long'])('gives no running time for %j', (LengthInMinutes) => {
+    expect(parse({ LengthInMinutes })?.extra).not.toHaveProperty('duration');
   });
 });

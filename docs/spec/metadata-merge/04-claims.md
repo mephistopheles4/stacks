@@ -29,7 +29,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C6.** Google lends a cover and a page count to an Open Library record that lacks them, and its confirmed cover replaces one guessed from an ISBN. Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "borrows a cover from the fallback when the primary has none" · "replaces a guessed cover with a confirmed one".
 
-**C7.** When an Open Library record has no ISBN, no cover is borrowed from a Google record that is not probably the same book. With an ISBN, Google's answer is [taken as proof](02-design-patterns.md#where-a-wrong-book-can-still-get-in). Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "refuses a cover from a book that is not the same book". That no other field or id is borrowed is held by no test.
+**C7.** When an Open Library record has no ISBN, no cover is borrowed from a Google record that is not probably the same book. With an ISBN, nothing is taken from an answer that names another one, and one that names none is [taken as proof](02-design-patterns.md#where-a-wrong-book-can-still-get-in). Test: [`metadata.test.ts`](../../../packages/core/src/metadata/metadata.test.ts), "refuses a cover from a book that is not the same book" · "takes nothing from it for the book Open Library has" · "gives no book, by the ISBN or by a search for its digits". Without an ISBN, that no other field or id is borrowed is held by no test.
 
 **C8.** A title search that settles on a Google volume with no page count asks for that volume by id and takes its pages. Test: [`gates/lookup-recall.test.ts`](../../../gates/lookup-recall.test.ts), "finds ${name}", the case *The New Emotional Intelligence*.
 
@@ -67,7 +67,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C23.** `enrich` never changes a key that holds a value, whatever the providers say and whether or not the parser can read it. It names each key it left alone for that reason. An empty value is filled. Test: [`gates/absent-only.test.ts`](../../../gates/absent-only.test.ts), "leaves a fully-answered note byte-identical, whatever the providers say" · "leaves a value the parser cannot read, for every key, found by $by"; [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "fills an empty value and keeps the comment beside it".
 
-**C24.** For a note with no ISBN, `enrich` writes nothing when the answer is not probably the same book. Test: [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "refuses metadata from a book that merely shares words with this one".
+**C24.** For a note with no ISBN, or a mistyped one, `enrich` writes nothing when the answer is not probably the same book. Test: [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "refuses metadata from a book that merely shares words with this one" · "takes nothing for a mistyped ISBN from another book".
 
 **C25.** Running `enrich` again with the same answers changes no byte and adds no second `## About`. Test: [`gates/enrich-idempotence.test.ts`](../../../gates/enrich-idempotence.test.ts), "writes on the first run and nothing at all on the second" · "appends no second ## About when the note already has one".
 
@@ -85,9 +85,9 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C31.** The large candidate is tried before the small one, and one function holds that order. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "asks for the large cover before the small one" · [`gates/cover-candidates.test.ts`](../../../gates/cover-candidates.test.ts), "is the only place that ranks the two cover URLs".
 
-**C32.** A picture too wide to be one cover is passed over for the next candidate, and kept only when nothing better downloads. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "passes over a jacket spread for the next candidate" · "keeps a spread rather than leaving the book bare".
+**C32.** A picture too wide to be one cover is passed over for the next candidate, and kept only when nothing better downloads. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "passes over a jacket spread for the next candidate" · "keeps a spread rather than leaving the book bare". A picture that cannot be decoded whole is never kept. Test: the same file, the block "a broken picture".
 
-**C33.** A near-white, near-flat picture counts as blank, and a pale cover does not. Test: [`blank.test.ts`](../../../packages/core/src/covers/blank.test.ts), "rejects a near-white, near-featureless image" · "keeps a pale cover that still has something on it". That the downloader skips a blank one is held by no test.
+**C33.** A near-white, near-flat picture counts as blank, and a pale cover does not. Test: [`blank.test.ts`](../../../packages/core/src/covers/blank.test.ts), "rejects a near-white, near-featureless image" · "keeps a pale cover that still has something on it". The downloader skips a blank one. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "passes over a blank card, and keeps none when there is nothing else".
 
 **C34.** `cover_source` names the provider of the URL that was kept. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "records the provider of the URL that won, not the one asked first".
 
