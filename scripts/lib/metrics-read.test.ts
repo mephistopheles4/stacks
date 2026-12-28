@@ -4,8 +4,8 @@
  * G39 (`metrics-freshness`) drives the refusal through the real
  * `scripts/deploy.ts` against a scratch repository, which is what proves it is
  * wired in. **What it cannot plant is the calendar**: the script has no way to
- * be told what day it is, so *no record 4 days after the spine landed* is
- * observed here, against the judgement itself, with `now` a parameter.
+ * be told what day it is, so *one second past 3 days* is observed here,
+ * against the judgement itself, with `now` a parameter.
  *
  * Round-tripped through `renderMetrics` rather than through hand-written
  * OpenMetrics text: a parser tested against strings its own author invented
@@ -16,7 +16,6 @@ import { describe, expect, it } from 'vitest';
 import {
   DAY,
   GATED_SERIES,
-  SPINE_LANDED,
   STALE_AFTER_DAYS,
   deltaPair,
   describeAge,
@@ -39,7 +38,6 @@ import {
 } from './metrics.ts';
 
 const NOW = 1_787_000_000;
-const SPINE = Date.parse(`${SPINE_LANDED}T00:00:00Z`) / 1000;
 
 /**
  * The complexity half of any record here.
@@ -231,27 +229,13 @@ describe('judging a record — per-series, because the record is not one number'
     expect(at(STALE_AFTER_DAYS * DAY + 1)).toBe('stale');
   });
 
-  it('prints and does not refuse two days after the spine landed', () => {
-    // The dated bootstrap. As specified without it, the first deploy after the
-    // spine refuses on an empty record — and the first thing the machinery
-    // would teach is how to get past it.
-    expect(judgeRecord({ now: SPINE + 2 * DAY, records: [] })).toEqual({
-      kind: 'bootstrap',
-      days: 2,
-    });
-  });
-
-  it('refuses four days after the spine landed, with no record', () => {
-    expect(judgeRecord({ now: SPINE + 4 * DAY, records: [] })).toEqual({ kind: 'never', days: 4 });
-  });
-
-  it('expires the exemption on the third day, not the fourth', () => {
-    // Expiring on a day rather than on "until the first record arrives" is what
-    // stops *never ran* and *ran and broke* collapsing into a permanent pass.
-    expect(judgeRecord({ now: SPINE + STALE_AFTER_DAYS * DAY, records: [] }).kind).toBe('never');
-    expect(judgeRecord({ now: SPINE + STALE_AFTER_DAYS * DAY - 1, records: [] }).kind).toBe(
-      'bootstrap',
-    );
+  it('refuses an empty record on any day, the first ones included', () => {
+    // 2026-08-21 is two days after the record began, when an empty one was let
+    // through. No date exempts it now.
+    for (const day of ['2026-08-19', '2026-08-21', '2026-08-22', '2026-12-28']) {
+      const now = Date.parse(`${day}T00:00:00Z`) / 1000;
+      expect(judgeRecord({ now, records: [] }), day).toEqual({ kind: 'never' });
+    }
   });
 
   it('bounds every CI-written series and no fewer', () => {

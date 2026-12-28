@@ -45,9 +45,20 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import strykerConfig from '../stryker.config.mjs';
 import { configHashOf, FLOORS_FILE, restampConfigHash } from './lib/floors.ts';
+import { unknownOptionRefusal } from './lib/options.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 
 function main(): void {
+  const optionProblem = unknownOptionRefusal(
+    'mutation:stamp',
+    { flags: ['--check'] },
+    process.argv.slice(2),
+  );
+  if (optionProblem !== undefined) {
+    console.error(`\nFAILED: ${optionProblem}`);
+    process.exitCode = 1;
+    return;
+  }
   const check = process.argv.includes('--check');
   const path = join(REPO_ROOT, FLOORS_FILE);
   const source = readFileSync(path, 'utf8');
