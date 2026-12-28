@@ -37,9 +37,8 @@ ESLint and typescript-eslint, whose rules `.oxlintrc.json` carries over:
 | `recommendedTypeChecked`, tuned, plus opt-ins | **36** |
 | `strictTypeChecked` | 267 |
 
-Type-aware lint cost about 5.5 seconds more than syntactic lint then. With
-Oxlint the whole run takes about a second
-([`docs/commands.md`](../commands.md)).
+Type-aware lint cost about 5.5 seconds more than syntactic lint then, under
+ESLint.
 
 ⚠️ **The syntactic option is not a cheaper version of the same thing.** It found
 **2** defects across 188 files. `no-floating-promises` exists only in the two
