@@ -74,6 +74,7 @@ interface RoomDataFile {
     height: number;
     aspect: number;
     narrow_fov?: number;
+    narrow_target?: Vec3;
   };
   bounds_min: Vec3;
   bounds_max: Vec3;
@@ -97,8 +98,13 @@ describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
 
   it('opens at its own camera, in its own box, under its own lights and no other room’s', () => {
     const data = readRoomData(empties);
-    const { narrow_fov: narrowFov, ...view } = file.view_open;
-    expect(data.view).toEqual({ fov: FOV, ...view, ...(narrowFov && { narrowFov }) });
+    const { narrow_fov: narrowFov, narrow_target: narrowTarget, ...view } = file.view_open;
+    expect(data.view).toEqual({
+      fov: FOV,
+      ...view,
+      ...(narrowFov && { narrowFov }),
+      ...(narrowTarget && { narrowTarget }),
+    });
     expect([data.bounds.min, data.bounds.max]).toEqual([file.bounds_min, file.bounds_max]);
     const live = empties.filter((e) => e.name.startsWith('live_'));
     expect(
@@ -154,6 +160,7 @@ describe('the committed room', () => {
 
   it.each([
     ['an upright phone', 390 / 844],
+    ['a phone with its browser’s bars showing', 393 / 659],
     ['an upright tablet', 820 / 1180],
     ['a wide screen', 16 / 9],
   ])('shows the whole bookcase and the armchair on %s (ADR-0164)', (_window, aspect) => {
@@ -281,6 +288,15 @@ describe('readRoomData refuses a room that is missing what the page needs', () =
       expect(() => readRoomData(changed('view_open', { narrow_fov }))).toThrow('narrow_fov');
     },
   );
+
+  it('with a narrow_target and no narrow_fov, or one that is no place', () => {
+    expect(() => readRoomData(changed('view_open', { narrow_fov: undefined }))).toThrow(
+      'narrow_target',
+    );
+    expect(() => readRoomData(changed('view_open', { narrow_target: [1, 2] }))).toThrow(
+      'narrow_target',
+    );
+  });
 
   it.each([0, -40, 180, '47'])('with a lens of %j degrees, which no camera has', (fov) => {
     const bad = empties.map((e) =>
@@ -524,6 +540,20 @@ describe('frameRoom', () => {
 
     it('leaves a window that has room for the span as it was', () => {
       expect(frameRoom(16 / 9, opening, box)).toEqual(frameRoom(16 / 9, view, box));
+    });
+
+    it('looks toward narrow_target as the lens opens, from the same place and with no jump', () => {
+      const [x, y, z] = view.target;
+      const tilted: RoomView = { ...opening, narrowTarget: [x, y + 1, z] };
+      const at = (aspect: number) => frameRoom(aspect, tilted, box);
+      expect(at(16 / 9)).toEqual(frameRoom(16 / 9, view, box));
+      expect(at(0.1).target.y).toBeCloseTo(y + 1, 9);
+      vec(at(0.46).position).forEach((v, i) => expect(v).toBeCloseTo(view.position[i]!, 9));
+      // the window where the lens begins to open: the span just fits from view_open
+      const begins = view.span / (2 * base * Math.tan((FOV / 2) * (Math.PI / 180)));
+      expect(at(begins * 0.999).target.y).toBeGreaterThan(y);
+      expect(at(begins * 0.999).target.y).toBeCloseTo(y, 2);
+      expect(at(begins * 1.001).target.y).toBe(y);
     });
 
     it('never opens it in a room that names none', () => {

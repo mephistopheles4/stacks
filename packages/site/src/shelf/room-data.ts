@@ -65,6 +65,8 @@ export interface RoomView {
   readonly fov: number;
   /** The widest that lens may open for a window too narrow for the span. Absent: it never opens. */
   readonly narrowFov?: number;
+  /** Where the camera looks through the lens opened to `narrowFov`. Absent: at `target` through every lens. */
+  readonly narrowTarget?: Vec3;
 }
 
 /** One live light, as its empty says it. Its y is `ofHeight` times the bookcase's height, plus `position[1]`. */
@@ -171,10 +173,16 @@ export function readRoomData(empties: readonly Empty[]): RoomData {
     ...(open.userData.narrow_fov === undefined
       ? {}
       : { narrowFov: positive(open.userData.narrow_fov, '"view_open"\'s narrow_fov') }),
+    ...(open.userData.narrow_target === undefined
+      ? {}
+      : { narrowTarget: vec3(open.userData.narrow_target, '"view_open"\'s narrow_target') }),
   };
   if (view.fov >= 180) throw new RoomDataError('"view_open"\'s fov is no lens');
   if (view.narrowFov !== undefined && (view.narrowFov < view.fov || view.narrowFov >= 180)) {
     throw new RoomDataError('"view_open"\'s narrow_fov is no wider lens');
+  }
+  if (view.narrowTarget !== undefined && view.narrowFov === undefined) {
+    throw new RoomDataError('"view_open"\'s narrow_target has no narrow_fov to go with');
   }
   if (between(view.position, view.target) === 0) {
     throw new RoomDataError('"view_open" stands on its target, so it has no line of sight');
@@ -311,6 +319,18 @@ function opening(aspect: number, view: RoomView): { distance: number; fov: numbe
 }
 
 /**
+ * Where the camera looks through a lens. It moves from `target` to `narrowTarget` as the lens opens to
+ * `narrowFov`, so the picture does not jump at the width where the lens begins to open.
+ */
+function aimed(fov: number, { fov: own, narrowFov, target, narrowTarget }: RoomView): Vec3 {
+  if (narrowFov === undefined || narrowTarget === undefined || fov === own) return target;
+  const opened = (fov - own) / (narrowFov - own);
+  const toward = (axis: 0 | 1 | 2): number =>
+    target[axis] + (narrowTarget[axis] - target[axis]) * opened;
+  return [toward(0), toward(1), toward(2)];
+}
+
+/**
  * Where the camera opens: along the owner's line of sight from `view_open`, at the distance and
  * through the lens `opening` gives. A stand that falls outside the box is pulled in along the line of
  * sight until it is inside (`pullIn`), a closer view accepted.
@@ -321,10 +341,11 @@ export function frameRoom(
   bounds: Box,
 ): Framing & { readonly fov: number } {
   const [px, py, pz] = view.position;
-  const [tx, ty, tz] = view.target;
   const { distance, fov } = opening(aspect, view);
+  const aim = aimed(fov, view);
+  const [tx, ty, tz] = aim;
   const k = distance / between(view.position, view.target);
-  const [x, y, z] = pullIn(bounds, view.target, [
+  const [x, y, z] = pullIn(bounds, aim, [
     tx + (px - tx) * k,
     ty + (py - ty) * k,
     tz + (pz - tz) * k,

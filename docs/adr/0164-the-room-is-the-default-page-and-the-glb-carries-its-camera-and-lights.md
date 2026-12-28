@@ -14,7 +14,8 @@
    so no query value is ever joined into a URL.
 2. **The GLB carries where the camera opens and where it may go.** Named empties in the room's
    file: `view_open` (the camera and its target, the span, height and aspect the view was framed for,
-   and optionally the lens, `fov`, and how wide that lens may open for a narrow window, `narrow_fov`), `bounds_min` and `bounds_max` (the box the opening view is framed
+   and optionally the lens, `fov`, and how wide that lens may open for a narrow window, `narrow_fov`, and where it
+   then looks, `narrow_target`), `bounds_min` and `bounds_max` (the box the opening view is framed
    in; how far out the camera may go from there is in
    [ADR-0193](0193-the-room-is-a-cutaway-the-camera-may-stand-outside-it-and-its-walls-are-drawn-from-the-inside.md)),
    `live_ambient`, `live_key`, `live_fill` and `live_lamp` (the lights the page adds, with their colour
@@ -54,8 +55,10 @@ the product, and the room is a setting for it.
   narrow for the span is seen from `view_open` through a wider lens, and shows the bookcase and the whole
   armchair. Standing farther back does not do it: the camera is already near the front wall, and from
   outside that wall a phone shows black where the floor ends. The cost is a wide lens, about 80 degrees on
-  a phone, which makes the far things small. A window that changes shape takes the lens of its new shape
-  and leaves the camera where it is.
+  a phone, which makes the far things small. The camera looks higher as the lens opens, toward
+  `narrow_target`, so the chandelier hangs clear of the page's buttons on a phone and stays out of a wide
+  screen's picture; it moves with the lens, so no width makes the picture jump. A window that changes shape takes the lens of its new shape
+  and leaves the camera where it is, looking where it looked.
 - A room that names no `narrow_fov`, such as the scriptorium, opens a narrow window as the one its view was
   framed in, the sides cut off.
 - A stand the box cannot hold is brought in on the same line of sight ([ADR-0178](0178-the-room-is-closed-by-its-own-wall-pieces-and-the-camera-comes-in-at-the-box.md)).
