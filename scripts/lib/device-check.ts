@@ -80,8 +80,8 @@ export const EXPECTED_ROOM = 'reading-corner';
 export const SECOND_ROOM = 'scriptorium';
 
 /**
- * What a device opens, in order: the default room, and on a phone the second room too, then that room
- * again with the things a visitor can take hold of (STACKS-63), which no visitor is served yet.
+ * What a device opens, in order: the default room, and on a phone the second room too, whose globe a
+ * finger turns (STACKS-63).
  */
 export function visitsOf(device: Device): readonly Visit[] {
   const first: Visit = {
@@ -101,16 +101,9 @@ export function visitsOf(device: Device): readonly Visit[] {
     slug: `${device.slug}-${SECOND_ROOM}`,
     label: `${device.label}, ${SECOND_ROOM}`,
     swipe: false,
-    globe: false,
-  };
-  const clickables: Visit = {
-    ...second,
-    path: `${second.path}&clickables`,
-    slug: `${second.slug}-clickables`,
-    label: `${second.label}, clickables`,
     globe: true,
   };
-  return [first, second, clickables];
+  return [first, second];
 }
 
 /** The ceiling of every wait on a shelf state flag, in ms. */
