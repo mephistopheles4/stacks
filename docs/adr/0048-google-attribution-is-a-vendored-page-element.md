@@ -111,9 +111,9 @@ certainty.
 
 ## What the second page cost
 
-`/attribution` was the first page this site had besides the shelf, and `/privacy`
-is the second. It carries
-`index.astro`'s `noindex` posture, and ⚠️ **`pnpm gate:public`'s robots rule read
+`/attribution` was the first page this site had besides the shelf; `/privacy` came
+later. Both carry `index.astro`'s `noindex` posture. ⚠️ When `/attribution` was
+added, **`pnpm gate:public`'s robots rule read
 `dist/index.html` alone** — so a second page shipping searchable would have
 passed. It now reads every built page.
 

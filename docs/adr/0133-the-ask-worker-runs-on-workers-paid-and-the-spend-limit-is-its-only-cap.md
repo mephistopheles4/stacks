@@ -33,10 +33,11 @@ Paid knowing that.
   the gateway, and what they can cost has not been read yet.
 - **How a spent budget looks.** The Worker treats error 2045, or the policy's "Spending limit
   exceeded", as a spent budget and answers with plain search results.
-- **Unified Billing is not yet read:** whether free daily Neurons still apply, the Terraform field
-  that pays Workers AI from prepaid credits, and the error when credits run out. Until that error is
-  known, the Worker logs it as an ordinary failure.
-- **The `stacks-ask` gateway's billing setting** stays the owner's decision.
+- **Unified Billing.** The owner chose it for the gateway on 2026-11-06, and `infra/main.tf` sets it:
+  calls are paid from AI Gateway credits, whose balance can go negative and is then charged to the
+  card, so the policy stays the cap. Two things are not yet read: whether free daily Neurons still
+  apply, and the error when credits run out. Until that error is known, the Worker logs it as an
+  ordinary failure.
 
 ## What was rejected
 

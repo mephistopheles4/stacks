@@ -38,9 +38,11 @@ add: the beacon origin ADR-0065 names is one Cloudflare injects.
 
 ## Not confirmed
 
-No record says whether Turnstile needs another directive on the live page, for
-example a `style-src` or `connect-src` entry its frame might ask the parent for.
-A real question on the live page is one of the owner's checks by hand
+A question that reached the live Worker on 2026-12-17 had passed Turnstile's check
+(#684), so a token can be earned. No record says that anyone read the live page's
+console for a refused directive, for example a `style-src` or `connect-src` entry
+Turnstile's frame might ask the parent for. A real question on the live page is one
+of the owner's checks by hand
 ([what only the deployed Worker can show](../spec/ask-the-library/02-design-patterns.md#what-only-the-deployed-worker-can-show)),
 and a finding there reopens this record.
 

@@ -40,11 +40,12 @@ Two consequences, one of them a genuine gain:
   rejected* below, where a fuller header policy is weighed and refused.
 - **Any browser that opens the built page enforces the policy**, however the page is
   served, where a `_headers` policy needs the host that reads that file, the site
-  Worker's static assets. ⚠️ **No check watches for a violation, though.** The one
+  Worker's static assets. ⚠️ **No check looks for a violation by name, though.** The one
   that loaded the built page in Chrome on every pull request is retired
   ([ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)),
-  so a style or a script the policy blocks shows only on the device check's
-  screenshots, after a merge.
+  so a style or a script the policy blocks is left to the device check after a merge:
+  its screenshots may show it, and it fails on a console error, which a browser may
+  log for one.
 
 The same reasoning was reached independently in `aymandiab.com`, a sibling Astro
 site on the same Cloudflare zone, and its notes supplied the two traps below.
@@ -122,11 +123,11 @@ site itself, plus these named exceptions, each with its own reason:
 | `https://plausible.io` | `connect-src` | only in a build with analytics on ([ADR-0139](0139-optional-plausible-direct-to-plausible-io.md)) |
 
 ⚠️ **It pinned `connect-src` and the script origins alone at first, and review
-caught it.** The other four could each be deleted from `astro.config.mjs` with
+caught it.** The other directives could each be deleted from `astro.config.mjs` with
 every gate green and the page pixel-identical, while this record and `_headers`
 went on describing a policy that no longer said what they claimed. **That is the
 issue's own failure shape reproduced inside the fix for it** — a document
-asserting a mitigation nothing enforces — and four directives in that state is
+asserting a mitigation nothing enforces — and several directives in that state is
 not a smaller version of the problem than one.
 
 ⚠️ **Review then found the same mistake one level out.** The rule walked its own
@@ -214,4 +215,4 @@ benefit, on every page load.
 ## How this was decided
 
 - **2026-12-28** — brought up to date (STACKS-67): the policy's later sources are listed
-  with the decision behind each, and the page says that no check watches for a violation.
+  with the decision behind each, and the page says that no check looks for a violation by name.

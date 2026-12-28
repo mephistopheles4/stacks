@@ -18,11 +18,12 @@ day.
 
 ## The exception
 
-The project otherwise adds no outbound flow carrying anything derived from the
-owner's reading. This is the one flow that does: a question, the remembered
-exchanges, catalogue lines and some Thoughts go to Workers AI through the AI
-Gateway, and Turnstile sees a visitor's browser signals and address. The content is already
-public and the owner asked for the feature. G20 cannot see the flow, because it
+The trend layer was built under a rule that it adds no new outbound flow carrying
+anything derived from the owner's reading. This feature is an approved exception
+to that rule: a question, the remembered exchanges, catalogue lines and some
+Thoughts go to Workers AI through the AI Gateway, and Turnstile sees a visitor's
+browser signals and address. The content is already public and the owner asked for
+the feature. G20 cannot see the flow, because it
 leaves from the server and not the page.
 
 ## Why exact routes on a Worker of its own

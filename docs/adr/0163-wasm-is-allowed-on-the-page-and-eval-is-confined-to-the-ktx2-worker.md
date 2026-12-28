@@ -58,7 +58,8 @@ the worker can reach nothing, so what eval can do there is bounded by what the w
   live site, on 2026-12-25. That the worker fails to `fetch`, start a worker or `importScripts` is
   checked by hand on a preview, with `pnpm preview:fixture --probe`
   ([ADR-0165](0165-the-fixture-preview-and-the-tunnel-launcher-carry-a-fixture-build-only.md)), when
-  the worker, its header, three or the codec changes. If a browser applies the page's policy instead, eval is refused inside the worker and nothing
+  the worker, its header, three or the codec changes. Two iPhones decoded KTX2 with no fallback on
+  2026-11-17, so they allow the eval; no probe result on iOS is recorded. If a browser applies the page's policy instead, eval is refused inside the worker and nothing
   reaches the page: no `error` event fires (measured in headless Chrome). The loader treats a first
   worker silent for 15 seconds (`KTX2_STALL_MS`) as a KTX2 failure and drops that page load to
   WebP.

@@ -84,9 +84,9 @@ visits.
 **A template may show or hide a part, as an exception to the no-logic rule.** `NoticePage.astro`
 renders `AnalyticsStart` and `PrivacyNotice.astro` renders `PlausibleNotice` behind
 `{analyticsOn && ...}`, a single boolean exported from `analytics/on.ts`. `CreditsNotice.astro` and
-`CreditList.astro` do the same on a prop. AGENTS.md says a branch belongs in a `.ts` file, and G7
+`CreditList.astro` do the same on a prop or a row. AGENTS.md says a branch belongs in a `.ts` file, and G7
 reads only `<script>` blocks, so it cannot see these. What is allowed is that and no more: showing
-one piece of markup or another on a value a module or a prop hands over. Working the value out
+one piece of markup or another on a value handed to the template. Working the value out
 belongs in a `.ts` file.
 
 ## Consequences
@@ -116,5 +116,5 @@ belongs in a `.ts` file.
 ## How this was decided
 
 - **2026-12-28** — brought up to date (STACKS-67). The page had set a second conditional in a
-  template as the reason to look at the no-logic rule again; three more had come, so it now says
-  what is allowed. Its counts of mutation scopes and of tests that use a DOM were out of date.
+  template as the reason to look at the no-logic rule again, and three more had come. The pick, made
+  in this cleanup, is to allow a plain show-or-hide and leave the rule and G7 as they are. Its counts of mutation scopes and of tests that use a DOM were out of date.

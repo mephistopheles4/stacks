@@ -58,8 +58,9 @@ keeps both.
   `focus.ts`, which are measured. Five decisions stay in `modal.ts`. Three are held by
   `modal.test.ts` under happy-dom, each shown red against a planted break: `preventDefault` waits
   for `showModal()` to succeed (N4), a press which began in the text does not close the modal (N9),
-  and a link to a room in the 3D credits moves focus there and leaves the address alone. Two are
-  held by nothing: the label set on open, and the focus restored on close.
+  and a link to a room in the 3D credits moves focus there and leaves the address alone. The same
+  file holds the fourth, that the dialog's label follows the panel shown. The fifth, the focus
+  restored on close, is held by nothing.
 
 ## Not decided here
 

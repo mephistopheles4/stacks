@@ -25,7 +25,8 @@ dropped.
 `MAX_INPUT_TOKENS` is 6,000, estimated at 3 characters a token and checked before **every**
 call over the whole message list. What drops is the Thoughts in the newest result, a whole
 book at a time, and then the whole result. The rules, the counts and the remembered
-exchanges are never cut.
+exchanges are never cut. The owner signed off both, the 6,000 and memory first, on
+2026-11-05.
 
 - **Memory is never dropped,** because a follow-up with no memory is the failure memory was
   added to fix. Dropping it to make room for Thoughts was refused for that.
