@@ -20,8 +20,8 @@ that builds it brings these up to date.
   that none does. A claim starts a line as `**C<n>.**`; cite it as `<part> C<n>`. It keeps its number
   for good, and a removed claim leaves a gap.
 
-G29 (doc-links) checks that the links resolve. No gate compares a claim with the test it names, so a
-claim can go stale when its test changes.
+G29 (doc-links) checks that the links resolve and that each quoted test title exists. No gate compares
+a claim with what the test does, so a claim can still go stale when its test changes.
 
 The older specs of single changes were folded into these documents and the rest of `docs/`
 ([ADR-0224](../adr/0224-the-older-specs-fold-into-the-docs-that-say-what-holds-now.md)).
