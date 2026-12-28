@@ -130,6 +130,27 @@ describe('publish', () => {
     const copied = await readdir(join(out, 'covers'));
     expect(copied).toEqual([]);
   });
+
+  it('names every cover in a public library.json by its place in the build', async () => {
+    const books = (await vault.listBooks()).map((book, at) =>
+      book.cover === undefined
+        ? book
+        : { ...book, cover: `https://elsewhere.example/art/${String(at)}.png` },
+    );
+    const given = books.filter((book) => book.private !== true && book.cover !== undefined);
+    expect(given.length).toBeGreaterThan(1);
+
+    const { libraryPath } = await publish(books, vault, out, { isPublic: true });
+
+    const written = await readFile(libraryPath, 'utf8');
+    const shipped = (JSON.parse(written) as { books: { cover?: string }[] }).books;
+    expect(shipped.flatMap((book) => book.cover ?? []).toSorted()).toEqual(
+      given
+        .map((book) => book.cover!.replace('https://elsewhere.example/art/', 'covers/'))
+        .toSorted(),
+    );
+    expect(written).not.toContain('elsewhere.example');
+  });
 });
 
 /**
@@ -959,6 +980,28 @@ describe('publish — what the stage strips (STACKS-15)', () => {
       expect(said).not.toContain('Invented');
     },
   );
+
+  it('takes away both copies of a cover whose picture no longer decodes', async () => {
+    const good = await plantedCover(800, 1200);
+    await plantFile('swapped.png', good);
+    await build();
+    expect(await readdir(join(assets, 'covers'))).toEqual(['swapped.png']);
+    expect(await readdir(join(assets, 'held-covers'))).toEqual(['swapped.png']);
+
+    // The structure still reads to its end and the size still measures; only the pixels are gone.
+    const broken = Buffer.from(good);
+    const data = broken.indexOf('IDAT', 0, 'latin1') + 4;
+    broken.fill(0xff, data, data + broken.readUInt32BE(data - 8));
+    expect(unlistedContent(broken)).toEqual([]);
+    expect((await sharp(broken).metadata()).height).toBe(1200);
+    await plantFile('swapped.png', broken);
+    const result = await build();
+
+    expect(result.coversMissing).toEqual(['swapped.png']);
+    expect(await readdir(join(assets, 'covers'))).toEqual([]);
+    expect(await readdir(join(assets, 'held-covers'))).toEqual([]);
+    expect(result.library.books[0]?.heldCover).toBeUndefined();
+  });
 
   it('takes away a copy an earlier build staged once the cover can no longer be vouched for', async () => {
     // A build that staged a good cover, then the vault file is cut short: both tiers lose it.
