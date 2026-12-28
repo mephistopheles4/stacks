@@ -18,7 +18,7 @@ import { sharedCache } from './shared-cache.ts';
  *
  * **No tail cap, ever.** `maxPolarAngle` is `PI * 0.52` and `OrbitControls`
  * re-clamps a directly-set camera, so the lowest angle this shelf permits is
- * 3.6° above the horizon and no tail is in it (#56, verified by render).
+ * 3.6° under the horizon and no tail is in it (#56, verified by render).
  */
 
 /**

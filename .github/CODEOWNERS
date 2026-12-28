@@ -1,8 +1,8 @@
-# Ownership, for review routing rather than permission.
+# Ownership, and with it permission: `main` takes a pull request only with a code
+# owner's approval, and everything is owned by the maintainer.
 #
-# Everything is owned by the maintainer; the entries below exist so that a
-# change to a load-bearing file is visible as such in the pull request, not
-# because anyone else can approve it.
+# The entries below the first add no permission. They exist so that a change to
+# a load-bearing file is visible as such in the pull request.
 
 * @mephistopheles4
 

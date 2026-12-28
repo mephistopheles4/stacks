@@ -38,11 +38,6 @@ export function absoluteUrl(path: string, site: URL | undefined): string {
   return new URL(path, site).href;
 }
 
-/** True when this build carries an origin, and so can be shared usefully. */
-export function isShareable(site: URL | undefined): boolean {
-  return site !== undefined;
-}
-
 /**
  * What a notice's text (`components/AttributionNotice.astro`, `PrivacyNotice.astro`) is given when it
  * sits in the modal: an id for its heading, which the dialog's `aria-labelledby` names, and the

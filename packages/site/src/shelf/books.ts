@@ -64,7 +64,6 @@ export interface ShelfBook {
 const DEFAULT_COVER_ASPECT = 0.65;
 
 export interface ShelfRow {
-  readonly label: string;
   readonly books: readonly ShelfBook[];
 }
 
@@ -129,7 +128,7 @@ export function toRows(books: readonly LibraryBook[], settings: BooksSettings): 
     let candidate = isYearChange && current.length > 0 ? { ...entry, gapBefore: YEAR_GAP } : entry;
 
     if (current.length > 0 && !fitsRow([...current, candidate], rows.length)) {
-      rows.push({ label: previousYear ?? '', books: current });
+      rows.push({ books: current });
       current = [];
       candidate = entry;
     }
@@ -138,7 +137,7 @@ export function toRows(books: readonly LibraryBook[], settings: BooksSettings): 
     previousYear = year;
   }
 
-  if (current.length > 0) rows.push({ label: previousYear ?? '', books: current });
+  if (current.length > 0) rows.push({ books: current });
   return rows;
 }
 
