@@ -453,8 +453,9 @@ describe('G39 — one fetch, two messages', { timeout: SPAWN_BUDGET_MS }, () => 
   it('sends you to the sync when the branch has rows the store lacks', () => {
     const repo = repoWith([nightly(4 * DAY)], [nightly(4 * DAY), nightly(600, 'cccccccc')]);
     const tracked = 'refs/remotes/origin/metrics';
-    gitIn(repo, 'update-ref', tracked, 'refs/heads/main');
+    gitIn(repo, 'update-ref', tracked, 'refs/heads/metrics~1');
     const before = refAt(repo, tracked);
+    expect(before).not.toBe(refAt(repo, 'refs/heads/metrics'));
 
     // Twice, because the first run fetches: a refusal that clears by being hit twice
     // teaches you to get past it (ADR-0060).
