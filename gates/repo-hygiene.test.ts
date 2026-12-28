@@ -258,6 +258,19 @@ const DEPENDENCY_BINARY_FILES = ['packages/site/public/rooms/basis/basis_transco
  */
 const DRAWN_BINARY_FILES = ['packages/site/rooms/scriptorium/drawn.glb'];
 
+/**
+ * The two pictures of the scriptorium's globe, allowed by **filename** and on **licence**.
+ *
+ * They are the globe's own colour and the light on it, read back out of that room's bake
+ * (`globe_lift.py`, `globe_maps.py`, STACKS-63) so that the globe can turn. The scan is CC0, and
+ * already ships in the room under its `SOURCES.md`. They stand outside `rooms/` because every folder
+ * there is a whole baked room to the gates that hold its record; a `SOURCES.md` beside them says so.
+ */
+const GLOBE_BINARY_FILES = [
+  'packages/site/public/room-globe/scriptorium/colour.webp',
+  'packages/site/public/room-globe/scriptorium/light.webp',
+];
+
 describe('G13 — no third-party material is committed', () => {
   it('tracks no binary outside the generated fixture covers and the brand art', () => {
     const allowedFiles = new Set([
@@ -265,6 +278,7 @@ describe('G13 — no third-party material is committed', () => {
       ...CC0_BINARY_FILES,
       ...DEPENDENCY_BINARY_FILES,
       ...DRAWN_BINARY_FILES,
+      ...GLOBE_BINARY_FILES,
     ]);
     const offenders = trackedFiles().filter(
       (path) =>
@@ -387,6 +401,15 @@ describe('G13 — no third-party material is committed', () => {
       missing,
       `allowlisted as this project's own drawing but not tracked — the room cannot be baked without it: ${missing.join(', ')}`,
     ).toEqual([]);
+  });
+
+  it('tracks every allowlisted globe picture, and its SOURCES.md', () => {
+    const tracked = new Set(trackedFiles());
+    const wanted = [
+      ...GLOBE_BINARY_FILES,
+      'packages/site/public/room-globe/scriptorium/SOURCES.md',
+    ];
+    expect(wanted.filter((path) => !tracked.has(path))).toEqual([]);
   });
 
   it('keeps docs/images to exactly the generated screenshot', () => {

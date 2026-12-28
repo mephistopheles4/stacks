@@ -1,4 +1,4 @@
-"""globe trial: the ball's plain colour and its baked look, each as a picture laid out by longitude and latitude about its own axis"""
+"""The scriptorium globe (STACKS-63): the ball's plain colour and its baked look, each as a picture laid out by longitude and latitude about its own axis"""
 import bpy,sys,math,numpy as np,bmesh,json,time
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree

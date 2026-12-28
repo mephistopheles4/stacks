@@ -414,8 +414,8 @@ export interface ShelfHandle {
   readonly roomView: RoomView | undefined;
   /** Where the room stands, and what it cost: for the black box. */
   readonly room: {
-    /** Radians the room's globe has turned, once it is there to turn. */
-    readonly globe: number | undefined;
+    /** The globe a visitor can spin, once it is there: for the device check. */
+    readonly globe: Pick<RoomGlobe, 'angle' | 'grip'> | undefined;
     /** The room this shelf was asked to draw, or `undefined` when it was asked for none. */
     readonly id: string | undefined;
     readonly state: RoomState;
@@ -1309,7 +1309,7 @@ function assembleShelf(
 
     get room() {
       return {
-        globe: globe?.angle(),
+        globe,
         id: request?.id,
         state: roomState,
         draws: room?.draws ?? 0,

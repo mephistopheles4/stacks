@@ -112,6 +112,8 @@ interface Hold {
 export interface RoomGlobe extends Clickable {
   /** Radians turned, for a check to read. */
   readonly angle: () => number;
+  /** A point of the page where a hand would take hold of it, or nothing when none of it is in view. */
+  readonly grip: () => { readonly x: number; readonly y: number } | undefined;
 }
 
 export function mountRoomGlobe(options: GlobeOptions, pictures: GlobePictures): RoomGlobe {
@@ -278,6 +280,26 @@ export function mountRoomGlobe(options: GlobeOptions, pictures: GlobePictures): 
     },
     at: () => ball.centre,
     angle: () => spin.angle(seconds()),
+    grip: () => {
+      const middle = onPage(centre.clone());
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      const top = onPage(centre.clone().addScaledVector(up, ball.radius));
+      const across = middle.distanceTo(top);
+      // up from the middle first: a globe on the floor has things standing in front of its foot
+      for (const [right, rise] of [0.3, 0.5, 0, 0.7, -0.3].flatMap(
+        (r) =>
+          [
+            [0, r],
+            [-0.3, r],
+            [0.3, r],
+          ] as const,
+      )) {
+        const x = Math.round(middle.x + right * across);
+        const y = Math.round(middle.y - rise * across);
+        if (hit(x, y) !== undefined) return { x, y };
+      }
+      return undefined;
+    },
     step: () => {
       colour.offset.x = -(spin.angle(seconds()) / (2 * Math.PI)) % 1;
     },
