@@ -196,7 +196,7 @@ reading notes. Only what invariant 2 allows leaves the vault, and the parser
 has no field to put a body in — keep it that way.
 
 **Never weaken a gate to make it pass.** If a gate is wrong, say so in the pull
-request and change it deliberately, as its own commit, with the reasoning. The
+request and change it deliberately, in its own pull request, with the reasoning. The
 allowlists in `gates/` are the obvious temptation: they are small, they are
 easy to append to, and every entry is a permission. They reverse-assert for
 exactly that reason — a stale entry fails.

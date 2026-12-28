@@ -113,7 +113,7 @@ pnpm lint:md && pnpm format:check && pnpm toc --dryrun
 ```
 
 - **A change is done only when these pass, and you show the output.** Without athanor, run `pnpm test`, `pnpm build` and `pnpm lint`. CI runs them all as the one required check, `gates`. CodeQL must find no new alert at high or above, and the owner approves every pull request.
-- **Never weaken a gate to make it pass.** Fix the cause. If the gate itself is wrong, change it as its own commit and say why.
+- **Never weaken a gate to make it pass.** Fix the cause. If the gate itself is wrong, change it in its own pull request and say why.
 - **If a gate can't pass after 3 distinct approaches, stop**: write up what you tried in `docs/blockers.md`, commit it, and end the session rather than thrashing.
 - **Tests make no live calls.** They use cached API fixtures, and G21 (`no-live-network`) fails a test that makes a request; `vi.stubGlobal` is the escape hatch.
 - **No third-party copyrighted material in the repository, ever**: no real cover, blurb or note text. What `fixtures/` may hold is in [`fixtures/README.md`](fixtures/README.md), and the few files allowed elsewhere are in [`CONTRIBUTING.md`](CONTRIBUTING.md#never-under-any-circumstances).
@@ -213,4 +213,4 @@ Where a new note belongs:
 | a fact about the environment it runs in | [`docs/commands.md`](docs/commands.md#environment-findings) |
 | none of those | a commit message |
 
-A record says only what holds now: a change edits it in place, and a replaced one is deleted once what still holds has moved ([how](docs/adr/README.md#when-a-decision-changes)). If your output contradicts an existing record, surface it (*"Contradicts ADR-0013 on re-hosting cover art, but worth reopening because…"*) rather than silently overriding it.
+A record says only what holds now: a change edits it in place, and a replaced one is deleted once what still holds has moved ([how](docs/adr/README.md#when-a-decision-changes)). If your output contradicts an existing record, surface it (*"Contradicts ADR-0013 on re-hosting cover art, but worth reopening because…"*) rather than silently overriding it, and tell your lead or the owner before you build on it.
