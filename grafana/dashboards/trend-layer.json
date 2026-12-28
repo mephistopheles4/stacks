@@ -32,7 +32,7 @@
       "id": 14,
       "type": "stat",
       "title": "Last good sync",
-      "description": "How long ago the page last took in everything the nightly wrote. It syncs by itself every 15 minutes, and the page works this age out, so it goes on growing when the sync has stopped. Red past one hour. It does not cover what the live site serves: only `pnpm trend:sync` and a deploy ask that.",
+      "description": "How long ago the page last took in everything the nightly wrote. It syncs by itself every six hours, and the page works this age out, so it goes on growing when the sync has stopped. Red past 13 hours, which is two missed syncs. It does not cover what the live site serves: only `pnpm trend:sync` and a deploy ask that.",
       "gridPos": {
         "h": 4,
         "w": 12,
@@ -89,7 +89,7 @@
               },
               {
                 "color": "red",
-                "value": 3600
+                "value": 46800
               }
             ]
           }

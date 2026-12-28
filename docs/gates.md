@@ -1703,7 +1703,7 @@ the mechanism until then.
 **Where the numbers come from.** `.github/workflows/metrics.yml` writes one
 `metrics/<timestamp>-<sha>.prom` per run to the orphan `metrics` branch, in the
 OpenMetrics text `promtool` ingests. A container on the maintainer's computer pulls it
-into a local Prometheus every 15 minutes. No secret exists anywhere in that
+into a local Prometheus every six hours. No secret exists anywhere in that
 design — the mechanism is stated once, in
 [ADR-0055](adr/0055-ci-writes-a-durable-record.md), rather than again here.
 

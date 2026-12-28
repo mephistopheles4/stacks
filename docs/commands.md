@@ -1159,7 +1159,7 @@ cost only grows.
 ## `pnpm trend:sync` — the reading half, and surface D
 
 **The trend page syncs by itself.** A small container, `stacks-sync`, fetches the
-`metrics` and `survivors` branches every 15 minutes, rebuilds the local Prometheus
+`metrics` and `survivors` branches when it starts and every six hours, rebuilds the local Prometheus
 from them and goes back to sleep. It starts whenever Docker does. Nobody types a
 command to see last night's numbers.
 
@@ -1172,10 +1172,11 @@ it again is safe.
 
 | Tile | What it says |
 | --- | --- |
-| *Last good sync* | how long ago everything on the page was brought in. Red past one hour. The page works this out itself, so it goes on growing when the sync has died |
+| *Last good sync* | how long ago everything on the page was brought in. Red past 13 hours, which is two missed syncs. The page works this out itself, so it goes on growing when the sync has died |
 | *Sync problem* | *None*; *The last sync failed*, where the old numbers stay up; or which branch was rewritten, where the sync has stopped until you answer |
 
-With no internet, a round changes nothing and only the age grows.
+With no internet, a round changes nothing and only the age grows. A round that fails is
+tried once more after ten minutes, then at the usual time.
 `docker logs stacks-sync` has the reason for anything else.
 
 **Every round rebuilds the whole store**, in about a second, from:

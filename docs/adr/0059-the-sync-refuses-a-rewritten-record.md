@@ -8,7 +8,7 @@ forgets both tips and accepts the branches as they now stand.
 
 **Tamper-evident, and explicitly not tamper-proof.** Nothing here can prevent a
 force-push to an unprotected branch. What this buys is that the **next sync
-notices**, within 15 minutes, while the store still holds what was there before.
+notices**, within six hours while Docker runs, and while the store still holds what was there before.
 
 ## Why it is worth a refusal
 

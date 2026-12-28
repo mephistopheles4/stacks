@@ -4,7 +4,7 @@
 [`.github/workflows/metrics.yml`](../../.github/workflows/metrics.yml) commits one
 `metrics/<timestamp>-<sha>.prom` per run to an **orphan `metrics` branch**, in the
 OpenMetrics text `promtool` ingests. On the maintainer's computer a small
-container fetches that branch **every 15 minutes** and rebuilds a local Prometheus
+container fetches that branch **when it starts and every six hours** and rebuilds a local Prometheus
 from it; `pnpm trend:sync` sets that container up. The reading half landed with
 [#158](https://github.com/mephistopheles4/stacks/issues/158); the two decisions
 it made that this record does not cover are
@@ -94,7 +94,8 @@ different commit is reporting about code that is not there.**
   A loop that stops leaves no Actions history to inspect, and a page of old numbers
   looks like a page of new ones. So the first tile on the page is the age of the last
   good sync. Each round stores the time and the page works out the age, which is why
-  it goes on growing, and turns red past an hour, when the loop itself has died.
+  it goes on growing when the loop itself has died. It turns red past 13 hours, so one
+  missed sync does not warn and two do.
 - **Fork pull requests contribute nothing before merge and everything after.** A
   committing job needs `contents: write`, which a fork PR structurally cannot
   have; the workflow is never `pull_request_target`. `workflow_run` was
@@ -109,9 +110,15 @@ different commit is reporting about code that is not there.**
   branch costs only the history. **After arming there is no evidence-preserving
   deletion of it.**
 
+- **Six hours, because the nightly writes once a day.** Its result is on the page the
+  same day, whenever the computer was started, with no clock or time zone to set. A
+  merge adds a small record too, and nothing on the page needs one within minutes. A
+  sync that fails is tried once more after ten minutes, never in a tight loop.
+
 ## How this was decided
 
 **Edited in place on 2026-12-28, for [STACKS-66](https://linear.app/mephistopheles4/issue/STACKS-66)**, when the
 sync began to run by itself. Until then it ran only by hand, and this record refused
 a scheduled one because it could stop with nobody noticing. The age on the page
-answers that. The line on how two runs at once are settled was corrected the same day.
+answers that. The first draft synced every 15 minutes; the owner pointed out that the
+nightly runs once a day. The line on how two runs at once are settled was corrected the same day.

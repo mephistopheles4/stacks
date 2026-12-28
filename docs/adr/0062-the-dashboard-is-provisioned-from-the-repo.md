@@ -44,7 +44,7 @@ ever sees and no second machine reproduces.
 
 - **Two tiles stand above panel 1: *Last good sync* and *Sync problem*.** They come
   before *"is this real"*, because no panel below means anything when the sync has
-  stopped. The first is red past an hour. Neither says anything about a score.
+  stopped. The first is red past 13 hours. Neither says anything about a score.
 
 ## What is deliberately not here
 

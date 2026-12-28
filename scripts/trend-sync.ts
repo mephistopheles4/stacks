@@ -2,7 +2,7 @@
  * The trend page's sync, in its two halves.
  *
  *     pnpm trend:sync [--rebuild]        on the computer, by hand
- *     trend-sync.ts --in-container       one round, every 15 minutes, by itself
+ *     trend-sync.ts --in-container       one round, every six hours, by itself
  *
  * CI writes a durable record on the orphan `metrics` and `survivors` branches.
  * The `stacks-sync` container fetches them, rebuilds the local Prometheus store
@@ -413,9 +413,25 @@ const ROUND = [
   'node scripts/trend-sync.ts --in-container',
 ].join('\n');
 
-/** Every 15 minutes, starting now. A round that hangs is ended, so the next one comes. */
-const LOOP =
-  'while :; do timeout 600 sh -c "$0" || echo "this round did not sync"; sleep 900; done';
+/**
+ * A round at once, then one every six hours: the nightly writes once a day. One that
+ * fails is tried once more after ten minutes. One that hangs is ended.
+ *
+ * The wait asks the clock every minute. One long `sleep` stands still while the
+ * computer sleeps, and the next round would come that much later.
+ */
+const LOOP = [
+  'round() { timeout 600 sh -c "$0"; }',
+  'while :; do',
+  '  next=$(($(date +%s) + 21600))',
+  '  if ! round; then',
+  '    echo "this round did not sync: one more try in ten minutes"',
+  '    sleep 600',
+  '    round || echo "that one did not sync either: the next is at the usual time"',
+  '  fi',
+  '  while [ "$(date +%s)" -lt "$next" ]; do sleep 60; done',
+  'done',
+].join('\n');
 
 /**
  * The sync's image: Node, git and the store's own `promtool`. The user is the one
@@ -885,7 +901,7 @@ async function main(): Promise<number> {
 
   if (after === undefined) {
     console.error(
-      '\n! no round ended within two minutes. The sync goes on trying every 15 minutes, and\n' +
+      '\n! no round ended within two minutes. The sync tries again by itself, and\n' +
         `  the page shows when it last worked. \`docker logs ${SYNC_CONTAINER}\` says why;\n` +
         '  no internet is the usual cause.',
     );
@@ -898,7 +914,7 @@ async function main(): Promise<number> {
   }
   removeOldStore();
   console.log(
-    '\nsynced. The page shows it within a minute, and from now on it syncs every 15 minutes.',
+    '\nsynced. The page shows it within a minute, and from now on it syncs every six hours.',
   );
   return 0;
 }

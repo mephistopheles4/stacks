@@ -204,4 +204,5 @@ if (refused > 0) {
   }
   process.exit(1);
 }
-if (record) console.log('\nThe Ask page shows the records after the next sync, within 15 minutes.');
+if (record)
+  console.log('\nThe Ask page shows them after the next sync. `pnpm trend:sync` runs one now.');

@@ -293,7 +293,7 @@ watched. Every rule turned off carries its measured reason in
 
 `pnpm trend:sync` needs **Docker** and nothing else, and is run by hand once, from
 the main checkout. It sets up **three** containers: the store, a sync that fetches
-CI's record every 15 minutes, and the page you read at
+CI's record when it starts and every six hours, and the page you read at
 <http://localhost:3000/d/stacks-trend-layer>, provisioned read-only from
 [`grafana/`](grafana) on `main`, so the panel order is a diff somebody can review.
 **The first tile is the age of the last good sync**; red means the numbers are old. **Read panel 1 before panel 2**, which is what the
