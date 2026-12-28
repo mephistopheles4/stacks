@@ -26,6 +26,8 @@ What must stay true of the default page's room and bookcase, each with the test 
 
 **C10.** After a lost context, a page with real-time shadows draws the plain shelf with painted shadows and does not load the room again. Held by no test. A room let go of, dressed or still loading, fetches nothing more and warns of nothing. Test: [`packages/site/src/shelf/room-assets.test.ts`](../../../packages/site/src/shelf/room-assets.test.ts), "fetches nothing more and warns of nothing, though every KTX2 file still coming then fails", "cancels the picture files already asked for", "asks for no picture when the load ended before its GLB was read" · [`packages/site/src/shelf/room-load.test.ts`](../../../packages/site/src/shelf/room-load.test.ts), "tells the source to stop when %s".
 
+**C58.** A list of books that is slow is waited for, with a sentence that goes when it comes, and one that fails or cannot be read leaves a sentence and never an empty shelf. A 404 is an empty shelf. Test: [`packages/site/src/shelf/library-load.test.ts`](../../../packages/site/src/shelf/library-load.test.ts), "is waited for however long it takes, with a sentence once it is slow", "says so when %s", "says so when the network fails, also after it was slow", "is an empty shelf on a site built before any library was: a 404 is no failure". That the page puts the sentence up is held by no test.
+
 ## Textures and the worker
 
 **C11.** KTX2 is the default set, and the first KTX2 failure moves the page load to WebP with one warning. Test: [`packages/site/src/shelf/room-codec.test.ts`](../../../packages/site/src/shelf/room-codec.test.ts), "is KTX2, the owner having flipped it", "drops KTX2 to WebP once and warns once, however many loads fail".

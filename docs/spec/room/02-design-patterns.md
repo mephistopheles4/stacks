@@ -39,6 +39,8 @@ Adding a theme is one entry in `ROOMS`, one GLB folder under `public/rooms/`, it
 
 ## How a room loads, and how it fails
 
+The list of books comes before either. The page waits for it however long it takes, and says so after `SLOW_LIST_MS`, because a limit would shut out a visitor on a slow line at every reload. A list that fails or cannot be read is a sentence and no shelf. A 404 is an empty shelf: the site was built before `stacks build` ran.
+
 The shelf mounts first and the room loads behind a loading screen. It lifts when every texture the room asked for is applied or has failed, not when the files have arrived. One failed texture is a warning. A GLB that fails to fetch, parse or carry its data, a room with fewer than half of its textures on it once KTX2 and WebP have both been tried, or a load that has not settled after `ROOM_STALL_MS`, is one failure: one warning, the room taken out, and the plain shelf with painted shadows. A load that ends without a room fetches nothing more. A lost context ends the same way on a page with real-time shadows, and the page does not load the room again. A page whose shadows were already painted keeps the sentence that asks for a reload, and the reload loads a room again. If that room was not the default one, the page also forgets the visitor's pick of it and takes it out of the address, so a reload or a later visit opens the default room (`forgetLostRoom`).
 
 The plain shelf must be rebuilt in that case and not only uncovered. The main bookcase is laid out without the abandoned books as soon as a room is asked for, so the shelf that is left when the room fails would be missing them.
