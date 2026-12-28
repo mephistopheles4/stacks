@@ -866,6 +866,8 @@ describe('counting a pick-up', () => {
   it('counts again once the book has been back on the shelf', () => {
     const h = harness();
     h.state.select('a');
+    // At its first rest, not at the click.
+    expect(h.pickUps).toEqual([]);
     h.track('a').land();
     h.state.putBack();
     h.track('a').returnHome();
