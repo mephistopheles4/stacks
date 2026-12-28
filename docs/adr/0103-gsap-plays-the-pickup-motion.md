@@ -17,8 +17,9 @@ reaches every visitor, at about 19.6 KB gzip (measured with Vite on #370).
   which is milliseconds and would throw the timeline a thousand times too far.
   The pose, the WebGL render and the CSS3D page then come from one
   instant, which is what keeps #369's text registration at 0.3 px.
-- **`reverse()` with a `timeScale` puts a book back**, and `kill()` or an
-  overwrite handles a click on another book mid-move.
+- **`reverse()` with a `timeScale` puts a book back.** Each book has a timeline
+  of its own, so a click on another book plays the first one back and then picks
+  the second up. Nothing is overwritten mid-move; `kill()` only cleans up.
 - **The tuned values are plain constants**, `PICKUP_MOTION` in
   `shelf-settings.ts`. GSAP reads them; it never becomes where they live.
 
@@ -54,3 +55,8 @@ reading shelf. It is recorded so that a later change of use reads it.
   not govern (#376), so it needs no CSP change.
 - The type-aware lint cannot resolve the timeline type `gsap-core` returns
   (#371). The repo declares the slice it calls rather than adding a package.
+
+## How this was decided
+
+- **2026-12-28** — Corrected (STACKS-67): a click on another book reverses the first,
+  and no overwrite is used.

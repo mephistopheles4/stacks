@@ -7,17 +7,23 @@
 
 ## What was decided
 
-Everything the shelf's look depends on now lives in one total object,
+Everything the shelf's look depends on lives in one total object,
 `ShelfSettings` in `packages/site/src/shelf/shelf-settings.ts`, and
 `ShelfHandle.applySettings` moves the live scene to a new one and **reports what
 it could not move**.
 
+Two things sit beside it on purpose. The pickup's timings are a constant of
+their own, `PICKUP_MOTION`, in the same file. And a room brings its own lights
+and background, which stand in for this object's defaults while the page is in
+that room
+([ADR-0180](0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md)).
+
 ## Why one object
 
 The debug panel exports a **JSON blob** you can paste back as the shipped
-defaults. That forces a single thing to serialise, and there was not one: the
-tunables were spread across `COLOURS` and three light intensities written inline
-in `scene.ts`, nine probe switches in `RendererOverrides`, and a dozen alphas in
+defaults. That forces a single thing to serialise. Before it, the tunables were
+spread across `COLOURS` and three light intensities written inline in
+`scene.ts`, nine probe switches in a type of their own, and a dozen alphas in
 `contact-shadow.ts`. Nothing could ask "what is the shelf running", so nothing
 could answer it.
 
@@ -30,33 +36,35 @@ data that cannot change without a redeploy.
 
 ## Why two types and not one
 
-`RendererOverrides` stays, stays partial, and stays named after query parameters.
-`ShelfSettings` is total. They mean different things:
+`SettingsPatch` is partial. `ShelfSettings` is total. They mean different
+things:
 
 - A **partial** says what a URL had an opinion about. Absent is not the same as
-  "asked for the default" — `flag()` in `boot.ts` returns `undefined` for a
+  "asked for the default" — `flag()` in `shelf-url.ts` returns `undefined` for a
   missing parameter precisely so a typo shows the whole shelf rather than a
   silently defaulted one.
 - A **total** says what the shelf is running. A blob with a missing key cannot be
   pasted back and reproduce what you saw.
 
-`toSettingsPatch` is the one place they meet. This is the same shape
-[Cover acquisition — G22](../log/2026-08-03-cover-acquisition-g22.md) records: `writeBook` speaks
-the domain (`coverSource`), `updateBook` speaks the file (`cover_source`), and
-letting the boundary show in one named place beat collapsing the vocabularies.
+`resolveSettings` is the one place they meet. This is the same shape [Cover
+acquisition — G22](../log/2026-08-03-cover-acquisition-g22.md) records:
+`writeBook` speaks the domain (`coverSource`), `updateBook` speaks the file
+(`cover_source`), and letting the boundary show in one named place beat
+collapsing the vocabularies.
 
 ## What is deliberately excluded
 
-**The case's geometry.** `SHELF` stays in `case.ts`. It is not an aesthetic knob:
-`placement.ts` packs against `USABLE_WIDTH`, and G25 / [ADR-0031](0031-one-usable-width.md)
-exist *because* that number had five live answers which disagreed by 0.162 across
-a row. Putting it in a hand-editable blob re-creates that defect with a slider on
-it, and a control that silently re-places every book is not what was asked for.
+**The bookcase's geometry.** `SHELF` stays in `bookcase.ts`. It is not an
+aesthetic knob: `placement.ts` packs against `USABLE_WIDTH`, and G25 /
+[ADR-0031](0031-one-usable-width.md) exist *because* that number had five live
+answers which disagreed by 0.162 across a row. Putting it in a hand-editable
+blob re-creates that defect with a slider on it, and a control that silently
+re-places every book is not what was asked for.
 
-**Anything derived.** `caseLight()` computes the two ratios the painted shadows
-are drawn from, out of the key light's position. Derived values stay functions of
-the settings and are never stored, or a hand-edited blob could describe a light
-that does not exist.
+**Anything derived.** `bookcaseLight()` computes the two ratios the painted
+shadows are drawn from, out of the key light's position. Derived values stay
+functions of the settings and are never stored, or a hand-edited blob could
+describe a light that does not exist.
 
 ## Why `applySettings` returns a report
 
@@ -68,9 +76,17 @@ has already paid for:
 Every one of the original ten probes was verified to have a real measured effect
 before it shipped, because a probe that appears to work and does not sends the
 owner off to rule out the actual cause. A panel control is the same hazard
-wearing a nicer UI. So `ApplyReport` has three lists — `applied`, `needsRebuild`,
-`needsReload` — and every branch of `applyLive` either changes something and says
-so, or refuses and says so. Nothing is silently dropped.
+wearing a nicer UI. So `ApplyReport` has five lists: `applied`, `needsRebuild`,
+`needsReload`, `refused` for a change that cannot take effect as configured, and
+`resolved` for what the shelf is running
+([ADR-0081](0081-the-woodwork-sheet-is-a-menu-and-the-shelf-says-what-it-resolved.md)).
+Every branch of `applyLive` either changes something and says so, or refuses and
+says so. Nothing is silently dropped.
+
+**Each probe is a knob of its own, never one "mobile profile".** A bundle of
+cheaper settings might make a fault go away and leave nobody able to say which
+one did it, and then ship every loss of quality in it to fix one bug. Separate
+knobs name the cause.
 
 Three faults were caught this way rather than by a test, and each would have been
 a control that lied:
@@ -87,24 +103,26 @@ a control that lied:
 3. **The program set.** Three decides what to recompile through
    `materialNeedsLights()`, which returns **false** for `MeshBasicMaterial`. So a
    live shadow toggle relinks the lit materials and leaves the painted shadow
-   planes alone — and those planes are the entire point, because the program that
-   will not link on the Pixel 10 *is* one of them. A live toggle would have
-   appeared to work on the device that cannot hold the shipped default. The
-   control dirties every material explicitly, which restores the equivalence
-   between the panel and the URL it writes.
+   planes alone, and a painted plane is what would not link on the Pixel 10 in
+   August. A live toggle would then show something a fresh load of the same
+   settings does not. The control dirties every material explicitly
+   (`dirtyEveryMaterial`), which keeps the panel and the URL it writes equal.
 
 ## Consequences
 
-- `profile` is now a getter reading current state rather than a string built at
-  mount. It had to be: it is written into every black box snapshot, and a
+- `profile` is a getter reading current state rather than a string built at
+  mount. It has to be: it is written into every black box snapshot, and a
   `profile` naming the settings the page *started* with would lie on the one
   instrument that survives a tab death.
-- `mountShelf` gained a mutable `settings` binding. Everything that reports on
+- `mountShelf` holds a mutable `settings` binding. Everything that reports on
   the shelf reads through it.
-- **A remount is not free**, and the panel must not treat it as such:
-  `TextureCache` is per-mount and `dispose()` frees it, so a rebuild re-pays
-  ~24 MB of cover upload on the real vault. Lifting the cache out of the mount is
-  a prerequisite for making rebuild-on-change routine.
-- No pixels moved. Every default is the literal that used to sit at the call
-  site, and `pnpm smoke:render` reports the same 49 books, the same 0.0012 case
-  overflow and the same 1285 distinct colours at 25.3%.
+- **A rebuild is not free.** It uploads every cover to the graphics card again,
+  about 24 MB on the owner's library when it was measured. It does not fetch or
+  decode them again: the covers' cache lives as long as the page (`COVERS` in
+  `scene.ts`).
+
+## How this was decided
+
+- **2026-12-28** — Brought up to date (STACKS-67): the names, the five lists, the
+  cover cache that outlives a mount, and what sits beside the object. The reason
+  probes are separate knobs came from ADR-0016, now deleted.

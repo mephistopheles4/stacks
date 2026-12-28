@@ -23,8 +23,8 @@ why:
 
 And one thing is recorded as a **coupling** rather than a value: the map's
 resolution is not a choice independent of the species, **so the resolution
-cannot be a knob**. ⚠️ The *species* is a different question and this record does
-not answer it — see below.
+cannot be a knob**. The *species* can, and is a menu
+([ADR-0081](./0081-the-woodwork-sheet-is-a-menu-and-the-shelf-says-what-it-resolved.md)).
 
 ## Context
 
@@ -38,9 +38,8 @@ a species: **koa**.
 What follows was decided across nine tickets under map #280, every number of it
 on a live build or on screenshots, per
 [#282](https://github.com/mephistopheles4/stacks/issues/282)'s rule that *the
-verdict is the owner's, never a number*. This record exists because the
-prototype branches never merge and will go stale, and it is then the only thing
-still readable.
+verdict is the owner's, never a number*. The prototype branches never merged, so
+the reasoning is kept here.
 
 ## Why sapele, when the request was koa
 
@@ -223,33 +222,17 @@ larger change than the one being justified.
 
 ⚠️ **A second finding fell out of it, and it outlives this record.** This
 repository **cannot measure a view-dependent effect at all**: chatoyance is
-*defined* by change between viewpoints, `smoke:render` writes one PNG, and #68's
-statistic differences two frames from the same camera. **A real win and a no-op
-produce identical output.** Anything future that depends on view-dependence
-needs an instrument that does not exist yet.
+*defined* by change between viewpoints, the device check keeps one screenshot a
+room on each device, and #68's statistic differences two frames from the same
+camera. **A real win and a no-op produce identical output.** Anything future
+that depends on view-dependence needs an instrument that does not exist yet.
 
-## What this record does not decide
-
-⚠️ **Whether the species is a knob is [#306](https://github.com/mephistopheles4/stacks/issues/306)'s
-decision, not this one**, and the distinction is easy to lose because the
-coupling above rules the *resolution* out. It does not rule the species out. The
-two are asymmetric for a reason worth stating: a resolution control would mean
-something different under each species beside it, where a species control means
-one thing and simply carries its own resolution with it.
-
-So this record fixes **what the woodwork is** — rosewood at 1024, `dark_wood` at
-512, the drawn fibre — and is silent on **whether that choice stays revisitable
-from a menu**, what belongs in such a menu, how it is fetched, and what it
-reports. That ticket owns those, and owes whatever record they need.
-
-⚠️ **This is written to be true whichever of the two lands first.** Nothing above
-asserts that a species menu exists, and nothing above forbids one.
-
-## What the case growing has not been measured against
+## What a growing bookcase has not been measured against
 
 Every render on map #280 was of a **four-row** case, and the case grows with the
-library: `rowsForCase` keeps one empty row ahead, so an upright's height changes
-while a plank's length never does.
+library: `rowsForBookcase` keeps one empty row ahead, so an upright's height
+changes while a plank's length never does. In a room it is never under four rows
+(`ROOM_MIN_ROWS`).
 
 **Two rows is rendered and correct.** At `MIN_ROWS` the backboard is **wider
 than tall**, and its grain still runs **vertically** — which is the whole reason
@@ -261,14 +244,12 @@ than wide from 4 on. The world-space UV rewrite reads each member's size back
 off `geometry.parameters`, so the period stays constant across members of any
 size without anything being told what size they are.
 
-⚠️ **Six rows is not rendered, and cannot be from what this repository holds.**
-The 50-book fixture vault yields 41 shelved books and a four-row case, and
-`?books=N` only *limits*. Reaching six rows needs a larger fixture, which is a
-fixture change rather than a render. What is argued rather than measured there:
-the direction is stated and so is invariant under growth by construction, and
-the period is read off the geometry and so is too. **What nobody has looked at
-is how the figure reads on an upright half again as tall** — a taller board
-shows more of one tile, and one tile is already wider than the whole bookcase.
+⚠️ **Nobody has recorded a look at the figure on a taller upright.** A larger
+fixture vault can be made (`pnpm fixtures:50 --books N`), and no render of the
+wood on one was judged. What is argued rather than measured: the direction is
+stated and so is invariant under growth by construction, and the period is read
+off the geometry and so is too. A taller board shows more of one tile, and one
+tile is already wider than the whole bookcase.
 
 ## Consequences
 
@@ -293,8 +274,8 @@ shows more of one tile, and one tile is already wider than the whole bookcase.
   Both are Poly Haven, CC0.
 - **The mobile risk is not closed by any of this.** Every cost figure across the
   map is a **count**, and none is a demonstration that anything is slow. No
-  frame-time measurement exists for the treatment, and `smoke:render` is a
-  desktop context with gigabytes of headroom.
+  frame-time measurement exists for the treatment. The device check after merge
+  shows that two phones keep the shelf, and measures no frame time.
 
 ## Alternatives considered
 
@@ -331,3 +312,9 @@ whole-frame count and took a 3× crop to see.
 The habit that caught all five was **building the arm nobody planned and
 measuring before concluding**, and its sharpest form is #284's `normalScale 8`
 canary: **a zero needs a control through the identical pipe.**
+
+## How this was decided
+
+- **2026-12-28** — Brought up to date (STACKS-67). The open question on a species menu
+  is gone, because ADR-0081 answered it. Larger fixtures exist, and the browser
+  render this page leaned on does not.

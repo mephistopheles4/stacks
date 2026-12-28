@@ -1,10 +1,8 @@
 # ADR-0088 — One program samples the shadow map, in two draws
 
 **Date:** 2026-09-24
-**Status:** proposed
+**Status:** accepted
 **Ticket:** [#381](https://github.com/mephistopheles4/stacks/issues/381)
-**Supersedes, in part:** [ADR-0016](./0016-painted-shadows.md)'s finding that
-nothing reading a shadow map survives on the Pixel 10 Pro
 
 ## Decision
 
@@ -22,18 +20,17 @@ nothing reading a shadow map survives on the Pixel 10 Pro
    part of a book is compiled with no shadow sampler: its material's
    `onBeforeCompile` puts `#undef USE_SHADOWMAP` at the top of the fragment
    body, under a constant `customProgramCacheKey`. The page block still draws
-   into the map. The bookcase's program is the only one that reads it. See
+   into the map, and it is the book's only caster: a book's shadow is its
+   outline, which the block already gives to within the binder's square. The
+   bookcase's program is the only one that reads the map. See
    [`shadow-receivers.ts`](../../packages/site/src/shelf/shadow-receivers.ts).
 4. **It is a setting, `shadows.receivers`, and not a constant.** `bookcase` is
-   the default. `all` is what `?shadows=1` drew until today, reached by the flat
+   the default. `all` has every book read the map as well, reached by the flat
    probe `?receivers=all`. It is rebuild-class, like `casters`.
-5. **The default page did not change in this change.** `shadows.enabled`
-   stayed `false` here, so the four changes that made real-time shadows safe
-   landed before any visitor got them. The default flipped last, after the
-   fallback for a lost context
-   ([ADR-0091](./0091-a-lost-context-falls-back-to-painted-shadows.md)), in
-   [ADR-0090](./0090-real-time-shadows-are-the-default.md) — so everything this
-   record describes is now what every visitor's shelf runs.
+5. **It is what every visitor's shelf runs**, since real-time shadows are the
+   default ([ADR-0090](./0090-real-time-shadows-are-the-default.md)), with a
+   fallback for a device that loses its context anyway
+   ([ADR-0091](./0091-a-lost-context-falls-back-to-painted-shadows.md)).
 6. **What the books stopped receiving is painted back as the cover shade.** One
    mesh lays a quad on every face-out cover and samples one atlas of masks. A
    mask is the union of three cast shadows: the plank above, the right-hand
@@ -46,30 +43,38 @@ nothing reading a shadow map survives on the Pixel 10 Pro
    fallback of such a page draws it. See
    [`cover-shade.ts`](../../packages/site/src/shelf/cover-shade.ts).
 
-Together, the real-time path — `?shadows=1` when this was written, the default
-page since ADR-0090 — samples the map in **2 draws from 1 program** under the
-default species, at every library size. Under `flat`, or before a sheet
-decodes, it is 2 programs at 1 draw each — and for the whole session when a
+7. **The room's second bookcase never reads the map and casts nothing.** The
+   abandoned books' bookcase
+   ([ADR-0175](./0175-the-abandoned-books-leave-the-main-bookcase-for-one-of-their-own-in-the-room.md))
+   has its woodwork and its books compiled with no shadow fetch, so the main
+   bookcase stays the one reader.
+
+Together, the default page samples the map in **2 draws from 1 program** under
+the default species, at every library size. Under `flat`, or before a sheet
+decodes, it is 2 programs at 1 draw each, and for the whole session when a
 sheet's request fails, because `bindSheet` then leaves that material flat, with
-no map, for good. G61 (`one-shadow-reader`) holds the default page to it, and
-cannot see the failed load: its fixtures always decode. That shape was never
-run on the phone as such; splits of 10 + 1 and 3 + 1 survived there, and so did
-2 programs at 53 draws (below), so it is expected to hold — an inference, not a
-measurement.
+no map, for good. That shape was never run on the phone as such; splits of
+10 + 1 and 3 + 1 survived there, and so did 2 programs at 53 draws (below), so
+it is expected to hold. That is an inference, not a measurement.
+
+**Nothing counts the readers on a rendered page.**
+[`shadow-receivers.test.ts`](../../packages/site/src/shelf/shadow-receivers.test.ts)
+checks the shield on a built hardback, and
+[`gates.md`](../gates.md#g61--the-configuration-that-survived-not-survival)
+keeps how the retired counter, G61, worked.
 
 ## Context
 
-Real-time shadows (`?shadows=1`) lose the WebGL context on the Pixel 10 Pro XL
-(PowerVR DXT-48-1536, driver 25.3@6908880, Chrome 153, ANGLE on GLES), and the
-owner wants them on by default. It dies at frame 8 ± 1, after about 3,474 draws
-that sample the map. It counts draws, not time: throttled to 1.9 fps, it died at
-the same frame with the same count. Flushing after every draw did not move it.
+With every book reading the map, real-time shadows lose the WebGL context on
+the Pixel 10 Pro XL (PowerVR DXT-48-1536, driver 25.3@6908880, Chrome 153, ANGLE
+on GLES), and the owner wants them on by default. It dies at frame 8 ± 1, after
+about 3,474 draws that sample the map. It is not a matter of time: throttled to
+1.9 fps, it died at the same frame with the same count. Flushing after every
+draw did not move it.
 
-In these runs, what separated the survivors from the deaths was how many
-**programs** sample the map — which a later run refuted as a rule; see the
-correction after the ceiling below. The site had five that did: spines, pages
-and head caps, boards, covers, and the bookcase's one wood-and-backing program.
-Hooks that edited the shaders on the live site, 120 s a run:
+The site had five programs that sampled the map: spines, pages and head caps,
+boards, covers, and the bookcase's one wood-and-backing program. Hooks that
+edited the shaders on the live site, 120 s a run:
 
 | what samples the map | result |
 | --- | --- |
@@ -78,41 +83,28 @@ Hooks that edited the shaders on the live site, 120 s a run:
 | all five, with `receiveShadow` sent as `0` | lost 2/2, frames 8 and 9 |
 | nothing, map still drawn | survived 2/2 |
 
-And the one surviving program has a ceiling:
+**What kills the context is not known, and no count predicts it.** Two more
+measurements say so:
 
-- **One program that samples the shadow map survives 12 sampling draws a
-  frame and dies at 13.** At 12 the page ran 120 s twice and 300 s once; at 13
-  it died twice, at frame 134. A second sampling program lowers the ceiling.
-- **The bookcase's program made `rowCount + 4` of them**: the backboard, two
-  uprights, and a plank per shelf plus the lid. `rowsForBookcase` keeps one
-  empty row ahead, so that is `max(usedRows + 5, 6)`. It was 11 on the live
-  library, reached 13 at about 66 books, and would be about 27 at the brief's
-  200-book target.
+- **One program sampling alone held at 12 sampling draws a frame and died at
+  13.** At 12 the page ran 120 s twice and 300 s once; at 13 it died twice, at
+  frame 134. The program was the books' boards, standing in for the bookcase's
+  wood, which could not make more than 11 draws on the live site and held at 11
+  in every run. The bookcase then drew `rowCount + 4` times, a number that grows
+  with the library, which is why the woodwork became one mesh.
+- **That edge did not generalise.** A re-check built to falsify it ran on the
+  shipped build, with the woodwork joined and the books shielded, and compiled
+  the shadow fetch back into the spines' program only: 2 programs sampling the
+  map, 53 sampling draws a frame. It held 120 s at 60 fps with that program's
+  `receiveShadow` uniform left at 0, and again with it forced to 1, so the fetch
+  ran for every visible spine. On the same build and in the same session the
+  default page (1 program, 2 draws) held, and `?receivers=all` (5 programs, 377
+  sampling draws in its last frame) died 1.3 s in.
 
-So taking the books off the map was not enough on its own: the bookcase alone
-would have crossed the line as the library filled. The mechanism below the
-driver is not known and nothing here claims one. What is known is which
-configuration holds.
-
-⚠️ **2026-09-25 — the ceiling above does not generalise, and none of this is a
-model.** The 12 and the 13 were measured on one program: the books' boards,
-sampling alone as a stand-in for the bookcase's wood, which could not make more
-than 11 draws on the live site and held at 11 in every run. They stay true of
-the boards. The bookcase's own edge was assumed from them, never measured, and
-the library-size limit above rests on that assumption. A re-check built to
-falsify the rule ran on the shipped build — the woodwork joined, the books
-shielded — and compiled the shadow fetch back into the spines' program only: 2
-programs sampling the map, 53 sampling draws a frame. It held 120 s at 60 fps
-with that program's
-`receiveShadow` uniform left at 0, and again with it forced to 1, so the fetch
-ran for every visible spine. On the same build and in the same session the
-default page (1 program, 2 draws) held, and `?receivers=all` (5 programs, 377
-sampling draws in its last frame) died 1.3 s in. So neither the number of
-programs nor the number of sampling draws separates survival from death on this
-driver, and *a second sampling program lowers the ceiling* does not hold as a
-rule. What is known is the table, and one point more: the shape this record
-builds survived, and the old one died. Where the edge between them lies, and
-what it is made of, is not known. The runs are in
+So neither the number of programs nor the number of sampling draws separates
+survival from death on this driver. What is known: the shape this record builds
+survived, and the old one died. Where the edge between them lies, and what it is
+made of, is not known. The runs are in
 [the log](../log/2026-09-25-real-time-shadows-by-default.md).
 
 ## Why the backboard stays a second draw
@@ -131,15 +123,14 @@ what it is made of, is not known. The runs are in
 
 ## Why `receiveShadow = false` is not the fix
 
-It is the obvious change, and ADR-0016 already ruled it out in August, for the
-right reason. three keys `USE_SHADOWMAP` on the renderer alone
-(`WebGLPrograms.js:359`) and sends `receiveShadow` only as a uniform
-(`WebGLRenderer.js:2690`). The program still declares the sampler, still binds
-the map, and the ternary around the fetch is a decision the driver's compiler
-gets to make. The third row of the table is exactly that configuration, and it
-died like the unmodified page. `receiveShadows` does set the flag, so the scene
-graph says what the programs do, but the flag is the label and the `#undef` is
-the mechanism.
+It is the obvious change, and it does nothing. three keys `USE_SHADOWMAP` on the
+renderer alone (`WebGLPrograms.js:359`) and sends `receiveShadow` only as a
+uniform (`WebGLRenderer.js:2690`). The program still declares the sampler, still
+binds the map, and the ternary around the fetch is a decision the driver's
+compiler gets to make. The third row of the table is exactly that configuration,
+and it died like the unmodified page. `receiveShadows` does set the flag, so the
+scene graph says what the programs do, but the flag is the label and the
+`#undef` is the mechanism.
 
 ## What it costs
 
@@ -168,23 +159,20 @@ the mechanism.
   (`WebGLShadowMap.js:515`).
 - **It rests on three's prefix and body split.** `shadow-receivers.test.ts` pins
   the half a unit test can reach: that the sampler is declared in the body the
-  hook edits. The prefix half needs a context: since ADR-0090, G61 reads what
-  three actually handed GL on the default page. A three upgrade that tested
-  `USE_SHADOWMAP` in the prefix, ahead of the `#undef`, would compile the fetch
-  back into every book, and G61 would see an active shadow sampler in a program
-  whose source says the map is undefined — red on two clauses.
+  hook edits. The prefix half needs a context, and nothing holds it: a three
+  upgrade that tested `USE_SHADOWMAP` in the prefix, ahead of the `#undef`,
+  would compile the fetch back into every book with every test green, and show
+  only when a device lost its context.
 
-⚠️ **Two trades here are the owner's to accept, and this record does not accept
-them**: the join's pixel shortfall, and what the cover shade does not give back
-of the band the books lose. Both are on every visitor's shelf since ADR-0090
-made real-time shadows the default. The record stays `proposed` until both are
-settled.
+Two of these are on every visitor's shelf as accepted costs: the join's pixel
+shortfall, and what the cover shade does not give back of the shadows the books
+lose.
 
-`?receivers=all` compiles the old `?shadows=1`'s programs — byte for byte under
-SwiftShader against a build whose woodwork was already joined — so every
-earlier measurement and the painted shading's differenced strengths keep a
-reference. It does not reproduce the old draw count: the bookcase draws twice
-where it drew `rowCount + 4`, and its pixels moved by the join's shortfall
+`?receivers=all` compiles the programs the shelf had before this record — byte
+for byte under SwiftShader against a build whose woodwork was already joined —
+so every earlier measurement and the painted shading's differenced strengths
+keep a reference. It does not reproduce the old draw count: the bookcase draws
+twice where it drew `rowCount + 4`, and its pixels moved by the join's shortfall
 above. As a crash reproduction that is enough, since it still loses the context
 on the phone.
 
@@ -234,9 +222,13 @@ The measurements are in
 Splitting the woodwork again goes back towards the one shape measured to die:
 every member that gets its own mesh adds one sampling draw a frame, and one mesh
 per plank grows with the library. Since the edge is not known, the answer to
-where such a change stands is a phone run (`scripts/phone-check.ts`), not a
-count. A change that needs a member to be separate should say where its draw
-comes from. The same goes for any new surface that reads the map.
+where such a change stands is a run on a phone, not a count: the device check
+after merge holds a book for 60 seconds on a Pixel 9
+([ADR-0171](./0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
+The Pixel 10 Pro XL, the one device that ever failed, is not in it
+([ADR-0244](./0244-the-hand-run-phone-check-is-retired.md)). A change that needs
+a member to be separate should say where its draw comes from. The same goes for
+any new surface that reads the map.
 
 ## Alternatives
 
@@ -260,3 +252,11 @@ comes from. The same goes for any new surface that reads the map.
   (`RenderObject.js:843`), so there the flag *may* be enough. That was read off
   the cache key, not the shader it builds, and is unverified. Either way it is
   a renderer migration, not a fix.
+
+## How this was decided
+
+- **2026-12-28** — Accepted, and brought up to date (STACKS-67). It had said
+  "proposed" while every visitor ran it. The 12-draw ceiling and its correction
+  became one account. G61 and the hand-run phone check are retired, so the page
+  no longer says either holds anything. The reason for one caster a book came
+  from ADR-0016, now deleted; it had been four, and four times the draws.
