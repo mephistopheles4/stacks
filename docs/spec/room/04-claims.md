@@ -24,7 +24,7 @@ What must stay true of the default page's room and bookcase, each with the test 
 
 **C9.** A room with no opening camera, no box or no ambient, key or fill light is refused; a room with no lamp puts the shelf's own lamp out. Test: [`packages/site/src/shelf/room-data.test.ts`](../../../packages/site/src/shelf/room-data.test.ts), "with no lamp, a room still reads: the lamp is optional", "puts the shelf’s own lamp out in a room that has none", and the cases of "readRoomData refuses a room that is missing what the page needs".
 
-**C10.** After a lost context the page draws the plain shelf with painted shadows and does not load the room again. Held by no test.
+**C10.** After a lost context, a page with real-time shadows draws the plain shelf with painted shadows and does not load the room again. Held by no test. A room let go of, dressed or still loading, fetches nothing more and warns of nothing. Test: [`packages/site/src/shelf/room-assets.test.ts`](../../../packages/site/src/shelf/room-assets.test.ts), "fetches nothing more and warns of nothing, though every KTX2 file still coming then fails", "cancels the picture files already asked for", "asks for no picture when the load ended before its GLB was read" · [`packages/site/src/shelf/room-load.test.ts`](../../../packages/site/src/shelf/room-load.test.ts), "tells the source to stop when %s".
 
 ## Textures and the worker
 

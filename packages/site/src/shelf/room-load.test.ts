@@ -153,6 +153,31 @@ describe('runRoomLoad', () => {
     expect(room.disposed()).toBe(1);
   });
 
+  it.each([
+    ['the page lets go of the shelf', true],
+    ['the load stalls', false],
+  ])('tells the source to stop when %s', async (_, leave) => {
+    const h = harness();
+    const controller = new AbortController();
+    let over: AbortSignal | undefined;
+    const run = runRoomLoad(
+      {
+        prepare: (_report, signal) => {
+          over = signal;
+          return new Promise<Fake>(() => undefined);
+        },
+      },
+      h.hooks,
+      h.screen,
+      { warn: h.warn, signal: controller.signal },
+    );
+    expect(over?.aborted).toBe(false);
+    if (leave) controller.abort();
+    else await vi.advanceTimersByTimeAsync(ROOM_STALL_MS + 1);
+    await run;
+    expect(over?.aborted).toBe(true);
+  });
+
   it('warns once, not once per failure, and the stall timer does not outlive the load', async () => {
     const h = harness();
     const room = fakeRoom();

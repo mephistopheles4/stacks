@@ -28,8 +28,11 @@ export interface PreparedRoom {
 }
 
 export interface RoomSource<R extends PreparedRoom> {
-  /** Fetches and parses the room, reporting progress for the screen's bar. */
-  readonly prepare: (report: (state: Partial<LoadState>) => void) => Promise<R>;
+  /**
+   * Fetches and parses the room, reporting progress for the screen's bar. `over` aborts when the load
+   * ends without a room: nothing more is worth fetching for it.
+   */
+  readonly prepare: (report: (state: Partial<LoadState>) => void, over: AbortSignal) => Promise<R>;
 }
 
 /** The scene's side of a load. */
@@ -92,7 +95,8 @@ export async function runRoomLoad<R extends PreparedRoom>(
   };
   let room: R | undefined;
   let added = false;
-  const preparing = source.prepare(report);
+  const over = new AbortController();
+  const preparing = source.prepare(report, over.signal);
   const left = new Promise<never>((_resolve, reject) => {
     if (options.signal?.aborted === true) reject(new Left());
     options.signal?.addEventListener('abort', () => {
@@ -108,6 +112,7 @@ export async function runRoomLoad<R extends PreparedRoom>(
     hooks.ready(room);
     return true;
   } catch (error) {
+    over.abort();
     // Once, whichever failed first; anything that fails later is the plain shelf's business, not ours.
     const reason = error instanceof Error ? error.message : 'unknown failure';
     if (!(error instanceof Left)) options.warn(`room: ${reason}; drawing the plain shelf`);
