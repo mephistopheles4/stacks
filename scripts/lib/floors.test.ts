@@ -1560,13 +1560,11 @@ describe('parseFloors, the cap half', () => {
     );
   });
 
-  // ⚠️ **The second mechanism exists so this one does not have to weaken**
-  // (#269). The six duplication caps live in `jscpd.floors.json`, keyed on
-  // `duplicationHash`; admitting one here would calibrate it under the wrong
-  // hash, and loosening the parser to do so would drop the typo guard for
-  // every complexity cap with it. Planted, because this is the rejection a
-  // later session will be most tempted to undo.
-  it('throws on a duplication cap, which belongs to the other file', () => {
+  // Duplication has no cap (ADR-0072). Its counts are produced under
+  // `duplicationHash`, so admitting one here would calibrate it under the wrong
+  // hash, and loosening the parser to do so would drop the typo guard for every
+  // complexity cap with it.
+  it('throws on a cap on a duplication series', () => {
     for (const series of [
       'duplication-clones',
       'duplication-lines',
@@ -1621,8 +1619,7 @@ describe('CAPPED_SERIES', () => {
     // legitimately. `cognitive-max` joined in #269, once 28 nightlies carried
     // its family, and it is the only cognitive series that ever will:
     // `cognitive-mass-over-15` may never be capped, because nothing may refuse
-    // on a cut nobody derived. The six duplication caps are not here and never
-    // will be — they live in `jscpd.floors.json` under `duplicationHash`.
+    // on a cut nobody derived. Duplication has no cap (ADR-0072).
     expect([...CAPPED_SERIES]).toEqual([
       'complexity-max',
       'complexity-mass-over-10',
