@@ -13,7 +13,7 @@ import type { ShelfSettings } from './shelf-settings.ts';
  *
  * Every defect the books have had was found by squinting at a crowded shelf, and
  * the shelf is the worst place to look: books occlude each other, the bookcase
- * occludes the row, the camera cannot go more than 3.6° under the horizon or much
+ * occludes the row, its camera cannot go more than 3.6° under the horizon or much
  * above, and a fault that shows on one binding is hidden by whichever neighbour is
  * taller. The head cap shipped ~6× too narrow and was caught from a screenshot — after two
  * reviews, a full suite, and a cost line that reports every counter it moved. It
@@ -33,10 +33,10 @@ import type { ShelfSettings } from './shelf-settings.ts';
  * placement transform. Those are the shelf, not the book.
  *
  * ⚠️ **The orbit is unclamped, and the shipped shelf's is not.** `maxPolarAngle`
- * is `PI * 0.52` on the real shelf, so the lowest angle a visitor ever reaches is
- * 3.6° under the horizon — which is why #56 decided there is no tail cap and
- * never will be. Anything you can see from below here, nobody can see at all.
- * Look, but do not fix it.
+ * is `PI * 0.52` on the plain shelf, so the lowest angle a visitor reaches there
+ * is 3.6° under the horizon — which is why #56 decided there is no tail cap and
+ * never will be. Look at a tail here, but do not fix it. A room lets the camera
+ * much lower (`POLAR` in `room-orbit.ts`), and came after that decision.
  */
 
 export interface InspectorHandle {

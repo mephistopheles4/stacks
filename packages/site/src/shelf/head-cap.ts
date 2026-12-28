@@ -17,8 +17,9 @@ import { sharedCache } from './shared-cache.ts';
  * is what a real cap does.
  *
  * **No tail cap, ever.** `maxPolarAngle` is `PI * 0.52` and `OrbitControls`
- * re-clamps a directly-set camera, so the lowest angle this shelf permits is
- * 3.6° under the horizon and no tail is in it (#56, verified by render).
+ * re-clamps a directly-set camera, so the lowest angle the plain shelf permits is
+ * 3.6° under the horizon and no tail is in it (#56, verified by render). A room
+ * lets the camera much lower (`POLAR` in `room-orbit.ts`), and came after #56.
  */
 
 /**
