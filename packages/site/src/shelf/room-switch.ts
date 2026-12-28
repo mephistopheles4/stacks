@@ -17,8 +17,9 @@ import {
  * them. Each sheet has a small picture of every switch's share of its light, and one of the rest,
  * which cannot be switched off (`light_shares.mjs`). The page draws the committed sheet times
  * (shares still lit) / (all the shares), each at most 1, plus the night light where a room has one.
- * **The pictures load once somebody is about to use a switch**: until then the shares are one white texel and a black one, and the shader skips them. A sheet whose
- * pictures come late darkens when they are here, and one whose pictures fail stays as it was baked.
+ * **The pictures load once somebody is about to use a switch**: until then the shares are one white texel and a
+ * black one, and the shader skips them. A sheet whose pictures come late darkens when they are here, and one
+ * whose pictures fail stays as it was baked.
  */
 
 /** Where a room's share pictures are served from: beside the room's folder, which stays as it was baked. */
