@@ -3,42 +3,45 @@
 **Date:** 2026-10-09
 **Status:** accepted; built in [#413](https://github.com/mephistopheles4/stacks/issues/413) — [`docs/spec/picking-a-book-up.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/picking-a-book-up.md)
 **Issue:** [#366](https://github.com/mephistopheles4/stacks/issues/366), [#369](https://github.com/mephistopheles4/stacks/issues/369), [#371](https://github.com/mephistopheles4/stacks/issues/371)
-**Supersedes in part:** [ADR-0049](0049-the-card-is-a-non-modal-bottom-sheet.md)
-**Superseded in part by:** [ADR-0137](0137-a-picked-up-book-arrives-closed.md) — "turns, and opens" and the put-back line; [ADR-0151](0151-the-open-book-reads-in-a-flat-layer.md) — the pages are placed by `CSS3DRenderer` only while the book moves, and stand in a flat layer at rest
 
 ## Decision
 
-Clicking a book picks it up: it slides out of the shelf, comes to the camera,
-turns, and opens. **This happens for every book**, whether or not it has
-Thoughts. The card overlay retires.
+Clicking a book picks it up: it slides out of the shelf, comes to the camera and
+turns. It rests there closed, and the visitor opens it
+([ADR-0137](0137-a-picked-up-book-arrives-closed.md)). **This happens for every
+book**, whether or not it has Thoughts. There is no card over the shelf.
 
 - **A book with Thoughts** opens to them on the right-hand page.
-- **A book without** opens to the card's own lines laid out on that page, so
-  the shelf degrades to what it showed before.
-- **The card's content moves onto the pages.** Title and author on the left
-  page; the reading line, object line, subjects and links on the right, below
-  the Thoughts when there are any. On a phone, which frames the right-hand page
-  alone, the title and author lead that page too.
-- **A put-back control replaces the close control.** Escape, a click on empty
-  space and the back button put the book back too. On a phone the page fills
-  the screen, so the control is how a touch reader puts it down.
-- **The enlarged cover ([ADR-0052](0052-the-enlarged-cover-is-a-real-dialog.md))
-  stays**, opened from the page, showing the held copy when one exists.
-- **Focus still never moves on pickup**, for ADR-0049's reason: there is no
-  keyboard path to the shelf, so there is no origin to return focus to.
+- **A book without** opens to its own lines laid out on that page: the reading
+  line, the object line, the subjects and the links.
+- **Where the lines go.** Title and author on the left page; the rest on the
+  right, below the Thoughts when there are any. On a phone, which frames the
+  right-hand page alone, the title and author lead that page too.
+- **The pages are in the 3D scene while the book moves and in a flat layer at
+  rest** ([ADR-0151](0151-the-open-book-reads-in-a-flat-layer.md)).
+- **Four ways put the book back:** the X at the top right of the window, Escape,
+  a click on empty space and the back button.
+- **The book in the hand wears the larger cover** when one exists
+  ([ADR-0105](0105-a-cover-has-a-shelf-tier-and-a-held-tier.md)).
 
-## What it supersedes
+## Focus does not move, and one short line is spoken
 
-ADR-0049's bottom sheet and its drag-to-dismiss retire with the card.
-Its rule that focus never moves, and its reason, carry over unchanged. Its
-breakpoint no longer decides a layout; the phone's framing does.
+- **A pickup from the shelf moves no focus.** A book is chosen by a raycaster hit
+  on a canvas with no accessible children, so there is no focus origin to return
+  to. ⚠️ A keyboard path to the books on the shelf would reopen this. A chat link
+  is the one keyboard path there is, and ADR-0137 says what it does.
+- **The announcement is the only way a screen-reader user learns which book they
+  hit**, so it is short, `«Title» by «Author»`, and not complete.
+- **It lives in a permanent, visually hidden `role="status"` element**, outside
+  everything that hides: a hidden element is out of the accessibility tree, so a
+  live region inside one could not announce the book arriving.
 
 ## Why every book
 
 Two interactions, one for books with Thoughts and one without, would make a
 visitor learn which kind of book they had clicked before they knew what a
-click does. #369's prototype showed that a book with no Thoughts, its card's
-lines on the open page, reads as the same interaction.
+click does. #369's prototype showed that a book with no Thoughts, its lines on
+the open page, reads as the same interaction.
 
 ## Alternatives rejected
 
@@ -48,11 +51,10 @@ lines on the open page, reads as the same interaction.
 - **The camera moves to the book.** Measured on #371: a swap then jumps,
   because the camera flies from wherever it was.
 
-## Consequences
+## How this was decided
 
-- AGENTS.md's Phase 2 gate changes from "clicking a book opens the card" to
-  "picks it up", and its tech-decisions line about the card overlay changes
-  with it, in the commit that builds the page.
-- G35 (`enhanced-card`) keeps its number. Its checks move onto the page, its
-  close-control check becomes a put-back-control check, and the sheet check
-  retires. The spec's §3.5 lists each one.
+- **2026-10-09** — the card, a bottom sheet on a phone, gave way to the pickup.
+- **2026-12-28** — brought up to date (STACKS-67): the book arrives closed, the X
+  is in the header, and the separate view of an enlarged cover is gone. The
+  reasons focus stays put and the spoken line is short moved here from ADR-0049,
+  the card's own page, which is deleted.

@@ -3,7 +3,6 @@
 **Date:** 2026-12-24
 **Status:** accepted.
 **Issue:** STACKS-42
-**Amends:** [ADR-0180](0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md), item 1 (what a room carries) and item 6 (the shipped list held one room), and [ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md), item 2 (each device opened the build once and saved one screenshot). It settles the two questions ADR-0180 left open: what the second room is, and where the picker sits on a phone.
 
 ## Decision
 
@@ -25,3 +24,8 @@
 - One texture a part can't be tiled, so a large surface such as the floor is as sharp as its share of one sheet and no sharper.
 - A change to one lamp means baking every part again.
 - The device check runs two sessions on each phone, one after the other, so it takes about twice as long.
+
+## How this was decided
+
+- **2026-12-28** — brought up to date (STACKS-67): what this changed on ADR-0180 and ADR-0171 is written
+  on those pages.

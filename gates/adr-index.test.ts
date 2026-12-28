@@ -144,14 +144,6 @@ const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
   // Lane 9: shadows, wood, motion, debug tools
   '0016': 'delete',
   '0104': 'edit',
-  // Lane 10: the picked-up book, the room camera, themes
-  '0049': 'delete',
-  '0052': 'delete',
-  '0102': 'edit',
-  '0109': 'delete',
-  '0137': 'edit',
-  '0185': 'delete',
-  '0188': 'delete',
 };
 
 interface Row {

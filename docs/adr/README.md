@@ -81,6 +81,12 @@ file as a live record. The shape is number, colon, old title, new home, date:
 
 <!-- STACKS-67, lane 10: its lines go here -->
 
+- 0049: The card is a non-modal bottom sheet below one breakpoint, and focus never moves. Now in [0102](./0102-pickup-replaces-the-card.md). Deleted 2026-12-28.
+- 0052: The enlarged cover is a real `<dialog>`, and the card is still not one. Now in [0138](./0138-the-closed-book-in-hand-turns-and-the-dialog-goes.md). Deleted 2026-12-28.
+- 0109: The held book is examined in 3D, in the dialog's place. Now in [0138](./0138-the-closed-book-in-hand-turns-and-the-dialog-goes.md). Deleted 2026-12-28.
+- 0185: Two fingers pan the room, and a touch is a pinch or a pan, decided once. Now in [0192](./0192-the-room-turns-pans-and-zooms-with-orbitcontrols-about-an-anchor-at-the-centre-of-the-screen.md). Deleted 2026-12-28.
+- 0188: One finger turns the room the other way from a mouse. Now in [0192](./0192-the-room-turns-pans-and-zooms-with-orbitcontrols-about-an-anchor-at-the-centre-of-the-screen.md). Deleted 2026-12-28.
+
 ## The decisions
 
 Two other files hold what these deliberately do not:
@@ -141,10 +147,8 @@ Two other files hold what these deliberately do not:
 | [0046](./0046-absent-only-holds-unconditionally.md) | Absent-only holds for every merge, so a merge change cannot rewrite a correct book |
 | [0047](./0047-the-contributor-set-is-the-id-keys.md) | The contributor set *is* the set of id keys, and they are ids rather than URLs |
 | [0048](./0048-google-attribution-is-a-vendored-page-element.md) | Google's attribution binds this site, and is discharged by a vendored page element |
-| [0049](./0049-the-card-is-a-non-modal-bottom-sheet.md) | The card is a non-modal bottom sheet below one breakpoint, and focus never moves |
 | [0050](./0050-provider-marks-are-redrawn-monotone.md) | The provider marks are redrawn monotone glyphs, not the providers' artwork |
 | [0051](./0051-the-staging-resize-chooses-its-encoder.md) | The staging resize chooses its encoder, and it is chosen per format |
-| [0052](./0052-the-enlarged-cover-is-a-real-dialog.md) | The enlarged cover is a real `<dialog>`, and the card is still not one |
 | [0053](./0053-stryker-measures-eight-declared-scopes.md) | Stryker measures the declared scopes, pinned exactly, and gates nothing |
 | [0054](./0054-a-check-is-a-gate-or-a-trend.md) | A check is a gate or a trend, and the taxonomy is binary |
 | [0055](./0055-ci-writes-a-durable-record.md) | CI writes a durable record; the machine pulls it |
@@ -194,7 +198,6 @@ Two other files hold what these deliberately do not:
 | [0106](./0106-thoughts-ship-only-plain-prose.md) | Thoughts ship only plain prose; any other shape withholds the section |
 | [0107](./0107-thoughts-are-read-by-a-commonmark-parser.md) | The Thoughts section is read by a CommonMark parser, and the allowlist applies to its tokens |
 | [0108](./0108-g60-and-g61-run-after-merge-not-on-pull-requests.md) | G60 and G61 run after merge and at deploy, not on pull requests |
-| [0109](./0109-the-held-book-is-examined-in-3d.md) | The held book is examined in 3D, in the dialog's place |
 | [0110](./0110-node-24-is-the-floor.md) | Node 24 is the floor, and CI tests it alone |
 | [0111](./0111-the-ratchet-asks-to-tighten-in-a-print.md) | The ratchet asks to tighten, in the deploy print and on the trend page |
 | [0112](./0112-g26-pins-the-ranking-rule.md) | G26 pins the ranking rule, and its corpus is refreshed by splicing |
@@ -218,7 +221,7 @@ Two other files hold what these deliberately do not:
 | [0135](./0135-the-turnstile-widget-is-made-and-rotated-by-a-script.md) | The Turnstile widget is made and rotated by a script, outside Terraform |
 | [0136](./0136-ask-the-library-runs-on-deepseek-v4-1-flash.md) | Ask the library runs on DeepSeek V4.1 Flash |
 | [0137](./0137-a-picked-up-book-arrives-closed.md) | A picked-up book arrives closed, and the visitor opens it |
-| [0138](./0138-the-closed-book-in-hand-turns-and-the-dialog-goes.md) | The closed book in your hand turns, and the examining dialog goes |
+| [0138](./0138-the-closed-book-in-hand-turns-and-the-dialog-goes.md) | The closed book in your hand turns, and no dialog holds it |
 | [0139](./0139-optional-plausible-direct-to-plausible-io.md) | Plausible is optional, bundled from npm, and reports straight to plausible.io |
 | [0140](./0140-stay-on-pages-until-the-hostname-switch-is-tried.md) | Stay on Pages until the hostname switch is tried (answers #535) |
 | [0145](./0145-new-specs-live-on-their-issues.md) | New specs live on their issues, and the ones written before stay files |
@@ -229,17 +232,15 @@ Two other files hold what these deliberately do not:
 | [0151](./0151-the-open-book-reads-in-a-flat-layer.md) | The open book reads in a flat layer at rest, so iOS can scroll it |
 | [0160](./0160-gltfpack-is-a-pinned-root-devdependency-run-through-node.md) | gltfpack is a pinned root devDependency, run through node (the room's pack step) |
 | [0161](./0161-the-room-is-committed-baked-with-a-record-and-fetchable-inputs.md) | The room is committed baked, with a build record and fetchable inputs |
-| [0162](./0162-the-rooms-directory-is-allowed-on-its-sources-file.md) | The rooms directory is allowed on its SOURCES.md, and G13 admits CC BY |
+| [0162](./0162-the-rooms-directory-is-allowed-on-its-sources-file.md) | The rooms directory is allowed on its SOURCES.md, and G13 admits CC BY there |
 | [0163](./0163-wasm-is-allowed-on-the-page-and-eval-is-confined-to-the-ktx2-worker.md) | WebAssembly is allowed on the page, and eval is confined to the KTX2 worker |
 | [0164](./0164-the-room-is-the-default-page-and-the-glb-carries-its-camera-and-lights.md) | The room is the default page, and the GLB carries its camera and lights (answers #602) |
 | [0165](./0165-the-fixture-preview-and-the-tunnel-launcher-carry-a-fixture-build-only.md) | The fixture preview and the tunnel launcher carry a fixture build only, and the BrowserStack key stays out of every .env (answers #605) |
 | [0170](./0170-private-is-the-only-control-on-a-wishlist-book.md) | `private` is the only control: a wishlist book publishes unless it is private |
 | [0171](./0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md) | The smoke gate is replaced by a three-device BrowserStack check after merge (answers #618) |
 | [0175](./0175-the-abandoned-books-leave-the-main-bookcase-for-one-of-their-own-in-the-room.md) | The abandoned books leave the main bookcase for one of their own in the room: two rows, spine out, the most recent kept (answers #604) |
-| [0178](./0178-the-room-is-closed-by-its-own-wall-pieces-and-the-camera-comes-in-at-the-box.md) | The room is closed by its own wall pieces (answers #620, #626) |
-| [0180](./0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md) | A theme is a room, and the visitor picks it from a fixed list: the id is checked before it is used, the pick is remembered, the picker is hidden while one room exists (answers #606) |
-| [0185](./0185-two-fingers-pan-the-room-and-a-pinch-or-a-pan-is-decided-once-per-touch.md) | Two fingers pan the room, and a touch is a pinch or a pan, decided once; a right-drag and a shift-drag pan too (answers #632) |
-| [0188](./0188-one-finger-turns-the-room-the-other-way-from-a-mouse.md) | One finger turns the room the other way from a mouse; the mouse is unchanged (answers #635) |
+| [0178](./0178-the-room-is-closed-by-its-own-wall-pieces-and-the-camera-comes-in-at-the-box.md) | The room is closed by its own wall pieces, and its opening view comes in along the line of sight (answers #620) |
+| [0180](./0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md) | A theme is a room, and the visitor picks it from a fixed list: the id is checked before it is used, the pick is remembered, the picker is not built for a list of one (answers #606) |
 | [0192](./0192-the-room-turns-pans-and-zooms-with-orbitcontrols-about-an-anchor-at-the-centre-of-the-screen.md) | The room turns, pans and zooms with `OrbitControls` as it ships, about an anchor picked at the centre of the screen (answers #637) |
 | [0193](./0193-the-room-is-a-cutaway-the-camera-may-stand-outside-it-and-its-walls-are-drawn-from-the-inside.md) | The room is a cutaway: the camera may stand outside it, and its walls are drawn from the inside |
 | [0196](./0196-issues-and-specs-live-on-linear.md) | Issues live on Linear, and pull requests stay on GitHub |
