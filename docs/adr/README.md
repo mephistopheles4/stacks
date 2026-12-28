@@ -116,7 +116,7 @@ Two other files hold what these deliberately do not:
 | [0021](./0021-audible-via-libation.md) | Audible via Libation, not Audiobookshelf |
 | [0022](./0022-invariants-get-gates.md) | The invariants get gates, and the gates get a scoreboard |
 | [0023](./0023-ci-shape.md) | CI: one required check named `gates`, on `pull_request` |
-| [0024](./0024-decision-record-is-adrs.md) | The decision record is ADRs, extracted from a chronological log |
+| [0024](./0024-decision-record-is-adrs.md) | The decision record is ADRs, and a page says only what holds now |
 | [0025](./0025-history-not-rewritten.md) | The git history was checked by inspection, and not rewritten |
 | [0026](./0026-constitution-is-gated-not-duplicated.md) | The constitution is AGENTS.md's invariants, gated rather than duplicated |
 | [0027](./0027-deploy-check-reports-refusal.md) | The deploy's live check reports what it cannot verify, and is never routed around |
