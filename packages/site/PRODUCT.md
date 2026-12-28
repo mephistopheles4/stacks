@@ -4,7 +4,7 @@
 
 The Stacks site, for the [impeccable](https://github.com/pbakaus/impeccable) design skill. Only
 the Markdown lint reads this file. What the whole project is lives in
-[`AGENTS.md`](../../AGENTS.md) and [`docs/library-brief.md`](../../docs/library-brief.md); where they
+[`AGENTS.md`](../../AGENTS.md) and the [`README`](../../README.md#goals); where they
 and this file disagree, they win. How the site looks is in [`DESIGN.md`](DESIGN.md).
 
 ## Platform
