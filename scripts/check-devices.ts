@@ -8,8 +8,8 @@
  *     --dist <dir>      the fixture build to serve, already judged by `scripts/build-device-fixture.ts`
  *     --out <dir>       where the five screenshots go: pixel.png, iphone.png, desktop.png, and
  *                       -scriptorium.png for each phone
- *     --binary <path>   the BrowserStack Local binary; `scripts/check-local-binary.ts --out <path>`
- *                       fetches this system's and checks who signed for it
+ *     --binary <path>   the BrowserStack Local binary; by hand, the main checkout's copy, which
+ *                       `scripts/check-local-binary.ts --shared` fetches and checks
  *     --key-file        read the user and key from ~/.config/browserstack.env, for a run by hand;
  *                       without it they come from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY
  *     --port <number>   the one port the tunnel carries (8766)

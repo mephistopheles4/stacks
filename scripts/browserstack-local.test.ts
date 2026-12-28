@@ -190,26 +190,32 @@ describe('which program the bridge starts', () => {
   const withoutPath = (): void => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'entry.ts']);
   };
-
-  it('starts the main checkout’s copy when no path is named', async () => {
-    withoutPath();
+  const putShared = (): string => {
     const shared = sharedBinary(root);
     mkdirSync(dirname(shared), { recursive: true });
     writeFileSync(shared, '');
+    return shared;
+  };
+
+  it('starts the main checkout’s copy when no path is named', async () => {
+    withoutPath();
+    const shared = putShared();
     await open({ endsAtOnce: true }).ended;
     expect(started.map(({ binary }) => binary)).toEqual([shared]);
   });
 
-  it('starts nothing when that copy is missing, and gives the command that fetches it', async () => {
+  it('opens nothing when that copy is missing, and gives the command that fetches it', async () => {
     withoutPath();
     expect(await open({ endsAtOnce: true }).ended).toBe('exit 1');
+    expect(served).toEqual([]);
     expect(started).toEqual([]);
     const said = vi.mocked(console.error).mock.calls.join('\n');
     expect(said).toContain(sharedBinary(root));
     expect(said).toContain('node scripts/check-local-binary.ts --shared');
   });
 
-  it('starts the program a path names', async () => {
+  it('starts the program a path names, with the shared copy there too', async () => {
+    putShared();
     await open({ endsAtOnce: true }).ended;
     expect(started.map(({ binary }) => binary)).toEqual([join(root, 'program')]);
   });

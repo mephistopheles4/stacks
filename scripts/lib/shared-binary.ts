@@ -3,9 +3,7 @@
  *
  * Windows asks about network connections once per program path, so a copy in each worktree asks
  * again each time. The copy therefore lives in the main checkout.
- *
- * ⚠️ Not in `browserstack-local.ts`: `check-devices.ts` imports that beside the key, and this file
- * reaches `mainCheckout`, which starts git (`key-job.test.ts`).
+ * The callers pass that folder in: finding it starts git.
  */
 import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -32,7 +30,7 @@ export function binaryDestination(
     return 'the one argument is --shared or --out <path>';
   }
   if (platform === 'darwin') {
-    return 'on macOS there is no program this can check: BrowserStack signs its list for Linux builds only';
+    return 'on macOS there is no program this can check: BrowserStack signs its list for Linux builds only; start the bridge with --binary <path>';
   }
   if (main === undefined) return 'git names no main checkout here; use --out <path>';
   return { path: sharedBinary(main, platform) };

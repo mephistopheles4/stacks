@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -34,7 +42,11 @@ describe('binaryDestination', () => {
   });
 
   it('refuses --shared on macOS, where the checked program is the Linux one', () => {
-    expect(binaryDestination(['--shared'], '/main', 'darwin')).toContain('macOS');
+    expect(binaryDestination(['--shared'], '/main', 'darwin')).toContain('--binary');
+  });
+
+  it('refuses --shared where git names no main checkout', () => {
+    expect(typeof binaryDestination(['--shared'], undefined, 'linux')).toBe('string');
   });
 });
 
@@ -48,6 +60,24 @@ describe('keepBinary', () => {
       expect(readFileSync(kept, 'utf8')).toBe(text);
     }
     expect(readdirSync(join(kept, '..'))).toEqual(['program']);
-    expect(existsSync(checked)).toBe(true);
+  });
+
+  it('never writes into the copy that is there, and cleans up when it cannot replace it', () => {
+    const checked = join(root, 'checked');
+    const kept = join(root, 'program');
+    const sameFile = join(root, 'same-file');
+    writeFileSync(checked, 'new');
+    writeFileSync(kept, 'old');
+    linkSync(kept, sameFile);
+    keepBinary(checked, kept);
+    expect(readFileSync(sameFile, 'utf8')).toBe('old');
+
+    const folder = join(root, 'in-the-way');
+    mkdirSync(join(folder, 'full'), { recursive: true });
+    const before = readdirSync(root);
+    expect(() => {
+      keepBinary(checked, folder);
+    }).toThrow();
+    expect(readdirSync(root)).toEqual(before);
   });
 });
