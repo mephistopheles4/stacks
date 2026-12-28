@@ -1,8 +1,12 @@
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ROOM_MIN_ROWS, SHELF } from './bookcase.ts';
 import { FOV } from './framing.ts';
-import { type Box, frameRoom, type Vec3 } from './room-data.ts';
+import { bookcaseBox, type Box, frameRoom, type Vec3 } from './room-data.ts';
+import { roomEntry, roomGlbUrl, roomsListed } from './room-mode.ts';
+import { BOOKCASE_STANDOFF } from './room-walk.ts';
 import { createRoomOrbit } from './room-orbit.ts';
 
 const box: Box = { min: [-7.4, 0.5, -0.2], max: [9.4, 10.5, 12.452] };
@@ -416,6 +420,45 @@ describe('the camera in a room (#637)', () => {
   });
 });
 
+/** The main bookcase's space in every listed room, as the page hands it to the walk. */
+const bookcases = roomsListed().map(({ id }): [string, Box] => {
+  const file = readFileSync(
+    new URL(`../../public${roomGlbUrl(id, roomEntry(id))}`, import.meta.url),
+  );
+  const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString('utf8')) as {
+    nodes: { name?: string; translation?: Vec3; extras?: Record<string, unknown> }[];
+  };
+  const node = json.nodes.find(({ name }) => name === 'slot_bookcase');
+  const slot = {
+    position: node?.translation ?? ([0, 0, 0] as const),
+    rotationY: 0,
+    quaternion: [0, 0, 0, 1] as const,
+    extras: node?.extras ?? {},
+  };
+  const space = bookcaseBox(slot, ROOM_MIN_ROWS * SHELF.rowHeight, BOOKCASE_STANDOFF);
+  if (space === undefined) throw new Error(`${id} has no bookcase to stop at`);
+  return [id, space];
+});
+
+/** Whether the straight way from `a` to `b` goes through `space`, by more than a face's thickness. */
+const goesThrough = (space: Box, a: readonly number[], b: readonly number[]): boolean => {
+  let enter = 0;
+  let leave = 1;
+  for (const axis of [0, 1, 2] as const) {
+    const first = space.min[axis] + 1e-6;
+    const last = space.max[axis] - 1e-6;
+    const d = b[axis]! - a[axis]!;
+    if (d === 0) {
+      if (a[axis]! <= first || a[axis]! >= last) return false;
+      continue;
+    }
+    const [t1, t2] = [(first - a[axis]!) / d, (last - a[axis]!) / d];
+    enter = Math.max(enter, Math.min(t1, t2));
+    leave = Math.min(leave, Math.max(t1, t2));
+  }
+  return enter < leave;
+};
+
 describe('the camera stays within bounds (#637)', () => {
   const faces: [string, 0 | 1 | 2, 1 | -1][] = [
     ['east', 0, 1],
@@ -577,6 +620,126 @@ describe('the camera stays within bounds (#637)', () => {
       face.frames(5, 100);
       expect(at(face)[2]).toBeCloseTo(shelves.max[2] + 3, 6);
     });
+
+    it('stops a slanting step where it meets it, and the view does not swing', () => {
+      const r = looking([1, 8, 6], [0, -0.6, -0.8]);
+      r.key('keydown', 'KeyW');
+      r.frames(20, 100);
+      [1, 5.9, shelves.max[2]].forEach((v, axis) => {
+        expect(at(r)[axis]).toBeCloseTo(v, 6);
+      });
+      expectLooking(r, [0, -0.6, -0.8]);
+
+      const side = looking([-6, 5, 5], [0.8, 0, -0.6]);
+      side.key('keydown', 'KeyW');
+      side.frames(20, 100);
+      expect(inside(side)).toBe(false);
+      expectLooking(side, [0.8, 0, -0.6]);
+    });
+
+    for (const [id, space] of bookcases) {
+      const middle = [0, 1, 2].map((a) => (space.min[a]! + space.max[a]!) / 2);
+      const half = [0, 1, 2].map((a) => (space.max[a]! - space.min[a]!) / 2);
+      /** 400 ways at it, from all round it: at its sides, its edges and its corners. */
+      const ways = Array.from({ length: 400 }, (_, i) => {
+        const up = 0.9 - (1.8 * (i + 0.5)) / 400;
+        const round = i * Math.PI * (3 - Math.sqrt(5));
+        const out = [
+          Math.cos(round) * Math.sqrt(1 - up * up),
+          up,
+          Math.sin(round) * Math.sqrt(1 - up * up),
+        ];
+        // aimed at a different part of it each time, now and then exactly at a corner or an edge
+        const aim = [i % 5, (i >> 2) % 5, (i >> 4) % 5].map((n) => (n - 2) / 2);
+        const from = [0, 1, 2].map((a) => middle[a]! + out[a]! * (half[a]! + 3));
+        const to = [0, 1, 2].map((a) => middle[a]! + aim[a]! * half[a]!);
+        return { from, to } as unknown as Record<'from' | 'to', [number, number, number]>;
+      });
+
+      it(`${id}: a walk held at it from any side never gets through, at any frame rate`, () => {
+        for (const ms of [16, 100]) {
+          const through = ways.filter(({ from, to }) => {
+            const r = room(from, to, { keepOut: [space] });
+            r.frames(1, ms);
+            r.key('keydown', 'KeyW');
+            r.key('keydown', 'ShiftLeft');
+            let was = at(r);
+            for (let t = 0; t < 1600; t += ms) {
+              r.frames(1, ms);
+              if (goesThrough(space, was, at(r))) return true;
+              was = at(r);
+            }
+            return false;
+          });
+          expect(through).toEqual([]);
+        }
+      });
+
+      it(`${id}: a visitor who walked up to it can walk away again`, () => {
+        for (const { from, to } of ways) {
+          const r = room(from, to, { keepOut: [space] });
+          r.frames(1);
+          r.key('keydown', 'KeyW');
+          r.frames(12, 100);
+          r.key('keyup', 'KeyW');
+          const stood = at(r);
+          r.key('keydown', 'KeyS');
+          r.frames(5, 100);
+          expect(r.view.position.distanceTo(new THREE.Vector3(...stood))).toBeCloseTo(3, 5);
+        }
+      });
+
+      for (const how of ['a key', 'a drag'] as const) {
+        it(`${id}: turning by ${how} while walking never carries the camera through it, or holds the view still`, () => {
+          // a turn may cut a corner of the space it stands off by, never reach the case
+          const skin = BOOKCASE_STANDOFF / 2;
+          const deep: Box = {
+            min: [space.min[0] + skin, space.min[1] + skin, space.min[2] + skin],
+            max: [space.max[0] - skin, space.max[1] - skin, space.max[2] - skin],
+          };
+          for (const [ms, hit] of [
+            [16, 6],
+            [33, 2],
+            [100, 6],
+            [100, 12],
+          ] as const) {
+            const bad = ways.filter(({ from, to }) => {
+              const r = room(from, to, { keepOut: [space], hit });
+              // no momentum, so each frame is one move and the way it took is a straight line
+              r.controls.enableDamping = false;
+              r.frames(1, ms);
+              let x = 640;
+              if (how === 'a drag') r.send('pointerdown', { ...mouse, clientX: x, clientY: 400 });
+              /** One frame after `act`: whether the camera stayed out of the case on the way. */
+              const clear = (act: () => void): boolean => {
+                const was = at(r);
+                act();
+                r.frames(1, ms);
+                return !goesThrough(deep, was, at(r)) && !goesThrough(space, at(r), at(r));
+              };
+              const looked = new THREE.Vector3();
+              const looks = new THREE.Vector3();
+              for (let t = 0; t < 2400; t += ms) {
+                const walked = clear(() => r.key('keydown', 'KeyW'));
+                r.key('keyup', 'KeyW');
+                r.view.getWorldDirection(looked);
+                const turned = clear(() => {
+                  if (how === 'a drag') {
+                    x += ms / 2;
+                    r.send('pointermove', { ...mouse, clientX: x, clientY: 400 });
+                  } else r.key('keydown', 'KeyQ');
+                });
+                if (!walked || !turned) return true;
+                r.key('keyup', 'KeyQ');
+                if (r.view.getWorldDirection(looks).distanceTo(looked) < 1e-4) return true;
+              }
+              return false;
+            });
+            expect(bad).toEqual([]);
+          }
+        });
+      }
+    }
 
     it('a drag all the way round never puts the camera in it, on what it looks at, or farther off', () => {
       const away = 3;
@@ -856,6 +1019,31 @@ describe('the keyboard (#637)', () => {
     t += 100;
     orbit.step();
     expect(view.position.z).toBeCloseTo(7.4, 6);
+  });
+
+  it('letting go of one key leaves the others down', () => {
+    const r = room([1, 5, 8], [1, 5, 2]);
+    r.key('keydown', 'KeyW', { key: 'w' });
+    r.key('keydown', 'KeyD', { key: 'd' });
+    r.key('keyup', 'KeyD', { key: 'd' });
+    r.frames(5, 100);
+    expect(r.view.position.x).toBeCloseTo(1, 6);
+    expect(r.view.position.z).toBeCloseTo(5, 6);
+  });
+
+  it('on a Mac, letting go of Cmd stops the walk, and a key pressed with it starts none', () => {
+    const r = room([1, 5, 8], [1, 5, 2]);
+    r.key('keydown', 'KeyW', { key: 'w' });
+    r.key('keydown', 'MetaLeft', { key: 'Meta', metaKey: true });
+    // W is let go here, and a Mac sends nothing for it
+    r.key('keyup', 'MetaLeft', { key: 'Meta' });
+    r.key('keydown', 'KeyD', { key: 'd', metaKey: true });
+    const stood = at(r);
+    r.frames(20);
+    expect(r.view.position.distanceTo(new THREE.Vector3(...stood))).toBeLessThan(1e-9);
+    r.key('keydown', 'KeyW', { key: 'w' });
+    r.frames(5, 100);
+    expect(r.view.position.z).toBeCloseTo(5, 6);
   });
 
   it('a key held when a book is picked up is no longer held when it is put back', () => {

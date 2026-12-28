@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { chooseAnchor, panSpeedFor, zoomScaleFor } from './room-anchor.ts';
 import { type Box, type Vec3, clampInto } from './room-data.ts';
-import { WALK_PER_NOTCH, WALK_PER_PINCH_PIXEL, notchesOf } from './room-walk.ts';
+import { BOOKCASE_STANDOFF, WALK_PER_NOTCH, WALK_PER_PINCH_PIXEL, notchesOf } from './room-walk.ts';
 
 type Listening = Pick<HTMLElement, 'addEventListener' | 'removeEventListener'>;
 
@@ -42,13 +42,25 @@ const SAMPLES = 48;
 /** The centre pick runs at most this often while a pinch or a wheel walks, in milliseconds. */
 const PICK_EVERY_MS = 100;
 
-/** Within this of a keep-out face a camera counts as standing on it, not inside. */
+/** Within this of a keep-out face a camera counts as standing on it, not inside: a stop there is never exact. */
 const FACE = 1e-9;
+/** A turn's step may cut this far into a corner of a keep-out, which stands off the bookcase by twice it. */
+const CORNER = BOOKCASE_STANDOFF / 2;
+/** The first and the last place along `axis` deeper in `space` than `skin`. Every keep-out rule reads its faces here. */
+const depths = (space: Box, axis: number, skin = FACE): [number, number] => [
+  space.min[axis]! + skin,
+  space.max[axis]! - skin,
+];
+/** Whether `p` is in `space` and not merely on its face. */
+const within = (space: Box, p: Vec3): boolean =>
+  p.every((v, axis) => {
+    const [first, last] = depths(space, axis);
+    return v > first && v < last;
+  });
 
 /** A point inside `space` is moved out through its nearest face. */
 function pushOut(space: Box, p: Vec3): Vec3 {
-  const inside = [0, 1, 2].every((a) => p[a]! > space.min[a]! && p[a]! < space.max[a]!);
-  if (!inside) return p;
+  if (!within(space, p)) return p;
   let best = { axis: 0, to: p[0] };
   let least = Infinity;
   for (const axis of [0, 1, 2]) {
@@ -69,28 +81,31 @@ function pushOut(space: Box, p: Vec3): Vec3 {
  * `to`, or the first place along the line from `from` that meets a box in `spaces`. A step longer than a
  * keep-out is thick would otherwise land past it, where `pushOut` finds nothing to push. A `from` on a
  * face, as a move that stopped there leaves it, goes no farther in; one well inside is left to `pushOut`,
- * so a camera in a keep-out can still get out.
+ * so a camera in a keep-out can still get out. A line that goes no deeper than `skin` meets nothing.
  */
-function stopAtKeepOut(spaces: readonly Box[], from: Vec3, to: Vec3): Vec3 {
+function stopAtKeepOut(spaces: readonly Box[], from: Vec3, to: Vec3, skin = FACE): Vec3 {
   let stop = 1;
   for (const space of spaces) {
-    if ([0, 1, 2].every((a) => from[a]! > space.min[a]! + FACE && from[a]! < space.max[a]! - FACE))
-      continue;
+    if (within(space, from)) continue;
+    // the line meets the box where it goes deeper than a face, and stops at the face itself
+    let meets = 0;
     let enter = 0;
     let leave = 1;
     for (const a of [0, 1, 2]) {
       const d = to[a]! - from[a]!;
+      const [first, last] = depths(space, a, skin);
       if (Math.abs(d) < 1e-12) {
         // not moving on this axis: the line is in the box only if it already stands between its faces
-        if (from[a]! <= space.min[a]! || from[a]! >= space.max[a]!) leave = -1;
+        if (from[a]! <= first || from[a]! >= last) leave = -1;
         continue;
       }
-      const t1 = (space.min[a]! - from[a]!) / d;
-      const t2 = (space.max[a]! - from[a]!) / d;
-      enter = Math.max(enter, Math.min(t1, t2));
-      leave = Math.min(leave, Math.max(t1, t2));
+      const near = d > 0 ? first : last;
+      const far = d > 0 ? last : first;
+      meets = Math.max(meets, (near - from[a]!) / d);
+      leave = Math.min(leave, (far - from[a]!) / d);
+      enter = Math.max(enter, ((d > 0 ? space.min[a]! : space.max[a]!) - from[a]!) / d);
     }
-    if (enter < leave) stop = Math.min(stop, enter);
+    if (meets < leave) stop = Math.min(stop, enter);
   }
   return stop === 1
     ? to
@@ -259,13 +274,12 @@ export function createRoomOrbit(
     settle();
   };
 
-  const free = (p: Vec3): boolean =>
-    !keepOut.some((s) => p.every((v, a) => v > s.min[a]! && v < s.max[a]!));
+  const free = (p: Vec3): boolean => !keepOut.some((space) => within(space, p));
 
   /**
    * A turn. The anchor stays and the camera stands `wished` from it, or as near as the main bookcase's
    * keep-out allows along the line to the anchor; past the outer limit it slides along it. Nearer than
-   * `TURN_IN_PLACE` it stops coming in: the camera stays where it was last settled and the rest of the drag turns
+   * `TURN_IN_PLACE`, or with the bookcase in the way, it stops coming in: the camera stays where it was last settled and the rest of the drag turns
    * the view about it, so the bookcase never holds a drag still.
    */
   const confineTurn = (box: Box): void => {
@@ -285,8 +299,11 @@ export function createRoomOrbit(
         break;
       }
     }
-    if (reach * wished >= TURN_IN_PLACE) {
-      camera.position.set(...clampInto(box, along(reach)));
+    const place = along(reach);
+    // about an anchor that a walk carried beyond the bookcase, one step can reach its other side
+    const through = stopAtKeepOut(keepOut, at(settled), place, CORNER) !== place;
+    if (reach * wished >= TURN_IN_PLACE && !through) {
+      camera.position.set(...clampInto(box, place));
       // the slide along the outer limit left the line `OrbitControls` pointed the camera down
       camera.lookAt(controls.target);
       return;
@@ -405,7 +422,11 @@ export function createRoomOrbit(
     };
     // a key let go always lets go, whatever has focus by then: it was taken when it went down
     const onKeyUp = (event: Event): void => {
-      keys.delete((event as KeyboardEvent).code);
+      const { code, key } = event as KeyboardEvent;
+      // a Mac sends no keyup for a key let go while Cmd is down, so Cmd's own lets them all go;
+      // one still held comes back with its next repeat
+      if (key === 'Meta') keys.clear();
+      else keys.delete(code);
     };
     const onBlur = (): void => {
       keys.clear();
