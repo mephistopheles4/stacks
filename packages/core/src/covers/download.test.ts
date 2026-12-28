@@ -86,6 +86,12 @@ describe('G18 — download refuses what it should not decode', () => {
     expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
   });
 
+  it('refuses a response that calls itself a page, whatever its bytes are', async () => {
+    stubFetch(respondWith(await realCover(), { 'content-type': 'text/html' }));
+
+    expect(await download(URL_UNDER_TEST, BOOK)).toBeUndefined();
+  });
+
   it('refuses non-image bytes even when the header claims an image', async () => {
     // The header is the server's claim; the bytes are the thing sharp parses.
     const html = Buffer.from(`<!doctype html><title>Nope</title>${'x'.repeat(2000)}`);
@@ -309,6 +315,11 @@ describe('G18 — download fetches a cover only over https, from the named host'
     expect(bytes?.length).toBe(cover.length);
     expect(fetch).toHaveBeenCalledTimes(3);
     expect(console.warn).not.toHaveBeenCalled();
+    // Every hop, and not the first alone: `fetch` checks no host of its own.
+    for (const [, init] of vi.mocked(fetch).mock.calls) {
+      expect(init?.redirect).toBe('manual');
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    }
   });
 
   it('gives up on a redirect loop', async () => {
@@ -336,6 +347,18 @@ describe('looksLikeImage', () => {
   it('refuses anything shorter than a signature', async () => {
     expect(looksLikeImage(Buffer.from([0xff, 0xd8, 0xff]))).toBe(false);
     expect(looksLikeImage(Buffer.alloc(0))).toBe(false);
+  });
+
+  it.each([
+    ['its second byte', [0xff, 0x00, 0xff]],
+    ['its first byte', [0x00, 0xd8, 0xff]],
+    ['its third byte', [0xff, 0xd8, 0x00]],
+  ])('refuses a JPEG signature with %s wrong', (_, start) => {
+    expect(looksLikeImage(Buffer.concat([Buffer.from(start), Buffer.alloc(20)]))).toBe(false);
+  });
+
+  it('refuses WebP’s name outside a RIFF container', () => {
+    expect(looksLikeImage(Buffer.from('JUNK\0\0\0\0WEBPVP8 ', 'latin1'))).toBe(false);
   });
 
   it('refuses a RIFF container that is not WebP', async () => {

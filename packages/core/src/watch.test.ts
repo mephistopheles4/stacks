@@ -1,4 +1,8 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { until } from '../../../gates/test-kit.ts';
 import { isRebuildTrigger, watchVault, type Closeable } from './watch.ts';
 
 describe('isRebuildTrigger', () => {
@@ -116,5 +120,27 @@ describe('watchVault', () => {
     const handle = watchVault('/vault', vi.fn(), { watcher: watcher.factory });
     handle.close();
     expect(watcher.closed).toBe(true);
+  });
+});
+
+describe('watchVault, on a real folder', () => {
+  it('rebuilds for a note saved in a folder inside the vault', async () => {
+    const vault = await mkdtemp(join(tmpdir(), 'stacks-watch-'));
+    const note = join(vault, 'Library', 'A.md');
+    await mkdir(join(vault, 'Library'));
+    await writeFile(note, 'before');
+    const onChange = vi.fn();
+    const handle = watchVault(vault, onChange, { debounceMs: 1 });
+
+    try {
+      // Saved again until it is seen: the system says nothing when it starts to watch.
+      await until(async () => {
+        await writeFile(note, String(Math.random()));
+        expect(onChange).toHaveBeenCalled();
+      });
+    } finally {
+      handle.close();
+      await rm(vault, { recursive: true, force: true });
+    }
   });
 });

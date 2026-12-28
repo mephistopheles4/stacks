@@ -87,7 +87,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C32.** A picture too wide to be one cover is passed over for the next candidate, and kept only when nothing better downloads. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "passes over a jacket spread for the next candidate" · "keeps a spread rather than leaving the book bare".
 
-**C33.** A near-white, near-flat picture counts as blank, and a pale cover does not. Test: [`blank.test.ts`](../../../packages/core/src/covers/blank.test.ts), "rejects a near-white, near-featureless image" · "keeps a pale cover that still has something on it". That the downloader skips a blank one is held by no test.
+**C33.** A near-white, near-flat picture counts as blank, and a pale cover does not. Test: [`blank.test.ts`](../../../packages/core/src/covers/blank.test.ts), "rejects a near-white, near-featureless image" · "keeps a pale cover that still has something on it". The downloader skips a blank one. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "passes over a blank card, and keeps none when there is nothing else".
 
 **C34.** `cover_source` names the provider of the URL that was kept. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "records the provider of the URL that won, not the one asked first".
 
