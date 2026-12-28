@@ -37,16 +37,9 @@ import { readRepoFile, REPO_ROOT } from './repo.ts';
  * A nightly record written a minute ago — every gated series, so G39
  * (`metrics-freshness`) has nothing to refuse on.
  *
- * ⚠️ **This gate expired once without it.** The freshness check runs *before*
- * the vault refusal this file uses as its sentinel, and for three days after
- * the spine landed it let an empty store through as the dated bootstrap. On
- * day three every scratch repository here — which held no record at all —
- * became a stale one, and four rows went red on a calendar rather than a diff:
- * on `main`, on every pull request, and on the nightly whose record would have
- * cleared it, which runs this suite first and so could not write one. G39's
- * own header had named the trap — *a green that quietly becomes false three
- * days after the spine landed* — for its own assertions, and this file was the
- * one it did not reach.
+ * ⚠️ **This gate went red on a calendar once without it.** The freshness check
+ * runs *before* the vault refusal this file uses as its sentinel, and it refuses
+ * an empty store, which is what every scratch repository here would hold.
  */
 function freshNightly(): { name: string; document: string } {
   const timestamp = Math.floor(Date.now() / 1000) - 60;
@@ -143,8 +136,11 @@ function repoOn(branch: string): string {
   // An unborn branch has no HEAD to abbreviate — `rev-parse` fails, and the
   // guard treats a git failure as "not a checkout" and allows the deploy. So
   // the repo needs a commit before the branch name means anything.
+  writeFileSync(join(dir, 'tracked.txt'), 'committed');
   commit('branch fixture');
   git('branch', '-M', branch);
+  // Its own origin, so the deploy fetches a real main and reaches nothing outside this folder.
+  git('remote', 'add', 'origin', dir);
 
   const record = freshNightly();
   mkdirSync(join(dir, RECORD_DIR), { recursive: true });
@@ -183,13 +179,25 @@ afterAll(() => {
  * beats `.env`, so this holds on a machine that has a working deploy configured
  * and on CI, which has no `.env` at all.
  */
-function deploy(options: { repo?: string; args?: readonly string[] } = {}): {
+function deploy(
+  options: {
+    repo?: string;
+    args?: readonly string[];
+    script?: 'deploy.ts' | 'deploy-ask.ts';
+    env?: Record<string, string>;
+  } = {},
+): {
   status: number;
   output: string;
 } {
   const result = spawnSync(
     process.execPath,
-    ['--import', 'tsx', join(REPO_ROOT, 'scripts', 'deploy.ts'), ...(options.args ?? [])],
+    [
+      '--import',
+      'tsx',
+      join(REPO_ROOT, 'scripts', options.script ?? 'deploy.ts'),
+      ...(options.args ?? []),
+    ],
     {
       cwd: REPO_ROOT,
       encoding: 'utf8',
@@ -205,6 +213,7 @@ function deploy(options: { repo?: string; args?: readonly string[] } = {}): {
         ...(options.repo === undefined
           ? {}
           : { GIT_DIR: join(options.repo, '.git'), GIT_WORK_TREE: options.repo }),
+        ...options.env,
       },
     },
   );
@@ -326,14 +335,106 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     });
 
     // An override you can stumble into is not one. These are what a
-    // half-remembered flag becomes, all on one run: the script reads each flag
-    // as a whole argv entry (G45), so none of them may clear the guard.
+    // half-remembered flag becomes, all on one run: each is refused by name.
     const { status, output } = deploy({
       repo: OFF_MAIN,
       args: ['--any', '--branch', '--anybranch', '--any_branch'],
     });
     expect(status).toBe(1);
-    expect(output).toContain('not main');
+    expect(output).toContain('"--any", "--branch", "--anybranch", "--any_branch"');
+    expect(output).not.toContain(PAST_THE_STEP);
+  });
+
+  it('refuses an option it does not know before anything else runs, on main too', () => {
+    const { status, output } = deploy({ repo: ON_MAIN, args: ['--dry-rn'] });
+    expect(status).toBe(1);
+    expect(output).toContain('"--dry-rn"');
+    expect(output).toContain('--dry-run');
+    expect(output).not.toContain(PAST_THE_STEP);
+  });
+
+  describe('unsaved changes and a main that is not GitHub’s', () => {
+    const git = (cwd: string, ...args: string[]): void => {
+      execFileSync('git', args, { cwd, stdio: 'ignore', timeout: 60_000 });
+    };
+    /** A checkout on `main` with one file changed since its last commit. */
+    const unsaved = (): string => {
+      const dir = repoOn('main');
+      planted.push(dir);
+      writeFileSync(join(dir, 'tracked.txt'), 'changed');
+      return dir;
+    };
+    /** A checkout whose `main` is not the `main` its origin has. */
+    const outOfDate = (): string => {
+      const [dir, origin] = [repoOn('main'), repoOn('main')];
+      planted.push(dir, origin);
+      // The two were made in the same second, so give origin a commit of its own.
+      git(
+        origin,
+        ...['-c', 'user.name=gate', '-c', 'user.email=gate@example.invalid'],
+        ...['commit', '--allow-empty', '--quiet', '-m', 'merged since'],
+      );
+      git(dir, 'remote', 'set-url', 'origin', origin);
+      return dir;
+    };
+    const planted: string[] = [];
+    afterAll(() => {
+      for (const dir of planted) rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    });
+
+    it('stops a deploy on either, before the trend record', () => {
+      for (const [repo, says] of [
+        [unsaved(), 'not committed'],
+        [outOfDate(), 'not the main on GitHub'],
+      ] as const) {
+        const { status, output } = deploy({ repo });
+        expect(status).toBe(1);
+        expect(output).toContain(`FAILED: `);
+        expect(output).toContain(says);
+        expect(output).not.toContain(PAST_THE_STEP);
+      }
+    });
+
+    it('is said and not refused under --dry-run and --check-only', () => {
+      const repo = unsaved();
+      for (const option of ['--dry-run', '--check-only']) {
+        const { output } = deploy({ repo, args: [option] });
+        expect(output, option).toContain('a deploy would stop here: files here have changes');
+        expect(output, option).toContain(PAST_THE_STEP);
+      }
+    });
+
+    it('stops deploy:ask too, and is only said by its dry run', () => {
+      // No SITE_URL, so a run past this check ends at the next one and never reaches `cf`.
+      const env = { SITE_URL: '', STACKS_ZONE: '' };
+      const repo = unsaved();
+      const refused = deploy({ repo, script: 'deploy-ask.ts', env });
+      expect(refused.status).toBe(1);
+      expect(refused.output).toContain('FAILED: files here have changes');
+
+      const said = deploy({ repo, script: 'deploy-ask.ts', env, args: ['--dry-run'] });
+      expect(said.output).toContain('a deploy would stop here: files here have changes');
+      expect(said.output).toContain('FAILED: ');
+    });
+  });
+
+  it('lets deploy:ask --ai-off past a GitHub that does not answer, never past unsaved changes', () => {
+    // No SITE_URL, so a run past this check ends at the next one and never reaches `cf`.
+    const env = { SITE_URL: '', STACKS_ZONE: '' };
+    const repo = repoOn('main');
+    execFileSync('git', ['remote', 'set-url', 'origin', join(repo, 'gone')], {
+      cwd: repo,
+      timeout: 60_000,
+    });
+    const ask = (...args: string[]) => deploy({ repo, script: 'deploy-ask.ts', env, args }).output;
+
+    expect(ask()).toContain('FAILED: GitHub did not say');
+    const off = ask('--ai-off');
+    expect(off).not.toContain('GitHub did not say');
+    expect(off).toContain('SITE_URL');
+    writeFileSync(join(repo, 'tracked.txt'), 'changed');
+    expect(ask('--ai-off')).toContain('FAILED: files here have changes');
+    rmSync(repo, { recursive: true, force: true, maxRetries: 5 });
   });
 
   it('names the branch, the site and the override in its refusal', () => {
@@ -458,8 +559,8 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     // so a cost that grows is now red before a merge rather than after one.
     //
     // ⚠️ **#270 blamed the trend record growing from 8 series to 20, and on CI
-    // that cannot be the cost.** A CI checkout has no imported record — so it prints `no record yet` and
-    // renders no series at all. What the budget covers is the spawn itself on
+    // that cannot be the cost.** A CI checkout has no imported record, so it
+    // prints `no record in the local store` and renders no series at all. What the budget covers is the spawn itself on
     // a loaded runner.
     //
     // This test had 30s of its own, set against the whole file's worst observed

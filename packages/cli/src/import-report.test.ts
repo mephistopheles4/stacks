@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FormatNote, ImportResult } from '@stacks/core';
-import { importSummary, outcomeLines } from './import-report.ts';
+import { parseAudibleExport, type FormatNote, type ImportResult } from '@stacks/core';
+import { foundLines, importSummary, outcomeLines } from './import-report.ts';
 
 const shelved = (format?: FormatNote): ImportResult => ({
   outcomes: [
@@ -53,5 +53,54 @@ describe('importReport', () => {
 
   it('says what a dry run would add', () => {
     expect(report(undefined, true)).toContain('would add 0');
+  });
+});
+
+describe('what an export holds', () => {
+  const books = [{ Title: 'Harbour Lights' }, { Title: 'Lanterns' }];
+
+  it('says how many records were left out, and nothing about them', () => {
+    const data = [...books, { AuthorNames: 'Mara Vell' }, { Title: ' ' }];
+    const lines = foundLines(data, parseAudibleExport(data).length);
+    expect(lines).toEqual(['2 book(s) in the export', '2 record(s) left out: no title']);
+  });
+
+  it('says nothing of it when every record is a book', () => {
+    expect(foundLines(books, parseAudibleExport(books).length)).toHaveLength(1);
+  });
+});
+
+describe('what became of each book', () => {
+  it('names every book in a line of its own', () => {
+    expect(outcomeLines({ kind: 'added', title: 'Harbour Lights', path: 'x.md' })).toEqual([
+      '  + Harbour Lights',
+    ]);
+    expect(outcomeLines({ kind: 'would-add', title: 'Harbour Lights' })).toEqual([
+      '  + Harbour Lights  (dry run)',
+    ]);
+    const [failed, ...rest] = outcomeLines({
+      kind: 'failed',
+      title: 'Harbour Lights',
+      reason: 'invented reason',
+    });
+    expect(failed).toMatch(/Harbour Lights.*invented reason/);
+    expect(rest).toEqual([]);
+    expect(outcomeLines({ kind: 'duplicate', title: 'Lanterns A', existing: 'Lanterns' })).toEqual([
+      expect.stringMatching(/Lanterns A.*"Lanterns"/),
+    ]);
+  });
+
+  it('says a format was added, or left off for the wishlist, and asks for nothing', () => {
+    const added = report({ state: 'added', formats: ['audiobook'] });
+    expect(added).toMatch(/added to its formats: audiobook/);
+    const wished = report({ state: 'wishlist', formats: ['audiobook'] });
+    expect(wished).toContain('wishlist');
+    expect(added + wished).not.toContain('by hand');
+  });
+
+  it('counts what was added, skipped and failed', () => {
+    const counted: ImportResult = { outcomes: [], added: 3, duplicates: 2, failed: 1 };
+    const [line] = importSummary(counted, {});
+    expect(line).toMatch(/^added 3\b.*\b2 already shelved.*\b1 failed/);
   });
 });

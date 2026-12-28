@@ -73,6 +73,19 @@ describe('catalogueLine', () => {
     );
   });
 
+  it('never tells the model that a book being read, or one given up, was finished', () => {
+    const dates = { started: '2024-01-01', finished: '2024-02-01' };
+    expect(catalogueLine(book('a', { ...dates, status: 'reading' }))).toBe(
+      '"Title a": reading, started 2024-01-01; no Thoughts written.',
+    );
+    expect(catalogueLine(book('b', { finished: '2020-01-01', status: 'reading' }))).toBe(
+      '"Title b": reading; no Thoughts written.',
+    );
+    expect(catalogueLine(book('c', { ...dates, status: 'abandoned' }))).toBe(
+      '"Title c": abandoned, 2024-02-01; no Thoughts written.',
+    );
+  });
+
   it('says so when a book has no Thoughts (C30)', () => {
     expect(catalogueLine(book('b'))).toBe('"Title b": read; no Thoughts written.');
   });

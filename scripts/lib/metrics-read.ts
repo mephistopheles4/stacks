@@ -22,9 +22,9 @@
  * one case the check cannot see.
  *
  * **Nothing here reaches git, the network, or the clock.** Every input is a
- * parameter, which is what lets the dated half of the rule be planted at all:
- * the deploy cannot be told what day it is, so *no record 4 days after the
- * spine landed* is observed here rather than through the script.
+ * parameter, which is what lets the bound be planted at all: the deploy cannot
+ * be told what day it is, so *one second past 3 days* is observed here rather
+ * than through the script.
  */
 
 import {
@@ -42,10 +42,9 @@ export const DAY = 86_400;
 /**
  * The staleness bound, in days, for every CI-written series.
  *
- * ⚠️ **Not a fresh number, and the same one in three places.** The ratchet's
- * calibration window breaks on any gap over 3 days and the bootstrap below
- * expires at 3, so **a record too stale to deploy on is exactly a record too
- * stale to calibrate on**. It absorbs a weekend of Actions flakiness, and it
+ * ⚠️ **Not a fresh number, and the same one in two places.** The ratchet's
+ * calibration window breaks on any gap over 3 days, so **a record too stale to
+ * deploy on is exactly a record too stale to calibrate on**. It absorbs a weekend of Actions flakiness, and it
  * learns GitHub's 60-day scheduled-workflow disablement in 3 days rather than
  * in 60.
  *
@@ -59,22 +58,6 @@ export const DAY = 86_400;
  * not exist.
  */
 export const STALE_AFTER_DAYS = 3;
-
-/**
- * The day the trend spine landed — `f8bd379`, `metrics.yml` and the orphan
- * branch, 2026-08-19.
- *
- * ⚠️ **A date, and expiring rather than conditional.** The rollout creates a
- * window in which *no record has ever existed*, and an empty record is
- * maximally stale — so the first `deploy:site` after the spine would refuse,
- * and the first thing this machinery would teach its only user is how to get
- * past it. **The bootstrap exemption is the single most likely thing in this
- * design to become permanent furniture**, a special case whose entire job is
- * suppressing a refusal, which is why it dies on a calendar day rather than on
- * *"until the first record arrives"*. Three missed nightlies is a dead pipe,
- * not a bootstrap.
- */
-export const SPINE_LANDED = '2026-08-19';
 
 /** One sample line, as parsed. */
 export interface Sample {
@@ -194,24 +177,16 @@ export interface StaleSeries {
   newest?: number;
 }
 
-/**
- * What the record is, as a verdict.
- *
- * `bootstrap` prints and does not refuse; every other non-`fresh` kind refuses.
- */
+/** What the record is, as a verdict. Every kind but `fresh` refuses, or warns under `--check-only`. */
 export type RecordVerdict =
   | { kind: 'fresh' }
-  | { kind: 'bootstrap'; days: number }
-  | { kind: 'never'; days: number }
+  /** No record at all, on any day. */
+  | { kind: 'never' }
   | { kind: 'stale'; stale: StaleSeries[] };
 
 /**
  * ⚠️ **`now` is the only injected input, and the absences are deliberate.**
- * An earlier version also took the bound, the spine's date and the series list.
- * Nothing passed any of them — and the bound half-worked, governing staleness
- * while the bootstrap's expiry still read the constant, so an injected 90 would
- * have produced two different answers about the same number. Three knobs no
- * caller turns, one of them wrong: the constants below are the contract, and
+ * The bound and the series list are the contract, so no caller may pass its own;
  * `now` is a parameter because the deploy cannot be told what day it is.
  */
 export interface JudgeInput {
@@ -235,14 +210,9 @@ export const GATED_SERIES: readonly TrendName[] = TREND_SERIES.map((series) => s
  * instrument is dead.
  */
 export function judgeRecord(input: JudgeInput): RecordVerdict {
+  if (input.records.length === 0) return { kind: 'never' };
+
   const bound = STALE_AFTER_DAYS * DAY;
-  const spine = Date.parse(`${SPINE_LANDED}T00:00:00Z`) / 1000;
-
-  if (input.records.length === 0) {
-    const days = Math.floor((input.now - spine) / DAY);
-    return days >= STALE_AFTER_DAYS ? { kind: 'never', days } : { kind: 'bootstrap', days };
-  }
-
   const newest = newestByTrend(input.records);
   const stale: StaleSeries[] = [];
 
