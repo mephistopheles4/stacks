@@ -37,16 +37,9 @@ import { readRepoFile, REPO_ROOT } from './repo.ts';
  * A nightly record written a minute ago — every gated series, so G39
  * (`metrics-freshness`) has nothing to refuse on.
  *
- * ⚠️ **This gate expired once without it.** The freshness check runs *before*
- * the vault refusal this file uses as its sentinel, and for three days after
- * the spine landed it let an empty store through as the dated bootstrap. On
- * day three every scratch repository here — which held no record at all —
- * became a stale one, and four rows went red on a calendar rather than a diff:
- * on `main`, on every pull request, and on the nightly whose record would have
- * cleared it, which runs this suite first and so could not write one. G39's
- * own header had named the trap — *a green that quietly becomes false three
- * days after the spine landed* — for its own assertions, and this file was the
- * one it did not reach.
+ * ⚠️ **This gate went red on a calendar once without it.** The freshness check
+ * runs *before* the vault refusal this file uses as its sentinel, and it refuses
+ * an empty store, which is what every scratch repository here would hold.
  */
 function freshNightly(): { name: string; document: string } {
   const timestamp = Math.floor(Date.now() / 1000) - 60;

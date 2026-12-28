@@ -301,7 +301,7 @@ renumbered, and a row's number is not knowable until it lands.
 | **G26** | `lookup-recall` | a lookup finds books the providers demonstrably have — and still refuses the ones they do not | `gates/lookup-recall.test.ts` + `gates/recall-corpus.ts`, replayed from `fixtures/api/lookup-recall.json` | ✅ |
 | **G27** | `enrich-report` | a command's report accounts for every book it counted | `gates/enrich-report.test.ts`, over `packages/cli/src/enrich-report.ts` | ✅ |
 | **G28** | `no-board-collisions` | no book's board passes through its neighbour's | `packages/site/src/shelf/placement.test.ts` | ✅ |
-| **G39** | `metrics-freshness` | the trend record is fresh **per series**, because one series going quiet while the others stay healthy is the failure the record exists to expose — and an aggregate check cannot see it. A gated series with **no sample at all** refuses exactly as a stale one does, which makes the check parse samples rather than filenames | `gates/metrics-freshness.test.ts` — the refusal is `pnpm deploy:site`'s, driven onto a scratch repository via `GIT_DIR` on G17's idiom; the dated half is `scripts/lib/metrics-read.test.ts`, because the script cannot be told what day it is | ✅ |
+| **G39** | `metrics-freshness` | the trend record is fresh **per series**, because one series going quiet while the others stay healthy is the failure the record exists to expose — and an aggregate check cannot see it. A gated series with **no sample at all** refuses exactly as a stale one does, which makes the check parse samples rather than filenames | `gates/metrics-freshness.test.ts` — the refusal is `pnpm deploy:site`'s, driven onto a scratch repository via `GIT_DIR` on G17's idiom, an empty record included; the 3-day edge is `scripts/lib/metrics-read.test.ts`, because the script cannot be told what day it is | ✅ |
 | **G42** | `dependency-audit` | a dependency with a known high or critical advisory reaching `main` | the `audit` job in `.github/workflows/gates.yml`, running `pnpm audit --audit-level=high` — asserted by the `action-pins` spec, which reads the job, a step that is only that command and can fail the job, and its place in the `gates` aggregator's `needs:`. It is a row because G19 (`constitution-scoreboard`) reads rows only: a job described in a paragraph would sit green and false the day the job was deleted | ✅ |
 | **G44** | `stryker-reporters` | the mutation run's Vitest reporters ↔ the ones a laptop resolves. Vitest appends its `github-actions` reporter **only to a list that resolved empty**, and that reporter's job summary appends to `$GITHUB_STEP_SUMMARY` once per `onTestRunEnd` — once under `pnpm test`, once **per mutant** under Stryker. Over the real scope of ~5900 mutants that is 1054k, past the 1024k GitHub accepts. ⚠️ **Nothing local can catch it**: `GITHUB_ACTIONS` is unset on a developer machine, so the reporter is never added and the file is never written | `gates/stryker-reporters.test.ts` — two clauses, because the option is worth nothing in a file Stryker does not load: the `vitest.configFile` wiring, then a **non-empty** `reporters`. ⚠️ It proves the condition, never Vitest's honouring of it — G40's stated limit | ✅ |
 | **G45** | `deploy-flags` | every flag `pnpm deploy:site` reads is a flag `docs/commands.md` documents, and the reverse. A flag that skips the whole three-gate contract on a path that still uploads must be documented, not left in the implementation alone. ⚠️ **G17 pins which spellings override the branch guard; this row pins the flags that clear the contract.** | `gates/deploy-flags.test.ts` — the roster in both directions, floored at 3 a side so a regex that stops matching cannot pass two empty sets off as agreement, plus a third clause pinning the extraction itself: every `process.argv` occurrence in the script must be a literal `--flag` test, or a flag read some other way is undocumented by construction. That pattern reads either quote form, planted both ways. ⚠️ It pins the roster, **never a flag's reach**: the gate commands sit past step 0 and every harness that drives this script stops there. Reach is held by the comment convention at `fail()`, and named as a comment | ✅ |
@@ -960,26 +960,22 @@ is undefined for a series with no samples, and a series that never emitted is
 precisely the failure this exists to expose. That is what makes the check
 **parse samples**: a filename cannot say which series a run emitted.
 
-**3 days, one number in three places.** The ratchet's calibration window breaks
-on any gap over 3 days and the dated bootstrap expires at 3, so a record too
-stale to deploy on is exactly a record too stale to calibrate on. The bound is a
+**3 days, one number in two places.** The ratchet's calibration window breaks on
+any gap over 3 days, so a record too stale to deploy on is exactly a record too
+stale to calibrate on. **An empty record refuses on any day.** The bound is a
 multiple of the nightly, never of pushes.
 
-⚠️ **What the gate cannot plant is the calendar.** The dated bootstrap expires on
-a day and the deploy has no way to be told what day it is, so *prints at 2 days,
-refuses at 4* is observed against the judgement itself in
-`scripts/lib/metrics-read.test.ts`. What the gate asserts is that the script
-agrees with that judgement **today** — a wiring assertion that cannot expire,
-where an assertion of *does not refuse* would quietly become false once the
-record aged past 3 days.
+⚠️ **What the gate cannot plant is the calendar.** The deploy has no way to be
+told what day it is, so the bound's exact edge, and an empty record on any day,
+are observed against the judgement itself in `scripts/lib/metrics-read.test.ts`.
 
 Observed red is recorded in [`docs/log/2026-08-20-gate-register.md`](log/2026-08-20-gate-register.md), the
 G39 entry.
 
 ⚠️ **A test whose sentinel lies past a dated check inherits that check's
 calendar.** G17 (`deploy-branch`) sat one check *before* the sentinel both files
-share, so a scratch repository with no record at all went red on the day the
-dated bootstrap expired. Its `repoOn` plants a fresh four-series nightly and a
+share, so a scratch repository with no record at all is refused before it gets
+there. Its `repoOn` plants a fresh four-series nightly and a
 `.trend/state.json` that names it, so a run that crosses the branch guard reaches the
 vault refusal and not the freshness one. Every fixture on the path has to satisfy
 the checks it does not mean to test.
