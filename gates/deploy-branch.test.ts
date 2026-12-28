@@ -197,6 +197,9 @@ function deploy(options: { repo?: string; args?: readonly string[] } = {}): {
       env: {
         ...process.env,
         SITE_URL: 'https://example.invalid',
+        // The check fetches the imported commit when this checkout lacks it. Git refuses
+        // any remote but a local folder here, so no test reaches the network (G21).
+        GIT_ALLOW_PROTOCOL: 'file',
         // The zone holding the invented host, set so a zone in this machine's .env is never read.
         STACKS_ZONE: 'example.invalid',
         STACKS_VAULT: join(REPO_ROOT, 'no-such-vault-for-this-gate'),

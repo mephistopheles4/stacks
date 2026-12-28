@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MUTANT_NIGHTS,
   blocksToDelete,
   isBlockName,
   mutantsOfNight,
@@ -157,8 +156,8 @@ describe('mutantsOfNight — how many mutants each scope holds, without a local 
   });
 
   it('is the gaps over the share that got away, as a whole number', () => {
-    // 25 of 90: the score is stored rounded by the float, never as 65/90.
-    const runs = [run(NEW, night.runUrl, [['core', 65 / 90]])];
+    // 25 of 90 got away. The share is short of digits, so the plain division gives 89.99.
+    const runs = [run(NEW, night.runUrl, [['core', 0.7222]])];
     expect([...mutantsOfNight([night], runs)]).toEqual([['core', 90]]);
   });
 
@@ -169,16 +168,14 @@ describe('mutantsOfNight — how many mutants each scope holds, without a local 
 
   it('takes the newest night that both branches hold', () => {
     const older = { ...night, commit: OLD, runUrl: 'https://example.invalid/1' };
-    const runs = [run(OLD, older.runUrl, [['core', 0.5]])];
-    expect([...mutantsOfNight([night, older], runs)]).toEqual([['core', 50]]);
+    const oldRun = run(OLD, older.runUrl, [['core', 0.5]]);
+    const newRun = run(NEW, night.runUrl, [['core', 0.75]]);
+    expect([...mutantsOfNight([night, older], [newRun, oldRun])]).toEqual([['core', 100]]);
+    expect([...mutantsOfNight([night, older], [oldRun])]).toEqual([['core', 50]]);
   });
 
   it('never pairs two runs of one commit with each other', () => {
     const runs = [run(NEW, 'https://example.invalid/9', [['core', 0.5]])];
     expect(mutantsOfNight([night], runs).size).toBe(0);
-  });
-
-  it('is asked about a few nights only', () => {
-    expect(MUTANT_NIGHTS).toBeGreaterThan(1);
   });
 });

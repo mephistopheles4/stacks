@@ -51,8 +51,10 @@ import {
   renderMetrics,
   trendNamesIn,
   type RunFacts,
+  renderSyncStatus,
 } from '../scripts/lib/metrics.ts';
-import { expectFound, markdownSection, readRepoFile, tableCells } from './repo.ts';
+import { SYNC_PROBLEMS } from '../scripts/lib/trend-state.ts';
+import { expectFound, extractAll, markdownSection, readRepoFile, tableCells } from './repo.ts';
 
 const SCOREBOARD = 'docs/gates.md';
 
@@ -347,6 +349,9 @@ describe('G36 — the record says whether the run that wrote it worked', () => {
  * What one file loads when it runs, read off the code Node is left with once it has
  * stripped the types. Stripping throws on an enum or a parameter property, which need
  * a compiler the sync's container does not have.
+ *
+ * ⚠️ **`createRequire` is not seen.** `lib/duplication.ts` finds `jscpd` that way, in
+ * the measuring half, which the sync never calls.
  */
 function loadedBy(path: string): string[] {
   const code = stripTypeScriptTypes(readRepoFile(path));
@@ -355,8 +360,21 @@ function loadedBy(path: string): string[] {
   return [...code.matchAll(statement), ...code.matchAll(call)].map((match) => match[2] ?? '');
 }
 
+describe('G36 — the two tiles on top of the trend page', () => {
+  it('draw only series and problems the sync writes', () => {
+    const page = readRepoFile('grafana/dashboards/trend-layer.json');
+    const written = renderSyncStatus({ blocks: [], syncedAt: 1 }, 1);
+    const names = extractAll(page, /\b(stacks_sync_[a-z_]+)/);
+    const problems = extractAll(page, /problem=\\"([a-z-]+)\\"/);
+
+    expectFound(names, 'sync series on the page', 2);
+    for (const name of names) expect(written).toContain(`# TYPE ${name} gauge`);
+    expect(problems.sort()).toEqual([...SYNC_PROBLEMS].sort());
+  });
+});
+
 describe('G36 — the sync runs in a clone with no install', () => {
-  it('sees a package behind each way of loading one', () => {
+  it('sees a package behind a plain import', () => {
     // Without this, a pattern that stopped matching would report no packages.
     expect(loadedBy('gates/trend-layer.test.ts')).toContain('vitest');
     expect(loadedBy('packages/core/src/covers/sharp.ts')).toContain('sharp');

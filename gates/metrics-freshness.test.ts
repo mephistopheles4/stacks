@@ -36,7 +36,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { DAY, GATED_SERIES, SPINE_LANDED, judgeRecord } from '../scripts/lib/metrics-read.ts';
-import { RECORD_DIR, STATE_FILE } from '../scripts/lib/metrics-record.ts';
+import { RECORD_DIR, STATE_FILE, descends } from '../scripts/lib/metrics-record.ts';
 import {
   COMPLEXITY_SERIES,
   COGNITIVE_SERIES,
@@ -226,7 +226,8 @@ function plantState(repo: string, tip: string): void {
 }
 
 function gitIn(repo: string, ...args: string[]): void {
-  execFileSync('git', args, { cwd: repo, stdio: 'ignore', timeout: 60_000 });
+  const identity = ['-c', 'user.name=gate', '-c', 'user.email=gate@example.invalid'];
+  execFileSync('git', [...identity, ...args], { cwd: repo, stdio: 'ignore', timeout: 60_000 });
 }
 
 afterAll(() => {
@@ -432,9 +433,28 @@ describe(
   },
 );
 
+describe('G39 — what counts as a rewritten branch', () => {
+  it('asks git whether the new tip contains the old one', () => {
+    // `trend-state.test.ts` judges the rewrite with git's answers planted. These are git's.
+    const repo = repoWith(undefined, [nightly(600)]);
+    const root = refAt(repo, 'refs/heads/main');
+    gitIn(repo, 'commit', '--allow-empty', '-m', 'grown', '--quiet');
+    const grown = refAt(repo, 'refs/heads/main');
+    gitIn(repo, 'checkout', '--orphan', 'other', '--quiet');
+    gitIn(repo, 'commit', '--allow-empty', '-m', 'unrelated', '--quiet');
+
+    expect(descends(root, grown, repo)).toBe(true);
+    expect(descends(grown, root, repo)).toBe(false);
+    expect(descends(grown, refAt(repo, 'refs/heads/other'), repo)).toBe(false);
+  });
+});
+
 describe('G39 — one fetch, two messages', { timeout: SPAWN_BUDGET_MS }, () => {
   it('sends you to the sync when the branch has rows the store lacks', () => {
     const repo = repoWith([nightly(4 * DAY)], [nightly(4 * DAY), nightly(600, 'cccccccc')]);
+    const tracked = 'refs/remotes/origin/metrics';
+    gitIn(repo, 'update-ref', tracked, 'refs/heads/main');
+    const before = refAt(repo, tracked);
 
     // Twice, because the first run fetches: a refusal that clears by being hit twice
     // teaches you to get past it (ADR-0060).
@@ -443,6 +463,7 @@ describe('G39 — one fetch, two messages', { timeout: SPAWN_BUDGET_MS }, () => 
       expect(output).toContain('pnpm trend:sync');
       expect(output).not.toContain('actions/workflows/metrics.yml');
     }
+    expect(refAt(repo, tracked), 'the probe has a ref of its own').toBe(before);
   });
 
   it('judges what was imported, whatever a fetch brought since', () => {

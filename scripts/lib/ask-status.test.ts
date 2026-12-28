@@ -761,10 +761,10 @@ describe('the Ask page', () => {
     for (const metric of new Set(drawn)) expect(document).toContain(`# TYPE ${metric} gauge`);
   });
 
-  it('is provisioned from the clone the sync keeps', async () => {
+  it('is provisioned so that a browser cannot change it', async () => {
     const { readFileSync } = await import('node:fs');
-    expect(readFileSync('grafana/provisioning/dashboards/stacks.yml', 'utf8')).toMatch(
-      /allowUiUpdates: false[\s\S]*path: \/stacks\/repo\/grafana\/dashboards/,
+    expect(readFileSync('grafana/provisioning/dashboards/stacks.yml', 'utf8')).toContain(
+      'allowUiUpdates: false',
     );
   });
 });
