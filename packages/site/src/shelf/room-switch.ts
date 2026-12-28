@@ -232,25 +232,27 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
 
   const clickables = lights.map((light): Clickable => {
     const { entry, flames } = light;
-    /** Every place that works this switch: foot and tip in the room, and the point that has to be seen. */
+    /** Every place that works this switch: foot and tip in the room, and the points one of which has to be seen. */
     const places = [
       ...flames.map((flame) => {
         const root = flame.getWorldPosition(new THREE.Vector3());
+        const reach = entry.reach ?? REACH;
         return {
-          foot: root.clone().setY(root.y - (entry.reach ?? REACH)),
+          foot: root.clone().setY(root.y - reach),
           tip: root.clone().setY(root.y + 0.2),
           radius: undefined,
           depth: DEPTH,
-          seen: root,
+          // a flame behind a beam still lights the candle under it, and that candle is what is tapped
+          seen: [root, root.clone().setY(root.y - reach / 2)],
         };
       }),
       ...(entry.spots ?? []).map(({ foot, tip, radius, depth = DEPTH }) => {
         const [a, b] = [new THREE.Vector3(...foot), new THREE.Vector3(...tip)];
-        return { foot: a, tip: b, radius, depth, seen: a.clone().lerp(b, 0.5) };
+        return { foot: a, tip: b, radius, depth, seen: [a.clone().lerp(b, 0.5)] };
       }),
     ];
     const middle = places
-      .reduce((sum, { seen }) => sum.add(seen), new THREE.Vector3())
+      .reduce((sum, { seen }) => sum.add(seen[0]!), new THREE.Vector3())
       .divideScalar(Math.max(1, places.length));
     return {
       id: entry.id,
@@ -263,9 +265,17 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
           const { radius } = place;
           return [{ id: String(i), foot, tip, ...(radius === undefined ? {} : { radius }) }];
         });
-        const on = nearestSwitch([x, y], spots);
-        const place = on === undefined ? undefined : places[Number(on)];
-        return place && inSight(place.seen, place.depth);
+        // the nearest one in sight: a candle behind another does not swallow the tap
+        for (let left = spots; ;) {
+          const on = nearestSwitch([x, y], left);
+          if (on === undefined) return undefined;
+          const { seen, depth } = places[Number(on)]!;
+          for (const point of seen) {
+            const far = inSight(point, depth);
+            if (far !== undefined) return far;
+          }
+          left = left.filter(({ id }) => id !== on);
+        }
       },
       act: () => {
         light.lit = !light.lit;

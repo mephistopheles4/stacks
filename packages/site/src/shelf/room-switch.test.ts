@@ -95,6 +95,28 @@ describe('a tap on a flame', () => {
     expect(stand.hit(...screen(1))).toBeDefined();
   });
 
+  it('works by the candle when something hides its flame', () => {
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.2), new THREE.MeshBasicMaterial());
+    beam.position.set(-1.5, 0.05, 5);
+    group.add(beam);
+    group.updateMatrixWorld(true);
+    expect(mount().desk.hit(...screen(-3, -0.2))).toBeDefined();
+  });
+
+  it('passes by a light out of sight to the next one within reach', () => {
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 9), new THREE.MeshBasicMaterial());
+    wall.position.set(0, 0, 1);
+    group.add(wall);
+    group.updateMatrixWorld(true);
+    const spots = [
+      { foot: [0, 2, 0], tip: [0, 3, 0], radius: 60 },
+      { foot: [0.8, 2, 0], tip: [0.8, 3, 0], radius: 60 },
+    ] as const;
+    const [entry] = mount({ switches: [{ id: 's', label: 'S', flames: [], spots }] }).lights
+      .clickables;
+    expect(entry?.hit(...screen(0.1, 2.5))).toBeDefined();
+  });
+
   it('can be on a place with no flame', () => {
     const shade: RoomSwitch = {
       id: 'shade',
