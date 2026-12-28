@@ -12,6 +12,7 @@ on:
       - .github/workflows/local-binary.yml
       - scripts/check-local-binary.ts
       - scripts/lib/local-binary.ts
+      - scripts/lib/shared-binary.ts
       - scripts/lib/browserstack-signing-key.asc
 
 permissions:

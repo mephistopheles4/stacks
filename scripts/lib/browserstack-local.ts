@@ -48,15 +48,15 @@ export function dropBrowserstack(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 }
 
 export interface LauncherArgs {
-  /** The BrowserStack Local binary, as `scripts/check-local-binary.ts --out` kept it. */
-  readonly binary: string;
+  /** The BrowserStack Local binary `--binary` names; without one, the entry runs the shared copy. */
+  readonly binary: string | undefined;
   /** The tunnel's one port, and the fixture build's. */
   readonly port: number;
   /** Read the key from the credential file, not from the environment. */
   readonly keyFile: boolean;
 }
 
-/** `--binary <path>` is required; `--port <n>` defaults to the check's own. Anything else is refused. */
+/** `--binary <path>` is optional; `--port <n>` defaults to the check's own. Anything else is refused. */
 export function parseLauncherArgs(argv: readonly string[]): LauncherArgs | string {
   let binary: string | undefined;
   let port = DEFAULT_PORT;
@@ -81,7 +81,6 @@ export function parseLauncherArgs(argv: readonly string[]): LauncherArgs | strin
       return `unknown argument at position ${String(at + 1)}`;
     }
   }
-  if (binary === undefined) return '--binary <path to the BrowserStack Local binary> is required';
   return { binary, port, keyFile };
 }
 
@@ -344,7 +343,7 @@ export interface TunnelDeps {
  */
 export async function runTunnel(
   key: Key,
-  args: Pick<LauncherArgs, 'binary' | 'port'>,
+  args: { readonly binary: string; readonly port: number },
   logFile: string,
   deps: TunnelDeps,
   onStarted: (stop: () => void) => void = () => undefined,
