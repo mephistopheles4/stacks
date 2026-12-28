@@ -2,8 +2,8 @@
 
 **Date:** 2026-12-15
 **Status:** accepted. The owner asked to run the evals on the new release ("lets run the eval") and
-accepted the switch after reading the result (`/pact:make-it-so`, 2026-12-15). **Changes**
-[ADR-0136](./0136-ask-the-library-runs-on-deepseek-v4-1-flash.md)'s model id; nothing else in it.
+accepted the switch after reading the result (`/pact:make-it-so`, 2026-12-15). It is a release of the
+model [ADR-0136](./0136-ask-the-library-runs-on-deepseek-v4-1-flash.md) chose, whose reasons and costs hold.
 Issue STACKS-13, on whose branch the evals first ran through the `cf` login.
 
 ## Decision
@@ -28,6 +28,10 @@ leaks nothing, so it does not block the switch.
 ## Consequences
 
 - The evals ran with `cf ai run` under the owner's login, straight to Workers AI and not through a
-  gateway, so the gateway's spend limit was not in front of them; the Worker itself still calls through
+  gateway, so the gateway's spend cap was not in front of them; the Worker itself still calls through
   its gateway.
 - Rolling back is the one-line change to `MODEL`, then `pnpm deploy:ask`.
+
+## How this was decided
+
+- **2026-12-28** — reworded (STACKS-67): ADR-0136 now names this release itself.

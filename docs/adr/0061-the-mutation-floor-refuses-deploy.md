@@ -10,25 +10,22 @@ scope with no floors entry, a floors entry naming no declared scope, and a run
 scored under a different configuration from the one the floors were derived
 under.
 
-**It ships with every scope `unarmed`**, so today it refuses nothing. Arming is a
+**It ships with every scope `unarmed`**, so today it refuses nothing on a score. Arming is a
 human judgement, per scope, after that scope's calibration window fills. There is
 no moment at which the ratchet becomes armed.
 
 ## Why no flag
 
-`deploy:site` is about to carry two metric refusals — a stale record and a floor
+`deploy:site` carries two metric refusals — a stale record and a floor
 breach — and **the flag would get reached for on the stale-record refusal.** A
 dead pipe is the ordinary, blameless reason a deploy stops, so a blanket override
 gets typed for that, and it silently clears the floor at the same time. Adding no
 flag dissolves that problem rather than documenting it.
 
-The alternative reasoning was *"removing the flag makes the adversary's move the
-only move"*, and that is **false about this repo**:
-[`scripts/deploy.ts`](../../scripts/deploy.ts) already defines an undocumented
-`--skip-gates` ([#152](https://github.com/mephistopheles4/stacks/issues/152)). The
-three metric refusals are placed outside every flag's reach **on the merits**, so
-they survive whatever that issue decides. The conclusion held; its stated reason
-did not, and the replacement is recorded rather than the original quietly kept.
+The metric refusals sit outside every flag's reach **on the merits**. No flag
+skips the deploy's other gates either
+([ADR-0064](./0064-no-flag-skips-the-deploy-gates.md)), but this decision does not
+rest on that.
 
 ## What it costs
 
@@ -38,32 +35,29 @@ did not, and the replacement is recorded rather than the original quietly kept.
   way to publish that book today: you open a pull request, wait for gates, merge,
   and deploy. **That pressure is exactly what produces a hurried lowering with a
   rubber-stamped justification.** The design's answer is that the lowering is
-  *visible*, not that it is avoidable. `packages/cli/src` is named in the spec as
-  where the first lowering will land — 68 mutants, so one mutant is worth about
-  1.5 points.
-- ⚠️ **The anti-weakening guarantee is weakest in the repo relying on it most.**
-  All of the no-override design rests on the lowering being a permanent,
-  self-describing record. It does *not* rest on anyone reading it before merge,
-  and here nobody is required to: `main-protection` carries
-  `required_approving_review_count: 0`, `bypass_actors: []`, and GitHub does not
-  let a pull request's author approve it — so requiring a review was struck as
-  **unavailable**, not declined as costly. What survives is a claim about a
-  record read whenever somebody next opens the file. In a repo with real
-  reviewers the same diff meets CODEOWNERS and someone with no stake in the
-  deploy being unblocked. **Here it meets nobody.**
+  *visible*, not that it is avoidable. `packages/cli/src` was named in the spec as
+  where the first lowering will land: it had 68 mutants then, so one mutant was
+  worth about 1.5 points.
+- ⚠️ **The anti-weakening guarantee rests on the record, not on a reviewer.**
+  The lowering is a permanent, self-describing diff, read whenever somebody next
+  opens the file. `main` also asks for one approving review and a code-owner
+  review (read from the public ruleset on 2026-12-28), so the lowering does meet
+  someone first. Here that is the owner, **who is also the person waiting on the
+  deploy**. In a repo with more reviewers the same diff meets someone with no
+  stake in the deploy being unblocked.
 - **Nothing enforces the note.** `gates/ignored-mutants.test.ts` asserts the
   `ignored` counter and says nothing about the `notes` beside it. A
   note-presence check was declined: any string satisfies it, so it catches the
   honest omission and not the adversary. **The file makes the omission visible;
   it does not make it impossible.**
-- **You only see any of it if you deploy.** This is the third place that shape
-  appears in this layer, after the trend layer's *no deploys means no learning*
-  and surface D's fold — which makes it a pattern rather than a third caveat.
-- ⚠️ **The floor will probably never be raised**, and that is an accepted risk
-  rather than a caveat. A ratchet whose only prompt is a print line, actioned by
-  the one person deploying because they wanted to ship something else, will sit
-  at its calibration value indefinitely. **That is a worse failure than a slack
-  floor, because it is silent** — the piece looks armed and does nothing.
+- **The refusal only shows if you deploy.** The trend page shows the floors'
+  asks to tighten between deploys, and never refuses anything.
+- ⚠️ **Nothing forces the floor up**, and that is an accepted risk rather than a
+  caveat. When an armed floor has been slack for a full window, the deploy's print and
+  the trend page ask for a tighter one
+  ([ADR-0111](./0111-the-ratchet-asks-to-tighten-in-a-print.md)), and nothing
+  happens if nobody acts. A floor left at its calibration value looks armed and
+  does nothing, which is worse than a slack floor somebody can see.
 
 ## What was rejected
 
@@ -74,9 +68,8 @@ did not, and the replacement is recorded rather than the original quietly kept.
 - **Refuse, with a flag** in `--any-branch`'s shape. Above.
 - **Auto-raising the floor.** Out on the standing constraint — a nightly
   committing a new high-water mark is a job acting on a metric movement — and out
-  mechanically, which is the better guard: `main-protection` has zero bypass
-  actors and the floors file lives on `main`, so **a job physically cannot commit
-  a raise.** *"An auto-opened pull request that a human merges"* is the same
+  mechanically, which is the better guard: the floors file lives on `main`, which
+  takes changes only through a pull request, so **a job cannot commit a raise.** *"An auto-opened pull request that a human merges"* is the same
   thing wearing a review.
 - **A target the floor rises toward.** There is no target. A target is strictly
   more arbitrary than a floor, *"the ratchet retires"* is indistinguishable from
@@ -114,7 +107,9 @@ stamp — and *the first thing the new machinery would teach you would be how to
 get past it*, which is the precise habit the no-override decision exists to
 prevent. The configuration route stays shut either way: the calibration window
 refuses to **derive** a floor from a run it cannot place under this
-configuration, so no floor can ever come from runs nothing can vouch for.
+configuration, so no floor can ever come from runs nothing can vouch for. One
+widening: a tool change declared to move no count (`preserves`) carries its
+window across ([ADR-0085](./0085-a-renovation-is-declared-and-the-window-may-survive.md)).
 
 ⚠️ **It is computed by a denylist, in a repo whose doctrine is allowlists, and
 the direction is the whole reason.** `private:` fails closed by treating anything
@@ -145,3 +140,7 @@ converts a test-quality regression into an availability incident** — you canno
 ship a hotfix because a mutation score dropped last Tuesday. The transferable
 form is a required pull-request check with no override, remedied by the same
 visible lowering in the same pull request, and **explicitly not at deploy**.
+
+- **2026-12-28** — Brought up to date (STACKS-67): the `--skip-gates` flag this
+  page argued around is deleted, `main` now asks for a review, the ratchet asks to
+  tighten, and a declared renovation may keep its window.

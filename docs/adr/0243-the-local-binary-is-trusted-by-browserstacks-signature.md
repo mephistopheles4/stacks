@@ -1,9 +1,8 @@
 # ADR-0243 — The Local binary is trusted by BrowserStack's signature, not by one build's hash
 
 **Date:** 2026-12-23
-**Status:** proposed; the owner's merge accepts it
+**Status:** accepted
 **Issue:** STACKS-3
-**Amends:** [ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md) item 3, on how the Local binary is pinned
 
 ## Decision
 
@@ -13,6 +12,9 @@ pinned: `scripts/lib/browserstack-signing-key.asc`, fingerprint
 `2F33 AD14 CAEC B66D C20C F5F4 0B2D E38D BDE3 6F90`. `gpgv` checks the signature in a step of
 `devices.yml` that runs before the key-holding one and has no secret. Anything else is refused and not
 run.
+
+This covers the Linux program, which is what CI runs. The Windows one is checked by its code signature
+([ADR-0283](0283-a-session-starts-the-browserstack-bridge.md)).
 
 ## Why
 
@@ -35,3 +37,7 @@ accepted too. The key has no end date, and the
 copy is fixed, so a key BrowserStack revokes is not noticed, and one it replaces is noticed
 when its lists stop verifying; the run is then red with *"signed by a key that is not the pinned one"*, and the new key
 is checked by hand against BrowserStack's docs before it replaces this one.
+
+## How this was decided
+
+- **2026-12-28** — Accepted: the pull request merged on 2026-12-24 (#697). The line on Windows is new (STACKS-67).

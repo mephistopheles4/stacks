@@ -1,20 +1,18 @@
 # zizmor lints the workflows, run by pipx and pinned exact
 
-`pnpm audit` reads the dependency tree. A workflow has no dependency tree, so
-until now **nothing in this repository read a workflow for a defect** — the one
-class of file here that runs with a token, on code a stranger controls.
+`pnpm audit` reads the dependency tree. A workflow has no dependency tree, so it
+says nothing about **the one class of file here that runs with a token, on code a
+stranger controls**. zizmor is what reads those.
 
 - **The tool is [zizmor](https://docs.zizmor.sh/)**, a static analyser for
-  GitHub Actions workflows. It has been named in two comments in
-  `.github/workflows/gates.yml` since the `style` job landed
-  (`artipacked`, twice) and has run in no job.
+  GitHub Actions workflows.
 - **It runs in the existing `audit` job**, beside `pnpm audit`, as
   `pipx run zizmor==1.30.0 --no-online-audits --min-severity=low .github/workflows/`.
 - **Pinned exact**, for [ADR-0067](0067-the-counters-inputs-are-pinned-exact.md)'s
   reason: a release that adds an audit turns an unchanged tree red on whichever
   unrelated pull request happens to run after the bump.
 
-## Why now: G55 needs it, and one gate cannot carry the rule
+## Why: G55 needs it, and one gate cannot carry the rule
 
 G55 (`pr-conventions`) reads the pull request title, which is **attacker-controlled
 text**, in a workflow that runs on fork pull requests by design. A `${{ }}`
@@ -50,14 +48,14 @@ linter runs in CI and covers every file. Neither is the other's spare.
   `zizmorcore/zizmor-action` exists and would work; it costs a SHA pin plus a
   version comment to buy a step this repository already has.
 - **`--no-online-audits`** because the online audits ask GitHub about the actions
-  a workflow references, and the `audit` job holds no token for that. It is also
+  a workflow references, and the zizmor step is given no token for that. It is also
   the mode the local invocation uses, so what a laptop reports is what CI
   reports.
 
 ## `--min-severity=low`, which drops sixteen findings and is the one judgement here
 
-At the default floor the current tree reports **18 findings**: 2 `artipacked`
-(medium) and 16 `template-injection` (informational). Every one of the sixteen is
+At the default floor the tree of 2026-09-03 reported **18 findings**: 2 `artipacked`
+(medium) and 16 `template-injection` (informational). Every one of the sixteen was
 a `steps.*.outputs.*` expression in `metrics.yml` — values that workflow computes
 itself, in jobs triggered by a push to `main` or by a schedule. Raising the floor
 to `low` is a judgement about those sixteen and nothing else: **every finding of
@@ -67,10 +65,10 @@ file with the bad form planted in it.
 
 The two `artipacked` findings are **suppressed in place with a written reason**,
 in the `gates/` allowlist idiom — `# zizmor: ignore[artipacked]` beside the
-`fetch-depth: 0` line of each `metrics.yml` checkout. They are correct findings
+`fetch-depth: 1` line of each `metrics.yml` checkout. They are correct findings
 about a credential that is genuinely **used**: that job runs `pnpm metrics:commit`,
 which pushes the run's record to the orphan `metrics` branch under
-`contents: write`. `persist-credentials: false` is right on all four checkouts in
+`contents: write`. `persist-credentials: false` is right on every checkout in
 `gates.yml`, none of which pushes, and would break the trend layer here.
 
 ⚠️ **The suppression comment must sit on the line the finding points at, not
@@ -87,7 +85,7 @@ and zizmor inherits it in offline mode.
 ⚠️ **Nothing holds the rule set.** The `--min-severity` flag and the two
 suppression comments are three places the analysis can be narrowed later, and
 `gates/pr-conventions.test.ts` asserts only that zizmor runs and is pinned. That
-is the same open edge G46's row already records for `eslint.lint.config.mjs`, and
+is the same open edge G46's row already records for `.oxlintrc.json`, and
 it is [recorded, not solved](../gates.md#not-gated-deliberately) — in that row
 rather than in a new one, because it is one rule about two linters and a second
 row would be the duplication this repository spends its gates refusing.
@@ -109,3 +107,8 @@ row would be the duplication this repository spends its gates refusing.
   one finding that matters through — the shape this repository has logged enough
   times to have a name for, and the shape the gate spec beside this one fell into
   on its first draft.
+
+- **2026-12-28** — Brought up to date: zizmor runs in the `audit` job, the two
+  `metrics.yml` checkouts are at depth 1, and the linter's config is
+  `.oxlintrc.json`. The 18 findings are dated and were not counted again
+  (STACKS-67).

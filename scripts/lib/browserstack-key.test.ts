@@ -4,8 +4,10 @@
  * the deploys load that file into their own environment.
  */
 
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   browserstackFileRefusals,
   browserstackRootRefusals,
@@ -81,6 +83,26 @@ describe('browserstackRootRefusals — the env files an entry loads', () => {
     expect(found[0]).toContain('.env.local');
     expect(found[1]).toContain("main checkout's .env");
     expect(browserstackRootRefusals('/repo', undefined, () => undefined)).toEqual([]);
+  });
+});
+
+describe('browserstackRootRefusalsOnDisk — what an entry calls', () => {
+  it('reads the env files of this checkout', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'root-env-'));
+    vi.resetModules();
+    vi.doMock('./repo-root.ts', () => ({ REPO_ROOT: root }));
+    vi.doMock('../../packages/cli/src/env.ts', () => ({ mainCheckout: () => undefined }));
+    try {
+      const fresh = await import('./browserstack-key.ts');
+      expect(fresh.browserstackRootRefusalsOnDisk()).toEqual([]);
+      writeFileSync(join(root, '.env.local'), 'BROWSERSTACK_ACCESS_KEY=made-up\n');
+      expect(fresh.browserstackRootRefusalsOnDisk()).toHaveLength(1);
+    } finally {
+      vi.doUnmock('./repo-root.ts');
+      vi.doUnmock('../../packages/cli/src/env.ts');
+      vi.resetModules();
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

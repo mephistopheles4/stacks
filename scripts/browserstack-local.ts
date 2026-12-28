@@ -21,12 +21,12 @@
  * `--stop` or Ctrl-C stops it, and it stops itself after an hour. See `docs/commands.md`.
  */
 import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { dropBrowserstack, browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import {
+  makeLogFolder,
   parseLauncherArgs,
   readKey,
   readKeyFile,
@@ -35,6 +35,7 @@ import {
   scrubLogFile,
   stopReason,
   sweepStaleConfigs,
+  sweepStaleLogs,
   tunnelIsUp,
   writeConfigFile,
   type Tunnel,
@@ -79,9 +80,9 @@ const key = args.keyFile
 if (typeof key === 'string') fail(key);
 if (!existsSync(args.binary)) fail('the --binary path does not exist');
 
-// A run that was killed outright left its config folder, and the key in it, behind.
-const swept = sweepStaleConfigs();
-if (swept > 0) console.log(`removed ${String(swept)} config folder(s) an earlier run left behind`);
+// A run that was killed outright could not clear up after itself.
+const swept = sweepStaleConfigs() + sweepStaleLogs();
+if (swept > 0) console.log(`removed ${String(swept)} folder(s) an earlier run left behind`);
 
 // A request left from before this run is not for it; one made from here on is.
 mkdirSync(logDir, { recursive: true });
@@ -122,7 +123,7 @@ const v6 = await serveDist({
 
 // The program writes this log itself, unscrubbed, so it stays out of the checkout, where a session
 // could read it, until the run ends and a scrubbed copy is kept.
-const rawLogDir = mkdtempSync(join(tmpdir(), 'bridge-log-'));
+const rawLogDir = makeLogFolder();
 const logFile = join(rawLogDir, 'tunnel.log');
 const keptLog = join(logDir, 'tunnel.log');
 rmSync(keptLog, { force: true });

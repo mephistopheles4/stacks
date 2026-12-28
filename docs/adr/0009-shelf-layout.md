@@ -1,8 +1,12 @@
 # Books flow continuously and wrap, at real bookcase proportions
 
-Books fill each shelf and wrap to the next, newest first, with a bookend-sized gap at a year change. Proportions come from a real bookcase — a hardback is ~3cm thick and ~23cm tall, a shelf ~90cm wide — so a shelf holds about thirty books.
+Books fill each shelf and wrap to the next, with a bookend-sized gap at a year change. Books being read come first, then those with a `shelf_order`, then the newest finished ([ADR-0011](0011-frontmatter-ordering-and-updates.md)). Proportions come from a real bookcase — a hardback is ~3cm thick and ~23cm tall, a shelf ~90cm wide — so a shelf holds about thirty books.
 
-The brief sketched one row per year; in 3D that leaves every shelf two-thirds empty wood, which reads as a chart rather than as furniture. Wishlist books stay off the shelf entirely: you do not own them.
+The brief sketched one row per year; in 3D that leaves every shelf two-thirds empty wood, which reads as a chart rather than as furniture.
+
+**Wishlist books stay off the bookcase**: you do not own them. In a room they lie in stacks on the floor instead, and a public build publishes them unless they are private ([ADR-0170](0170-private-is-the-only-control-on-a-wishlist-book.md)).
+
+**In a room, abandoned books have a bookcase of their own** and leave this one ([ADR-0175](0175-the-abandoned-books-leave-the-main-bookcase-for-one-of-their-own-in-the-room.md)).
 
 ## How this was decided
 
@@ -17,3 +21,5 @@ The brief sketched one row per year; in 3D that leaves every shelf two-thirds em
 - **2026-07-31** — Camera distance is **computed to fit** the case in the vertical FOV rather than hardcoded — a guessed distance drops the top shelf out of frame as soon as the shelf grows a row.
 
 - **2026-07-31** — `mountShelf` exposes `projectBook(index)` so the click test can aim at a real book. A hardcoded pixel coordinate stops pointing at anything the moment the layout changes, and would keep passing while testing nothing.
+
+- **2026-12-28** — **The order, the wishlist and the rooms are stated as they are now** (STACKS-67). The page said newest first with no exception, and that wishlist books appear nowhere.

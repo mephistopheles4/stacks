@@ -6,17 +6,19 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { basename, dirname, join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import {
   binaryArgs,
   configFileText,
+  makeLogFolder,
   onlyList,
   parseLauncherArgs,
   readKey,
@@ -24,8 +26,10 @@ import {
   requestStop,
   runTunnel,
   scrubLogFile,
+  startBinary,
   stopReason,
   sweepStaleConfigs,
+  sweepStaleLogs,
   writeConfigFile,
   type ConfigFile,
   type Tunnel,
@@ -153,9 +157,14 @@ describe('stopping a bridge that has no terminal', () => {
 describe('the binary’s command line', () => {
   it('carries the config file path and the one port, and no element holds the key', () => {
     const args = binaryArgs({ configFile: '/t/local.yml', logFile: '/r/tunnel.log', port: 8766 });
-    expect(args).toContain('--config-file');
-    expect(args).toContain('/t/local.yml');
-    expect(args).not.toContain('--key');
+    expect(args).toEqual([
+      '--config-file',
+      '/t/local.yml',
+      '--only',
+      onlyList(8766),
+      '--log-file',
+      '/r/tunnel.log',
+    ]);
     expect(args.some((arg) => arg.includes(KEY))).toBe(false);
   });
 });
@@ -177,6 +186,31 @@ describe('writeConfigFile', () => {
     expect(() => {
       config.remove();
     }).not.toThrow();
+  });
+});
+
+describe('writeConfigFile on a disk that fails', () => {
+  it('leaves nothing behind when the write stops halfway', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'full-disk-'));
+    for (const name of ['TMPDIR', 'TEMP', 'TMP']) vi.stubEnv(name, root);
+    vi.resetModules();
+    vi.doMock('node:fs', async (original) => ({
+      ...(await original<typeof import('node:fs')>()),
+      writeFileSync: (path: string, text: string) => {
+        writeFileSync(path, text.slice(0, -4));
+        throw new Error('disk full');
+      },
+    }));
+    try {
+      const fresh = await import('./browserstack-local.ts');
+      expect(() => fresh.writeConfigFile(KEY)).toThrow('disk full');
+      expect(readdirSync(root)).toEqual([]);
+    } finally {
+      vi.doUnmock('node:fs');
+      vi.resetModules();
+      vi.unstubAllEnvs();
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
@@ -213,6 +247,41 @@ describe('sweepStaleConfigs', () => {
       expect(existsSync(join(root, 'other', 'local.yml'))).toBe(true);
       expect(existsSync(join(root, 'bs-local-file'))).toBe(true);
     } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('sweepStaleLogs', () => {
+  it('removes the folders of bridges that have ended, and an unnamed one only when none runs', () => {
+    const root = mkdtempSync(join(tmpdir(), 'sweep-logs-'));
+    try {
+      const add = (name: string, file = 'tunnel.log'): void => {
+        mkdirSync(join(root, name), { recursive: true });
+        writeFileSync(join(root, name, file), 'a made-up log\n');
+      };
+      for (const name of ['TMPDIR', 'TEMP', 'TMP']) vi.stubEnv(name, root);
+      const live = basename(makeLogFolder());
+      const unnamed = 'bridge-log-abc123';
+      add(live);
+      add('bridge-log-999999999-xyz');
+      add(unnamed);
+      add('bridge-log-999999999-abc');
+      add('bridge-log-999999999-abc', 'notes.txt');
+      add('other');
+      expect(sweepStaleLogs(root)).toBe(1);
+      const kept = ['bridge-log-999999999-abc', 'other'];
+      expect(readdirSync(root).sort()).toEqual([live, unnamed, ...kept].sort());
+      // A bridge of the older kind has a pid on its config folder alone.
+      rmSync(join(root, live), { recursive: true });
+      const config = `bs-local-${String(process.pid)}-xyz`;
+      add(config, 'local.yml');
+      expect(sweepStaleLogs(root)).toBe(0);
+      rmSync(join(root, config), { recursive: true });
+      expect(sweepStaleLogs(root)).toBe(1);
+      expect(readdirSync(root).sort()).toEqual([...kept].sort());
+    } finally {
+      vi.unstubAllEnvs();
       rmSync(root, { recursive: true, force: true });
     }
   });
@@ -303,6 +372,23 @@ describe('runTunnel — a fake key and a refused connection', () => {
     expect(existsSync(config?.path ?? '')).toBe(false);
   });
 
+  it('removes the config file on a hard exit too, and stops listening once it has ended', async () => {
+    const before = process.listeners('exit');
+    const added = () => process.listeners('exit').filter((listener) => !before.includes(listener));
+    let left: boolean | undefined;
+    await runTunnel(key, { binary: '/b', port: 8766 }, '/r/t.log', {
+      writeConfig: writeConfigFile,
+      start: (_binary, args) => {
+        for (const listener of added()) listener.call(process, 1);
+        left = existsSync(args[args.indexOf('--config-file') + 1] ?? '');
+        return fakeTunnel([], 0);
+      },
+      print: () => undefined,
+    });
+    expect(left).toBe(false);
+    expect(added()).toEqual([]);
+  });
+
   it('hands the caller a way to stop the binary, for a signal', async () => {
     let stopped = false;
     let handle: (() => void) | undefined;
@@ -336,5 +422,36 @@ describe('runTunnel — a fake key and a refused connection', () => {
       print: () => undefined,
     });
     expect(code).toBe(1);
+  });
+});
+
+describe('startBinary — a real child process in place of the binary', () => {
+  it('gives the program no BrowserStack variable, and sends what it says to the log', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'start-'));
+    vi.stubEnv('BROWSERSTACK_ACCESS_KEY', KEY);
+    vi.stubEnv('BROWSERSTACK_USERNAME', USER);
+    try {
+      const log = join(root, 'tunnel.log');
+      const program =
+        "console.log('names', Object.keys(process.env).filter((n) => /^browserstack_/i.test(n)).length)";
+      expect(await startBinary(process.execPath, ['-e', program], log).exited).toBe(0);
+      expect(readFileSync(log, 'utf8')).toBe('names 0\n');
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('ends the program when it is told to stop', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'stop-binary-'));
+    try {
+      // It waits on nothing that comes, so only `stop` can end it.
+      const forever = 'setInterval(() => {}, 1_000_000)';
+      const running = startBinary(process.execPath, ['-e', forever], join(root, 'tunnel.log'));
+      running.stop();
+      expect(await running.exited).not.toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

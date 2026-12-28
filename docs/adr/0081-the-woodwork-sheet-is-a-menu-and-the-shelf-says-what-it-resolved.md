@@ -6,11 +6,9 @@
 
 ## Decision
 
-This record answers the four questions
-[ADR-0080](./0080-the-woodwork-is-rosewood-and-its-relief-is-drawn.md) explicitly
-left open under *What this record does not decide* — whether the species stays
-revisitable from a menu, what belongs in it, how it is fetched, and what it
-reports.
+[ADR-0080](./0080-the-woodwork-is-rosewood-and-its-relief-is-drawn.md) says what
+the woodwork is. This record says whether the species stays revisitable from a
+menu, what belongs in it, how it is fetched, and what it reports.
 
 1. **The species is a knob and the resolution is not.** `materials.woodSpecies`
    is a named choice, default `rosewood`. There is no resolution knob, ever.
@@ -24,12 +22,10 @@ reports.
 
 ## Context
 
-ADR-0080 fixes *what the woodwork is* and is deliberately silent on whether that
-choice stays revisitable. Its reasoning rules the **resolution** out as a knob —
-what the eye reads is `resolution / unitsPerTile`, so a resolution control would
-mean something different under each species beside it — and it names the
-asymmetry that leaves the species question open: **a species control means one
-thing and carries its own resolution with it.**
+ADR-0080 rules the **resolution** out as a knob: what the eye reads is
+`resolution / unitsPerTile`, so a resolution control would mean something
+different under each species beside it. The species is not like that. **A species
+control means one thing and carries its own resolution with it.**
 
 That asymmetry is this record's whole foundation, so it is worth stating as a
 rule rather than as an observation: **a control may be exposed when its meaning
@@ -141,9 +137,8 @@ every apply, whether or not anything moved.
 This is where `cover_source`'s drop-on-mismatch rule stops transferring: a note
 nobody is watching may drop a bad value; a control somebody just moved may not,
 because a dropped value looks exactly like a value that was applied. Nothing
-upstream would catch it either — `readTune` validates `toneMapping` against its
-name list but passes `materials` through as an opaque record, and `woodSpecies`
-is the **first string-valued key in there**.
+upstream would catch it either: `readDiff` checks that a value in `materials` has
+its default's type, and an unknown species is a string like any other.
 
 The words live in `describeWoodwork`, in the module with no Three.js in it, so
 the gate asserting on them needs no WebGL context.
@@ -170,10 +165,12 @@ the gate asserting on them needs no WebGL context.
   that list a default page never fetches.
 - **`materials.wood` becomes load-bearing in a second way.** It was the colour
   shown before a sheet decodes; it is now also the colour `flat` *is*.
-- **An off-roster value renders as a disabled menu option carrying its own
-  name.** ⚠️ **Blank is a third state that reads as a bug** — an empty box is what
-  a visitor sees when a menu failed to populate — and selecting the default
-  instead would be the control claiming a setting the object does not hold.
+- **An off-roster value renders as an extra menu option labelled "not on the
+  list"**, carrying its own name. It is not greyed, because Tweakpane cannot
+  grey one option. ⚠️ **Blank is a third state that reads as a bug** — an empty
+  box is what a visitor sees when a menu failed to populate — and selecting the
+  default instead would be the control claiming a setting the object does not
+  hold.
 - ⚠️ **Nothing here is a frame-time measurement.** Every cost figure on this map
   is a count. The mobile risk is gated by nothing and this does not close it.
 
@@ -194,3 +191,6 @@ asserted the species name with a bare substring match — and `rosewood` and
 **all twelve clauses green**. It was found by running the deletion rather than by
 reading the assertions, which is the same habit that caught the two premises
 ADR-0080 records as having failed under a render.
+
+- **2026-12-28** — Brought up to date (STACKS-67): the address is read by `readDiff`,
+  which checks types, and an off-roster value is labelled instead of disabled.

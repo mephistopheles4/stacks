@@ -16,10 +16,9 @@
  * Two assertions, because two different things go wrong:
  *
  *  - no single cover is huge, which is a property of the staging code; and
- *  - the whole shelf fits a budget, which is a property of the *library* and is
- *    the thing that actually crashes. It grows as books are added, so this one
- *    is expected to go red one day on a build that changed nothing. That is the
- *    point: it goes red on a machine instead of on someone's phone.
+ *  - the whole shelf fits a budget, which is what actually crashes a phone. The
+ *    total measured here is the fixture vault's. A real library's grows as books
+ *    are added, and nothing measures it.
  *
  * See docs/gates.md, row G15 (cover-budget).
  */
