@@ -16,9 +16,10 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sharedBinary } from './lib/shared-binary.ts';
 
 const KEY = 'fakeKey0123456789abcdef';
 const USER = 'fake_user_1';
@@ -48,7 +49,12 @@ let exitCode: typeof process.exitCode;
 let listeners: [string | symbol, () => void][];
 let served: { host?: string; port?: number }[];
 let closed: number;
-let started: { args: readonly string[]; options: SpawnOptions; program: FakeProgram }[];
+let started: {
+  binary: string;
+  args: readonly string[];
+  options: SpawnOptions;
+  program: FakeProgram;
+}[];
 
 /** Starts the entry; `ended` settles as its import does, and `running` once the program is started. */
 function open(world: World = {}): { ended: Promise<string>; running: Promise<FakeProgram> } {
@@ -58,9 +64,9 @@ function open(world: World = {}): { ended: Promise<string>; running: Promise<Fak
   });
   vi.doMock('node:child_process', async (original) => ({
     ...(await original<typeof import('node:child_process')>()),
-    spawn: (_binary: string, args: readonly string[], options: SpawnOptions) => {
+    spawn: (binary: string, args: readonly string[], options: SpawnOptions) => {
       const program = new FakeProgram();
-      started.push({ args, options, program });
+      started.push({ binary, args, options, program });
       writeFileSync(args[args.indexOf('--log-file') + 1] ?? '', `key ${KEY} user ${USER}\nready\n`);
       process.nextTick(() => {
         if (world.endsAtOnce === true) program.emit('exit', 0);
@@ -77,6 +83,7 @@ function open(world: World = {}): { ended: Promise<string>; running: Promise<Fak
     ).dropBrowserstack,
     browserstackRootRefusalsOnDisk: () => world.refusals ?? [],
   }));
+  vi.doMock('../packages/cli/src/env.ts', () => ({ mainCheckout: () => root }));
   vi.doMock('./lib/fixture-dist.ts', () => ({
     SCRATCH_ROOT: join(root, 'scratch'),
     runScratch: () => ({ dist: join(root, 'dist'), remove: () => undefined }),
@@ -144,6 +151,7 @@ afterEach(() => {
   for (const path of [
     'node:child_process',
     './lib/browserstack-key.ts',
+    '../packages/cli/src/env.ts',
     './lib/browserstack-local.ts',
     './lib/fixture-dist.ts',
     './lib/serve-dist.ts',
@@ -176,6 +184,41 @@ describe('what the bridge refuses to open', () => {
   it('another server already on the port at ::1: no program is started', async () => {
     expect(await open({ v6Error: 'EADDRINUSE', endsAtOnce: true }).ended).toBe('EADDRINUSE');
     expect(started).toEqual([]);
+  });
+});
+
+describe('which program the bridge starts', () => {
+  const withoutPath = (): void => {
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'entry.ts']);
+  };
+  const putShared = (): string => {
+    const shared = sharedBinary(root);
+    mkdirSync(dirname(shared), { recursive: true });
+    writeFileSync(shared, '');
+    return shared;
+  };
+
+  it('starts the main checkout’s copy when no path is named', async () => {
+    withoutPath();
+    const shared = putShared();
+    await open({ endsAtOnce: true }).ended;
+    expect(started.map(({ binary }) => binary)).toEqual([shared]);
+  });
+
+  it('opens nothing when that copy is missing, and gives the command that fetches it', async () => {
+    withoutPath();
+    expect(await open({ endsAtOnce: true }).ended).toBe('exit 1');
+    expect(served).toEqual([]);
+    expect(started).toEqual([]);
+    const said = vi.mocked(console.error).mock.calls.join('\n');
+    expect(said).toContain(sharedBinary(root));
+    expect(said).toContain('node scripts/check-local-binary.ts --shared');
+  });
+
+  it('starts the program a path names, with the shared copy there too', async () => {
+    putShared();
+    await open({ endsAtOnce: true }).ended;
+    expect(started.map(({ binary }) => binary)).toEqual([join(root, 'program')]);
   });
 });
 

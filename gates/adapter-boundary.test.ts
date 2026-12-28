@@ -178,8 +178,9 @@ const ALLOWED = [
   'scripts/build-device-fixture.ts',
   'scripts/check-devices.ts',
   // STACKS-3. Downloads BrowserStack's Local binary into a scratch folder and checks who signed for
-  // it. The one path it takes, `--out`, is where the checked program is copied to.
+  // it. It is copied to `--out`'s path, or to the main checkout's `artifacts/browserstack/`.
   'scripts/check-local-binary.ts',
+  'scripts/lib/shared-binary.ts',
   'scripts/lib/browserstack-key.ts',
   'scripts/lib/browserstack-local.ts',
   // STACKS-3. Writes a downloaded program, its checksum list and signature into a folder it is given.

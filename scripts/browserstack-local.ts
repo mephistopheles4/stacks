@@ -4,11 +4,11 @@
  * **Not a `pnpm` script and not a gate**: it needs the owner's BrowserStack account and a
  * downloaded binary.
  *
- *     pnpm exec tsx scripts/browserstack-local.ts --binary <path> --key-file [--port 8766]
+ *     pnpm exec tsx scripts/browserstack-local.ts --key-file [--binary <path>] [--port 8766]
  *     pnpm exec tsx scripts/browserstack-local.ts --stop
  *
- *     --binary <path>   BrowserStack's program, as `node scripts/check-local-binary.ts --out <path>`
- *                       checked and kept it
+ *     --binary <path>   BrowserStack's program; without it, the one in the main checkout, as
+ *                       `node scripts/check-local-binary.ts --shared` checked and kept it
  *     --key-file        read the user and key from ~/.config/browserstack.env; without it they come
  *                       from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY in this environment
  *     --port <number>   the one port the tunnel carries (8766)
@@ -24,6 +24,7 @@ import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { mainCheckout } from '../packages/cli/src/env.ts';
 import { dropBrowserstack, browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import {
   makeLogFolder,
@@ -47,7 +48,9 @@ import {
   runScratch,
   SCRATCH_ROOT,
 } from './lib/fixture-dist.ts';
+import { REPO_ROOT } from './lib/repo-root.ts';
 import { serveDist } from './lib/serve-dist.ts';
+import { FETCH_SHARED, sharedBinary } from './lib/shared-binary.ts';
 
 function fail(message: string): never {
   console.error(`\nFAILED: ${message}`);
@@ -78,7 +81,14 @@ const key = args.keyFile
       BROWSERSTACK_ACCESS_KEY: process.env['BROWSERSTACK_ACCESS_KEY'],
     });
 if (typeof key === 'string') fail(key);
-if (!existsSync(args.binary)) fail('the --binary path does not exist');
+const program = args.binary ?? sharedBinary(mainCheckout() ?? REPO_ROOT);
+if (!existsSync(program)) {
+  fail(
+    args.binary === undefined
+      ? `BrowserStack's program is not at ${program}. Put it there with: ${FETCH_SHARED}`
+      : 'the --binary path does not exist',
+  );
+}
 
 // A run that was killed outright could not clear up after itself.
 const swept = sweepStaleConfigs() + sweepStaleLogs();
@@ -164,7 +174,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'] as const) proce
 try {
   const code = await runTunnel(
     key,
-    args,
+    { binary: program, port: args.port },
     logFile,
     {
       writeConfig: writeConfigFile,

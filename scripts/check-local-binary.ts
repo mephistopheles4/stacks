@@ -4,26 +4,30 @@
  * BrowserStack's signed checksum list (ADR-0243). **It never runs the binary and needs no key.** `devices.yml` runs it before
  * the step that holds the key, and `local-binary.yml` on a pull request that touches the check.
  *
- *     node scripts/check-local-binary.ts [--out <path>]
+ *     node scripts/check-local-binary.ts [--shared | --out <path>]
  *
- *     --out <path>   keep the checked binary there; without it nothing is kept
+ *     --shared       keep the checked binary in the main checkout, where the bridge looks for it
+ *     --out <path>   keep it there instead; with neither, nothing is kept
  */
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { mainCheckout } from '../packages/cli/src/env.ts';
 import { downloadBinary, downloadWindowsBinary } from './lib/local-binary.ts';
+import { binaryDestination, keepBinary } from './lib/shared-binary.ts';
 
-const [flag, out, ...rest] = process.argv.slice(2);
-if (flag !== undefined && (flag !== '--out' || out === undefined || rest.length > 0)) {
-  console.error('check-local-binary: the one argument is --out <path>');
+const destination = binaryDestination(process.argv.slice(2), mainCheckout());
+if (typeof destination === 'string') {
+  console.error(`check-local-binary: ${destination}`);
   process.exit(1);
 }
 const scratch = mkdtempSync(join(tmpdir(), 'local-binary-'));
 try {
   const download = process.platform === 'win32' ? downloadWindowsBinary : downloadBinary;
   const { path, line } = await download(scratch, (url, init) => fetch(url, init));
-  if (out !== undefined) copyFileSync(path, out);
+  if (destination.path !== undefined) keepBinary(path, destination.path);
   console.log(line);
+  if (destination.path !== undefined) console.log(`kept at ${destination.path}`);
 } catch (error) {
   console.error(
     `check-local-binary: ${error instanceof Error ? error.message : 'unknown failure'}`,

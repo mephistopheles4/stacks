@@ -40,7 +40,8 @@ const USER = 'fake_user_1';
 const key = { username: USER, accessKey: KEY };
 
 describe('parseLauncherArgs', () => {
-  it('takes the binary, an optional port and --key-file, and refuses everything else', () => {
+  it('takes an optional binary, port and --key-file, and refuses everything else', () => {
+    expect(parseLauncherArgs([])).toEqual({ binary: undefined, port: 8766, keyFile: false });
     expect(parseLauncherArgs(['--binary', '/b/BrowserStackLocal'])).toEqual({
       binary: '/b/BrowserStackLocal',
       port: 8766,
@@ -52,7 +53,6 @@ describe('parseLauncherArgs', () => {
       keyFile: true,
     });
     for (const bad of [
-      [],
       ['--binary'],
       ['--binary', '--port'],
       ['--binary', 'b', '--port', '80'],

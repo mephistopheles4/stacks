@@ -11,12 +11,15 @@
 2. **`--key-file` reads the saved key**, from `~/.config/browserstack.env`, as `pnpm check:devices` does. Nobody types it and no session reads it.
 3. **`--stop` ends the bridge, and an hour ends it anyway.** A session has no terminal to press Ctrl-C in, and one that ends early would leave the port open.
 4. **On Windows, BrowserStack's program is kept only when Windows calls its code signature valid and the signer's organisation is exactly `BrowserStack, Inc.`, in the US.** `scripts/check-local-binary.ts` fetches it from BrowserStack's own host and deletes anything else.
+5. **Every worktree runs one copy of the program, in the main checkout's `artifacts/browserstack/`** (STACKS-74). `--shared` puts it there after the same check, and `--binary` still names another.
 
 ## Why
 
 The owner's words: "That was literally the purpose of the bridge, but somehow it was safer to ask me for permission first." A change that only a real phone can show was reaching `main` before any phone saw it ([ADR-0244](0244-the-hand-run-phone-check-is-retired.md)).
 
 BrowserStack's signed checksum list names its Linux builds only, and [its docs](https://www.browserstack.com/docs/local-testing/verify-local-binary) say the Windows program is code-signed instead. Pinning today's certificate would refuse the program at the next renewal, as the pinned hash did before ADR-0243.
+
+Windows asks about network connections once per program path, so a copy in each worktree asked the owner again each time. A program outside every worktree would do as well; the main checkout's `artifacts/` was already there, ignored by git, and is found from any worktree.
 
 ## What it costs
 

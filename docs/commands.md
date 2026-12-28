@@ -707,9 +707,8 @@ the fixture-marker check on it, and serves or uploads that folder alone. ⚠️ 
 pnpm preview:fixture --dry-run           # build, judge, print the upload command
 pnpm preview:fixture [--probe [--control]]   # upload; the probe at the worker's path; --control must come back RED
 pnpm preview:fixture --delete            # a preview is public until deleted: delete it once read
-node scripts/check-local-binary.ts --out artifacts/browserstack/BrowserStackLocal.exe    # once: fetch BrowserStack's program and check who signed it
-pnpm exec tsx scripts/browserstack-local.ts --binary artifacts/browserstack/BrowserStackLocal.exe --key-file   # the bridge; runs until stopped
-pnpm exec tsx scripts/browserstack-local.ts --stop                                       # stop it, from the same checkout
+pnpm exec tsx scripts/browserstack-local.ts --key-file   # the bridge; runs until stopped
+pnpm exec tsx scripts/browserstack-local.ts --stop       # stop it, from the same checkout
 ```
 
 The upload is one named preview of the site Worker (`STACKS_SITE_WORKER`, else `stacks-site`): `cf previews deploy` from `packages/site`
@@ -722,6 +721,13 @@ serving the fixture build until preview URLs are turned off in
 production branch is refused. Read
 the `_headers` block on `/rooms/basis/ktx2-worker.js`, the probe (`/probe.html`: green is `eval` reached and
 `fetch`, `worker` and `importScripts` blocked) and the room's transfer size there.
+
+**One copy of BrowserStack's program serves every worktree**: the bridge runs the one in the main
+checkout's `artifacts/browserstack/`, wherever it is started. Windows asks about network connections
+once per program path, so never fetch a copy into a worktree. When the shared one is missing, the
+bridge says so and names the command that checks who signed the program and puts it there:
+`node scripts/check-local-binary.ts --shared`. `--binary <path>` runs another copy. On macOS
+`--shared` refuses, because BrowserStack's signed list names Linux builds only: use `--binary` there.
 
 **To test on a real phone before a merge**: start the bridge in the background, wait for its line
 *"the bridge is up"*, open `http://bs-local.com:8766/` on a phone through the owner's
@@ -1546,7 +1552,8 @@ pnpm check:devices --dist artifacts/device-fixture --out artifacts/devices --bin
 
 `--key-file` reads `~/.config/browserstack.env`; without it the user and key come from
 `BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY`. `--binary <path>` is the
-BrowserStack Local program. `node scripts/check-local-binary.ts --out <path>` fetches the latest Linux
+BrowserStack Local program: by hand, name the main checkout's copy, which
+[the bridge](#pnpm-previewfixture-and-scriptsbrowserstack-localts--the-room-on-a-real-device) runs too. `node scripts/check-local-binary.ts --out <path>` fetches the latest Linux
 one and **refuses it unless its SHA-256 is in a list signed by BrowserStack's key** (`scripts/lib/browserstack-signing-key.asc`,
 [ADR-0243](adr/0243-the-local-binary-is-trusted-by-browserstacks-signature.md)), which takes `gpgv` on
 the `PATH`, as its test in `pnpm test` does. On Windows it fetches the Windows program instead and **refuses it unless
