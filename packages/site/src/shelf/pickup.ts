@@ -1031,7 +1031,12 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
   addEventListener('blur', () => {
     drag.end();
   });
-  drag.listen(current.canvas);
+  /** Reads the book's drags off this stage. While one pointer has the book, no other can tap. */
+  const readDrags = (from: ShelfStage): void => {
+    drag.listen(from.canvas);
+    from.refuseTaps((pointerId) => drag.isAnother(pointerId));
+  };
+  readDrags(current);
 
   /**
    * Where an arrow key turns the book: the canvas, the document body, or the held
@@ -1140,7 +1145,7 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       // The canvas may be a new element: the old one's cursor listener goes first.
       setCursor(false);
       install(next);
-      drag.listen(next.canvas);
+      readDrags(next);
     },
     drop: () => {
       state.drop();

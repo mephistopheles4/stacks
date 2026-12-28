@@ -71,7 +71,7 @@ import {
   type ShelfSettings,
   type ToneMappingName,
 } from './shelf-settings.ts';
-import { press, type Press } from './book-turn.ts';
+import { createShelfTap } from './shelf-tap.ts';
 import { hashUnit } from './hash.ts';
 import { headCapGeometry, isHeadCapGeometry } from './head-cap.ts';
 import { pageStriationMap } from './page-edges.ts';
@@ -223,6 +223,8 @@ export interface ShelfStage {
   setFrame(hooks: FrameHooks | undefined): void;
   /** Whether a room is dressed round the bookcase: a held book leaves its light for a hand light. */
   inRoom(): boolean;
+  /** Whose taps on the canvas count for nothing, asked at every event: see `shelf-tap.ts`. */
+  refuseTaps(refuse: (pointerId: number) => boolean): void;
 }
 
 /** The names `buildBook` gives the parts that swing open with the front board. */
@@ -1309,6 +1311,9 @@ function assembleShelf(
       hooks = next;
     },
     inRoom: () => roomState === 'dressed',
+    refuseTaps: (refuse) => {
+      picker.taps.refuseWhen(refuse);
+    },
   };
 
   return {
@@ -3489,8 +3494,8 @@ class Picker {
   readonly #onSelect: ((book: LibraryBook | undefined, prevented: boolean) => void) | undefined;
   /** Asked before the books: a tap it takes is no book's. The room's own things to click (STACKS-59). */
   first: ((x: number, y: number) => boolean) | undefined;
-  /** The press in flight, judged by the turn's own tap rule (#553). */
-  #press: Press | undefined;
+  /** Which presses count, by the turn's own tap rule (#553). */
+  readonly taps = createShelfTap();
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -3509,13 +3514,12 @@ class Picker {
     canvas.addEventListener('pointerup', this.#handleUp);
   }
 
-  /** The main button only, which is also a finger or a pen's tip: a right click is the browser's. */
   #handleDown = (event: PointerEvent): void => {
-    this.#press = event.button === 0 ? press(event.clientX, event.clientY) : undefined;
+    this.taps.down(event);
   };
 
   #handleMove = (event: PointerEvent): void => {
-    this.#press?.move(event.clientX, event.clientY);
+    this.taps.move(event);
   };
 
   /**
@@ -3524,11 +3528,7 @@ class Picker {
    * wobble out and back is a drag to both and never turns and opens at once.
    */
   #handleUp = (event: PointerEvent): void => {
-    const down = this.#press;
-    this.#press = undefined;
-    if (down === undefined) return;
-    down.move(event.clientX, event.clientY);
-    if (!down.isTap()) return;
+    if (!this.taps.up(event)) return;
     if (!event.defaultPrevented && this.first?.(event.clientX, event.clientY) === true) return;
 
     const rect = this.#canvas.getBoundingClientRect();

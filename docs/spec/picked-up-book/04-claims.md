@@ -37,7 +37,9 @@ What is true of the picked-up book today, and the test that holds each claim.
 
 **C50.** A drag turns the book until the pointer is let go, on the canvas or off it, is cancelled, or the window loses focus. Test: [`book-drag.test.ts`](../../../packages/site/src/shelf/book-drag.test.ts), "turns it by each move, and keeps hold of the pointer past the canvas’s edge" · "stops turning it once the pointer is ${how}, until the next press".
 
-**C51.** Only the main button, a finger or a pen's tip picks a book up or puts it back. Held by no test.
+**C51.** Only the main button, a finger or a pen's tip picks a book up or puts it back. Test: [`shelf-tap.test.ts`](../../../packages/site/src/shelf/shelf-tap.test.ts), "is never a right or middle click".
+
+**C52.** While one pointer is down on a closed held book, no other counts as a tap: a second finger neither opens the book nor puts it back. Test: [`shelf-tap.test.ts`](../../../packages/site/src/shelf/shelf-tap.test.ts), "taps nothing while the first turns the book, and the turn goes on" · "taps nothing before the first has moved either" · "does not spoil the first one’s own tap" · "taps nothing when it is let go after the first" · "taps again once the first is let go".
 
 **C15.** The cover opens to 180 degrees, and the page text stays hidden until the cover has passed the fade angle. Test: [`pickup-motion.test.ts`](../../../packages/site/src/shelf/pickup-motion.test.ts), "opens the cover to 180° and no further" · "keeps the text hidden until the cover passes the fade angle (#369)". That the pickup applies that opacity is held by no test.
 
