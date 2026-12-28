@@ -477,8 +477,10 @@ visible, not avoidable.
 **`--dry-run` runs all of these and uploads nothing**, which is the honest way to
 watch one fail on purpose. **`--check-only` does not reach the floors block at all.**
 
-⚠️ **No flag skips the gates.** --skip-gates no longer exists: typing it is inert,
-and the gates run ([ADR-0064](adr/0064-no-flag-skips-the-deploy-gates.md)).
+⚠️ **No flag skips the gates**
+([ADR-0064](adr/0064-no-flag-skips-the-deploy-gates.md)). **An option it does not know is
+refused before anything runs**, by name and beside the ones it does, so a mistyped
+`--dry-run` is never a deploy.
 
 **The flags in the `deploy:site` sections are the roster.** `gates/deploy-flags.test.ts`
 (**G45**) holds every section whose heading starts with that command to
