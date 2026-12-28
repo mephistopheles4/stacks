@@ -451,8 +451,8 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     // so a cost that grows is now red before a merge rather than after one.
     //
     // ⚠️ **#270 blamed the trend record growing from 8 series to 20, and on CI
-    // that cannot be the cost.** A CI checkout has no imported record — so it prints `no record yet` and
-    // renders no series at all. What the budget covers is the spawn itself on
+    // that cannot be the cost.** A CI checkout has no imported record, so it
+    // prints `no record in the local store` and renders no series at all. What the budget covers is the spawn itself on
     // a loaded runner.
     //
     // This test had 30s of its own, set against the whole file's worst observed

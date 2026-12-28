@@ -1326,6 +1326,8 @@ describe('the species menu — lazy, and honest about what it resolved', () => {
     // The one place `shelf-settings.ts`'s written-out literal is held to the
     // roster here. That file has no runtime import at all, so the value is
     // spelled rather than imported — the same trade the two mean hexes make.
+    // A default off the roster would render correctly and report a refusal
+    // nobody asked for on every page load.
     expect(DEFAULT_SETTINGS.materials.woodSpecies).toBe(DEFAULT_SPECIES);
     expect(DEFAULT_SPECIES).toBe('rosewood');
     expect(WOOD_SPECIES).toContain(DEFAULT_SETTINGS.materials.woodSpecies);

@@ -177,7 +177,7 @@ export interface StaleSeries {
   newest?: number;
 }
 
-/** What the record is, as a verdict. Every kind but `fresh` refuses. */
+/** What the record is, as a verdict. Every kind but `fresh` refuses, or warns under `--check-only`. */
 export type RecordVerdict =
   | { kind: 'fresh' }
   /** No record at all, on any day. */
