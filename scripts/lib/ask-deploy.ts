@@ -95,22 +95,20 @@ export function decideAi(flags: AskFlags, live: LiveAi): AiDecision {
   return {};
 }
 
-/** Every path form of each vault location found in a bundle, for the dry run's check (C42). */
+/** Each bundle that holds a vault location in any slash form, plain or escaped, for the check C42 names. */
 export function bundleLeaks(
   bundles: ReadonlyMap<string, string>,
   vaults: readonly string[],
 ): string[] {
   const forms = vaults
     .filter((v) => v.length >= 4)
-    .flatMap((v) => [
-      v,
-      v.replaceAll('\\', '/'),
-      v.replaceAll('/', '\\'),
-      v.replaceAll('\\', '\\\\'),
-    ]);
-  return [...bundles].flatMap(([file, text]) =>
-    forms.filter((f) => text.includes(f)).map(() => `${file} holds the vault path`),
-  );
+    .flatMap((v) => {
+      const back = v.replaceAll('/', '\\');
+      return [v, v.replaceAll('\\', '/'), back].flatMap((f) => [f, f.replaceAll('\\', '\\\\')]);
+    });
+  return [...bundles]
+    .filter(([, text]) => forms.some((f) => text.includes(f)))
+    .map(([file]) => `${file} holds the vault path`);
 }
 
 /**

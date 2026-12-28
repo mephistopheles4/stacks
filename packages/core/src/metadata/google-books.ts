@@ -1,4 +1,4 @@
-import { looksDerivative, normaliseIsbn } from '../identity.ts';
+import { isSameIsbn, looksDerivative, normaliseIsbn } from '../identity.ts';
 import type { HttpGet } from './http.ts';
 import type { ReadingLanguage } from './language.ts';
 import { asPositiveInt, asRecord, firstString, toPlainText, type BookMetadata } from './types.ts';
@@ -33,15 +33,20 @@ function withKey(url: string, apiKey: string | undefined): string {
     : `${url}&key=${encodeURIComponent(apiKey)}`;
 }
 
+/**
+ * The volume Google has for an ISBN, or nothing when its answer names another one.
+ *
+ * Google matches `q=isbn:` loosely, so its answer can be another book. A volume that names no
+ * ISBN is taken as the one asked for.
+ */
 export async function lookupByIsbn(
   isbn: string,
   get: HttpGet,
   apiKey?: string,
 ): Promise<BookMetadata | undefined> {
   const found = await volumeByIsbn(isbn, get, apiKey);
-  return found === undefined || found.isbn !== undefined
-    ? found
-    : { ...found, isbn: normaliseIsbn(isbn) };
+  if (found?.isbn === undefined) return found && { ...found, isbn: normaliseIsbn(isbn) };
+  return isSameIsbn(found.isbn, isbn) ? found : undefined;
 }
 
 /** Google's first answer to an ISBN, whose `isbn` is only ever one the volume names itself. */

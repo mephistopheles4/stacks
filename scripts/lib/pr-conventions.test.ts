@@ -62,6 +62,10 @@ describe('titleFault — the shape', () => {
     expect(titleFault('a thing')?.kind).toBe('shape');
   });
 
+  it('reads the type at the start of the title and nowhere later', () => {
+    expect(titleFault('my fix: a thing')?.kind).toBe('shape');
+  });
+
   it('fails a type with no subject', () => {
     expect(titleFault('feat(site): ')?.kind).toBe('shape');
     expect(titleFault('feat(site):')?.kind).toBe('shape');
@@ -277,6 +281,29 @@ describe('bodyFaults — headings and the presence of text', () => {
     ].join('\n');
 
     expect(bodyFaults(fenced, questions).length).toBe(questions.length);
+  });
+
+  it('hides a comment that opens the body, as the page does', () => {
+    expect(bodyFaults(`<!--\n${GOOD_BODY}\n-->\n`, questions).length).toBe(questions.length);
+  });
+
+  it('ends a fence where the page ends it: same mark, same length or longer, nothing after', () => {
+    for (const [open, inner, close] of [
+      ['````markdown', '```', '````'],
+      ['~~~', '```', '~~~'],
+      ['```markdown', '```sh', '```'],
+      ['```markdown', 'a line of text', '```'],
+    ] as const) {
+      const quoted = [open, inner, GOOD_BODY, close, ''].join('\n');
+      expect(bodyFaults(quoted, questions).length, `${open} around ${inner}`).toBe(
+        questions.length,
+      );
+    }
+  });
+
+  it('fails a blank answer when the next heading is a top-level one', () => {
+    const blank = GOOD_BODY.replace('None.', '').replace(/^## /gm, '# ');
+    expect(bodyFaults(blank, questions)).toHaveLength(1);
   });
 
   it('keeps a section whose whole answer is a fenced code block', () => {

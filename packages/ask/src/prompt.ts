@@ -66,16 +66,25 @@ export function plain(text: string, cap = 200): string {
   return out.replace(/ +/g, ' ').trim().slice(0, cap);
 }
 
+/**
+ * The date in a book's line, by the card's rule (`card.ts` in the site): a book being read shows only
+ * when it was started, and an abandoned one its date without the word "finished".
+ */
+function dateOf(book: CatalogueBook): string {
+  if (book.status === 'reading') return book.started ? `, started ${book.started}` : '';
+  if (!book.finished) return '';
+  return book.status === 'abandoned' ? `, ${book.finished}` : `, finished ${book.finished}`;
+}
+
 export function catalogueLine(book: CatalogueBook): string {
   // A sentence, not a row of a table: the model copied "Title | 4/5" back to the visitor when
   // the result looked like one. Both marks always: the false claim of Thoughts stopped only
   // when each line said so.
   const by = book.author ? ` by ${plain(book.author)}` : '';
-  const finished = book.finished ? `, finished ${book.finished}` : '';
   const subjects = book.subjects ? `; subjects: ${plain(book.subjects)}` : '';
   const rated = book.rating !== undefined ? `; rated ${String(book.rating)} out of 5` : '';
   const mark = book.thoughts ? 'has written Thoughts' : 'no Thoughts written';
-  return `"${plain(book.title)}"${by}: ${book.status}${finished}${subjects}${rated}; ${mark}.`;
+  return `"${plain(book.title)}"${by}: ${book.status}${dateOf(book)}${subjects}${rated}; ${mark}.`;
 }
 
 export interface Exchange {
