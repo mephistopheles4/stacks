@@ -53,7 +53,8 @@ def look(V,T,UV,img):
     fx=np.mod(q[:,0],1)*w-.5; fy=np.mod(q[:,1],1)*h-.5; x0=np.floor(fx).astype(int);y0=np.floor(fy).astype(int); tx=(fx-x0)[:,None];ty=(fy-y0)[:,None]
     gx=lambda k:np.clip(k,0,w-1); gy=lambda k:np.clip(k,0,h-1)
     out[ok]=(img[gy(y0),gx(x0)]*(1-tx)+img[gy(y0),gx(x0+1)]*tx)*(1-ty)+(img[gy(y0+1),gx(x0)]*(1-tx)+img[gy(y0+1),gx(x0+1)]*tx)*ty
-    return out,ok
+    where=np.zeros((H,W,2),np.float32); where[ok]=np.mod(q,1)
+    return out,ok,where
 t=time.time()
 bmt=bmesh.new(); 
 mat=g.material_slots[ball[0].material_index].material; im=next(n for n in mat.node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs['Base Color'].links[0].from_node.image
@@ -69,11 +70,12 @@ for f in ball:
             t3.append(ix.setdefault(l.vert.index,len(ix))); u3.append(l[lay].uv[:])
         T.append(t3);UV.append(u3)
 bm.verts.ensure_lookup_table(); V=np.array([bm.verts[i].co[:] for i in ix])
-a8=image(im); print('src range',a8.max()); alb,oka=look(V,np.array(T),np.array(UV),a8)
+a8=image(im); print('src range',a8.max()); alb,oka,_=look(V,np.array(T),np.array(UV),a8)
 print('albedo',time.time()-t,oka.mean())
 bpy.ops.import_scene.gltf(filepath=scans); s=bpy.context.selected_objects[0]; m=s.data; m.calc_loop_triangles()
 V=np.array([(s.matrix_world@v.co)[:] for v in m.vertices]); T=np.array([t.vertices[:] for t in m.loop_triangles]); lp=np.array([t.loops[:] for t in m.loop_triangles]); u=np.array([l.uv[:] for l in m.uv_layers[0].data])[lp]
 r=np.linalg.norm(V-C,axis=1); on=(r>d.min()-1e-4)&(r<d.max()+1e-4); keep=on[T].all(1); print('baked ball tris',keep.sum(),'of',len(T))
-b8=image(bpy.data.images.load(png)); bak,okb=look(V,T[keep],u[keep],b8)
+b8=image(bpy.data.images.load(png)); bak,okb,where=look(V,T[keep],u[keep],b8)
 print('baked',time.time()-t,okb.mean())
-np.savez(out,albedo=alb,baked=bak,oka=oka,okb=okb,C=C,R=R,ax=ax,X=X,Y=Y)
+# where: the place on the scans sheet each point of the ball is drawn from, for globe_shares.py
+np.savez(out,where=where,albedo=alb,baked=bak,oka=oka,okb=okb,C=C,R=R,ax=ax,X=X,Y=Y)

@@ -1177,12 +1177,14 @@ function assembleShelf(
       };
     }
     if (sheet !== undefined) {
-      loadGlobe(globeFolder(id))
+      const ids = switches.map((s) => s.id);
+      loadGlobe(globeFolder(id), ids)
         .then((found) => {
           if (clickables !== list) return; // the room was let go of while the pictures came
           const { group } = loaded;
           const still = (): boolean => reducedMotion.matches;
-          globe = mountRoomGlobe({ group, scene, sheet, camera, canvas, free, still }, found);
+          const where = { group, scene, sheet, camera, canvas };
+          globe = mountRoomGlobe({ ...where, lights: roomLights, free, still }, found);
           list.add(globe);
         })
         .catch((error: unknown) => {
