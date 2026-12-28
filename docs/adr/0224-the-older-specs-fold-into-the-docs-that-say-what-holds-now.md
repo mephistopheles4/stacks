@@ -10,7 +10,7 @@ The spec files in `docs/spec/`, and the rows for specs that are comments, go. Wh
 
 Five parts of the product had no document that says how they work now: the metadata merge, the picked-up book, the room, Ask the library, and the site's notices, attribution and analytics. Each gets one under `docs/spec/<part>/`. Its claims are numbered `C1`, `C2` and on, and each names the test that holds it, or says that none does.
 
-A link from a record or a log to a removed spec becomes a permalink to the last commit that held the file. Only the target of the link changes. The words stay. A log's link to a deleted record is treated the same way, at a commit that has it; every other link to one goes to its new home ([the steps](README.md#when-a-decision-changes)).
+A link from a record or a log to a removed spec becomes a permalink to the last commit that held the file. Only the target of the link changes. The words stay. A link to a deleted record from a log or a dated research note is treated the same way, at a commit that has it; every other link to one goes to its new home ([the steps](README.md#when-a-decision-changes)).
 
 ## Why
 

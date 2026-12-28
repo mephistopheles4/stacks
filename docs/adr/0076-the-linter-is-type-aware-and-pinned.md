@@ -37,8 +37,9 @@ ESLint and typescript-eslint, whose rules `.oxlintrc.json` carries over:
 | `recommendedTypeChecked`, tuned, plus opt-ins | **36** |
 | `strictTypeChecked` | 267 |
 
-Type-aware lint cost about 5.5 seconds more than syntactic lint then. The whole
-run takes about a second now.
+Type-aware lint cost about 5.5 seconds more than syntactic lint then. With
+Oxlint the whole run takes about a second
+([`docs/commands.md`](../commands.md)).
 
 ⚠️ **The syntactic option is not a cheaper version of the same thing.** It found
 **2** defects across 188 files. `no-floating-promises` exists only in the two
@@ -133,8 +134,8 @@ later, and no gate reads a lint config.
 - **If this ever proves too noisy, the cheapest reversal is named and it is not
   loosening a rule.** *Skip test code* removed 52 of the 75 untuned findings at
   no cost to product code, and nothing in #233's box refuses it. It was declined
-  on a judgement rather than on evidence: `gates/` is test files, and it is the
-  code that holds every other rule.
+  on a judgement rather than on evidence: `gates/` is mostly test files, and it is
+  the code that holds every other rule.
 
 ## How this was decided
 

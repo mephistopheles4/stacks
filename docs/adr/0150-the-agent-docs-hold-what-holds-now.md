@@ -39,6 +39,9 @@ A reader who wants the reason behind a row follows a link to a log, one step
 further than before. Nothing goes red when history drifts back into an agent doc:
 review alone catches it ([ADR-0201](0201-the-word-caps-are-removed.md)).
 
+G29 checks links. A section named only in words can go stale unseen, and a gate
+for that was turned down as more than the problem is worth.
+
 ## How this was decided
 
 - **2026-08**: the log was split into one file per episode. The link gate, G29

@@ -2,10 +2,11 @@
 
 `prettier` is a dev dependency pinned **exact**, not a caret range. Its
 configuration is two settings, `singleQuote: true` and `printWidth: 100`, and one
-narrow override: `*.jsonc` gets no trailing comma, because G48 (`markdown`) reads
-`.markdownlint.jsonc` with a parser that refuses one. Four things are ignored:
-every `*.md` file, the whole of `fixtures/`, `pnpm-lock.yaml`, and
-`packages/site/public/rooms/basis/`. The last two are generated.
+narrow override: `*.jsonc` gets no trailing comma. G48 (`markdown`) once read
+`.markdownlint.jsonc` with a parser that refused one; it accepts one now, and the
+override stayed. Four things are ignored: every `*.md` file, the whole of
+`fixtures/`, `pnpm-lock.yaml`, and `packages/site/public/rooms/basis/`. The last
+two are generated.
 `pnpm format` writes and `pnpm format:check` reports.
 
 One decision, one subject: **what a formatter is allowed to touch in a
@@ -32,38 +33,16 @@ formatter is a loud red with a one-command remedy. The pin is cheap either way.
 In August 2026 the tree held **9,490 single-quoted strings against 661** — 93
 percent — so the setting records a convention rather than imposing one.
 
-**It used to be more than convention, and the fact that it no longer is was the
-whole reason this ticket was ordered where it was.** G14 (`commands`) extracted
-CLI subcommands with `/\.command\(\s*'([a-z][a-z-]*)'/` and G45 (`deploy-flags`)
-extracted flags with `/process\.argv\.includes\(\s*'(--[a-z][a-z-]*)'\s*\)/`.
-Both hardcoded a single quote, so flipping the tree to double quotes reduced both
-to assertions over nothing — caught only because each carries an `expectFound`
-vacuous-extraction guard, and even then the red read *extraction found 0 CLI
-subcommands* rather than *the quote form changed*. An accidental quote gate, and
-one whose remedy was unreachable for anyone who did not already know it existed.
-
-**[#252](https://github.com/mephistopheles4/stacks/issues/252) repaired it**
-before this landed — merged as `fdd2be1`; both patterns now match `['"]`.
-
-⚠️ **So the ordering, not the setting, is the decision here.** This
-configuration passed every gate without the repair, which is exactly why the
-repair was easy to skip: adopting first would have **frozen** the trap under a
-formatter that made it invisible, and a contributor hand-writing
-`command("add")` would still have got a red that named no quote.
-[#236](https://github.com/mephistopheles4/stacks/issues/236) recommended the
-repair *although the configuration no longer needs it*, and
-[#229](https://github.com/mephistopheles4/stacks/issues/229) is where the
-principle comes from — a red must name a defect in the change. **Ordered first,
-landed first.** With it in, `singleQuote` is a record of what the tree already
-does and nothing more, which is what it should have been all along.
+Both G14 (`commands`) and G45 (`deploy-flags`) read either quote form, so no gate
+rests on this setting.
 
 ## Why `printWidth: 100`
 
-**A measured minimum on the tree of August 2026, not a derived
-number.** With `singleQuote` over the whole tree, 80 changed **330** files, 100
-changed **248**, and 120 changed **284**. 120 was *worse* than 100, which is the finding worth keeping:
-this repository's comment blocks are hand-wrapped near 80, and a wider print
-width unwraps them.
+**A measured minimum on the tree of August 2026, not a derived number.** With
+`singleQuote` over the whole tree, 80 changed **330** files, 100 changed **248**,
+and 120 changed **284**. 120 was *worse* than 100, which is the finding worth
+keeping: this repository's comment blocks are hand-wrapped near 80, and a wider
+print width unwraps them.
 
 ⚠️ **It has no principle behind it and will not survive a very different tree.**
 Recorded as a measurement with a date rather than as a rule.
@@ -162,6 +141,15 @@ which built the question as a morphological box on
 them. Locked as §6 step 4 of
 [`docs/spec/static-analysis-and-style.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/static-analysis-and-style.md).
 Implemented in [#256](https://github.com/mephistopheles4/stacks/issues/256).
+
+**The gates were repaired before the formatter landed, on purpose.** G14 and G45
+extracted their names with a pattern that hardcoded a single quote, so a tree in
+double quotes left both asserting over nothing, and their red named no quote.
+Adopting `singleQuote` first would have frozen that trap out of sight.
+[#252](https://github.com/mephistopheles4/stacks/issues/252) made both patterns
+match `['"]`, and the formatter followed. The principle is
+[#229](https://github.com/mephistopheles4/stacks/issues/229)'s: a red must name a
+defect in the change.
 
 The reformat as it landed was **91 files, +1276 / −650**, with every gate green on
 the result.
