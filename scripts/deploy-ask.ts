@@ -33,6 +33,7 @@ import {
 import { readLiveAi } from './lib/ask-live.ts';
 import { askRoutes, identityEnv, identityFromProcess } from './lib/deploy-identity.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
+import { deployProblems } from './lib/checkout.ts';
 import { gitOutput } from './lib/git.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
@@ -69,6 +70,12 @@ if (!flags.dryRun) {
     }
   }
 }
+
+// Refuses unsaved changes to tracked files, or a `main` that is not GitHub's. A dry run says it and
+// goes on; `--any-branch` clears the comparison with GitHub's `main`, never the unsaved changes.
+const problems = deployProblems((args) => gitOutput(args, REPO_ROOT), flags);
+if (problems.length > 0 && !flags.dryRun) fail(problems.join('\n'));
+for (const problem of problems) console.warn(`\n! a deploy would stop here: ${problem}`);
 
 // Who this deploy is (ADR-0238): the Worker's name, and its two routes on SITE_URL's host in the
 // zone STACKS_ZONE names. The Ask Worker answers on the site's own host, so without a zone there

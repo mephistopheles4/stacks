@@ -209,12 +209,10 @@ function repoWith(stored: readonly Planted[] | undefined, branch?: readonly Plan
   git('branch', '-M', 'main');
 
   const imported = stored === undefined ? undefined : commit(stored);
-  if (branch !== undefined) {
-    git('branch', 'metrics', commit(branch));
-    // Origin is this same repository, so the probe fetch is a real fetch of a
-    // real branch and reaches nothing outside the temp directory.
-    git('remote', 'add', 'origin', dir);
-  }
+  // Origin is this same repository, so the deploy's fetch of `main` and the probe
+  // are real fetches of real branches and reach nothing outside the temp directory.
+  git('remote', 'add', 'origin', dir);
+  if (branch !== undefined) git('branch', 'metrics', commit(branch));
   if (imported !== undefined) plantState(dir, imported);
   return dir;
 }

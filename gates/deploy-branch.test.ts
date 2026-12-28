@@ -143,8 +143,11 @@ function repoOn(branch: string): string {
   // An unborn branch has no HEAD to abbreviate — `rev-parse` fails, and the
   // guard treats a git failure as "not a checkout" and allows the deploy. So
   // the repo needs a commit before the branch name means anything.
+  writeFileSync(join(dir, 'tracked.txt'), 'committed');
   commit('branch fixture');
   git('branch', '-M', branch);
+  // Its own origin, so the deploy fetches a real main and reaches nothing outside this folder.
+  git('remote', 'add', 'origin', dir);
 
   const record = freshNightly();
   mkdirSync(join(dir, RECORD_DIR), { recursive: true });
@@ -183,13 +186,25 @@ afterAll(() => {
  * beats `.env`, so this holds on a machine that has a working deploy configured
  * and on CI, which has no `.env` at all.
  */
-function deploy(options: { repo?: string; args?: readonly string[] } = {}): {
+function deploy(
+  options: {
+    repo?: string;
+    args?: readonly string[];
+    script?: 'deploy.ts' | 'deploy-ask.ts';
+    env?: Record<string, string>;
+  } = {},
+): {
   status: number;
   output: string;
 } {
   const result = spawnSync(
     process.execPath,
-    ['--import', 'tsx', join(REPO_ROOT, 'scripts', 'deploy.ts'), ...(options.args ?? [])],
+    [
+      '--import',
+      'tsx',
+      join(REPO_ROOT, 'scripts', options.script ?? 'deploy.ts'),
+      ...(options.args ?? []),
+    ],
     {
       cwd: REPO_ROOT,
       encoding: 'utf8',
@@ -205,6 +220,7 @@ function deploy(options: { repo?: string; args?: readonly string[] } = {}): {
         ...(options.repo === undefined
           ? {}
           : { GIT_DIR: join(options.repo, '.git'), GIT_WORK_TREE: options.repo }),
+        ...options.env,
       },
     },
   );
@@ -342,6 +358,71 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     expect(output).toContain('"--dry-rn"');
     expect(output).toContain('--dry-run');
     expect(output).not.toContain(PAST_THE_STEP);
+  });
+
+  describe('unsaved changes and a main that is not GitHub’s', () => {
+    const git = (cwd: string, ...args: string[]): void => {
+      execFileSync('git', args, { cwd, stdio: 'ignore', timeout: 60_000 });
+    };
+    /** A checkout on `main` with one file changed since its last commit. */
+    const unsaved = (): string => {
+      const dir = repoOn('main');
+      planted.push(dir);
+      writeFileSync(join(dir, 'tracked.txt'), 'changed');
+      return dir;
+    };
+    /** A checkout whose `main` is not the `main` its origin has. */
+    const outOfDate = (): string => {
+      const [dir, origin] = [repoOn('main'), repoOn('main')];
+      planted.push(dir, origin);
+      // The two were made in the same second, so give origin a commit of its own.
+      git(
+        origin,
+        ...['-c', 'user.name=gate', '-c', 'user.email=gate@example.invalid'],
+        ...['commit', '--allow-empty', '--quiet', '-m', 'merged since'],
+      );
+      git(dir, 'remote', 'set-url', 'origin', origin);
+      return dir;
+    };
+    const planted: string[] = [];
+    afterAll(() => {
+      for (const dir of planted) rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+    });
+
+    it('stops a deploy on either, before the trend record', () => {
+      for (const [repo, says] of [
+        [unsaved(), 'not committed'],
+        [outOfDate(), 'not the main on GitHub'],
+      ] as const) {
+        const { status, output } = deploy({ repo });
+        expect(status).toBe(1);
+        expect(output).toContain(`FAILED: `);
+        expect(output).toContain(says);
+        expect(output).not.toContain(PAST_THE_STEP);
+      }
+    });
+
+    it('is said and not refused under --dry-run and --check-only', () => {
+      const repo = unsaved();
+      for (const option of ['--dry-run', '--check-only']) {
+        const { output } = deploy({ repo, args: [option] });
+        expect(output, option).toContain('a deploy would stop here: files here have changes');
+        expect(output, option).toContain(PAST_THE_STEP);
+      }
+    });
+
+    it('stops deploy:ask too, and is only said by its dry run', () => {
+      // No SITE_URL, so a run past this check ends at the next one and never reaches `cf`.
+      const env = { SITE_URL: '', STACKS_ZONE: '' };
+      const repo = unsaved();
+      const refused = deploy({ repo, script: 'deploy-ask.ts', env });
+      expect(refused.status).toBe(1);
+      expect(refused.output).toContain('FAILED: files here have changes');
+
+      const said = deploy({ repo, script: 'deploy-ask.ts', env, args: ['--dry-run'] });
+      expect(said.output).toContain('a deploy would stop here: files here have changes');
+      expect(said.output).toContain('FAILED: ');
+    });
   });
 
   it('names the branch, the site and the override in its refusal', () => {
