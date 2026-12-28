@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   API_ORIGIN,
   CF_CWD,
+  Scrubber,
   buildCfEnv,
   envFilePaths,
   envRefusals,
@@ -254,6 +255,8 @@ describe('parseTurnstileArgs (modes and inputs)', () => {
       ['--token', TOKEN],
       ['--create', '--sync'],
       ['--account'],
+      // The flag after it is not its value: a dry run stays a dry run.
+      ['--create', '--sitekey', '--dry-run'],
     ]) {
       const parsed = parseTurnstileArgs(bad, {});
       expect(parsed).toHaveProperty('refusal');
@@ -289,6 +292,8 @@ describe('localRefusals', () => {
   it('refuses a malformed account id or site key, or a missing one, without echoing it', () => {
     const cases: Partial<TurnstileArgs>[] = [
       { account: 'not-hex-not-hex-not-hex-not-hexx' },
+      { account: `x${ACCOUNT}` },
+      { account: `${ACCOUNT}/../x` },
       { account: undefined },
       { mode: 'rotate', sitekey: 'zzz-leaked-value' },
       { mode: 'rotate', sitekey: undefined },
@@ -604,6 +609,21 @@ describe('readResponse (one place parses bodies)', () => {
   });
 });
 
+describe('Scrubber', () => {
+  it('replaces a value whole when a shorter one is part of it, in whichever order they came', () => {
+    const short = 'made-up';
+    const long = `${short}-and-longer`;
+    for (const values of [
+      [short, long],
+      [long, short],
+    ]) {
+      const scrubber = new Scrubber();
+      for (const value of values) scrubber.add(value, value === long ? '<long>' : '<short>');
+      expect(scrubber.apply(`${long} ${short}`)).toBe('<long> <short>');
+    }
+  });
+});
+
 describe('unexpectedLine (an error the script did not raise)', () => {
   it('names the class and never the message or stack', () => {
     const line = unexpectedLine(new SyntaxError(`Unexpected token in ${SECRET}`));
@@ -745,6 +765,10 @@ describe('the Worker must exist before any Turnstile request', () => {
     [
       'error 10007',
       () => ({ status: 1, stdout: '', stderr: `code: 10007 ${EMAIL}`, timedOut: false }),
+    ],
+    [
+      'a failed call that still printed a list',
+      () => ({ status: 1, stdout: DEPLOYMENTS, stderr: '', timedOut: false }),
     ],
     ['login failure', () => ({ status: 1, stdout: '', stderr: 'not logged in', timedOut: false })],
     [
@@ -1053,6 +1077,17 @@ describe('putting the secret', () => {
       });
       expect(code, stdout).toBe(1);
       expect(output(rec)).toContain('--sync');
+    }
+  });
+
+  it('a secret list call that failed confirms nothing, whatever it printed', async () => {
+    const listing = JSON.stringify([{ name: 'TURNSTILE_SECRET', type: 'secret_text' }]);
+    for (const reply of [result(listing, 1), result(listing, null, true)]) {
+      const { code, rec } = await go(args(), {
+        run: (a) => (a.includes('secrets') && a.includes('list') ? reply : runReply(a)),
+      });
+      expect(code).toBe(1);
+      expect(output(rec)).not.toContain('Confirmed');
     }
   });
 
