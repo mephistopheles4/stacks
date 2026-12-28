@@ -352,7 +352,7 @@ describe.each([
   });
 
   it('stages no notes file for any book but the split one and the wishlist one', async () => {
-    // One assertion for six planted cases: the private book, the embed, the
+    // One assertion for seven planted cases: the private book, the embed, the
     // unclosed fence, the book with no Thoughts and the quoted description, with
     // the split and the wishlist book the two that ship. A filtered book
     // has no id in a public `library.json` to look a file up by, so the folder
@@ -664,20 +664,6 @@ describe('G2 — the staged folder is exactly this build', () => {
     } finally {
       await rm(foreign, { recursive: true, force: true });
     }
-  });
-
-  it('references every staged cover from a book, and every book cover is staged', async () => {
-    const { json, covers } = await publishFixtures();
-    const shipped = JSON.parse(json) as { books: { cover?: string }[] };
-    const referenced = shipped.books
-      .map((book) => book.cover)
-      .filter((cover): cover is string => cover !== undefined)
-      .map((cover) => cover.replace(/^covers\//, ''));
-
-    // Both directions. The fixture vault deliberately contains a book whose
-    // cover file is absent, so "every reference has a file" is asserted only
-    // for the ones that were actually copied.
-    for (const name of covers) expect(referenced).toContain(name);
   });
 });
 

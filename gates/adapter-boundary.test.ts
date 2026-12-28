@@ -144,11 +144,10 @@ const ALLOWED = [
   // knows nothing about vaults, notes or builds, and the callers own what they
   // point it at.
   'scripts/lib/walk.ts',
-  // Serves a *built* folder — `dist/`, and for G59 a staged library's
-  // `library.json` and `covers/` over it — to a browser. It reads only paths
-  // under the two folders its caller names, refuses any segment that could
-  // climb out of them, and writes nothing. The library it may serve was
-  // published by the CLI's public build; it never opens a note.
+  // Serves a *built* folder, a `dist/`, to a browser. It reads only paths under
+  // the folder its caller names, refuses any segment that could climb out of it,
+  // and writes nothing. The library in it was published by the CLI's public
+  // build; it never opens a note.
   'scripts/lib/serve-dist.ts',
   // Empties the one folder its caller names, where the phone view's builds go,
   // and watches the site's and core's source folders for file names. It opens
@@ -192,8 +191,8 @@ const ALLOWED = [
   // files it names literally and its output is `packages/site/public/` — it
   // takes no path from anywhere and has no way to reach a vault.
   'scripts/make-icons.ts',
-  // Crops the render gate's screenshot into the README's image. Its only input
-  // is `artifacts/shelf.png`, which the gate renders from the *fixture* vault —
+  // Crops the device check's desktop screenshot into the README's image. Its only
+  // input is the picture named on its command line, taken of the *fixture* build —
   // it checks that file exists and never looks at a vault at all.
   'scripts/make-readme-image.ts',
   // Reads the record files `emit-metrics.ts` and `mutation-scopes.ts` wrote

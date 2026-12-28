@@ -41,8 +41,8 @@
  *
  * ## The vacuous green, and what closes it
  *
- * `describeWoodwork` is pure and lives in a module with no Three.js in it —
- * which is what lets this gate run without a WebGL context, and is also how the
+ * `describeWoodwork` is pure and needs no WebGL context, though its module
+ * imports Three.js — which is what lets this gate run, and is also how the
  * whole row could go vacuous: **a correct read-back that nothing calls reports
  * nothing.** The last clause reads `applyLive` in `scene.ts` as text and refuses
  * a body that does not call it and push both of its lists, which is G51's own

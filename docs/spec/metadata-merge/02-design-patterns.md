@@ -194,7 +194,7 @@ end.
 Without an ISBN, an answer that is not probably the same book is refused and
 nothing is written.
 
-One command overwrites on purpose, by hand and one yes at a time:
+One command replaces provider data on purpose, by hand and one yes at a time:
 [`covers --bigger`](#a-small-cover-is-swapped-only-by-hand).
 
 `--dry-run` lists the keys it would fill. It never says a description would be

@@ -70,9 +70,10 @@ export function decodedTextureBytes(width: number, height: number): number {
  *
  * **This is a ceiling the library grows into.** At `MAX_COVER_EDGE` a cover
  * costs about 1.1 MB, so this holds somewhere north of eighty books; the brief's
- * 200-book target does not fit and is not meant to. When it goes red, the answer
- * is to stop uploading every cover at once — not to raise the number. A gate
- * that gets raised whenever it fails is a comment.
+ * 200-book target does not fit and is not meant to. ⚠️ G15 (`cover-budget`) holds
+ * the fixture vault to it, so a real library that outgrows it turns nothing red.
+ * When one does, the answer is to stop uploading every cover at once — not to
+ * raise the number. A gate that gets raised whenever it fails is a comment.
  */
 export const TEXTURE_BUDGET_BYTES = 96 * 1024 * 1024;
 

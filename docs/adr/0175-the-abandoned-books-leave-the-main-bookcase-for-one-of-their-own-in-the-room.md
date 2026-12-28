@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-17
 **Status:** accepted, built in [#604](https://github.com/mephistopheles4/stacks/issues/604)
-**Issue:** [#604](https://github.com/mephistopheles4/stacks/issues/604), ticket T5 of the room spec ([#593](https://github.com/mephistopheles4/stacks/issues/593), revision 3, S12 and S11)
+**Issue:** [#604](https://github.com/mephistopheles4/stacks/issues/604), part of the room ([#593](https://github.com/mephistopheles4/stacks/issues/593))
 **Spec:** [revision 3](https://github.com/mephistopheles4/stacks/issues/593#issuecomment-6904699109)
 
 ## Decision
@@ -27,7 +27,7 @@
    a more recent one. The rest are not drawn and stay in `library.json`: the cap is display only.
 4. **It reads no shadow map and casts none.** Its woodwork and every book on it compile with no
    shadow fetch, so the main bookcase's woodwork stays the one program reading the map, in 2 draws
-   (G61, [ADR-0088](0088-one-program-samples-the-shadow-map-in-two-draws.md)); the map is fitted to the
+   ([ADR-0088](0088-one-program-samples-the-shadow-map-in-two-draws.md)); the map is fitted to the
    main bookcase alone, so a caster elsewhere would add draws to the shadow pass for nothing. A book
    that reads the map again, or a woodwork member of its own, leaves the one configuration measured to
    survive on the Pixel and is answered on a phone, as ADR-0088 says.
@@ -42,19 +42,9 @@
    or a lost context asks for it, follows the key light by magnitude as the main bookcase's does
    (`BookcaseLight`'s recorded assumption); it is not turned into the second bookcase's own frame.
 
-7. **G35 holds its layout in a browser** (`checkAbandoned`, judged by `scripts/lib/abandoned-gate.ts`,
-   every clause planted red in its spec), on the page's own `library.json` answered by one with a
-   hundred more abandoned books, the most recent marked `face_out`. It holds two rows of the newest
-   by date, spine out, the `face_out` book included; none of them is on the room's main bookcase and
-   every one is on `?shelf`'s. The order the gate expects comes from the dates it gave the books,
-   never from the page. **A pickup from this bookcase has no cell of its own**: the owner dropped it,
-   and a book on it is picked up by the same code as every other.
-
-8. **An unrelated advisory is ignored in this change, by the owner's word.** picomatch <= 4.0.7
-   (GHSA-fc5q-39xc-vjpf, high) has no fixed release on npm, and it failed `audit` for every
-   pull request, this one included. It is an `auditConfig.ignoreGhsas` entry dated 2026-11-17 under
-   [ADR-0095](0095-a-comment-carries-the-date-and-an-ignore-expires-in-30-days.md), so it expires
-   after 30 days and ends when a fixed version is published. No dependency is added or changed.
+7. **Nothing checks this bookcase in a browser.** `room-abandoned.test.ts` holds which books stand on it,
+   their order, that every one is spine out, and that `?shelf` keeps them all; how it is drawn is held by
+   no check.
 
 ## Why
 
@@ -75,3 +65,8 @@ reads as a shelf whose arrangement has no reason.
 - A second bookcase is two more draws, a mesh for the backboard and one for the woodwork. None of it
   reads the shadow map.
 - The painted shading on this bookcase is approximate by the same assumption as the main one's.
+
+## How this was decided
+
+- **2026-12-28** — brought up to date (STACKS-67): the browser check of the layout left with the smoke
+  gate, and an unrelated note on a dependency advisory, long withdrawn, was dropped.

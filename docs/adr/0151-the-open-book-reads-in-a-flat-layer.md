@@ -3,7 +3,6 @@
 **Date:** 2026-11-15
 **Status:** accepted, built in [#599](https://github.com/mephistopheles4/stacks/issues/599)
 **Issue:** [#599](https://github.com/mephistopheles4/stacks/issues/599)
-**Supersedes in part:** [ADR-0102](0102-pickup-replaces-the-card.md) — "the held book's pages … placed in the scene by three's `CSS3DRenderer`", at rest
 **Spec:** [revision 3](https://github.com/mephistopheles4/stacks/issues/599#issuecomment-6897605694)
 
 ## Decision
@@ -28,8 +27,8 @@ standing on its own layer, never shared.
 On iOS a long Thoughts page does not scroll under a finger. iOS WebKit will not
 start a native overflow scroll inside a subtree that is 3D (`CSS3DRenderer`'s
 camera element is `preserve-3d` and carries a `matrix3d`). No desktop engine
-shows it: G35's held-at-rest check sets `scrollTop` from script, which scrolls
-even where a finger cannot, so the bug passed every gate.
+shows it, and a script that sets `scrollTop` scrolls even where a finger cannot,
+so the bug passed every check there was.
 
 **The premise was measured before anything was built.** On a BrowserStack iPhone
 16 Pro (iOS 18, Safari), against the live site: the page cloned into a flat layer
@@ -57,12 +56,17 @@ owner reproduced the bug in Edge as well as Safari.
   rectangle, `SKEW_LIMIT_PX`) is refused: the page stays in its slot, in 3D, and
   the shelf says so once on the console. A flat layer that drew a skewed page
   would be wrong and look right.
-- **iOS touch scrolling is not gated**, and cannot be: it needs a real iPhone and
-  the owner's BrowserStack account. `scripts/ios-swipe-check.ts` is its manual
-  check, listed beside G35 as not gated in [`gates.md`](../gates.md).
+- **Nothing before a merge holds iOS touch scrolling**: it needs a real iPhone.
+  After every merge `pnpm check:devices` drags a finger up the longest Thoughts
+  page on a real iPhone and a real Pixel
+  ([ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
+  `scripts/ios-swipe-check.ts` is the same swipe run by hand.
 
 ## How this was decided
 
 The owner's issue, [#599](https://github.com/mephistopheles4/stacks/issues/599):
 the Thoughts page would not scroll with a finger on an iPhone. The spec's
 first measurement was the premise above; the rest followed from it.
+
+- **2026-12-28** — brought up to date (STACKS-67): the device check now swipes the
+  page after every merge (STACKS-4).

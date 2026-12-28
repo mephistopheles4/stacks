@@ -4,14 +4,15 @@ Mostly a miniature Obsidian vault, used by every phase's tests and gates. It
 mirrors the real layout: notes in `Library/`, covers cached in `Library/covers/`,
 so a note's `cover:` value stays relative to the note itself.
 
-**One thing here is not a vault.** [`complexity/`](#the-complexity-inventory) is
-two TypeScript files that exist to be *counted* rather than read as notes.
-Everything else on this page is about the vault.
+**Not everything here is a vault.** `api/` holds provider replies,
+[`local-binary/`](local-binary/README.md) holds throwaway signatures for the
+BrowserStack Local check, and [`complexity/`](#the-complexity-inventory) is two
+TypeScript files that exist to be *counted* rather than read as notes. Most of this page is about the vault.
 
-## Everything here is invented
+## The vault is invented
 
-**No third-party copyrighted material is committed to this repo — ever.** Titles,
-authors, identifiers, cover art and note bodies are all fabricated. The *shapes*
+**Everything in `vault/` is made up**: titles, authors, identifiers, cover art and
+note bodies. So is the Audible export, `api/audible-export.json`. The *shapes*
 were derived from a real personal library (a nine-author edited volume, ASIN-only
 identifiers, colon subtitles, a print edition alongside its audiobook), but none
 of the content came with them.
@@ -22,12 +23,13 @@ reading history. Do not read anything into them.
 Real covers only ever exist at runtime: `stacks add` downloads them into the
 vault, which is gitignored.
 
-**One exception, and it is not a fixture**: the baked rooms in
-`packages/site/public/rooms/`, made from CC0, CC BY and public-domain models and
-credited in each room's `SOURCES.md`
-([ADR-0162](../docs/adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)),
-with the light pictures worked out from those bakes in
-`packages/site/public/room-lights/`. Nothing in this folder is third-party.
+**The provider replies in `api/` are real**, so the parser is tested against their
+real shape. One is not: `google-books-volume-translation.json` is an invented record
+in Google's shape. They are committed for their facts:
+titles, authors, identifiers and dates. A publisher's blurb is somebody's text, so
+every blurb in them is invented. The rule, and the third-party files allowed outside
+this folder, are in
+[ADR-0004](../docs/adr/0004-fixtures-invented.md).
 
 ## What each file is for
 
@@ -179,7 +181,7 @@ rule over it and holds the result to the expected per-function totals in
 `INVENTORY`, so an Oxlint upgrade that changes the count goes **red** instead of
 moving all four complexity series at once with no code change to point at.
 
-Invented like everything else here, and for once that is trivially true — it is
+Invented like the vault, and for once that is trivially true — it is
 arithmetic, not prose.
 
 ⚠️ **It lives under `fixtures/` because it must not be counted.**

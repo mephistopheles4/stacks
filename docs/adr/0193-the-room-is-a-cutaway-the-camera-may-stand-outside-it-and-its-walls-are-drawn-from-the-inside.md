@@ -4,7 +4,6 @@
 **Status:** accepted, built in [#637](https://github.com/mephistopheles4/stacks/issues/637).
 **Issue:** [#637](https://github.com/mephistopheles4/stacks/issues/637), part of the room ([#593](https://github.com/mephistopheles4/stacks/issues/593))
 **Spec:** [`## Spec: Anchor camera (revision 2)`](https://github.com/mephistopheles4/stacks/issues/637#issuecomment-6990624251) on #637, S4 D2, S6 and S7
-**Amends** [ADR-0178](0178-the-room-is-closed-by-its-own-wall-pieces-and-the-camera-comes-in-at-the-box.md) items 4 and 5 (the camera box, and the camera coming in at it). **Departs from** the room spec's S8.2 on #593 ([revision 3](https://github.com/mephistopheles4/stacks/issues/593#issuecomment-6904699109)), "never behind a wall, the floor or the ceiling".
 
 ## Decision
 
@@ -15,7 +14,9 @@
    trim, ceiling and floor that point away from the room's centre are dropped from their geometry, so a
    camera outside sees through the walls between it and the room. The meshes cut are the ones named
    `room_shell*`, `room_walls*`, `room_ceiling*`, `room_wallpaper*` or `room_floor`; a theme room must use
-   those names to be cut away. The geometry it replaces is disposed.
+   those names to be cut away. One-sided stonework that faces into the room must carry another name: it
+   needs no cut, and the cut would take the parts of it that turn away from the room's centre
+   ([ADR-0262](0262-the-scriptorium-is-the-second-room.md)). The geometry it replaces is disposed.
 3. **It changes geometry and nothing else.** No mesh is added, no material changes, and the room's
    meshes still neither cast nor read shadows, so the main bookcase's woodwork stays the one program
    reading the shadow map ([ADR-0088](0088-one-program-samples-the-shadow-map-in-two-draws.md)).
@@ -29,7 +30,7 @@
 ## Why
 
 Inside a closed room the camera could only ever see part of it, and a wall at the camera's back held
-every turn (ADR-0178 spent items 5, 6 and 8 on that). Standing outside with the near walls cut away, like
+every turn. Standing outside with the near walls cut away, like
 a doll's house, the visitor sees the whole room and the bookcase in it, and no wall ever holds the camera.
 The faces are dropped rather than the walls hidden, because a wall the camera stands inside of must still
 be drawn from the room's side.
@@ -48,3 +49,5 @@ The prototype on `prototype/637-anchor-camera` added the cutaway behind `?walls=
 anchor landing beyond the walls, zooming out pulling the camera back in, and the room fading when the
 camera stood far outside it. The owner tried it on a Pixel 10 Pro XL and desktop Edge and accepted the
 cutaway as the default when asking for the spec.
+
+- **2026-12-28** — brought up to date (STACKS-67): the naming rule for one-sided stonework added.

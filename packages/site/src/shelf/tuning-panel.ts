@@ -1,5 +1,5 @@
 /**
- * The tuning panel — the debug pane's second instrument, behind `?debug`: every
+ * The tuning panel — the debug pane's last instrument, behind `?debug`: every
  * setting the shelf has, live.
  *
  * **A view over `panel-model.ts`, and only that.** The model gives each row's

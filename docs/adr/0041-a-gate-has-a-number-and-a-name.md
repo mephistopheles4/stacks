@@ -16,7 +16,7 @@ the fact that the rule was ever considered."* A name cannot encode absence. Drop
 `no-live-network` and nothing remains to say it was ever there; drop `G21` and
 the gap goes red.
 
-The numbers are also cited from ~20 spec headers, several ADRs, CLAUDE.md, the
+The numbers are also cited from the spec headers, several ADRs, `AGENTS.md`, the
 commit log (`8fb84f5` — "G26 was green against a corpus of 429s") and GitHub
 issues. Renaming reaches the first two and cannot reach the rest.
 
@@ -29,26 +29,28 @@ and something to keep it true.
 
 ## The slug is derived wherever it can be
 
-A name written into twenty files and gated in none is the second copy
+A name written into many files and gated in none is the second copy
 [ADR-0026](0026-constitution-is-gated-not-duplicated.md) is about: *"a rule
 written down twice is a rule that will be true in one place and false in the
-other."* Adding names without anchoring them would have created 29 new
-hand-maintained strings.
+other."* Adding names without anchoring them would have created one new
+hand-maintained string a row.
 
 The rule that avoids it: **where a row names exactly one `gates/*.test.ts`, and
 no other row names that same spec, the slug must equal the file's stem.** So a
 moved spec forces its name to move with it.
 
-It covers 23 of 29 rows and self-exempts the remainder without an allowlist —
-which is why it is phrased as a property rather than a list:
+It covers most rows and self-exempts the remainder without an allowlist — which
+is why it is phrased as a property rather than a list:
 
 - **G5** (`vault-is-truth`) and **G13** (`no-third-party-material`) both name
   `gates/repo-hygiene.test.ts`, so neither *uniquely* claims the stem and the
   clause does not apply. Two rules genuinely share one spec file.
-- **G16**, **G18**, **G25** and **G28** name no `gates/` spec at all — they are
-  gated by `pnpm smoke:render` or by a test living in `packages/`.
+- Some rows name no `gates/` spec at all. **G18**, **G25** and **G28** are gated
+  by a test living in `packages/`, **G35** by a script and **G42** by a workflow
+  job.
 
-Those six declare their slug; the other 23 cannot drift from their file.
+Rows like those declare their slug; a row that alone names one `gates/` spec
+cannot drift from its file.
 
 ## What is gated
 
@@ -95,3 +97,10 @@ the `Name` header renamed — plus the nine cases G19 already had, re-run becaus
 
 The two header-rename cases are the ones worth keeping: they fail naming
 `Source` and `Name`, not "invariants nothing scores".
+
+## How this was decided
+
+- **2026-12-28** — The counts of rows and citations are gone, because the table
+  has grown and a count in prose goes stale. The examples no longer name the
+  smoke gate, which [ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)
+  retired (STACKS-67).

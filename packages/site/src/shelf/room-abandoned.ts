@@ -109,7 +109,6 @@ export function abandonedShelf(
 
   return {
     rows: rows.map((row) => ({
-      label: row.label,
       books: row.books.map((entry) => ({
         ...entry,
         book: originals.get(entry.book.id) ?? entry.book,

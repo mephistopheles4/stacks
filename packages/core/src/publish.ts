@@ -585,8 +585,8 @@ async function stageHeldCovers(
  *
  * `rotate()` with no angle applies the EXIF orientation before it is dropped.
  * A phone stores a portrait photo landscape and tags it "rotate 90°"; dropping
- * the tag without applying it would ship the cover on its side, and the held
- * copy is shown in an `<img>`, which would honour a tag the file no longer has.
+ * the tag without applying it would ship the cover on its side, with nothing
+ * left in the file to say which way is up.
  */
 async function stageHeldCover(from: string, to: string): Promise<void> {
   const format = (await sharp(from).metadata()).format;
@@ -640,8 +640,8 @@ function withHeldCovers(library: Library, staged: ReadonlySet<string>): Library 
  * from this: it is lossless and has no chroma channel to subsample.
  *
  * The cost is bytes on the wire and only that — about 44 KB per re-encoded
- * cover, 1.2 MB to 1.9 MB across the owner's 43. `TEXTURE_BUDGET_BYTES` is
- * measured in *decoded* pixels and cannot move: the dimensions are unchanged.
+ * cover. `TEXTURE_BUDGET_BYTES` is measured in *decoded* pixels and cannot
+ * move: the dimensions are unchanged.
  */
 function encoded(image: Sharp, format: string | undefined): Sharp {
   switch (format) {

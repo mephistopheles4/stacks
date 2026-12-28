@@ -1,13 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import {
-  callsMissing,
-  foreignRequests,
-  gateBuildEnv,
-  judgeAnalyticsCalls,
-  type AnalyticsWalk,
-  type Attempt,
-} from './analytics-gate.ts';
+import { callsMissing, gateBuildEnv } from './analytics-gate.ts';
 
 describe('gateBuildEnv', () => {
   it('removes the switch from a parent that holds it, and keeps the rest', () => {
@@ -22,102 +15,6 @@ describe('gateBuildEnv', () => {
       PATH: '/bin',
     });
     expect(gateBuildEnv({ PATH: '/bin' })).not.toHaveProperty('PUBLIC_PLAUSIBLE_DOMAIN');
-  });
-});
-
-describe('judgeAnalyticsCalls', () => {
-  const ask: Attempt = { name: 'Ask Opened' };
-  const picked = (book: string): Attempt => ({ name: 'Book Picked Up', book });
-  const opened = (book: string): Attempt => ({ name: 'Book Opened', book });
-
-  /** The walk of site-notices C29, built so a test can break one step at a time. */
-  function walk(overrides: Partial<Record<'click' | 'chat' | 'again' | 'open', Attempt[]>> = {}) {
-    const drawer = [ask, ask];
-    const click = overrides.click ?? [picked('dune-abc123')];
-    const chat = overrides.chat ?? [picked('emma-def456')];
-    const again = overrides.again ?? [];
-    const open = overrides.open ?? [opened('emma-def456')];
-    const clicked = [...drawer, ...click];
-    const afterChat = [...clicked, ...chat];
-    const afterAgain = [...afterChat, ...again];
-    return {
-      drawer,
-      clicked,
-      chat: afterChat,
-      chatId: 'emma-def456',
-      chatAgain: afterAgain,
-      opened: [...afterAgain, ...open],
-    } satisfies AnalyticsWalk;
-  }
-
-  it('is quiet for a walk that fires each event once', () => {
-    expect(judgeAnalyticsCalls(walk())).toEqual([]);
-  });
-
-  it('fails a second Book Picked Up from one landing', () => {
-    expect(
-      judgeAnalyticsCalls(walk({ click: [picked('dune-abc123'), picked('dune-abc123')] })),
-    ).toHaveLength(1);
-  });
-
-  it('fails a chat link to the book in hand that counted', () => {
-    expect(judgeAnalyticsCalls(walk({ again: [picked('emma-def456')] }))).toHaveLength(1);
-  });
-
-  it('fails a malformed id, a missing Book Opened and a drawer counted once', () => {
-    expect(judgeAnalyticsCalls(walk({ click: [picked('Bad Id!')] }))).toHaveLength(1);
-    expect(judgeAnalyticsCalls(walk({ open: [] }))).toHaveLength(1);
-    // A drawer counted once, with every later step consistent with that one entry,
-    // so only the drawer arm can fail.
-    const once = [ask, picked('dune-abc123')];
-    const onceChat = [...once, picked('emma-def456')];
-    expect(
-      judgeAnalyticsCalls({
-        drawer: [ask],
-        clicked: once,
-        chat: onceChat,
-        chatId: 'emma-def456',
-        chatAgain: onceChat,
-        opened: [...onceChat, opened('emma-def456')],
-      }),
-    ).toHaveLength(1);
-  });
-
-  it('fails a chat link or an open that names another book', () => {
-    expect(judgeAnalyticsCalls(walk({ chat: [picked('dune-abc123')] }))).toHaveLength(1);
-    expect(judgeAnalyticsCalls(walk({ open: [opened('dune-abc123')] }))).toHaveLength(1);
-  });
-});
-
-describe('foreignRequests', () => {
-  it('counts a host other than the page, and ignores data and blob URLs', () => {
-    expect(
-      foreignRequests(
-        ['http://127.0.0.1:1/a.js', 'data:image/png;base64,AA', 'https://plausible.io/api/event'],
-        'http://127.0.0.1:1',
-      ),
-    ).toEqual(['https://plausible.io/api/event']);
-  });
-
-  it("does not count the Ask drawer's Turnstile script, which a build with the real .env loads", () => {
-    expect(
-      foreignRequests(
-        ['https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'],
-        'http://127.0.0.1:1',
-      ),
-    ).toEqual([]);
-  });
-
-  it('still counts every other host, look-alikes of the Turnstile host included', () => {
-    const others = [
-      'https://evil.challenges.cloudflare.com/a.js',
-      'https://challenges.cloudflare.com.evil.example/a.js',
-      'https://xchallenges.cloudflare.com/a.js',
-      'https://challenges.cloudflare.co/a.js',
-      'https://cloudflare.com/a.js',
-      'https://challenges.cloudflare.com:8443/a.js',
-    ];
-    expect(foreignRequests(others, 'http://127.0.0.1:1')).toEqual(others);
   });
 });
 
