@@ -117,9 +117,8 @@ a control that lied:
 - `mountShelf` holds a mutable `settings` binding. Everything that reports on
   the shelf reads through it.
 - **A rebuild is not free.** It uploads every cover to the graphics card again. It
-  does not fetch or decode them again: the covers' cache lives as long as the page (`COVERS` in
-  `scene.ts`).
-
+  does not fetch or decode them again: the covers' cache lives as long as the
+  page (`COVERS` in `scene.ts`).
 - Moving the values here moved no pixels: every default is the literal that used
   to sit where it was used.
 
