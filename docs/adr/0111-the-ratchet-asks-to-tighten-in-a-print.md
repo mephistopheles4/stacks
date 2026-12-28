@@ -82,6 +82,9 @@ only, and only to ask. A looser window never prints anything.
 - ⚠️ **The line can be ignored forever.** The printed age makes a long
   ignore visible; it does not make it impossible. That is the same answer
   `unarmed` gets.
+- ⚠️ **The `armable` line has no such guard.** It names a cap from the nightly window
+  alone, so the newest merge run may already be over it. Check the current count
+  before arming.
 - **The named value invites acceptance unread.** It is what the arming rule
   would produce, so accepting it unread lands the bound the window supports and
   no tighter — but nothing checks that anyone looked.

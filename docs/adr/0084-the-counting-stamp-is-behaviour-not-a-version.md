@@ -107,8 +107,8 @@ than the failure it replaces: a window that never filled at all.
 ## Consequences
 
 - **No dependency bump restarts a window unless it changes what is counted**, which
-  is the point. When this landed every window read 0 of 10, because no record
-  carried the new stamp, and a window was expected to fill in about 18 days.
+  is the point. When this landed every cap's window read 0 of 10, because no
+  record carried the new stamp, and a window was expected to fill in about 18 days.
 - **A moved stamp makes `pnpm deploy:site` refuse until the first record carrying it
   lands.** Push records carry counts, so the merge itself clears it; no nightly
   wait.
@@ -125,9 +125,8 @@ than the failure it replaces: a window that never filled at all.
   sample. Counting trees, twenty merges are twenty distinct trees: more code
   variety, not less. Including them is the cheapest way to shorten the 18 days if
   that ever matters.
-- **A row with no commit is its own sample, permanently.** Records are not
-  rewritten, so every row written before this ADR lacks one, and two unknown
-  trees cannot be proved equal.
+- **A row whose commit is missing or `unknown` is its own sample**, because two
+  unknown trees cannot be proved equal.
 - **The gap clause still reads run timestamps**, never sample timestamps. It asks
   whether CI kept running, not whether the code moved; a branch idle for a week
   is a filling window and not a broken one.

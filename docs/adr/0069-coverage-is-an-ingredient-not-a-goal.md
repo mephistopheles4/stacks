@@ -92,9 +92,10 @@ from the report is a broken pipe, and the print says so rather than inventing
 the worst number in the table out of a plumbing fault. The two cases are
 different states in `lib/crap.ts` and are specced apart.
 
-**The exclusions are applied here and nowhere else.** The files excluded in
-`stryker.scopes.json` read 0% because no in-process test reaches them. A CRAP
+**The exclusions are applied here and nowhere else.** Most files excluded in
+`stryker.scopes.json` read 0%, because nothing runs them in-process. A CRAP
 of 420 for `scene.ts` would be a fact about Vitest's reach, not about the code,
+so an excluded file prints *no in-process oracle* and no number. The four
 complexity series do the opposite — they never read `exclusions`, because a
 function's complexity is a fact about the code whatever runs it.
 
@@ -158,8 +159,8 @@ before the coverage answer was worth anything:
 All three are answered: this record is the ADR; function identity is
 `file:line`, printed and never stored, because Istanbul's `anonymous_N` ids are
 positional and move when an unrelated arrow is added above them; and the
-out-of-process files are the exclusion list, applied by the hook and by nothing
-else.
+out-of-process files are covered by the exclusion list, which the hook applies and
+nothing else does.
 
 - **2026-12-28** — The hook's opt-in, the pinned version and the number of excluded
   files had changed and are corrected. The note about a banner on

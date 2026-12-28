@@ -191,7 +191,8 @@ restarts, unless the change is declared to preserve it
 ([ADR-0085](./0085-a-renovation-is-declared-and-the-window-may-survive.md)). And
 `pnpm deploy:site` refuses, armed caps or none, until a record counted under the
 new rule exists and `pnpm trend:sync` has brought it local. The merge's own run
-writes that record. No flag clears the refusal; `--check-only` reports it instead.
+writes that record. No flag clears the refusal: `--check-only` publishes nothing, and
+does not run this check.
 
 ⚠️ **A name joins `CAPPED_SERIES` only once the records carry its samples.**
 `countedIn` keeps only records where every member has samples, and

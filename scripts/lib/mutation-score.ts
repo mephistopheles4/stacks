@@ -247,8 +247,8 @@ export interface ScoredRun {
    * scopes rather than from the dedup set below, which collapses a path two
    * scopes both declare into one.
    *
-   * ⚠️ **The two agree today and the code used to rely on that.** All 27 paths
-   * in `stryker.scopes.json` are distinct, so `excluded.size` gave the right
+   * ⚠️ **The two agree while every path in `stryker.scopes.json` is distinct,
+   * and the code used to rely on that**: `excluded.size` gave the right
    * answer and would have started under-reporting silently the day one was
    * declared twice — with `stacks_run_declared_exclusions` publishing the wrong
    * denominator and nothing saying so. Found by review; the code now matches

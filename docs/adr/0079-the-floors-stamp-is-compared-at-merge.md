@@ -17,7 +17,9 @@ stays one hash over the whole configuration. `tsconfigFile` stays hashed.
 `fixtureHash`'s value stays unwatched at merge. The compiler version is not in a
 stamp either, and
 [ADR-0070](./0070-the-type-checker-stays-off-until-the-compiler-is-hashed.md) says
-why that is safe while the type checker is off.
+why that is safe while the type checker is off. The `typescript` pin is exact, so a
+bump shows in a diff; what is missing is anything in the record that says a score
+moved because of it.
 
 ## Context
 
@@ -106,4 +108,4 @@ pull request.
   why a stamp moved, and `fixtureHash` is left unwatched on cost, since it no longer
   holds a version. A per-scope hash had been put off to
   [#227](https://github.com/mephistopheles4/stacks/issues/227), which shipped
-  without one. The section on the compiler's version repeated ADR-0070 and is cut.
+  without one. The section on the compiler's version is cut to what ADR-0070 doesn't say.

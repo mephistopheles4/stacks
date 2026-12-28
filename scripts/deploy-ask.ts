@@ -84,7 +84,7 @@ console.log(
 
 // The upload runs the `cf` the lockfile holds, by its entry point in the root `node_modules`
 // under this Node with no shell, and refuses one that is not the pin: no flag clears this.
-// G67 holds this file to that one form. See ADR-0116.
+// G67 holds this file to that one form. See ADR-0235.
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')));

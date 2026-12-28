@@ -190,7 +190,7 @@ rewritten the source, so a gate that reads the tree reads that copy. The specs i
 `gates/` do run in the dry run, all but `ignored-clones.test.ts`, and those that
 call git pass because the sandbox sits inside the repository. **Mutating** `gates/`
 is another matter: when it was tried in August 2026, the run died at the dry run,
-and nobody has tried it since.
+and no later attempt is recorded.
 
 ⚠️ **G5's own `expectFound(…, 20)` anti-vacuity guard is what caught this.**
 Without it, three repo-shape gates would have passed **vacuously against a copy
@@ -218,7 +218,7 @@ subtle error weakens them all at once. **A gap, not an exclusion.**
   more.
 - **`vitest.stryker.config.ts` removes the specs that cannot run in the sandbox**,
   and its header says why for each. A removal is a property of the harness rather
-  than a choice: `packages/cli/src/env.test.ts` calls `process.chdir()` ten times,
+  than a choice: `packages/cli/src/env.test.ts` calls `process.chdir()`,
   which does not exist in the worker thread Stryker's runner hardcodes. That
   removal is *why* `packages/cli/src/env.ts` carries an exclusion, which is the
   shape to look for — a harness limit and the scope entry it forces are one fact

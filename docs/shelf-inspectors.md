@@ -45,18 +45,21 @@ clamped by the inspector's own `minDistance`: it magnifies, it does not invent.
 
 ⚠️ **What you can see here, nobody can see at all — and that cuts two ways.**
 
-- **Angle.** The shipped `maxPolarAngle` is `PI * 0.52`, so a visitor never gets
-  more than 3.6° under the horizon — which is why there is no tail cap and never
-  will be.
+- **Angle.** On the plain shelf (`?shelf`) `maxPolarAngle` is `PI * 0.52`, so the
+  camera goes at most 3.6° below level, and no book's tail is in frame. In a room,
+  which is what a visitor gets, the limit is `PI * 0.9`, and the camera can look up
+  from below the floor. Nobody has checked whether a plank always hides a tail from
+  there ([Head](../CONTEXT.md#books-and-the-shelf)).
 - **Distance.** `?solo` sets `minDistance` to 0.4 of a book's height, about
-  **four times closer than the shelf's 1.5**. So it magnifies; it does not
-  invent.
+  **four times closer than the plain shelf's 1.5**. In a room the limit is 0.05, so
+  a visitor can come closer there than `?solo` does.
 
 ⚠️ **It is still the right instrument, and "a visitor could never see that" is
 not a disposal.** A claim of that kind is easily made from a render the writer
 has already decided is clean. **Anything you want to dismiss on visibility
-grounds gets a shelf render at `minDistance` first, and somebody other than the
-person who wants it dismissed should look at it.**
+grounds gets a render first, in the room and on the plain shelf, at the closest and
+lowest the camera goes, and somebody other than the person who wants it dismissed
+should look at it.**
 
 ## The dice, held still — `?woodSeed`
 
@@ -70,23 +73,24 @@ bookcases, by decision. A book-derived seed was declined on arithmetic as well a
 a book — `rowsForBookcase` keeps one empty row ahead, and an empty vault gives
 three planks and no books at all.
 
-That is exactly what defeats a differ. The harness compares two renders of one
-scene, so with a per-load draw the two frames differ by the dice as well as by
-the treatment and a count of just-noticeable pixels stops meaning anything.
-Forced, the dice are equal and the difference is the arm.
+That is exactly what defeats a comparison of two renders. With a per-load draw the
+two frames differ by the dice as well as by the treatment, and a count of
+just-noticeable pixels stops meaning anything. Forced, the dice are equal and the
+difference is the arm. No script here makes that comparison now, so whoever
+compares two renders sets the seed by hand.
 
 ⚠️ **Byte identical is a property of the renderer as well as of the seed.**
 Two shots at one seed are byte identical under **SwiftShader**, which is what
 the retired smoke gate selected when `CI=true`. On a **GPU** path the identical pair
 differs on a few samples at worst Δ 1, and a longer settle does not shrink it.
 That residual is rasterisation, not the dice, and two seeds move orders of
-magnitude more samples. A harness asserting byte identity has to say which
+magnitude more samples. A comparison that asserts byte identity has to say which
 renderer it means, or it will read a GPU's noise floor as a seed that did not
 hold.
 
 ⚠️ **No default, and never in the settings diff (`?debug=<json>`).** A default would quietly make every
-render reproducible while the shipped shelf was not, so the refusal lives in the
-harness rather than in the page. And a shareable settings link that froze the
+render reproducible while the shipped shelf was not, so whoever compares renders
+asks for a seed and the page never picks one. And a shareable settings link that froze the
 dice would be a control that lies about a shelf which is supposed to be alive —
 so the seed is a **flat spelling** beside `?solo` and `?debug`, and is not a
 member of `ShelfSettings` at any depth.
@@ -104,8 +108,9 @@ is where the backboard's is held to carrying the root.
 
 ## The `?debug` page
 
-Loads a **black box**, a **tuning panel** and the **debug pane**, whose first
-instrument is the **pickup tuner**, onto the ordinary page. None of them exists for a visitor who does not ask.
+Loads a **black box** and the **debug pane** onto the ordinary page. The pane holds
+four instruments, in this order: the **page mode** buttons, the **pickup tuner**, the
+black box's readout and the **tuning panel**. None of them exists for a visitor who does not ask.
 
 - **The black box** (`diagnostics.ts`) records a crash that leaves no error
   behind, and is a **static** import: it has to be running before the thing it
@@ -119,13 +124,12 @@ instrument is the **pickup tuner**, onto the ordinary page. None of them exists 
   (`blackbox-readout.ts`) claims the port on mount and shows `text()` whole, live
   part and record part, with `copy` and `forget` working from it. Behind `?debug`
   the black box publishes `window.__blackbox.text()`, apart from `window.__shelf`,
-  returning exactly that string, and G60 reads it in place of the element's text
-  (a Tweakpane monitor draws into a `<textarea>`, which `textContent` cannot
-  read). The folder starts open. When the previous record has no clean exit, the
+  returning exactly that string: a Tweakpane monitor draws into a `<textarea>`,
+  which `textContent` cannot read. No check reads it now. The folder starts open. When the previous record has no clean exit, the
   pane opens itself too, at any width. `diagnostics.ts` imports nothing from the pane
   and the readout takes only `import type` from it (G68), so Tweakpane never
   reaches the eager bundle.
-- **The tuning panel** (`tuning-panel.ts`, the pane's second instrument) is every
+- **The tuning panel** (`tuning-panel.ts`, the pane's last instrument) is every
   setting the shelf has, live. It is a **loop over `panel-model.ts`**, which gives
   each row's lamp, label, disabled reason, list options, range and the rebuild
   button's hidden flag as plain values Node tests on every pull request; the view
@@ -154,7 +158,9 @@ instrument is the **pickup tuner**, onto the ordinary page. None of them exists 
   by `adopt`, which `boot.ts` calls after every rebuild or fallback, so removing it
   is two files, the shell's `adopt` and the `base` and `rebuild` sources `boot.ts`
   hands over.
-- **The pickup tuner** (`pickup-tuner.ts`, the pane's first instrument) scrubs
+- **The page mode buttons** (`mode-switch.ts`, the pane's first instrument) open the
+  room, `?shelf` or `?solo`, and each listed room, with the rest of the address kept.
+- **The pickup tuner** (`pickup-tuner.ts`, the pane's second instrument) scrubs
   the held book's timeline, shapes the eases with the curve editor, and exports
   `PICKUP_MOTION` as the constant to paste back into `shelf-settings.ts`, which
   is where the values live
@@ -249,11 +255,12 @@ To stage a loss by hand, in the console of a page that samples the map:
 Then `window.__lc.restoreContext()` inside 2.5 s for the restore path, or
 nothing for the new-canvas path. ⚠️ **A staged loss is not a driver's.** It never
 restores on its own, never takes the GPU process down and never gets the page
-blocked, which on the Pixel 10 Pro XL is what a real one does. the
-retired smoke gate ran both paths this way as G60 (`context-loss-fallback`), and a
-third: the new canvas refused a context, staged by making `getContext` answer
-`null` before the loss. That is where every real loss on the Pixel ended, and
-the page must show the failure sentence on its own background with the lost
-canvas hidden — left shown, Chrome painted it white over the whole page. And a
-fourth: the same restore under `?receivers=all`, which must write nothing and
+blocked, which on the Pixel 10 Pro XL is what a real one does.
+
+No check runs these paths now: G60 (`context-loss-fallback`), which did, is retired. Two
+more are worth staging by hand. In the first the new canvas is refused a context, staged
+by making `getContext` answer `null` before the loss. That is where every real loss on the
+Pixel ended, and the page must show the failure sentence on its own background with the lost
+canvas hidden — left shown, Chrome painted it white over the whole page. The second is the
+same restore under `?receivers=all`, which must write nothing and
 leave the plain page as shipped.
