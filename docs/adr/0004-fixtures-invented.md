@@ -4,7 +4,7 @@ Every book in `fixtures/vault/` is made up: titles, authors, note text and cover
 
 A real cover is somebody else's copyrighted image, and this is the easiest rule to break by accident and the most expensive to undo. No real cover is ever committed.
 
-**Provider replies are real, and are committed for their facts.** The other files in `fixtures/api/` are replies from Open Library, Google Books and Apple, nearly all about real books, so the parser is tested against their real shape ([ADR-0005](0005-three-metadata-providers.md)). Titles, authors, identifiers and dates are facts and may stay. A publisher's blurb is somebody's text and may not. Some of these files still carry real blurbs: a known break of this rule, which STACKS-70 fixes.
+**Provider replies are real, and are committed for their facts.** The other files in `fixtures/api/` are replies from Open Library, Google Books and Apple, nearly all about real books, so the parser is tested against their real shape ([ADR-0005](0005-three-metadata-providers.md)). Titles, authors, identifiers and dates are facts and may stay. A publisher's blurb is somebody's text and may not, so every blurb in these files is invented. The two capture scripts write the invented text themselves, and `scripts/lib/stand-in-text.test.ts` fails on any other.
 
 **Other third-party files are exceptions, each allowed for a stated reason:**
 
@@ -13,7 +13,7 @@ A real cover is somebody else's copyrighted image, and this is the easiest rule 
 - the CC0 wood sheets and the CC0 globe's pictures, listed by filename in G13;
 - Google's "powered by Google" graphic, which its terms require the site to show ([ADR-0048](0048-google-attribution-is-a-vendored-page-element.md)). The other brand files are this project's own.
 
-**G13 (`no-third-party-material`) holds the binary half.** It goes by file extension, so it catches a cover and never reads prose: a blurb inside a JSON file passes it.
+**G13 (`no-third-party-material`) holds the binary half.** It goes by file extension, so it catches a cover and never reads prose: a blurb inside a JSON file passes it, which is why the blurbs have a test of their own.
 
 ## How this was decided
 
@@ -31,4 +31,4 @@ A real cover is somebody else's copyrighted image, and this is the easiest rule 
 
 - **2026-07-31** — `artifacts/` is gitignored, so screenshots stay out of the repo. The human reviews them locally.
 
-- **2026-12-28** — **The page names its exceptions** (STACKS-67). It said every book in `fixtures/` was invented and that no third-party material was ever committed. Later records had allowed the exceptions above, and the provider replies were real from the start.
+- **2026-12-28** — **The page names its exceptions** (STACKS-67). It said every book in `fixtures/` was invented and that no third-party material was ever committed. Later records had allowed the exceptions above, and the provider replies were real from the start. Their blurbs became invented ones the same day (STACKS-70).

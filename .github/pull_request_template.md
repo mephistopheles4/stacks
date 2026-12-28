@@ -61,7 +61,7 @@ observed failing is not yet a gate.
 ## Decisions
 
 <!--
-Did you decide anything the brief left open — a library, an API quirk, a
+Did you decide anything the docs leave open — a library, an API quirk, a
 workaround, a trade-off? If it is hard to reverse, surprising without context,
 and a real trade-off, it earns a record in docs/adr/ — in this PR, with the
 reasoning. If it is about a gate, docs/gates.md is the right home. Tick or
@@ -77,6 +77,7 @@ explain.
 - [ ] Any allowlist entry I added in `gates/` is justified in a comment beside it
 
 <!--
-If a visual change: attach the screenshot from artifacts/shelf.png. The shelf is
-reviewed by eye and no gate can do that part.
+If a visual change: attach a screenshot, taken by hand into artifacts/ or from the
+device check's `device-screenshots` artifact after a merge. The shelf is reviewed by
+eye and no gate can do that part.
 -->

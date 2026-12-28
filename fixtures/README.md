@@ -24,9 +24,9 @@ vault, which is gitignored.
 
 **The provider replies in `api/` are real**, nearly all about real books, so the
 parser is tested against their real shape. They are committed for their facts:
-titles, authors, identifiers and dates. A publisher's blurb is somebody's text and
-may not stay, and some files still carry one until STACKS-70 is done. The rule, and
-the third-party files allowed outside this folder, are in
+titles, authors, identifiers and dates. A publisher's blurb is somebody's text, so
+every blurb in them is invented. The rule, and the third-party files allowed outside
+this folder, are in
 [ADR-0004](../docs/adr/0004-fixtures-invented.md).
 
 ## What each file is for

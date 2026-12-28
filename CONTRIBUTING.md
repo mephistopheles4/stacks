@@ -71,8 +71,7 @@ unchanged, and `--no-verify` is a supported way to work rather than a loophole.
 
 [ADR-0083](docs/adr/0083-hooks-arrive-with-pnpm-install.md) records why this was
 worth breaking the *everything else is optional* posture for, and
-[`docs/commands.md`](docs/commands.md) covers both hooks, the opt-in CRAP print,
-and the retired `.githooks/pre-commit` that husky replaces.
+[`docs/commands.md`](docs/commands.md) covers both hooks and the opt-in CRAP print.
 
 **One-time setup, so `git blame` skips the reformat commit** — GitHub already
 does this from the default branch, and a local clone needs telling once:
@@ -124,7 +123,7 @@ somebody notices later. **That is what stops the rule above being a sentence the
 author remembers to write** — write the observed-red line when you observe it,
 because reconstructing it weeks later is the decay this repo keeps cataloguing.
 
-**Log decisions in the same commit.** When you decide something the brief left
+**Log decisions in the same commit.** When you decide something the docs leave
 open, and it is hard to reverse, surprising without context, and a real
 trade-off, it goes in [`docs/adr/`](docs/adr/) in the commit that makes the decision, with the *why*.
 Not the next commit. A record says only what holds now: edit it when part of it
@@ -182,8 +181,9 @@ it. When a test needs to wait, in this order:
 ## Never, under any circumstances
 
 **No third-party copyrighted material, ever.** Not a real book cover, not a real
-blurb, not a real note body. Everything in `fixtures/` is invented —
-see [`fixtures/README.md`](fixtures/README.md). Real covers exist at runtime
+blurb, not a real note body. The vault in `fixtures/` is invented, and the provider
+replies beside it keep only facts about real books, such as titles and ISBNs — see
+[`fixtures/README.md`](fixtures/README.md). Real covers exist at runtime
 only, downloaded into a vault that is gitignored. This is the easiest rule to
 break by accident and the most expensive to undo, so it is also a gate: G13
 fails on any committed binary outside the generated fixture covers, the named
@@ -204,7 +204,8 @@ exactly that reason — a stale entry fails.
 
 ## Pull requests
 
-`main` is protected: pull request required, `gates` must pass, CodeQL must find
+`main` is protected: pull request required, with an approving review from the
+owner, `gates` must pass, CodeQL must find
 no new high-or-above security alert, no force-push, no deletion, and no bypass
 for anyone including the owner. Branch from `main`, keep
 it current, and let CI report before asking for a merge. A pull request
@@ -212,9 +213,8 @@ merges as one of GitHub's stacked pull requests, never with `gh pr merge`: a
 stack with `gh stack merge`, a single pull request with the asynchronous merge,
 as [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md#merge-it) says.
 
-There is no approval requirement — a sole maintainer cannot approve their own
-work, so the check is the gate. That is a deliberate trade, and it is why the
-gates have to be worth trusting.
+The owner is the only reviewer, so no second person reads a change. That is why
+the gates have to be worth trusting.
 
 ## Optional: the engineering skills
 
