@@ -81,29 +81,86 @@ export function stripOuterFaces(root: THREE.Object3D, box: Box): number {
   return dropped;
 }
 
-/** A piece that stands on the room's front wall, and that wall's z. */
+/** A wall as the GLB names it: the axis it stands across, and where on that axis. */
+type Wall = readonly ['x' | 'z', number];
+
+/** A piece that hangs or stands on one of the room's walls, and that wall. */
 export interface WallPiece {
   readonly mesh: THREE.Mesh;
-  readonly wallZ: number;
+  readonly axis: 'x' | 'z';
+  readonly at: number;
+  /** 1 when outside is past the wall on its axis, -1 when it is short of it. */
+  readonly side: 1 | -1;
 }
 
 /**
- * The pieces that go away with the front wall (STACKS-76): a mesh whose extras name the wall's z as
- * `wall_z`. A door or a clock has a back, which `stripOuterFaces` leaves, so from outside it would hang in
- * the air where the wall is not drawn. The packer names the node, so the extras are the mesh's or its parent's.
+ * The pieces that go away with their wall (STACKS-76, STACKS-80): a mesh whose extras name the walls it is
+ * on, as `on_walls`. A frame or a door has a back, which `stripOuterFaces` leaves, so from outside it would
+ * hang in the air where the wall is not drawn. The packer names the node, so the extras are the mesh's or
+ * its parent's.
+ *
+ * The bake joins the frames of several walls into one mesh. Such a mesh is split here, each triangle going
+ * to the nearest of the walls it names, into meshes that share its vertices and its material. `added` is
+ * how many meshes that made, each of them one more draw.
  */
-export function wallPieces(root: THREE.Object3D): WallPiece[] {
-  const found: WallPiece[] = [];
+export function wallPieces(
+  root: THREE.Object3D,
+  box: Box,
+): { readonly pieces: WallPiece[]; readonly added: number } {
+  root.updateMatrixWorld(true);
+  const found: { mesh: THREE.Mesh; walls: readonly Wall[] }[] = [];
   root.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (mesh.isMesh !== true) return;
-    const wallZ: unknown = mesh.userData.wall_z ?? mesh.parent?.userData.wall_z;
-    if (typeof wallZ === 'number') found.push({ mesh, wallZ });
+    const walls = (mesh.userData.on_walls ?? mesh.parent?.userData.on_walls) as
+      readonly Wall[] | undefined;
+    if (walls !== undefined) found.push({ mesh, walls });
   });
-  return found;
+  // after the walk: a split adds meshes to the group being walked
+  const pieces = found.flatMap(({ mesh, walls }) =>
+    splitByWall(mesh, walls).map(({ part, wall: [axis, at] }): WallPiece => {
+      const k = axis === 'x' ? 0 : 2;
+      return { mesh: part, axis, at, side: at > (box.min[k] + box.max[k]) / 2 ? 1 : -1 };
+    }),
+  );
+  return { pieces, added: pieces.length - found.length };
+}
+
+/** One mesh for each wall, the first of them `mesh` itself. */
+function splitByWall(mesh: THREE.Mesh, walls: readonly Wall[]): { part: THREE.Mesh; wall: Wall }[] {
+  if (walls.length === 1) return walls.map((wall) => ({ part: mesh, wall }));
+  const whole = mesh.geometry;
+  const position = whole.getAttribute('position');
+  const { index } = whole;
+  const vertex = (i: number): number => (index === null ? i : index.getX(i));
+  const kept = walls.map((): number[] => []);
+  const corner = new THREE.Vector3();
+  const mid = new THREE.Vector3();
+  for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+    const triangle = [vertex(i), vertex(i + 1), vertex(i + 2)];
+    mid.set(0, 0, 0);
+    for (const v of triangle) mid.add(corner.fromBufferAttribute(position, v));
+    mid.divideScalar(3).applyMatrix4(mesh.matrixWorld);
+    const away = walls.map(([axis, at]) => Math.abs(mid[axis] - at));
+    kept[away.indexOf(Math.min(...away))]!.push(...triangle);
+  }
+  return walls.map((wall, w) => {
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(whole.attributes))
+      geometry.setAttribute(name, attribute);
+    geometry.setIndex(kept[w]!);
+    if (w === 0) {
+      mesh.geometry = geometry;
+      return { part: mesh, wall };
+    }
+    const part = mesh.clone();
+    part.geometry = geometry;
+    mesh.parent?.add(part);
+    return { part, wall };
+  });
 }
 
 /** Hides each piece while the camera is outside its wall, and shows it again inside. */
 export function hideWithWall(pieces: readonly WallPiece[], camera: THREE.Vector3): void {
-  for (const { mesh, wallZ } of pieces) mesh.visible = camera.z < wallZ;
+  for (const { mesh, axis, at, side } of pieces) mesh.visible = (camera[axis] - at) * side < 0;
 }

@@ -96,10 +96,6 @@ def _split(albedo, light, scale=2.0):
     return {"split": {"albedo": albedo, "light": light, "scale": scale}}
 
 
-# the page hides a piece with `wall_z` while the camera is past that z, outside the wall the piece stands
-# on (room-cutaway.ts). The rug lies on the floor, so it stays with it
-FRONT = {"extras": {"wall_z": -WALL_Y}}
-
 OPTS = {
     "room_pictures": _split(4096, 512, 4.0),     # the lit paintings reach 4
     "room_map": _split(2048, 512, 4.0),
@@ -113,8 +109,8 @@ OPTS = {
     "room_shelf": _split(2048, 512),
     "room_globe": _split(2048, 512),
     "room_floor_books": _split(2048, 512, 4.0),
-    "room_doorway": {"res": 2048, **FRONT},
-    "room_hall": {"res": 4096, **FRONT},          # the tall clock's dial and case, the coat stand, the umbrellas
+    "room_doorway": {"res": 2048},
+    "room_hall": {"res": 4096},          # the tall clock's dial and case, the coat stand, the umbrellas
     "room_doormat": {"res": 2048},
 }
 
