@@ -1123,6 +1123,11 @@ function assembleShelf(
   const addClickables = (loaded: LoadedRoom): void => {
     const id = request?.id;
     if (id === undefined) return;
+    // the lights stay behind `?clickables` until they have been tried on the phones; the globe has been
+    const lightsOn = new URLSearchParams(window.location.search).has('clickables');
+    const switches = lightsOn ? ROOM_SWITCHES[id as string as keyof typeof ROOM_SWITCHES] : [];
+    const sheet = ROOM_GLOBES[id];
+    if (switches.length === 0 && sheet === undefined) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const free = (): boolean => hooks?.holdsCamera() !== true;
     const list = mountClickables({
@@ -1137,52 +1142,55 @@ function assembleShelf(
       finder: document.querySelector<HTMLButtonElement>('#find-light') ?? undefined,
       still: () => reducedMotion.matches,
     });
-    const folder = sharesFolder(id);
-    const { ambient, key, fill, lamp } = lights;
-    roomLights = mountRoomLights({
-      switches: ROOM_SWITCHES[id as string as keyof typeof ROOM_SWITCHES],
-      night: ROOM_NIGHTS[id as string as keyof typeof ROOM_SWITCHES],
-      group: loaded.group,
-      camera,
-      canvas,
-      live: {
-        ambient: { light: ambient, full: () => settings.lighting.ambient.intensity },
-        key: { light: key, full: () => settings.lighting.key.intensity },
-        fill: { light: fill, full: () => settings.lighting.fill.intensity },
-        lamp: { light: lamp, full: () => settings.lighting.lamp.intensity },
-      },
-      loadIndex: async () => {
-        const response = await fetch(`${folder}index.json`);
-        if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
-        return (await response.json()) as SharesIndex;
-      },
-      loadPicture: (file) => loaded.picture(folder, file),
-      still: () => reducedMotion.matches,
-      warn: (message) => {
-        console.warn(message);
-      },
-    });
-    roomLights.clickables.forEach(list.add);
-    const hint = document.getElementById('shelf-hint');
-    const words = hint?.textContent;
-    if (hint !== null) hint.textContent = 'Drag to look around · click a book or a light';
-    const sheet = ROOM_GLOBES[id];
+    if (switches.length > 0) {
+      const folder = sharesFolder(id);
+      const { ambient, key, fill, lamp } = lights;
+      roomLights = mountRoomLights({
+        switches,
+        night: ROOM_NIGHTS[id as string as keyof typeof ROOM_SWITCHES],
+        group: loaded.group,
+        camera,
+        canvas,
+        live: {
+          ambient: { light: ambient, full: () => settings.lighting.ambient.intensity },
+          key: { light: key, full: () => settings.lighting.key.intensity },
+          fill: { light: fill, full: () => settings.lighting.fill.intensity },
+          lamp: { light: lamp, full: () => settings.lighting.lamp.intensity },
+        },
+        loadIndex: async () => {
+          const response = await fetch(`${folder}index.json`);
+          if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
+          return (await response.json()) as SharesIndex;
+        },
+        loadPicture: (file) => loaded.picture(folder, file),
+        still: () => reducedMotion.matches,
+        warn: (message) => {
+          console.warn(message);
+        },
+      });
+      roomLights.clickables.forEach(list.add);
+      const hint = document.getElementById('shelf-hint');
+      const words = hint?.textContent;
+      if (hint !== null) hint.textContent = 'Drag to look around · click a book or a light';
+      restoreHint = () => {
+        if (hint !== null) hint.textContent = words ?? '';
+      };
+    }
     if (sheet !== undefined) {
-      loadGlobe(globeFolder(id))
+      const ids = switches.map((s) => s.id);
+      loadGlobe(globeFolder(id), ids)
         .then((found) => {
           if (clickables !== list) return; // the room was let go of while the pictures came
           const { group } = loaded;
           const still = (): boolean => reducedMotion.matches;
-          globe = mountRoomGlobe({ group, scene, sheet, camera, canvas, free, still }, found);
+          const where = { group, scene, sheet, camera, canvas };
+          globe = mountRoomGlobe({ ...where, lights: roomLights, free, still }, found);
           list.add(globe);
         })
         .catch((error: unknown) => {
           console.warn(`room: the globe does not turn (${String(error)})`);
         });
     }
-    restoreHint = () => {
-      if (hint !== null) hint.textContent = words ?? '';
-    };
     picker.first = list.tap;
     clickables = list;
   };
@@ -1251,7 +1259,7 @@ function assembleShelf(
           layOnStacks(loaded.data.slots);
           layAbandoned(loaded.data.slots);
           roomState = 'dressed';
-          if (new URLSearchParams(window.location.search).has('clickables')) addClickables(loaded);
+          addClickables(loaded);
           request.onDressed?.();
         },
         abandon: (loaded) => {

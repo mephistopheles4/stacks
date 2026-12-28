@@ -295,4 +295,24 @@ describe('the shader', () => {
     expect(shader.fragmentShader).toContain(apply);
     lights.dispose();
   });
+
+  it('gives a mesh of its own the same switches, with each share in the switch’s place', () => {
+    const { lights } = mount();
+    const [rest, stand] = [new THREE.Texture(), new THREE.Texture()];
+    const material = new THREE.MeshBasicMaterial();
+    lights.dress(material, 'lightMap', { rest, shares: { stand } });
+    const shader = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      vertexShader: '',
+      fragmentShader: THREE.ShaderLib.basic.fragmentShader,
+    };
+    material.onBeforeCompile(shader as never, undefined as never);
+    expect(shader.fragmentShader).toContain(sharesShader(SWITCHES.length, 'lightMap').apply);
+    expect(shader.uniforms['uOut']).toBe(lights.outs);
+    expect(shader.uniforms['uAnyOut']).toBe(lights.anyOut);
+    expect(shader.uniforms['uRest']?.value).toBe(rest);
+    expect(shader.uniforms['uShare1']?.value).toBe(stand);
+    expect(shader.uniforms['uShare0']?.value).not.toBe(stand); // a switch with no picture gives nothing
+    lights.dispose();
+  });
 });

@@ -105,12 +105,27 @@ export interface Sheet {
   readonly nightScale: Uniform<number>;
 }
 
+/** The light no switch puts out, and each switch's share of it, by the switch's id. */
+export interface SharePictures {
+  readonly rest: THREE.Texture;
+  readonly shares: Readonly<Record<string, THREE.Texture>>;
+}
+
 export interface RoomLights {
   /** One for each switch, for the room's list of things to click. */
   readonly clickables: readonly Clickable[];
   /** How far out each switch is, 0 lit to 1 out, in the room's order; and the farthest of them. */
   readonly outs: Readonly<Uniform<readonly number[]>>;
   readonly anyOut: Readonly<Uniform<number>>;
+  /**
+   * Has a mesh that a room's sheet does not draw follow the switches too, from pictures of its own laid
+   * out as its `slot`: the globe a visitor can turn.
+   */
+  readonly dress: (
+    material: THREE.MeshBasicMaterial,
+    slot: 'map' | 'lightMap',
+    pictures: SharePictures,
+  ) => void;
   /** The pictures of a sheet, by the path the GLB names it by, in that sheet's own layout. */
   readonly sheet: (path: string) => Sheet | undefined;
   /** Once a frame, before it is drawn. */
@@ -129,6 +144,28 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
   const nightLight = options.night && new THREE.AmbientLight(options.night.colour, 0);
   if (nightLight !== undefined) group.add(nightLight);
 
+  const follow = (
+    material: THREE.MeshBasicMaterial,
+    slot: 'map' | 'lightMap',
+    sheet: Sheet,
+  ): void => {
+    const shader = sharesShader(switches.length, slot);
+    material.onBeforeCompile = (compiled) => {
+      compiled.uniforms['uAnyOut'] = anyOut;
+      compiled.uniforms['uOut'] = outs;
+      compiled.uniforms['uNight'] = nightOut;
+      compiled.uniforms['uNightScale'] = sheet.nightScale;
+      compiled.uniforms['uNightShare'] = sheet.night;
+      compiled.uniforms['uRest'] = sheet.rest;
+      sheet.shares.forEach((share, i) => (compiled.uniforms[`uShare${i}`] = share));
+      compiled.fragmentShader = compiled.fragmentShader
+        .replace('#include <common>', `#include <common>\n${shader.declare}`)
+        .replace('#include <map_fragment>', `#include <map_fragment>\n${shader.apply}`);
+    };
+    material.customProgramCacheKey = () => `room-lights-${switches.length}-${slot}`;
+    material.needsUpdate = true;
+  };
+
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh) || !(node.material instanceof THREE.MeshBasicMaterial))
       return;
@@ -144,22 +181,7 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
       nightScale: { value: 1 },
     };
     sheets.set(path, sheet);
-    const shader = sharesShader(switches.length, slot);
-    const material = node.material;
-    material.onBeforeCompile = (compiled) => {
-      compiled.uniforms['uAnyOut'] = anyOut;
-      compiled.uniforms['uOut'] = outs;
-      compiled.uniforms['uNight'] = nightOut;
-      compiled.uniforms['uNightScale'] = sheet.nightScale;
-      compiled.uniforms['uNightShare'] = sheet.night;
-      compiled.uniforms['uRest'] = sheet.rest;
-      sheet.shares.forEach((share, i) => (compiled.uniforms[`uShare${i}`] = share));
-      compiled.fragmentShader = compiled.fragmentShader
-        .replace('#include <common>', `#include <common>\n${shader.declare}`)
-        .replace('#include <map_fragment>', `#include <map_fragment>\n${shader.apply}`);
-    };
-    material.customProgramCacheKey = () => `room-lights-${switches.length}-${slot}`;
-    material.needsUpdate = true;
+    follow(node.material, slot, sheet);
   });
 
   // ---- the pictures, on the first use -------------------------------------------------------------
@@ -293,6 +315,14 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
     clickables,
     outs,
     anyOut,
+    dress: (material, slot, { rest, shares }) => {
+      follow(material, slot, {
+        rest: { value: rest },
+        shares: switches.map(({ id }) => ({ value: shares[id] ?? black })),
+        night: { value: black },
+        nightScale: { value: 1 },
+      });
+    },
     sheet: (path) => sheets.get(path),
     step: (now) => {
       const at = still() ? Infinity : now;

@@ -281,9 +281,14 @@ const DRAWN_BINARY_FILES = ['packages/site/rooms/scriptorium/drawn.glb'];
  * there is a whole baked room to the gates that hold its record; a `SOURCES.md` beside them says so.
  */
 const GLOBE_BINARY_FILES = [
-  'packages/site/public/room-globe/scriptorium/colour.webp',
-  'packages/site/public/room-globe/scriptorium/light.webp',
-];
+  'colour',
+  'light',
+  'light-rest',
+  'light-desk',
+  'light-stand',
+  'light-tall',
+  'light-wall',
+].map((name) => `packages/site/public/room-globe/scriptorium/${name}.webp`);
 
 describe('G13 — no third-party material is committed', () => {
   it('tracks no binary outside the generated fixture covers and the brand art', () => {
