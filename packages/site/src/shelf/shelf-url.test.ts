@@ -45,6 +45,9 @@ describe('bookLimit', () => {
     expect(bookLimit(new URLSearchParams('books=fiive'))).toBeUndefined();
     expect(bookLimit(new URLSearchParams('books=-3'))).toBeUndefined();
     expect(bookLimit(new URLSearchParams('books=2.5'))).toBeUndefined();
+    for (const query of ['books', 'books=', 'books=%20', 'books=abc', 'books=-1']) {
+      expect(bookLimit(new URLSearchParams(query)), query).toBeUndefined();
+    }
   });
 });
 
