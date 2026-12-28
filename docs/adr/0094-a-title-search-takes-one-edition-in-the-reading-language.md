@@ -26,9 +26,10 @@ the **reading language**.
   path. Within one edition the 13-digit form is still preferred, because an
   edition's list is its own ISBN-10 and ISBN-13.
 - **Google.** A title-search volume whose `volumeInfo.language` primary subtag
-  (`zh-CN` compares as `zh`) differs from the reading language is returned
-  **without its ISBN** and otherwise unchanged. A volume that reports no
-  language keeps its ISBN. The by-ISBN lookup is not filtered: an ISBN names
+  (`zh-CN` compares as `zh`) differs from the reading language is
+  **refused whole**, and supplies nothing
+  ([ADR-0113](0113-a-google-volume-in-another-language-is-refused-whole.md)). A
+  volume that reports no language counts as in the reading language. The by-ISBN lookup is not filtered: an ISBN names
   its edition.
 - **The reading language is `MetadataOptions.language`**, ISO 639-1, default
   `en`, set by `STACKS_LANGUAGE`. The CLI reads it once, in
@@ -85,10 +86,10 @@ in `fields`, `editions` comes back empty; `editions.<sub>` syntax does too.
   caches, so every `enrich` run would re-ask. Bare `OR`, `AND` and `NOT` are
   lowercased before composing (`NOT` untested, treated alike), and reading the
   edition's own `language` makes any other surprise fail closed.
-- **Google's ISBN is dropped, not the volume.** Ranking, matching and G26 are
-  untouched. `langRestrict` was rejected because it changes every Google search
-  URL, so every cached response and every G26 fixture key would move with it.
-- **Unknown language keeps the ISBN.** Dropping it would cost dedup on every
+- **Google's answer is filtered, not its query.** `langRestrict` was rejected
+  because it changes every Google search URL, so every cached response and every
+  G26 fixture key would move with it.
+- **Unknown language keeps the volume.** Refusing it would cost the lookup every
   volume that reports none.
 
 ## Consequences
@@ -99,9 +100,6 @@ in `fields`, `editions` comes back empty; `editions.<sub>` syntax does too.
 - **It fixes new lookups, not notes already written.** `enrich` never
   overwrites a key a note has. An audit of foreign ISBNs already in the vault
   is separate work.
-- **Every cached Open Library search goes cold**, because the URL is the cache
-  key. The next `enrich` re-asks Open Library for every note still missing a
-  field and carrying no ISBN.
 - **A work whose editions in the reading language carry no language tag drops
   out of Open Library** and falls to Google. Unmeasured; it is the price of
   filtering on a tag.
@@ -111,10 +109,9 @@ in `fields`, `editions` comes back empty; `editions.<sub>` syntax does too.
 - **A title with an unbalanced quote or parenthesis** loses Open Library's
   language clause and falls to Google. That fails closed and is not worked
   round.
-- **A foreign Google volume can still be a contributor on the no-ISBN path.**
-  `fillGaps`' Google title-search candidate can pass `isProbablySameBook` as a
-  same-titled translation and supply pages, cover, author, `volumeId` and the
-  merged fields — never the ISBN. Filtering contributors by language is a
-  wider change.
-- **Google language subtags are unmeasured**: every `language` in
-  `fixtures/api/` is a bare `en`.
+- **Google language subtags are unmeasured**: every Google `language` in
+  `fixtures/api/` is a bare code such as `en`, `it` or `tr`.
+
+## How this was decided
+
+- **2026-12-28** — **The Google half says what holds since 0113**: a volume in another language is refused whole, where this page had only its ISBN dropped (STACKS-67).

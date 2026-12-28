@@ -3,7 +3,7 @@
 The merge decides which provider wins each field by **one default order plus a
 short list of named per-field exceptions**, each exception a fixed sequence of
 providers. `packages/core/src/metadata/precedence.ts` holds it as data;
-[`docs/spec/metadata-merge.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/metadata-merge.md) §1 holds it as prose;
+[the metadata merge's design patterns](../spec/metadata-merge/02-design-patterns.md#precedence-is-a-table) hold it as prose;
 **G31** holds them to each other in both directions.
 
 ## Why not a rule about the value
@@ -14,7 +14,7 @@ was rejected, and for the same reason twice over.
 
 **They are only approximating an ordering anyway.** "Prefer a full date" *is*
 "put Open Library last for dates" — Open Library is the provider that answers
-`"2008"` where the other three give `2008-12-05`. The rule is a paraphrase of the
+`"2008"` where Google and Apple give `2008-12-05`. The rule is a paraphrase of the
 table with the provider names removed, and the paraphrase is what makes it feel
 principled.
 
@@ -40,6 +40,9 @@ absent from the table**: `completePages` re-asks Google for the volume it alread
 chose, and the cover queue is assembled by the downloader from `coverUrlLarge`
 before `coverUrl`. Neither is expressible as a ranking over gathered records.
 
+`oreilly` is in the orders as a name with no provider behind it
+([ADR-0147](0147-oreilly-is-removed.md)).
+
 G31 asserts their *absence*, which is the part worth writing down — otherwise
 "deliberately not there" and "forgotten" look identical, which is the same
 failure mode the named-exclusion set in **G30** exists to prevent.
@@ -54,5 +57,7 @@ in [#95](https://github.com/mephistopheles4/stacks/issues/95).
 That ticket also corrected its own premise, which is the part most worth keeping:
 it opened by saying a merge change "can silently rewrite titles, authors and page
 counts on books that were fine", and under this project's write paths it cannot —
-every write is `if (book.X === undefined)`. See
+every write to an existing note fills a gap and nothing else. See
 [ADR-0046](0046-absent-only-holds-unconditionally.md).
+
+- **2026-12-28** — **The prose half is named where it is now**, and O'Reilly is no longer counted among the providers that answer (STACKS-67).
