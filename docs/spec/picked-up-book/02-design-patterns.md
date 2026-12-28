@@ -84,7 +84,8 @@ Picking up pushes one history entry that carries the book's id in its state. The
 address stays the same, so the book a visitor opens never reaches the address bar or
 a page-view count. Put-back goes through `history.back()`, whichever way it was
 asked for, and a swap replaces the entry. A second put-back before the first has
-landed is ignored, or it would step off the site. No address opens one book yet: a
+landed is ignored, and so is the step a lost context would add, or either would
+step off the site. No address opens one book yet: a
 link to a book is not built.
 
 Anything else on the page that calls `replaceState` must pass `history.state`

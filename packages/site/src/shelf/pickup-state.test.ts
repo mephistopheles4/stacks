@@ -475,6 +475,125 @@ describe('another book', () => {
     expect(h.entries()).toEqual([null, 'b']);
   });
 
+  it('never leaves two books in the hand, however often two are tapped in turn', () => {
+    const h = harness();
+    h.state.select('a');
+    h.track('a').land();
+    h.state.putBack();
+    h.track('a').at = 0.3;
+    for (const [tapped, other] of [
+      ['c', 'a'],
+      ['a', 'c'],
+      ['c', 'a'],
+    ] as const) {
+      h.state.select(tapped);
+      expect(h.track(tapped).playing).toBe('forward');
+      expect(h.track(other).playing).toBe('reverse');
+      expect(h.state.holding()?.book).toBe(tapped);
+      expect(h.entries()).toEqual([null, tapped]);
+      h.track(tapped).at = 0.2;
+    }
+    h.track('c').land();
+    h.track('a').returnHome();
+    expect(h.state.holding()).toEqual({ book: 'c', phase: 'held', opened: false });
+    expect(h.log.filter((line) => line.startsWith('landed'))).toEqual(['landed a', 'landed c']);
+    expect(h.log.findLast((line) => line.startsWith('announce'))).toBe('announce c');
+
+    h.state.putBack();
+    h.track('c').returnHome();
+    expect(h.state.holding()).toBeUndefined();
+    expect(h.entries()).toEqual([null]);
+  });
+
+  for (const [how, press] of [
+    [
+      'Escape',
+      (h: ReturnType<typeof harness>) => {
+        h.state.putBack();
+      },
+    ],
+    [
+      'a tap on empty space',
+      (h: ReturnType<typeof harness>) => {
+        h.state.clicked(undefined, false);
+      },
+    ],
+  ] as const) {
+    it(`${how} during a swap keeps the second book on the shelf, once or twice`, () => {
+      for (const deferPop of [false, true]) {
+        const h = harness({ deferPop });
+        h.state.select('a');
+        h.track('a').land();
+        h.state.select('b');
+        press(h);
+        press(h);
+        h.deliverPops();
+        press(h);
+        h.track('a').returnHome();
+
+        expect(h.tracks.map((t) => t.book)).toEqual(['a']);
+        expect(h.state.holding()).toBeUndefined();
+        expect(h.backs()).toBe(1);
+        expect(h.entries()).toEqual([null]);
+      }
+    });
+  }
+
+  it('cancels the waiting book when the pickup entry is no longer current', () => {
+    const h = harness();
+    h.state.select('a');
+    h.track('a').land();
+    h.replaceEntry();
+    h.state.select('b');
+    h.state.putBack();
+    h.track('a').returnHome();
+
+    expect(h.tracks.map((t) => t.book)).toEqual(['a']);
+    expect(h.backs()).toBe(0);
+  });
+
+  it('forgets the book that was waiting once a later tap has picked another up', () => {
+    const h = harness();
+    h.state.select('a');
+    h.track('a').land();
+    h.state.select('b');
+    h.state.select('c');
+    h.track('a').returnHome();
+    h.track('c').land();
+    // caught on its way back, so nothing but the tap itself could have cleared the wait
+    h.state.select('b');
+    h.state.select('c');
+    h.track('c').land();
+    h.replaceEntry();
+    h.state.putBack();
+    h.track('c').returnHome();
+
+    expect(h.tracks.map((t) => t.book)).toEqual(['a', 'c']);
+    expect(h.state.holding()).toBeUndefined();
+  });
+
+  it('steps back once when the context is lost before a put-back’s popstate, and once after a loss', () => {
+    const h = harness({ deferPop: true });
+    h.state.select('a');
+    h.track('a').land();
+    h.state.putBack();
+    h.state.drop();
+    expect(h.backs()).toBe(1);
+    h.deliverPops();
+    expect(h.entries()).toEqual([null]);
+
+    // the loss steps back itself, and a book taken before that arrives must not step again
+    h.state.select('a');
+    h.track('a').land();
+    h.state.drop();
+    h.state.select('b');
+    h.state.putBack();
+    expect(h.backs()).toBe(2);
+    h.deliverPops();
+    expect(h.track('b').playing).toBe('reverse');
+    expect(h.entries()).toEqual([null]);
+  });
+
   it('cancels a queued pickup when the back button goes first', () => {
     const h = harness();
     h.state.select('a');
