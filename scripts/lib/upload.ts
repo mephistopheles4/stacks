@@ -8,7 +8,7 @@
  *
  * The Cloudflare CLI is `cf`, an exact root devDependency (STACKS-13).
  *
- * See [ADR-0116](../../docs/adr/0116-wrangler-is-a-pinned-dev-dependency.md) and
+ * See [ADR-0235](../../docs/adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md) and
  * `docs/commands.md`, "`pnpm deploy:site` — the upload, and what it refuses".
  */
 

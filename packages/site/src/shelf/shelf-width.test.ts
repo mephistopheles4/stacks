@@ -75,8 +75,8 @@ function rowsOf(books: readonly LibraryBook[]): ShelfRow[] {
  * "did the row leave room a book could have used", which is the defect ADR-0042
  * is about and the sharpest mutation detector here.
  *
- * **G16 is still the backstop.** Everything here asserts what
- * the placements claim; only a render confirms the scene agrees, and
+ * **G16 was the backstop, and it is retired (#618).** Everything here asserts
+ * what the placements claim; nothing in CI confirms the scene agrees, and
  * G16 existed because the arithmetic was once wrong in a way that re-checking the
  * arithmetic could not catch.
  */
@@ -258,8 +258,8 @@ function charged(row: ShelfRow): number {
  * not catch the cursor. What catches the cursor is the group above, which bounds
  * spend against a model the cursor cannot move, and
  * `leaves a row no slack a book could have used`, which is the one assertion
- * here with a cursor-free number on one side. Beyond all of them is G16: only
- * a render measured a rendered scene against the bookcase's real inner
+ * here with a cursor-free number on one side. Beyond all of them was G16, retired
+ * in #618: only a render measured a rendered scene against the bookcase's real inner
  * faces, which is why ADR-0042 names it as the backstop rather than this file.
  */
 const ROW_END = -SHELF.width / 2 + USABLE_WIDTH;

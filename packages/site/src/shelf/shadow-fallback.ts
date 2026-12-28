@@ -228,8 +228,8 @@ export function samplesShadowMap(running: ShelfSettings): boolean {
  * shipped shadows on over a record, and a loss there is the re-test the record
  * expects. Every other key is compared, so a shadow setting added later is a
  * probe with no line of its own. ⚠️ **By value**, which holds while every shadow
- * setting is a scalar; one that is not would make every loss a probe's, and
- * G60's `restore` case, which requires the record, would go red.
+ * setting is a scalar; one that is not would make every loss a probe's.
+ * G60's `restore` case, which required the record, is retired (#618).
  */
 export function runsShippedShadows(running: ShelfSettings): boolean {
   const shipped = DEFAULT_SETTINGS.shadows;

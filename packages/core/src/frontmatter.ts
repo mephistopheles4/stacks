@@ -34,13 +34,13 @@ export type ParsedNote =
  *
  * `parseNote` below reads each key by hand, which is the clearest way to write
  * it but leaves the contract implicit — there was no list anywhere to check
- * CLAUDE.md against, and `shelf_order` was duly added to the parser and to the
+ * AGENTS.md against, and `shelf_order` was duly added to the parser and to the
  * prose without ever reaching the documented key enumeration.
  *
  * This is that list. It is deliberately *not* what the parser iterates: a
  * constant the parser ignores would just be a third place to drift. Instead
  * gates/frontmatter-contract.test.ts asserts three things at once — that this
- * matches CLAUDE.md, that every key here is genuinely read into the field named
+ * matches AGENTS.md, that every key here is genuinely read into the field named
  * here, and that nothing else is.
  *
  * `field: null` means the key is consumed during parsing without becoming a

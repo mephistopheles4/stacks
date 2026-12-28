@@ -5,8 +5,7 @@
  * and the scene graph read the *same* bookcase. `placeShelf` deliberately
  * does not take the geometry as an argument: a test that supplies its own
  * shelf is asserting about a shelf that does not ship, and the numbers here
- * are load-bearing — the residual G16 measures is 0.0012, which is exactly
- * `docs/adr/0029-placement-imports-the-case.md`.
+ * are load-bearing. See `docs/adr/0029-placement-imports-the-case.md`.
  */
 
 /**
