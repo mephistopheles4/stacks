@@ -69,6 +69,23 @@ describe('a tap', () => {
   });
 });
 
+describe('the cursor', () => {
+  const move = (x: number) =>
+    canvas.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: x }));
+
+  it("is the thing's own over it, a pointer when it has none, and the room's elsewhere", () => {
+    const list = mountClickables(stage());
+    list.add(thing('globe', { hit: (x) => (x === 1 ? 4 : undefined), cursor: 'grab' }));
+    list.add(thing('candle', { hit: (x) => (x === 2 ? 4 : undefined) }));
+    move(1);
+    expect(canvas.style.cursor).toBe('grab');
+    move(2);
+    expect(canvas.style.cursor).toBe('pointer');
+    move(3);
+    expect(canvas.style.cursor).toBe('');
+  });
+});
+
 describe('the button', () => {
   it('is a switch that says on or off, or a plain button for a thing that is neither', () => {
     let lit = true;
@@ -161,7 +178,9 @@ describe('the room turns', () => {
     list.step(0);
     list.step(300);
     const held = looking;
-    canvas.dispatchEvent(new Event('pointerdown'));
+    // a thing that takes hold of its own press stops the event above the canvas
+    canvas.parentElement?.addEventListener('pointerdown', (e) => e.stopPropagation(), true);
+    canvas.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     list.step(600);
     expect(looking).toEqual(held);
   });

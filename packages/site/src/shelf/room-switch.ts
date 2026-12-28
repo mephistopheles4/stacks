@@ -66,14 +66,23 @@ function texel(value: number): THREE.DataTexture {
   return texture;
 }
 
-interface Sheet {
-  readonly rest: { value: THREE.Texture };
-  readonly shares: readonly { value: THREE.Texture }[];
+type Uniform<T> = { value: T };
+
+/** One baked sheet's pictures. The values change when they load, so hold the uniforms and not the textures. */
+export interface Sheet {
+  readonly rest: Uniform<THREE.Texture>;
+  /** In the order of the room's switches. */
+  readonly shares: readonly Uniform<THREE.Texture>[];
 }
 
 export interface RoomLights {
   /** One for each switch, for the room's list of things to click. */
   readonly clickables: readonly Clickable[];
+  /** How far out each switch is, 0 lit to 1 out, in the room's order; and the farthest of them. */
+  readonly outs: Readonly<Uniform<readonly number[]>>;
+  readonly anyOut: Readonly<Uniform<number>>;
+  /** The pictures of a baked sheet, by the path the GLB names it by, in that sheet's own layout. */
+  readonly sheet: (baked: string) => Sheet | undefined;
   /** Once a frame, before it is drawn. */
   step(now: number): void;
   dispose(): void;
@@ -225,6 +234,9 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
 
   return {
     clickables,
+    outs,
+    anyOut,
+    sheet: (baked) => sheets.get(baked),
     step: (now) => {
       const at = still() ? Infinity : now;
       for (const [i, light] of lights.entries()) {

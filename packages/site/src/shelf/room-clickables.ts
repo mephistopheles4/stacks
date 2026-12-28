@@ -21,6 +21,8 @@ export interface Clickable {
   readonly at: () => Vec3;
   /** On or off, for a thing that is a switch. Left out, the button is a plain one. */
   readonly pressed?: () => boolean;
+  /** The mouse's cursor over it: `pointer` when it does not say. */
+  readonly cursor?: string;
   readonly step?: (now: number) => void;
   readonly dispose?: () => void;
 }
@@ -59,7 +61,7 @@ export function mountClickables(stage: ClickableStage): Clickables {
   /** A turn under way. `began` is set by the first frame that draws it. */
   let turn: { from: Vec3; to: Vec3; began: number | undefined } | undefined;
   let pressing = false;
-  let pointing = false;
+  let cursor = '';
 
   const under = (x: number, y: number): Clickable | undefined => {
     let best: Clickable | undefined;
@@ -80,11 +82,12 @@ export function mountClickables(stage: ClickableStage): Clickables {
     turn = { from: target(), to: found.at(), began: undefined };
   };
 
-  const point = (on: boolean): void => {
-    if (on !== pointing) canvas.style.cursor = on ? 'pointer' : '';
-    pointing = on;
+  const point = (thing: Clickable | undefined): void => {
+    const next = thing === undefined ? '' : (thing.cursor ?? 'pointer');
+    if (next !== cursor) canvas.style.cursor = cursor = next;
   };
-  const onDown = (): void => {
+  const onDown = (event: Event): void => {
+    if (event.target !== canvas) return;
     pressing = true;
     turn = undefined; // the visitor's own hand on the room ends a turn
   };
@@ -93,11 +96,14 @@ export function mountClickables(stage: ClickableStage): Clickables {
   };
   const onMove = (event: PointerEvent): void => {
     if (event.pointerType !== 'mouse' || pressing) return;
-    point(free() && under(event.clientX, event.clientY) !== undefined);
+    point(free() ? under(event.clientX, event.clientY) : undefined);
   };
-  canvas.addEventListener('pointerdown', onDown);
-  canvas.addEventListener('pointerup', onUp);
-  canvas.addEventListener('pointercancel', onUp);
+  // On the document and before anything on the page: a thing that takes hold of its own press (the
+  // globe) stops the event on its way down, and a turn has to end for that one too.
+  const page = canvas.ownerDocument;
+  page.addEventListener('pointerdown', onDown, true);
+  page.addEventListener('pointerup', onUp, true);
+  page.addEventListener('pointercancel', onUp, true);
   canvas.addEventListener('pointermove', onMove);
 
   return {
@@ -128,7 +134,7 @@ export function mountClickables(stage: ClickableStage): Clickables {
       const active = free();
       if (!active) {
         turn = undefined;
-        point(false);
+        point(undefined);
       }
       if (turn !== undefined) {
         turn.began ??= now;
@@ -154,10 +160,10 @@ export function mountClickables(stage: ClickableStage): Clickables {
       }
     },
     dispose: () => {
-      point(false);
-      canvas.removeEventListener('pointerdown', onDown);
-      canvas.removeEventListener('pointerup', onUp);
-      canvas.removeEventListener('pointercancel', onUp);
+      point(undefined);
+      page.removeEventListener('pointerdown', onDown, true);
+      page.removeEventListener('pointerup', onUp, true);
+      page.removeEventListener('pointercancel', onUp, true);
       canvas.removeEventListener('pointermove', onMove);
       for (const { thing, button } of things.splice(0)) {
         thing.dispose?.();
