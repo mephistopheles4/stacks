@@ -101,6 +101,20 @@ describe('runRoomLoad', () => {
     expect(room.disposed()).toBe(1);
   });
 
+  it('draws the plain shelf, with one warning, when the textures did not come', async () => {
+    const h = harness();
+    const room: Fake = {
+      ...fakeRoom(),
+      settled: Promise.reject(new Error('only 1 of its 8 textures loaded')),
+    };
+    const run = runRoomLoad({ prepare: () => Promise.resolve(room) }, h.hooks, h.screen, {
+      warn: h.warn,
+    });
+    await expect(run).resolves.toBe(false);
+    expect(h.warnings).toEqual(['room: only 1 of its 8 textures loaded; drawing the plain shelf']);
+    expect(h.events).toEqual(['add', 'abandon-room', 'lift']);
+  });
+
   it('counts a load that never settled as failed after 60 seconds, however far it got', async () => {
     const h = harness();
     const room = fakeRoom(); // its textures never settle
@@ -151,6 +165,31 @@ describe('runRoomLoad', () => {
     expect(h.warnings).toEqual([]);
     expect(h.events).toEqual(['add', 'abandon-room', 'lift']);
     expect(room.disposed()).toBe(1);
+  });
+
+  it.each([
+    ['the page lets go of the shelf', true],
+    ['the load stalls', false],
+  ])('tells the source to stop when %s', async (_, leave) => {
+    const h = harness();
+    const controller = new AbortController();
+    let over: AbortSignal | undefined;
+    const run = runRoomLoad(
+      {
+        prepare: (_report, signal) => {
+          over = signal;
+          return new Promise<Fake>(() => undefined);
+        },
+      },
+      h.hooks,
+      h.screen,
+      { warn: h.warn, signal: controller.signal },
+    );
+    expect(over?.aborted).toBe(false);
+    if (leave) controller.abort();
+    else await vi.advanceTimersByTimeAsync(ROOM_STALL_MS + 1);
+    await run;
+    expect(over?.aborted).toBe(true);
   });
 
   it('warns once, not once per failure, and the stall timer does not outlive the load', async () => {

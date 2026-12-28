@@ -1,8 +1,9 @@
-import type { Library, LibraryBook } from '@stacks/core';
+import type { Library } from '@stacks/core';
 import { attempted, type Attempt } from '../analytics/events.ts';
-import { onCanPickUp, onPickUpRequest } from '../ask/bridge.ts';
+import { askInUse, onCanPickUp, onPickUpRequest } from '../ask/bridge.ts';
 import { createRecovery, type Notice, type Recovery, type Surface } from './context-recovery.ts';
 import { mountDiagnostics, type DiagnosticsPort } from './diagnostics.ts';
+import { loadLibrary } from './library-load.ts';
 import {
   forgetLostRoom,
   pageMode,
@@ -12,6 +13,7 @@ import {
   startingRoom,
 } from './room-mode.ts';
 import { mountRoomPicker } from './room-picker.ts';
+import { reloadUnlessFinished, shelfFinished } from './page-return.ts';
 import {
   createPickup,
   type HeldControls,
@@ -36,6 +38,7 @@ import {
   type FallbackState,
 } from './shadow-fallback.ts';
 import {
+  clearNotice,
   LOST_MESSAGE,
   mountFailed,
   noticeFor,
@@ -180,7 +183,21 @@ export async function boot(
 ): Promise<ShelfHandle | undefined> {
   const params = new URLSearchParams(window.location.search);
   const limit = bookLimit(params);
-  const all = await loadLibrary();
+  // The list of books first, then the room.
+  let finished = (): boolean => false;
+  reloadUnlessFinished(
+    window,
+    () => askInUse(document) || finished(),
+    () => {
+      window.location.reload();
+    },
+  );
+  const all = await loadLibrary((message) => {
+    if (message === undefined) clearNotice(canvas);
+    else showNotice(canvas, message);
+  });
+  if (all === undefined) return undefined;
+  finished = () => true;
   const books = limit === undefined ? all : all.slice(0, limit);
   const debug = params.has('debug');
   const retired = retiredTuneHint(params);
@@ -233,6 +250,15 @@ export async function boot(
   let handle: ShelfHandle | undefined;
   /** Made once, after the first shelf comes up, and moved onto every later one. */
   const held: { pickup?: Pickup } = {};
+  let roomFailed = false;
+  let graphicsFailed = false;
+  finished = () =>
+    shelfFinished({
+      room: handle?.room.state,
+      roomFailed,
+      graphicsFailed,
+      bookInHand: held.pickup?.held() !== undefined,
+    });
   /** Set once the panel's chunk has loaded, and only behind `?debug`. */
   let showPanel: ((current: ShelfHandle) => void) | undefined;
   /**
@@ -283,6 +309,7 @@ export async function boot(
           // failing load has finished with its own mount. No record is written: a room that would
           // not load says nothing about this GPU, so the next visit tries the room again.
           onFailed: () => {
+            roomFailed = true;
             roomWanted = undefined;
             queueMicrotask(() => {
               // A rebuild that does not come up leaves a blank canvas: say so, as the recovery does.
@@ -308,6 +335,7 @@ export async function boot(
           held.pickup?.clicked(book, prevented);
         },
         onContextLost: (running) => {
+          graphicsFailed = true;
           // A held book goes back as a hard cut: the recovery rebuilds the
           // shelf with nothing held, and nothing resumes a pickup across it.
           held.pickup?.drop();
@@ -343,6 +371,7 @@ export async function boot(
           // One frame can fail several programs, and each one reports.
           if (shaderFailed) return;
           shaderFailed = true;
+          graphicsFailed = true;
           showNotice(surface, SHADER_MESSAGE);
 
           // A shelf sampling the map falls back painted, as a loss does. Read
@@ -720,32 +749,4 @@ function watchForRebuilds(): void {
   };
 
   setInterval(() => void check(), REBUILD_POLL_MS);
-}
-
-/**
- * `library.json` is a build artifact fetched at runtime, not imported.
- *
- * That way a site built before `stacks build` has run shows an empty shelf
- * rather than failing to build at all.
- */
-async function loadLibrary(): Promise<LibraryBook[]> {
-  try {
-    const response = await fetch('/library.json');
-    if (!response.ok) return [];
-    // ⚠️ **Two assertions and one real check, and the check is only the shape.**
-    // `response.json()` is `any`, so `as Library` is a promise about a file
-    // nothing validated; `Array.isArray` then confirms `books` is an array and
-    // says nothing about what is in it, which is what the second assertion
-    // admits. The `unknown` binding exists because `Array.isArray` narrows to
-    // `any[]`, and without it that `any` would leave through the return type
-    // and spread into every caller.
-    //
-    // That is the honest description of a JSON boundary with no validator, and
-    // it is deliberate: a malformed `library.json` shows an empty or a broken
-    // shelf, never a failed build. The shelf reads a build artifact it produced.
-    const books: unknown = ((await response.json()) as Library).books;
-    return Array.isArray(books) ? (books as LibraryBook[]) : [];
-  } catch {
-    return [];
-  }
 }

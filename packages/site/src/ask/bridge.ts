@@ -16,6 +16,16 @@
  */
 export const LAUNCHER_ID = 'ask-launcher';
 
+/** The conversation and the question being typed, which Ask.astro owns too. */
+const THREAD_ID = 'ask-thread';
+const INPUT_ID = 'ask-input';
+
+/** Whether a reload would lose a visitor's conversation or an unsent question: only the page holds them. */
+export function askInUse(page: Pick<Document, 'getElementById'>): boolean {
+  const typed = (page.getElementById(INPUT_ID) as HTMLTextAreaElement | null)?.value ?? '';
+  return (page.getElementById(THREAD_ID)?.childElementCount ?? 0) > 0 || typed.trim() !== '';
+}
+
 export const HELD_EVENT = 'stacks:held';
 export const PICK_UP_EVENT = 'stacks:pick-up';
 export const CAN_PICK_UP_EVENT = 'stacks:can-pick-up';

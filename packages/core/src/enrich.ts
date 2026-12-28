@@ -1,7 +1,7 @@
 import { cacheCover } from './covers/cache-cover.ts';
 import { resolveCoverPath } from './covers/cover-path.ts';
 import { spineColour } from './covers/dominant-colour.ts';
-import { isProbablySameBook, normaliseIsbn } from './identity.ts';
+import { isProbablySameBook, isValidIsbn, normaliseIsbn } from './identity.ts';
 import { formatSubjects } from './subjects.ts';
 import {
   coverUrls,
@@ -214,8 +214,9 @@ async function fillGaps(
     if (found === undefined) {
       if (filled.length === 0) return { kind: 'not-found', title: book.title };
     } else if (
-      // An ISBN search is proof of identity; a title search is a suggestion.
-      book.isbn === undefined &&
+      // An ISBN search is proof of identity; a title search is a suggestion, and a mistyped
+      // ISBN is searched for as a title.
+      !(book.isbn !== undefined && isValidIsbn(book.isbn)) &&
       !isProbablySameBook(
         `${book.title} ${book.author ?? ''}`,
         `${found.title} ${found.author ?? ''}`,

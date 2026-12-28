@@ -45,6 +45,35 @@ describe('isBlank', () => {
     expect(await isBlank(pale)).toBe(false);
   });
 
+  /** A white 400x600 card with one plain block on it, with or without an alpha channel. */
+  async function whiteWith(
+    channels: 3 | 4,
+    block: { width: number; height: number; background: string },
+  ): Promise<Buffer> {
+    const input = await sharp({ create: { ...block, channels: 3 } })
+      .png()
+      .toBuffer();
+    return await sharp({ create: { width: 400, height: 600, channels, background: '#ffffff' } })
+      .composite([{ input, top: 200, left: 50 }])
+      .png()
+      .toBuffer();
+  }
+
+  it('rejects a white card with faint grey lettering', async () => {
+    const lettering = { width: 200, height: 40, background: '#d8d8d8' };
+
+    expect(await isBlank(await whiteWith(3, lettering))).toBe(true);
+  });
+
+  it.each([3, 4] as const)(
+    'keeps a white cover with only a small black title, in %i channels',
+    async (channels) => {
+      const title = { width: 60, height: 56, background: '#000000' };
+
+      expect(await isBlank(await whiteWith(channels, title))).toBe(false);
+    },
+  );
+
   it('keeps every real fixture cover', async () => {
     for (const file of ['the-tidal-engine.png', 'the-salt-road-ledger.png', 'white-bordered.png']) {
       expect(await isBlank(await sharp(cover(file)).toBuffer()), file).toBe(false);

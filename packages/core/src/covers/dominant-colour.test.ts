@@ -1,6 +1,9 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { dominantColour, spineColour } from './dominant-colour.ts';
+import sharp from './sharp.ts';
 import { FIXTURE_VAULT } from '../test-support.ts';
 
 const cover = (file: string): string => join(FIXTURE_VAULT, 'Library', 'covers', file);
@@ -50,6 +53,52 @@ describe('dominantColour', () => {
     await expect(
       dominantColour(join(FIXTURE_VAULT, 'Library', 'The Tidal Engine.md')),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('a cover drawn for one rule', () => {
+  let dir: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'stacks-colour-'));
+  });
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  /** Plain rectangles, `[left, top, width, height, colour]`, painted in order. */
+  async function drawn(...parts: [number, number, number, number, string][]): Promise<string> {
+    const rects = parts.map(
+      ([x, y, w, h, fill]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`,
+    );
+    const path = join(dir, 'cover.png');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300">${rects.join('')}</svg>`;
+    await sharp(Buffer.from(svg)).flatten().png().toFile(path);
+    return path;
+  }
+
+  it('gives the spine the colour of the binding edge, not of the grey paper round the cover', async () => {
+    const path = await drawn(
+      [0, 0, 200, 300, '#e7e7e7'],
+      [20, 20, 160, 260, '#ddb020'],
+      [20, 20, 30, 260, '#205080'],
+    );
+
+    expect(await spineColour(path)).toBe('#205080');
+  });
+
+  it('gives the commonest colour as it is, whatever comes first in the picture', async () => {
+    // Both colours are far apart, so a mix of the two would be on neither book.
+    const path = await drawn([0, 0, 200, 300, '#c80000'], [0, 0, 200, 120, '#003800']);
+
+    expect(await dominantColour(path)).toBe('#c80000');
+  });
+
+  it('passes over black ink for the colour under it', async () => {
+    const path = await drawn([0, 0, 200, 300, '#000000'], [0, 200, 200, 100, '#ddb020']);
+
+    expect(await dominantColour(path)).toBe('#ddb020');
   });
 });
 

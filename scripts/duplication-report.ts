@@ -37,10 +37,21 @@ import {
 } from './lib/duplication.ts';
 import { gitOutput } from './lib/git.ts';
 import { readScopes } from './lib/mutation-score.ts';
+import { unknownOptionRefusal } from './lib/options.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { sourceFiles } from './lib/scope-check.ts';
 import { HISTORY_FILE, measureHistory, serialiseHistory } from './lib/duplication-history.ts';
 import { writeHistoryFile } from './lib/history-file.ts';
+
+const optionProblem = unknownOptionRefusal(
+  'duplication:report',
+  { flags: ['--history'] },
+  process.argv.slice(2),
+);
+if (optionProblem !== undefined) {
+  console.error(`\nFAILED: ${optionProblem}`);
+  process.exit(1);
+}
 
 /**
  * `--history`: measure the backfill and write `jscpd.history.json` (#454).

@@ -93,3 +93,14 @@ describe('Apple stops throwing its match away', () => {
     expect(result).toBeUndefined();
   });
 });
+
+describe('Apple’s id', () => {
+  it('is left out when the record names none', async () => {
+    const found = await appleBooks.findRecord('Harbour Lights', 'Mara Vell', async () => ({
+      results: [{ trackName: 'Harbour Lights', artistName: 'Mara Vell' }],
+    }));
+
+    expect(found?.title).toBe('Harbour Lights');
+    expect(found?.appleTrackId).toBeUndefined();
+  });
+});

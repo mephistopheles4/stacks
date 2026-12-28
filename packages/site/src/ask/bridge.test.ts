@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { announceHeld, onHeld, onPickUpRequest, requestPickUp } from './bridge.ts';
+import { askInUse, announceHeld, onHeld, onPickUpRequest, requestPickUp } from './bridge.ts';
 
 describe('the shelf and drawer seam', () => {
   it('carries a held book to the drawer, by id', () => {
@@ -40,5 +40,21 @@ describe('the shelf and drawer seam', () => {
     off();
     announceHeld(target, 'x');
     expect(seen).not.toHaveBeenCalled();
+  });
+});
+
+describe('whether a reload would lose something of Ask the library', () => {
+  const page = (entries: number, typed: string): Pick<Document, 'getElementById'> => ({
+    getElementById: (id: string) =>
+      ({ 'ask-thread': { childElementCount: entries }, 'ask-input': { value: typed } })[
+        id
+      ] as unknown as HTMLElement,
+  });
+
+  it('is so with a conversation or an unsent question, and not otherwise', () => {
+    expect(askInUse(page(2, ''))).toBe(true);
+    expect(askInUse(page(0, 'What about '))).toBe(true);
+    expect(askInUse(page(0, ' '))).toBe(false);
+    expect(askInUse({ getElementById: () => null })).toBe(false);
   });
 });

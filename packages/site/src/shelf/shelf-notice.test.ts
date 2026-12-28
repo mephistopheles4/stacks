@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
   BROKEN_MESSAGE,
   clearNotice,
   ContextRefused,
+  LOST_MESSAGE,
   mountFailed,
   NOTICE_CLASS,
   noticeFor,
@@ -24,6 +26,7 @@ import type { FallbackState } from './shadow-fallback.ts';
  */
 
 interface FakeNotice {
+  readonly tag: string;
   className: string;
   textContent: string | null;
   readonly attributes: Map<string, string>;
@@ -51,8 +54,9 @@ function page(options: { attached?: boolean } = {}): FakePage {
     },
   };
 
-  const createElement = (): FakeNotice => {
+  const createElement = (tag: string): FakeNotice => {
     const notice: FakeNotice = {
+      tag,
       className: '',
       textContent: null,
       attributes: new Map(),
@@ -137,7 +141,10 @@ describe('a notice replaces the canvas', () => {
     showNotice(p.canvas, 'This browser wouldn’t give the page a 3D canvas.');
 
     const [notice] = p.notices;
+    expect(notice?.tag).toBe('p');
     expect(notice?.className).toBe(NOTICE_CLASS);
+    const styles = readFileSync(new URL('../components/Shelf.astro', import.meta.url), 'utf8');
+    expect(styles).toContain(`:global(.${NOTICE_CLASS})`);
     expect(notice?.textContent).toBe('This browser wouldn’t give the page a 3D canvas.');
     expect(notice?.attributes.get('role')).toBe('status');
   });
@@ -197,6 +204,25 @@ describe('settling the notice for the live shelf', () => {
 
     expect(p.notices.map((notice) => notice.textContent)).toEqual(['would not give it another']);
     expect(p.visibility()).toBe('hidden');
+  });
+});
+
+describe('what each sentence tells a visitor', () => {
+  it('offers a reload only where a reload can help', () => {
+    expect(LOST_MESSAGE).toMatch(/reset the shelf’s 3D canvas.*Reload/);
+    expect(UNAVAILABLE_MESSAGE).toMatch(/wouldn't give the page a 3D canvas.*Reloading/);
+    expect(BROKEN_MESSAGE).toMatch(/fault in this site, not in your browser/);
+    expect(BROKEN_MESSAGE).not.toMatch(/reload/i);
+  });
+
+  it('says drawing has stopped, and where to look, when the shaders will not compile', () => {
+    expect(SHADER_MESSAGE).toMatch(/shaders, so drawing has stopped.*\?debug/);
+  });
+
+  it('tells a canvas that is lost from one being redrawn', () => {
+    const waiting: FallbackState = { kind: 'waiting', lostAt: 12_000, remembered: 'yes' };
+    expect(noticeFor('lost', waiting)).toBe(LOST_MESSAGE);
+    expect(noticeFor('redrawing', waiting)).toMatch(/Redrawing it with painted shadows/);
   });
 });
 
