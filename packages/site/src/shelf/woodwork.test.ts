@@ -1294,6 +1294,24 @@ describe('freshWoodSeed', () => {
   });
 });
 
+/**
+ * Names that are not on the roster, including the inherited keys an `in` check
+ * would have accepted. `?debug=` carries arbitrary JSON, so these are real
+ * arrivals.
+ */
+const OFF_ROSTER = [
+  'walnut',
+  'koa',
+  '',
+  ' rosewood',
+  'ROSEWOOD',
+  '__proto__',
+  'toString',
+  'constructor',
+  'hasOwnProperty',
+];
+
+/** Row G53 (`one-sheet`) in docs/gates.md is this block, with G52's count. */
 describe('the species menu — lazy, and honest about what it resolved', () => {
   it('offers exactly the sheets somebody has actually rendered, plus the flat twin', () => {
     // ⚠️ **Three, where #281 settled four.** Only two species were ever
@@ -1314,13 +1332,10 @@ describe('the species menu — lazy, and honest about what it resolved', () => {
   });
 
   it('resolves a default page to exactly one woodwork sheet', () => {
-    // **The first of this ticket's two gate rows, asserted on the pure
-    // resolution function and never on the network** — G21 records any request
-    // the suite makes, so what is checked is the resolved URL.
-    //
-    // It has teeth *because the menu ships*: with a single hard-coded sheet this
-    // would assert nothing, and with a menu a fifth entry could quietly cost
-    // every visitor a download.
+    // Asserted on the pure resolution function and never on the network: G21
+    // records any request the suite makes, so what is checked is the URL. Two is
+    // a file every visitor decodes for a menu they never open; none is the flat
+    // twin shipped as the default by accident.
     const urls = woodworkSheetUrls(DEFAULT_SETTINGS.materials.woodSpecies);
 
     expect(urls).toEqual([WOODWORK_SHEET.url]);
@@ -1331,17 +1346,21 @@ describe('the species menu — lazy, and honest about what it resolved', () => {
     // grow without a page fetching more, because a page fetches what it resolved
     // to and nothing else. The unrecognised names are here because a fallback
     // must not fetch two — its own and the one it fell back to.
-    for (const requested of [...WOOD_SPECIES, 'walnut', '', '__proto__', 'toString']) {
+    for (const requested of [...WOOD_SPECIES, ...OFF_ROSTER]) {
       expect(woodworkSheetUrls(requested).length, requested).toBeLessThanOrEqual(1);
     }
   });
 
-  it('fetches sapele’s sheet only when sapele is asked for', () => {
+  it('fetches another species’ sheet only when that species is asked for', () => {
     expect(woodworkSheetUrls('sapele')).toEqual([SAPELE_SHEET.url]);
 
-    // And it is not in what a default page fetches, which is the whole of the
-    // menu costing an ordinary visitor nothing.
-    expect(SHIPPED_SHEETS.map((sheet) => sheet.url)).not.toContain(SAPELE_SHEET.url);
+    // And none of them is in what a default page fetches, which is the whole of
+    // the menu costing an ordinary visitor nothing. Over the roster, so a species
+    // added later is held to it too.
+    const shipped = SHIPPED_SHEETS.map((sheet) => sheet.url);
+    for (const name of WOOD_SPECIES.filter((one) => one !== DEFAULT_SPECIES)) {
+      for (const url of woodworkSheetUrls(name)) expect(shipped, name).not.toContain(url);
+    }
   });
 
   it('binds no map at all for `flat`', () => {
@@ -1396,14 +1415,16 @@ describe('the species menu — lazy, and honest about what it resolved', () => {
     for (const name of WOOD_SPECIES) expect(walnut.refused).toContain(name);
   });
 
-  it('refuses an inherited key, which an `in` check would have accepted', () => {
-    // A `find` over the roster rather than `requested in SHEETS`: an object
-    // lookup answers `true` for `toString`, `constructor` and every other
-    // inherited key, which is a guard that passes on a value nobody wrote.
-    for (const key of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
-      const resolved = resolveWoodwork(key);
-      expect(resolved.refused, key).toBeDefined();
-      expect(resolved.species, key).toBe(DEFAULT_SPECIES);
+  it('resolves every off-roster name to the default sheet, and says so', () => {
+    // The species, the sheet and the refusal, each on its own: a resolver that
+    // handed back one unintended sheet has the right count and the wrong sheet,
+    // and a silent fallback has both right and says nothing.
+    for (const name of OFF_ROSTER) {
+      const resolved = resolveWoodwork(name);
+      expect(resolved.species, name).toBe(DEFAULT_SPECIES);
+      expect(resolved.sheet, name).toBe(WOODWORK_SHEET);
+      expect(resolved.refused, name).toBeDefined();
+      expect(woodworkSheetUrls(name), name).toEqual([WOODWORK_SHEET.url]);
     }
   });
 
