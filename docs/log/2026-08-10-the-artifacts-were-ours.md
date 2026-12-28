@@ -77,7 +77,7 @@ Done through the adapter, and the note diffs to two changed lines out of 35.
   keeps it and `identity.ts` still reads it. ⚠️ The consequence is that nothing
   on the card now says a book is an audiobook.
 - **Clicking the cover opens it larger.** A native `<dialog>` —
-  [ADR-0052](../adr/0052-the-enlarged-cover-is-a-real-dialog.md) — which is the
+  [ADR-0052](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0052-the-enlarged-cover-is-a-real-dialog.md) — which is the
   opposite call from the card beside it, for the same reason: say what the
   surface does. ⚠️ One Escape closed the viewer *and* the card underneath it
   until `boot.ts` guarded it, and that is the part no unit test could see.

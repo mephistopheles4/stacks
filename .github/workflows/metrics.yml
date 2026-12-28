@@ -3,8 +3,7 @@
 # CI writes a durable record; the machine pulls it. This is the writing half:
 # one `metrics/<timestamp>-<sha>.prom` per run, committed to the orphan
 # `metrics` branch in the OpenMetrics text `promtool` ingests. `pnpm trend:sync`
-# will be the reading half, on the maintainer's machine, by hand — it is a
-# separate ticket and does not exist yet.
+# is the reading half, on the maintainer's machine, by hand.
 #
 # ⚠️ Durable, never immutable, and the branch's own properties are why. See
 # docs/adr/0055-ci-writes-a-durable-record.md, which is where that argument
@@ -47,9 +46,9 @@
 # evaluation. Built in bash instead, and echoed, so the value is inspectable in
 # the log rather than inferred from what it did.
 #
-# ⚠️ The four complexity names and the eight duplication names are on both
+# ⚠️ The four complexity, four cognitive and eight duplication names are on both
 # `--expect` lists and on neither `--failed` list, and that asymmetry is the
-# design rather than an omission. Both counters run *inside* `pnpm metrics:emit`
+# design rather than an omission. All three counters run *inside* `pnpm metrics:emit`
 # rather than as steps of their own, so there is no exit code here for the usual
 # `[ status = 0 ] || add` line to read. The emitter sees its own failure and
 # names them itself — which is also why a population that yields nothing fails
@@ -117,7 +116,8 @@ concurrency:
 jobs:
   # The merge half: cheap, every push to main.
   #
-  # It writes `gate-suite-runtime` and nothing else. The mutation run stays
+  # It writes every series but the three that need a Stryker run
+  # (`mutation-score`, `mutation-run-runtime`, `live-exclusions`). That run stays
   # nightly on the owner's CI-minute call — `mutation-run-runtime` is the series
   # that exists to say when on-merge becomes affordable, which is a decision
   # deferred rather than one never noticed.
@@ -356,10 +356,11 @@ jobs:
       - name: commit the record
         run: pnpm metrics:commit
 
-      # The per-mutant detail behind the nine scores. The runner is torn down at
-      # the end of the job and `artifacts/` goes with it, so without this a night's
-      # survivors exist only as nine numbers. Uploaded as-is, a truncated report
-      # included: whatever reached disk is the evidence.
+      # The per-mutant detail behind the ten scores. The runner is torn down at
+      # the end of the job and `artifacts/` goes with it, so without this the
+      # full report is gone: a clean night on `main` still records its survivors
+      # (ADR-0117), and a failed or partial one keeps nothing. Uploaded as-is, a
+      # truncated report included: whatever reached disk is the evidence.
       #
       # ⚠️ After `commit the record`, not before `emit`. `emit` and the commit
       # carry no `always()`, so an upload that errored ahead of them — the

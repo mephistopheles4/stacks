@@ -908,7 +908,7 @@ if (checkOnly) {
 // Cloudflare credentials. Run by path, no PATH lookup and no package folder's
 // `.bin` can put another `cf` in its place, and `verifyDepsBeforeRun: warn` does
 // not stop a stale install, so the refusal below checks the version at that path.
-// G67 holds this file to that one form. See ADR-0116.
+// G67 holds this file to that one form. See ADR-0235.
 //
 // **Which flags clear this refusal: none.** `--dry-run` runs it and prints the
 // version it checked; `--check-only` returned above and uploads nothing.

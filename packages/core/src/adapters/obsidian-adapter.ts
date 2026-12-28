@@ -36,7 +36,7 @@ const LIBRARY_DIR = 'Library';
 const COVERS_DIR = 'covers';
 
 /**
- * The one and only adapter (CLAUDE.md forbids a second).
+ * The one and only adapter (AGENTS.md forbids a second).
  *
  * Takes a vault path and nothing else — no options bag, no config plumbing.
  * The interface exists so a Logseq adapter stays possible later, not so that

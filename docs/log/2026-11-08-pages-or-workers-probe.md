@@ -1,6 +1,6 @@
 # Pages or Workers: the probe
 
-[#535](https://github.com/mephistopheles4/stacks/issues/535) asked whether the site should move from Cloudflare Pages to Workers with static assets, and what to find out first. This is what was measured, on 2026-11-08, and what was only read. The decision is [ADR-0140](../adr/0140-stay-on-pages-until-the-hostname-switch-is-tried.md).
+[#535](https://github.com/mephistopheles4/stacks/issues/535) asked whether the site should move from Cloudflare Pages to Workers with static assets, and what to find out first. This is what was measured, on 2026-11-08, and what was only read. The decision is [ADR-0140](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0140-stay-on-pages-until-the-hostname-switch-is-tried.md).
 
 ## The probe
 
