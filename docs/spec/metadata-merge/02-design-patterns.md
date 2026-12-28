@@ -226,8 +226,10 @@ card is skipped. The download limits, the allowed formats and the redirect
 rule are in [ADR-0018](../../adr/0018-bounded-cover-downloads.md) and
 [ADR-0205](../../adr/0205-a-cover-redirect-is-followed-only-to-its-own-host-or-archive-org.md).
 
-The file is named after the title. Two books with the same title share one file,
-and the later download replaces the earlier picture. No test covers that.
+The file is named after the title's letters a to z and digits. Two books with the
+same title share one file, and so do two whose titles hold none of them, such as
+two Japanese titles. The later download replaces the earlier picture. No test
+covers that.
 
 `cover_source` comes from the URL that won, because the provider that described
 the book is often not the one whose picture was kept. `stacks covers --backfill`

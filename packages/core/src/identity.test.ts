@@ -346,6 +346,46 @@ describe('one book or two', () => {
   });
 });
 
+describe('titles in any script', () => {
+  it.each([
+    ['Маяк и море Анна Белова', 'Маяк и море: роман Анна Белова'],
+    ['Ο Φάρος Μαρία Βέλλα', 'ο φαρος Μαρια Βελλα'],
+    ['समुद्र की रोशनी मीरा वर्मा', 'समुद्र की रोशनी: कहानियाँ मीरा वर्मा'],
+    ['海辺のかがり火 山田花', '海辺のかか\u3099り火 山田花'],
+    ['Hawaiʻi Harbours Mara Vell', "Hawai'i Harbours Mara Vell"],
+  ])('%s is %s', (a, b) => {
+    expect(isProbablySameBook(a, b)).toBe(true);
+  });
+
+  it.each([
+    ['灯台 2 山田花', '庭園 2 川口実'],
+    // One author, spelled in Latin letters: the titles alone tell these apart.
+    ['Маяк Mara Vell', 'Сад Mara Vell'],
+    // One mark or vowel sign apart, and another word.
+    ['Мой сад Анна Белова', 'Мои сад Анна Белова'],
+    ['かき 山田花', 'かぎ 山田花'],
+    ['दिन मीरा वर्मा', 'दीन मीरा वर्मा'],
+  ])('%s is not %s', (a, b) => {
+    expect(isProbablySameBook(a, b)).toBe(false);
+  });
+
+  it('cuts no article out of a word', () => {
+    expect(normaliseTitleAuthor('Øa and the ßan')).toBe('øa and ßan');
+  });
+
+  it.each([
+    ['Детский роман', 'детский-роман'],
+    ['歴史・ガイド', '歴史-ガイド'],
+    ['बाल साहित्य', 'बाल-साहित्य'],
+    ['Straßen & Cafés', 'straßen-cafes'],
+    ['Romance ❤️', 'romance'],
+    ['Children´s Books', 'children-s-books'],
+    ['Hawaiʻi', 'hawai-i'],
+  ])('tags %s as %s', (raw, tag) => {
+    expect(toObsidianTag(raw)).toBe(tag);
+  });
+});
+
 describe('probablyShelved', () => {
   const COAST = 'Harbour Lights Along the Coast';
 

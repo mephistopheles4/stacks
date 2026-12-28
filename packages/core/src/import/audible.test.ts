@@ -120,6 +120,18 @@ describe('importBooks', () => {
     expect(await vault.listBooks()).toHaveLength(3);
   });
 
+  it('shelves each book in another script once', async () => {
+    const vault = new ObsidianAdapter(dir);
+    const books = parseAudibleExport([
+      { Title: 'Маяк и море', AuthorNames: 'Анна Белова' },
+      { Title: '灯台 2', AuthorNames: '山田花' },
+      { Title: '庭園 2', AuthorNames: '川口実' },
+    ]);
+
+    expect((await importBooks(books, vault)).added).toBe(3);
+    expect(await importBooks(books, vault)).toMatchObject({ added: 0, duplicates: 3 });
+  });
+
   it('knows a shelved book by its ISBN under another title, and no other book by it', async () => {
     const vault = new ObsidianAdapter(dir);
     await vault.writeBook({ title: 'The Salt Road Ledger', isbn: '9781000000016' });
