@@ -179,6 +179,8 @@ export function binaryArgs(options: {
     onlyList(options.port),
     '--log-file',
     options.logFile,
+    // Its own local pages off: nothing here uses them.
+    '--disable-dashboard',
     ...(options.localIdentifier === undefined
       ? []
       : ['--local-identifier', options.localIdentifier]),

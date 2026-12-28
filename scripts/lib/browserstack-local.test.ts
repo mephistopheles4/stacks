@@ -164,6 +164,7 @@ describe('the binary’s command line', () => {
       onlyList(8766),
       '--log-file',
       '/r/tunnel.log',
+      '--disable-dashboard',
     ]);
     expect(args.some((arg) => arg.includes(KEY))).toBe(false);
   });
