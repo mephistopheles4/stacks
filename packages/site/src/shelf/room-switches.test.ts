@@ -1,7 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ROOMS } from './room-mode.ts';
-import { ROOM_SWITCHES, aimAt, liveShare, needsTurn, nearestSwitch } from './room-switches.ts';
+import {
+  ROOM_SWITCHES,
+  aimAt,
+  liveShare,
+  needsTurn,
+  nearestSwitch,
+  nightShare,
+} from './room-switches.ts';
 
 interface GlbNode {
   name?: string;
@@ -155,6 +162,37 @@ describe('liveShare', () => {
 
   it('never goes below dark', () => {
     expect(liveShare([entries[0]!, entries[0]!], [1, 1], 'lamp')).toBe(0);
+  });
+});
+
+describe('nightShare', () => {
+  const corner = ROOM_SWITCHES['reading-corner'];
+  const lit = (...ids: string[]): number =>
+    nightShare(
+      corner,
+      corner.map(({ id }) => (ids.includes(id) ? 0 : 1)),
+    );
+
+  it('is all the way up in the reading corner with no more than its small lights lit', () => {
+    for (const ids of [[], ['candle0'], ['desk'], ['candle0', 'candle1', 'candle2', 'desk']])
+      expect(lit(...ids), ids.join()).toBe(1);
+  });
+
+  it('is dark in the reading corner while the reading lamp or the chandelier is lit', () => {
+    for (const ids of [['lamp'], ['chandelier'], ['lamp', 'chandelier'], corner.map((s) => s.id)])
+      expect(lit(...ids), ids.join()).toBe(0);
+  });
+
+  it('comes up step by step as the last big light fades', () => {
+    const fading = (out: number): number =>
+      nightShare(
+        corner,
+        corner.map(({ id }) => (id === 'lamp' ? out : 1)),
+      );
+    const steps = [0.1, 0.3, 0.5, 0.7].map(fading);
+    expect(steps).toEqual([...new Set(steps)].toSorted((a, b) => a - b));
+    expect(steps[0]).toBeGreaterThan(0);
+    expect(steps.at(-1)).toBeLessThan(1);
   });
 });
 

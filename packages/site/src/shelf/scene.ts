@@ -1149,6 +1149,7 @@ function assembleShelf(
         switches,
         night: ROOM_NIGHTS[id as string as keyof typeof ROOM_SWITCHES],
         group: loaded.group,
+        scene,
         camera,
         canvas,
         live: {

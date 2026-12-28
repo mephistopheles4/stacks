@@ -16,7 +16,7 @@ The owner asked that a visitor can click every candle in the room to put it out,
 - **They are served from `public/room-lights/<room>/` and fetched once somebody is about to use a switch**, so a visitor who goes near no light downloads none of them. The room waits for them a second and a half at most, because on a phone one of 66 files came six seconds after the rest. They count towards the room's 40 MB all the same.
 - **G13 admits that folder** ([ADR-0162](0162-the-rooms-directory-is-allowed-on-its-sources-file.md)). The pictures are worked out from a room's own bake, so they stand on that room's `SOURCES.md`, and one with no such room is refused. They are not in `public/rooms/` because the room gates take every folder there for a whole baked room.
 - **The books dim by a measured share.** The page lights them with its own lights, so a script measures how much of the light on their front each switch gives: `bake_books_light.py` in the scriptorium, `bake_lights.py` in the reading corner.
-- **A room that would go black has a night light.** With every switch off the reading corner goes all but black and the books keep none of its light, so a faint cool light comes up, with a picture for each sheet and an ambient light for the books (`ROOM_NIGHTS`, `room-switches.ts`). It is added after the shares, because it is bluer than anything the warm sheets hold. The scriptorium has none: what no switch takes away is still there.
+- **A room that would go black has a night light.** With every switch off the reading corner goes all but black and the books keep none of its light, so a faint cool light comes up as the room's own light goes, with a picture for each sheet and an ambient light for the books (`ROOM_NIGHTS`, `room-switches.ts`). It is added after the shares, because it is bluer than anything the warm sheets hold. It follows how much light is gone and not whether every switch is off: held back by one lit candle, it left the room darker than with none. It stays out while the reading lamp is lit, though the desk's side is then darker than with every light out: half of it there turned the lamp's warm wall pink. The scriptorium has none: what no switch takes away is still there.
 
 ## What was not done
 
@@ -34,3 +34,4 @@ The owner asked that a visitor can click every candle in the room to put it out,
 - **2026-12-27** — first for the scriptorium (STACKS-59), then for the reading corner (STACKS-62).
 - **2026-12-28** — brought up to date (STACKS-67): it now covers both rooms, and the night light is
   written down.
+- **2026-12-28** — the night light follows the light that is gone (STACKS-72).

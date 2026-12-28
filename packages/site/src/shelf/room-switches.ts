@@ -21,7 +21,7 @@ export interface RoomSpot {
   readonly depth?: number;
 }
 
-/** The faint light left for the books with every switch off, so they can still be read. */
+/** The faint light that comes up on the books as the room's own light goes, so they can still be read. */
 export interface RoomNight {
   readonly colour: number;
   readonly intensity: number;
@@ -174,9 +174,18 @@ export function liveShare(
   return Math.max(0, 1 - gone);
 }
 
-/** How far up the night light is: only as every light goes out, so 0 while any is lit. */
-export function nightShare(outs: readonly number[]): number {
-  return outs.length === 0 ? 0 : Math.min(...outs);
+/**
+ * How much of a room's light is gone when its night light starts to come up, and when it is all the way
+ * up. In the reading corner 75.4% is gone with the reading lamp alone lit, and that look stays as it was
+ * baked. The small lights give 2.3% together, so lighting one never holds the night light down.
+ */
+const NIGHT_FROM = 0.76;
+const NIGHT_FULL_AT = 0.97;
+
+/** How far up the night light is, 0 to 1, from how much of the room's own light is gone. */
+export function nightShare(switches: readonly RoomSwitch[], outs: readonly number[]): number {
+  const gone = 1 - liveShare(switches, outs, 'ambient');
+  return Math.min(1, Math.max(0, (gone - NIGHT_FROM) / (NIGHT_FULL_AT - NIGHT_FROM)));
 }
 
 /** How near the edge a light may be drawn before the room turns to it: 1 is the edge itself. */
