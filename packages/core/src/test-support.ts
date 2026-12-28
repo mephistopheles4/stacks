@@ -15,7 +15,7 @@ export function readApiFixture(name: string): unknown {
 /**
  * An `HttpGet` backed entirely by captured responses.
  *
- * Tests must never make a live call (CLAUDE.md, phase 1 gate). This throws on
+ * Tests must never make a live call (G21, `no-live-network`). This throws on
  * an unmapped URL rather than returning `undefined`, so a test that
  * accidentally reaches for the network fails loudly instead of quietly
  * exercising the not-found path and passing for the wrong reason.

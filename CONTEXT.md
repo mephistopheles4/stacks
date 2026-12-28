@@ -28,7 +28,7 @@ gate.
 ### Books and the shelf
 
 **Room**:
-The baked scene round the bookcase on the default page, a committed GLB chosen by id from a fixed list; `?shelf` is the page without it ([ADR-0164](docs/adr/0164-the-room-is-the-default-page-and-the-glb-carries-its-camera-and-lights.md))). A theme is a room ([ADR-0180](docs/adr/0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md)).
+The baked scene round the bookcase on the default page, a committed GLB chosen by id from a fixed list; `?shelf` is the page without it ([ADR-0164](docs/adr/0164-the-room-is-the-default-page-and-the-glb-carries-its-camera-and-lights.md)). A theme is a room ([ADR-0180](docs/adr/0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md)).
 *Avoid*: scene (that is the three.js object).
 
 **Abandoned bookcase**:
@@ -156,7 +156,7 @@ against it as the same picture at 6.7× the triangles. A paperback's is not
 The top edge of a book as it stands on a shelf, where the covering rolls over.
 The one edge that **cannot be faked**: a shelf is seen from above, so the head
 is a silhouette, and no normal map moves a silhouette. There is no *tail*
-treatment: on the plain shelf the camera's lowest angle is 3.6° above the horizon,
+treatment: on the plain shelf the camera's lowest angle is 3.6° below level,
 so no tail is in frame. In a room the camera can stand below the floor (polar
 limit 0.9π); whether a plank hides a tail from below is unchecked.
 *Avoid*: top, cap (the cap is the *geometry*; the head is the edge), spine top.
@@ -285,8 +285,7 @@ canvas or the arrow keys, in place of a flat picture of its cover. It is where
 every pickup lands, and where the back arrow and "Close the book" return an
 open book to. The code says `close()` for the way back and `turn` for the
 pose (`held().turn`). There is no separate view any more
-([ADR-0138](docs/adr/0138-the-closed-book-in-hand-turns-and-the-dialog-goes.md),
-which replaced ADR-0109's *examining*). Not the public build's *inspector*,
+([ADR-0138](docs/adr/0138-the-closed-book-in-hand-turns-and-the-dialog-goes.md)). Not the public build's *inspector*,
 and not `?solo`'s single-book *inspector*, which is a separate renderer.
 *Avoid*: examining (retired with its dialog), inspect, inspection (both are
 already the public build's and `?solo`'s), view the cover, zoom.
@@ -319,9 +318,8 @@ book whose vault cover is larger than 512 px.
 The one Tweakpane `Pane` behind `?debug`, titled *Debug pane*: a shell
 (`debug-pane.ts`) that holds the `Pane` and gives each instrument a folder of its
 own, behind one dynamic import ([ADR-0119](docs/adr/0119-one-pane-for-every-debug-instrument.md)).
-It starts collapsed at 700px wide or less. The *pickup tuner* is its first
-instrument, the *tuning panel* its second; the black box's readout moves in after
-them.
+It starts collapsed at 700px wide or less. Its instruments, in order, are the page
+mode buttons, the *pickup tuner*, the black box's readout and the *tuning panel*.
 *Avoid*: panel on its own (the glossary gives that word to the backboard),
 debug panel for the pane.
 
