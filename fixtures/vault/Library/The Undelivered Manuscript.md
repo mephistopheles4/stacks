@@ -18,6 +18,6 @@ string, an impossible indent, and an unclosed flow sequence. It is the fixture
 for invariant 3 — `stacks build` must warn naming this file, skip it, and keep
 going. One bad note must never break the build.
 
-The canary phrase above is here deliberately. Phase 3's grep gate checks that no
+The canary phrase above is here deliberately. `pnpm gate:public` checks that no
 note body reaches the public build, and putting the canary in the file that gets
 *skipped* means the gate cannot pass merely because this book was dropped.

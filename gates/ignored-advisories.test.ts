@@ -16,8 +16,7 @@
  *   file drives only the pure judgement** (`scripts/lib/ignore-ghsas.ts`) with
  *   hand-written records, and asserts the step is *wired* — present, after
  *   `pnpm audit`, taking its token through `env:` — so deleting it goes red.
- *   The step's own I/O is verified by planting, recorded in
- *   docs/log/2026-08-20-gate-register.md, G63.
+ *   The step's own I/O is tested in `scripts/check-ignored-advisories.test.ts`.
  *
  * ⚠️ **A vacuous live green is the risk here**: with no entry in the workspace
  * file, G62's live assertion passes over nothing. The synthetic cases below
@@ -226,6 +225,11 @@ describe('G62 — an entry expires after 30 days, and no date means expired', ()
       'a top-level audit key, block flow with quoted hash': `audit:\n  ignore: ["x #", ${BRACES}]\n`,
       'a quoted top-level audit key': `"audit":\n  ignore: []\n`,
       'an ignore list behind a comment marker inside quotes': `other: "x #"\nauditConfig:\n  ignoreGhsas:\n    - ${entryLine(daysAgo(0))}\nmore: "a #", ${BRACES}\n`,
+      'a top-level audit key below other keys, naming no advisory':
+        'packages:\n  - x\naudit:\n  level: high\n',
+      'an anchored key over a sibling list':
+        '&k auditConfig:\n  ignoreCves:\n    - CVE-2026-0001\n',
+      'a date that is not at the start of the comment': `auditConfig:\n  ignoreGhsas:\n    - ${BRACES} # see # ${daysAgo(0)}, why\n`,
       'an advisory id in a trailing comment of another line': `other: 1 # see GHSA-aaaa-bbbb-cccc\n`,
       'a no-break space before the hash': `x: a${String.fromCharCode(0xa0)}# GHSA-aaaa-bbbb-cccc\n`,
       'a space before the colon': `auditConfig:\n  ignoreGhsas :\n    - ${entryLine(daysAgo(0))}\n`,

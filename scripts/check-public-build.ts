@@ -1,5 +1,5 @@
 /**
- * The Phase 3 gate: prove the public build leaks nothing.
+ * Proves the public build leaks nothing.
  *
  *     pnpm gate:public
  *
