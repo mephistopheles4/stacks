@@ -6,15 +6,18 @@
 
 ## Decision
 
-`scene.fog.near` and `scene.fog.far` are multiples of the distance
-`frameBookcase` stands the camera back from the bookcase. They were world units.
-The shipped values are `1.55` and `3.32`. Those are the old `14` and `30`
-divided by `9.03`, the distance today's four-shelf bookcase frames at on a
-desktop.
+`scene.fog.near` and `scene.fog.far` are multiples of the distance the camera is
+framed at: `frameBookcase`'s on the plain shelf, and `frameRoom`'s in a room.
+They were world units. The shipped values are `1.55` and `3.32`. Those are the
+old `14` and `30` divided by `9.03`, the distance today's four-shelf bookcase
+frames at on a desktop.
 
 The framing arithmetic moves out of `mountShelf` into a pure
 `packages/site/src/shelf/framing.ts`, so a spec can reach it. `frameCamera` sets
-the fog each time it frames, and the panel's fog sliders move the multiple.
+the fog each time it frames, and the panel's fog sliders move the multiple. In a
+room, a camera that stands outside the room's box moves the fog and the far
+plane out with it (`fogOutside`,
+[ADR-0193](./0193-the-room-is-a-cutaway-the-camera-may-stand-outside-it-and-its-walls-are-drawn-from-the-inside.md)).
 
 ## Why
 
@@ -36,7 +39,7 @@ end.
 
 A pinned `?woodSeed=` render of the 50-book fixture, before and after, diffed
 pixel by pixel. An after-against-after pair is the noise floor, and a fog pulled
-onto the bookcase through `?tune=` is the positive control.
+onto the bookcase through the address is the positive control.
 
 | Viewport | Before vs after | Noise floor | Positive control |
 | --- | --- | --- | --- |
@@ -71,16 +74,17 @@ clears it, as it does on a desktop.
 
 ## Consequences
 
-- **Old `?tune=` links change meaning.** A link carrying `"fog":{"near":20}`
-  now asks for twenty framings, which is no fog. `shelf-url.ts` records that
-  fog has no historic spelling, so no compatibility is owed. It is named here so
-  the silence is not mistaken for an oversight.
-- **Other constants still assume a short bookcase, and this ADR fixes none of
-  them.** The camera's far plane is `100`, and the orbit's dolly-out limit of
-  2.4 framings passes it at 20 shelves, about 320 books. The lamp is a point
-  light with `distance: 14`, and 273 books with the fog off read 69.5 in the
-  bookcase region against 85 for 49. The lamp is the likely reason, and that has
-  not been measured. Both are listed on #383.
-- **G59 (`large-library-lit`) holds the outcome in a browser**, and
-  `framing.test.ts` holds the arithmetic. It checks every shelf count from 2 to
-  40 at seven aspects, and a planted world-unit range fails it.
+- **On the plain shelf, other constants still assume a short bookcase, and this
+  ADR fixes none of them.** The camera's far plane is `100`, and the orbit's
+  dolly-out limit of 2.4 framings passes it at 20 shelves, about 320 books. The
+  lamp is a point light with `distance: 14`, and 273 books with the fog off read
+  69.5 in the bookcase region against 85 for 49. The lamp is the likely reason,
+  and that has not been measured. Both are listed on #383.
+- **`framing.test.ts` holds the arithmetic, and nothing holds the picture.** It
+  checks every shelf count from 2 to 40 at seven aspects, and a planted
+  world-unit range fails it.
+
+## How this was decided
+
+- **2026-12-28** — Brought up to date (STACKS-67): the room's framing and its fog are
+  named, the browser check G59 is retired, and `?tune=` no longer exists.

@@ -24,15 +24,16 @@ reads as coverage and is not is worse than the honest gap it replaces.
 
 ## The posture change, which is the real cost
 
-[`CONTRIBUTING.md`](../../CONTRIBUTING.md) names four commands as the contract
-and puts every other tool under *Optional*. It promises that a contributor with
+[`CONTRIBUTING.md`](../../CONTRIBUTING.md) names three commands as the contract,
+plus three that CI's `style` job runs, and puts every other tool under *Optional*. It promises that a contributor with
 no agent skills installed — or no agent at all — passes every gate.
 
 **Husky breaks the shape of that promise without breaking the promise.** Hooks
 are not optional any more: `prepare` is a lifecycle script, so they arrive with
 `pnpm install` for everyone, unasked. Nobody opts in. Before this, every tool
-beyond the four commands was something a contributor *chose*; this is the first
-that installs itself.
+beyond those commands was something a contributor *chose*; for a person, this is
+the only one that installs itself. A Claude Code session gets one more, the hook
+of [ADR-0123](0123-a-hook-holds-agents-to-athanor.md).
 
 ⚠️ **A hook must not become a second contract**, and three properties keep it
 from becoming one:
@@ -44,7 +45,7 @@ from becoming one:
    guarantee, so nothing here needs to be unskippable. A hook that could not be
    skipped would be making a promise the gates already make better.
 3. **No hook is or becomes a required check.** The gate suite and CodeQL remain
-   the only two things that can stop a merge.
+   the only two checks that can stop a merge.
 
 **So the promise survives in substance**: a contributor whose hook is broken,
 skipped, or absent still passes every gate. What changed is that they now have
@@ -98,14 +99,13 @@ a hooks path.
 
 ## Why lint is on the push and not the commit
 
-`eslint.lint.config.mjs` sets `projectService: true`, so the parser builds the
-whole TypeScript program before any rule runs: measured at about **7.3 seconds**,
-of which 5.1 is that one option. **A staged subset does not make it cheaper** —
-the program is loaded either way, so `lint-staged` buys nothing here.
+The type-aware rules can fail in a file the commit does not touch, so the linter
+has to read the whole tree. **A staged subset would miss those**, so
+`lint-staged` buys nothing here.
 
-Seven seconds on every commit is how a hook becomes the thing everyone clears
-with `--no-verify`, and a layer everyone bypasses protects nobody. A push is
-rarer and already slow, so the same seconds buy something there. Prettier is the
+Every wait added to a commit is a reason to clear the hook with `--no-verify`,
+and a layer everyone bypasses protects nobody. A push is rarer and already slow,
+so the same wait buys something there. Prettier is the
 opposite shape — fast, file-scoped, self-correcting — which is exactly what
 `lint-staged` is for.
 
@@ -156,3 +156,9 @@ silence. A `*` glob would fail every commit touching the site.
   version bump which widens a tool's behaviour must be a visible diff.
 - Nothing here is gated, and `docs/gates.md`'s *Not gated, deliberately* is where
   that is recorded. A hook is not a gate and must never be made a required check.
+
+## How this was decided
+
+- **2026-12-28** — The reason lint runs on the push is restated for Oxlint
+  ([ADR-0268](0268-one-compiler-and-one-linter.md)); the timings were ESLint's. `CONTRIBUTING.md` names three commands as
+  the contract, not four (STACKS-67).

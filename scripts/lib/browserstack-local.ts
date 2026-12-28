@@ -226,6 +226,50 @@ function isAlive(pid: number): boolean {
   }
 }
 
+const LOG_PREFIX = 'bridge-log-';
+
+/** A folder of this run's own for the log the program writes, named so a later start can tell whose it is. */
+export function makeLogFolder(): string {
+  return mkdtempSync(join(tmpdir(), `${LOG_PREFIX}${String(process.pid)}-`));
+}
+
+/** The process id a launcher's folder carries after `prefix`, if it carries one. */
+function ownerOf(name: string, prefix: string): number | undefined {
+  const pid = name.startsWith(prefix) ? /^(\d+)-/.exec(name.slice(prefix.length))?.[1] : undefined;
+  return pid === undefined ? undefined : Number(pid);
+}
+
+/**
+ * Removes the log folders of bridges that have ended, and returns how many. Only a folder holding
+ * nothing but `tunnel.log` is touched. One with no pid in its name (an older launcher's) goes only
+ * when no bridge is running, which a live pid on any launcher folder says. A folder that cannot be
+ * removed, because the program still has its log open, waits for the next start.
+ */
+export function sweepStaleLogs(root: string = tmpdir()): number {
+  const names = readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  const alive = (name: string, prefix: string): boolean => {
+    const owner = ownerOf(name, prefix);
+    return owner !== undefined && isAlive(owner);
+  };
+  const running = names.some((name) => alive(name, LOG_PREFIX) || alive(name, 'bs-local-'));
+  let removed = 0;
+  for (const name of names) {
+    if (!name.startsWith(LOG_PREFIX)) continue;
+    if (ownerOf(name, LOG_PREFIX) === undefined ? running : alive(name, LOG_PREFIX)) continue;
+    const dir = join(root, name);
+    try {
+      if (readdirSync(dir).some((file) => file !== 'tunnel.log')) continue;
+      rmSync(dir, { recursive: true, force: true });
+      removed += 1;
+    } catch {
+      // Left for the next start.
+    }
+  }
+  return removed;
+}
+
 /**
  * Removes config folders an earlier run left behind. A run that was killed outright (a closed
  * terminal, a pipe that ended, `kill -9`) cannot run its own cleanup, and its folder holds the key.

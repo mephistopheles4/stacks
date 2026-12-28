@@ -181,8 +181,9 @@ it. When a test needs to wait, in this order:
 ## Never, under any circumstances
 
 **No third-party copyrighted material, ever.** Not a real book cover, not a real
-blurb, not a real note body. Everything in `fixtures/` is invented —
-see [`fixtures/README.md`](fixtures/README.md). Real covers exist at runtime
+blurb, not a real note body. The vault in `fixtures/` is invented, and the provider
+replies beside it keep only facts about real books, such as titles and ISBNs — see
+[`fixtures/README.md`](fixtures/README.md). Real covers exist at runtime
 only, downloaded into a vault that is gitignored. This is the easiest rule to
 break by accident and the most expensive to undo, so it is also a gate: G13
 fails on any committed binary outside the generated fixture covers, the named

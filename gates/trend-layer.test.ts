@@ -178,10 +178,9 @@ describe('G36 — the emitted series and the Trends table agree', () => {
     // an empty set — which trivially satisfies every "each of these is in that"
     // below. Asserted before the comparisons rather than trusted by them.
     //
-    // ⚠️ **The floor is a minimum and it tracks `TREND_SERIES`.** Eight
-    // original plus this branch's eight duplication names. A stale-low value is
-    // safe and a stale-high one is red, so a branch adding series raises it to
-    // what *its own* tree produces and whoever rebases second adds theirs —
+    // ⚠️ **The floor is a minimum and it tracks `TREND_SERIES`.** A stale-low
+    // value is safe and a stale-high one is red, so a branch adding series raises
+    // it to what *its own* tree produces and whoever rebases second adds theirs —
     // four sessions were appending to this list at once when it went to 16.
     expectFound(trendNamesIn(renderMetrics(completeRun())), 'series in a rendered run', 20);
     expectFound(tabledTrends(), 'rows in the Trends table', 20);

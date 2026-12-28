@@ -36,7 +36,7 @@ that failed closed would stop all work in the repo, and the hook is a nudge
 that shows a skip, not a control.
 
 **A comment rather than grimoire's `--host-fallback=<reason>` flag**, measured
-against the tools: `tsc` rejects an unknown option (TS5023), and `eslint` and
+against the tools: `tsc` rejects an unknown option (TS5023), and `oxlint` and
 `vitest` parse their own, so a flag would fail the very run it permits. Both
 shells ignore a comment and the hook reads it from the text. The cost, accepted:
 the run itself prints no note, and the reason is visible only as part of the
@@ -52,9 +52,9 @@ minutes of every core — is the thing the rule exists to stop, and a broken
 athanor does not make it cheaper. A full report comes from the nightly's
 artifact or the owner.
 
-**The scoped report comes back on standard output** because athanor 0.1.0 has
-no way to copy a file out of the container, and a named command cannot take the
-files to mutate, so only the `--` form can name them. **It goes to `scoped/`**
+**The scoped report comes back on standard output** because the recipe uses the
+`--` form, where the files to mutate are named on the line, and a command given
+that way brings back only what it prints. **It goes to `scoped/`**
 because `deploy:site`'s zero-mutant check reads `current/mutation.json`, and a
 partial report there would refuse the deploy.
 
@@ -82,6 +82,13 @@ partial report there would refuse the deploy.
 - **A `STACKS_HOST_FALLBACK` environment variable** printed by
   `vitest.config.ts`: only `test` would print it, and in PowerShell it persists
   in the session's shell.
-- **A named `mutation` athanor command**: it could run only a fixed scope.
-- **A CPU cap for mutation alone**: athanor 0.1.0 sets `cpus` for the whole
-  repo, so the recipe passes `--concurrency 4` to match the existing cap.
+- **A named `mutation` athanor command**: when this was decided it could run only
+  a fixed scope. athanor 0.6.0 can pass one arguments and copy its files out;
+  nothing here uses that yet.
+- **A CPU cap for mutation alone**: this repo sets one `cpus` for every command,
+  and the recipe passes `--concurrency 4` to match it.
+
+## How this was decided
+
+- **2026-12-28** — The linter is Oxlint, and the limits given as athanor 0.1.0's
+  are described as this repo's choices, since 0.6.0 lifted them (STACKS-67).

@@ -93,7 +93,13 @@ export interface PickupEffects<B> {
   track(book: B, events: TrackEvents): Track;
   /** It left its slot: draw the shelf without it. */
   left(book: B): void;
-  /** It came to rest in the hand, closed and cover-on. */
+  /**
+   * One pick-up, at the book's first rest in the hand. Not sent again until the
+   * book has been back in its slot: a close is not a pick-up, and neither is
+   * catching the book on its way back.
+   */
+  pickedUp(book: B): void;
+  /** It came to rest in the hand, closed and cover-on: from the shelf, by a close, or caught. */
   landed(book: B): void;
   /** The visitor opened it: the opening is playing, and the book is not at rest. */
   opening(book: B): void;
@@ -178,6 +184,8 @@ interface Active<B> {
   opening: boolean;
   /** The close is playing, between `close()` and the track's `closed` event. */
   closing: boolean;
+  /** `pickedUp` was sent. It lasts as long as the entry: until the book is back in its slot. */
+  counted: boolean;
 }
 
 export function createPickupState<B>(
@@ -206,8 +214,7 @@ export function createPickupState<B>(
   const wire = (entry: Active<B>): Track =>
     effects.track(entry.book, {
       landed: () => {
-        entry.phase = 'held';
-        effects.landed(entry.book);
+        land(entry);
       },
       opened: () => {
         markOpened(entry);
@@ -219,6 +226,16 @@ export function createPickupState<B>(
         settle(entry);
       },
     });
+
+  /** The book is closed at rest, whichever way it got there. */
+  const land = (entry: Active<B>): void => {
+    entry.phase = 'held';
+    if (!entry.counted) {
+      entry.counted = true;
+      effects.pickedUp(entry.book);
+    }
+    effects.landed(entry.book);
+  };
 
   /**
    * The book is open at rest. Also the end of a book caught inside the opening
@@ -233,9 +250,8 @@ export function createPickupState<B>(
 
   /** Back at the closed rest by a close: as it was when it landed. */
   const markClosed = (entry: Active<B>): void => {
-    entry.phase = 'held';
     entry.closing = false;
-    effects.landed(entry.book);
+    land(entry);
   };
 
   const pick = (book: B): void => {
@@ -248,6 +264,7 @@ export function createPickupState<B>(
       opened: false,
       opening: false,
       closing: false,
+      counted: false,
     };
     entry.track = wire(entry);
     active.push(entry);
@@ -255,8 +272,7 @@ export function createPickupState<B>(
     effects.announce(book);
     if (effects.reduced()) {
       entry.track.finish();
-      entry.phase = 'held';
-      effects.landed(book);
+      land(entry);
     } else {
       entry.track.play();
     }
@@ -346,8 +362,7 @@ export function createPickupState<B>(
         // fires nothing and the book would never settle, so it is open again.
         if (same.track.atClosedRest()) {
           same.track.finish();
-          same.phase = 'held';
-          effects.landed(book);
+          land(same);
           return;
         }
         if (same.track.atEnd()) {
