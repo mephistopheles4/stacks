@@ -133,7 +133,7 @@ const BRAND_BINARY_FILES = [
  * entry above — `poweredby-google.png` is committed because a ToS clause
  * *requires* it displayed, and the brand art is committed because this project
  * drew it — and it is the only claim under which a third party's image may be
- * committed here at all. [#281](https://github.com/mephistopheles4/stacks/issues/281)
+ * committed here, apart from the rooms' own files and pictures made from them. [#281](https://github.com/mephistopheles4/stacks/issues/281)
  * settled that the bookcase takes a committed CC0 file rather than a browser
  * bake, and the choice of sheet is
  * [#284](https://github.com/mephistopheles4/stacks/issues/284)'s.
@@ -175,7 +175,8 @@ const CC0_BINARY_FILES = [
  * ⚠️ **This directory, and `room-lights/` made from it, are the only ones in the
  * third-party list, and they widen what the rule above says**: every other entry
  * here names a file, and the only
- * claim under which a third party's image may be committed is CC0. A room is a
+ * claim under which a third party's image may be committed is CC0, but for a globe's pictures,
+ * which are read out of a room and stand on its licences (`GLOBE_BINARY_FILES`). A room is a
  * GLB and its textures, baked from models whose licences are CC0, CC BY or public
  * domain (`packages/site/rooms/<room>/inputs.json`, read by G75), and CC BY wants
  * the author credited, which a filename list cannot say. So the claim for
@@ -274,22 +275,23 @@ const DEPENDENCY_BINARY_FILES = ['packages/site/public/rooms/basis/basis_transco
 const DRAWN_BINARY_FILES = ['packages/site/rooms/scriptorium/drawn.glb'];
 
 /**
- * The two pictures of the scriptorium's globe, allowed by **filename** and on **licence**.
+ * The pictures of each room's globe, allowed by **filename** and on **licence**.
  *
- * They are the globe's own colour and the light on it, read back out of that room's bake
- * (`globe_lift.py`, `globe_maps.py`, STACKS-63) so that the globe can turn. The scan is CC0, and
- * already ships in the room under its `SOURCES.md`. They stand outside `rooms/` because every folder
- * there is a whole baked room to the gates that hold its record; a `SOURCES.md` beside them says so.
+ * They are the globe's own colour and the light on it, read back out of that room's bake (STACKS-63,
+ * STACKS-73) so that the globe can turn. Each model already ships in its room under the room's
+ * `SOURCES.md`: the scriptorium's is CC0, the reading corner's CC BY 4.0. They stand outside `rooms/`
+ * because every folder there is a whole baked room to the gates that hold its record; a `SOURCES.md`
+ * beside them says where they come from, and credits the author.
  */
-const GLOBE_BINARY_FILES = [
-  'colour',
-  'light',
-  'light-rest',
-  'light-desk',
-  'light-stand',
-  'light-tall',
-  'light-wall',
-].map((name) => `packages/site/public/room-globe/scriptorium/${name}.webp`);
+const GLOBES = {
+  scriptorium: ['light-desk', 'light-stand', 'light-tall', 'light-wall'],
+  'reading-corner': ['light-lamp', 'light-desk', 'light-chandelier', 'light-night'],
+};
+const GLOBE_BINARY_FILES = Object.entries(GLOBES).flatMap(([room, shares]) =>
+  ['colour', 'light', 'light-rest', ...shares].map(
+    (name) => `packages/site/public/room-globe/${room}/${name}.webp`,
+  ),
+);
 
 describe('G13 — no third-party material is committed', () => {
   it('tracks no binary outside the generated fixture covers and the brand art', () => {
@@ -441,7 +443,7 @@ describe('G13 — no third-party material is committed', () => {
     const tracked = new Set(trackedFiles());
     const wanted = [
       ...GLOBE_BINARY_FILES,
-      'packages/site/public/room-globe/scriptorium/SOURCES.md',
+      ...Object.keys(GLOBES).map((room) => `packages/site/public/room-globe/${room}/SOURCES.md`),
     ];
     expect(wanted.filter((path) => !tracked.has(path))).toEqual([]);
   });

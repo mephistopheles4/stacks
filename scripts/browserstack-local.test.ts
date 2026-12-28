@@ -152,6 +152,7 @@ afterEach(() => {
     'node:child_process',
     './lib/browserstack-key.ts',
     '../packages/cli/src/env.ts',
+    './lib/browserstack-local.ts',
     './lib/fixture-dist.ts',
     './lib/serve-dist.ts',
   ]) {
@@ -242,6 +243,25 @@ describe('what the bridge opens', () => {
     expect(run?.options.env).toBeDefined();
     const names = Object.keys(run?.options.env ?? {});
     expect(names.filter((name) => /^browserstack_/i.test(name))).toEqual([]);
+  });
+});
+
+describe('--stop', () => {
+  it.each([
+    [true, 'exit 0', 'the bridge is stopped'],
+    [false, 'exit 1', undefined],
+  ])('when a bridge answers is %s: ends with %s, and opens nothing', async (answers, end, said) => {
+    const requestStop = vi.fn(() => Promise.resolve(answers));
+    vi.doMock('./lib/browserstack-local.ts', async (original) => ({
+      ...(await original<typeof import('./lib/browserstack-local.ts')>()),
+      requestStop,
+    }));
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'entry.ts', '--stop']);
+    expect(await open({ endsAtOnce: true }).ended).toBe(end);
+    expect(requestStop).toHaveBeenCalledExactlyOnceWith(stopFile);
+    expect(vi.mocked(console.log).mock.calls.flat()).toEqual(said === undefined ? [] : [said]);
+    expect(served).toEqual([]);
+    expect(started).toEqual([]);
   });
 });
 

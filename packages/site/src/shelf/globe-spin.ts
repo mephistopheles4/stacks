@@ -1,5 +1,5 @@
 /**
- * How the scriptorium's globe turns (STACKS-63): pushed, held, let go. No `three` and no DOM.
+ * How a room's globe turns (STACKS-63): pushed, held, let go. No `three` and no DOM.
  *
  * A turning globe's angle is worked out from the time since it was let go and never added up frame by
  * frame, so a slow phone and a fast screen see the same turn end at the same place. Angles are in

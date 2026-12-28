@@ -1,12 +1,25 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type RoomGlobe, loadGlobe, mountRoomGlobe, takeOut } from './room-globe.ts';
-import type { RoomLights } from './room-switch.ts';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import {
+  ROOM_GLOBES,
+  type Ball,
+  type RoomGlobe,
+  globeFolder,
+  loadGlobe,
+  mountRoomGlobe,
+  takeOut,
+} from './room-globe.ts';
+import type { RoomLights, SharesIndex } from './room-switch.ts';
 
 const SIZE = 400;
 const MIDDLE = SIZE / 2;
-const SHARES = { rest: new THREE.Texture(), shares: { desk: new THREE.Texture() } };
+const SHARES = {
+  rest: new THREE.Texture(),
+  shares: { desk: new THREE.Texture() },
+  night: { picture: new THREE.Texture(), scale: 3 },
+};
 
 let canvas: HTMLCanvasElement;
 let room: THREE.Group;
@@ -114,8 +127,31 @@ describe('the light on the globe', () => {
     const freed: string[] = [];
     SHARES.rest.addEventListener('dispose', () => freed.push('rest'));
     SHARES.shares.desk.addEventListener('dispose', () => freed.push('desk'));
+    SHARES.night.picture.addEventListener('dispose', () => freed.push('night'));
     globe.dispose?.();
-    expect(freed).toEqual(['rest', 'desk']);
+    expect(freed).toEqual(['rest', 'desk', 'night']);
+  });
+});
+
+describe('the globe’s pictures', () => {
+  it('come back as what each switch gives, what stays, and the night light at its own strength', async () => {
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve({ ok: true, json: () => Promise.resolve({ night: 3 }) }),
+    );
+    const load = vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation((url) => {
+      const texture = new THREE.Texture<HTMLImageElement>();
+      texture.name = url;
+      return Promise.resolve(texture);
+    });
+    const { colour, light, shares } = await loadGlobe('/g/', { shares: ['a', 'b'], night: true });
+    load.mockRestore();
+    vi.unstubAllGlobals();
+    expect([colour.name, light.name]).toEqual(['/g/colour.webp', '/g/light.webp']);
+    expect(shares).toMatchObject({
+      rest: { name: '/g/light-rest.webp' },
+      shares: { a: { name: '/g/light-a.webp' }, b: { name: '/g/light-b.webp' } },
+      night: { picture: { name: '/g/light-night.webp' }, scale: 3 },
+    });
   });
 });
 
@@ -128,9 +164,37 @@ describe('a picture of the globe that does not load', () => {
       .mockImplementation((url) =>
         url.includes('light-tall') ? Promise.reject(nothing) : Promise.resolve(new THREE.Texture()),
       );
-    await expect(loadGlobe('/globe/', ['desk', 'tall'])).rejects.toThrow('light-tall.webp');
+    await expect(loadGlobe('/globe/', { shares: ['desk', 'tall'], night: false })).rejects.toThrow(
+      'light-tall.webp',
+    );
     load.mockRestore();
     vi.unstubAllGlobals();
+  });
+});
+
+describe.each(Object.entries(ROOM_GLOBES))('the globe of the %s', (room, entry) => {
+  const served = (path: string): string => `${import.meta.dirname}/../../public${path}`;
+  const json = (path: string): unknown => JSON.parse(readFileSync(served(path), 'utf8'));
+
+  it('has a picture for each light that falls on its sheet, and for no other', () => {
+    const { sheet, shares, night } = entry!;
+    // the room's own file says which sheet the named mesh is drawn from
+    const folder = served(`/rooms/${room}/`);
+    const glb = readFileSync(folder + readdirSync(folder).find((file) => file.endsWith('.glb'))!);
+    const { nodes } = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))) as {
+      nodes: { name?: string; extras?: { lightmap?: string; baked?: string } }[];
+    };
+    const extras = nodes.find(({ name }) => name === sheet)?.extras;
+    const drawn = extras?.lightmap ?? extras?.baked;
+    const sheets = Object.entries(json(`/room-lights/${room}/index.json`) as SharesIndex);
+    const files = sheets.find(([path]) => path === drawn)![1];
+    expect([...shares].sort()).toEqual(Object.keys(files.shares).sort());
+    expect(night).toBe(files.night !== undefined);
+    expect((json(`${globeFolder(room)}ball.json`) as Ball).night).toBe(files.night?.scale);
+    const pictures = ['colour', 'light', 'light-rest', ...shares.map((id) => `light-${id}`)];
+    if (night) pictures.push('light-night');
+    for (const picture of pictures)
+      expect(existsSync(served(`${globeFolder(room)}${picture}.webp`)), picture).toBe(true);
   });
 });
 
@@ -178,6 +242,31 @@ describe('a press on the globe', () => {
     expect(globe.angle()).toBe(at);
   });
 
+  it('does not spin it when the browser takes the press away', () => {
+    send('pointerdown', MIDDLE);
+    send('pointercancel', MIDDLE);
+    now += 1000;
+    expect(globe.angle()).toBe(0);
+    send('pointerdown', MIDDLE);
+    for (let i = 1; i <= 10; i += 1) {
+      now += 10;
+      send('pointermove', MIDDLE + 4 * i);
+    }
+    send('pointercancel', MIDDLE + 40);
+    const at = globe.angle();
+    now += 1000;
+    expect(globe.angle()).toBe(at);
+  });
+
+  it('moves the picture with the hand: a turn to the right slides it left along its width', () => {
+    const { material } = room.getObjectByName('globe_live') as THREE.Mesh;
+    const picture = (material as THREE.MeshBasicMaterial).map;
+    drag(MIDDLE);
+    globe.step?.(now);
+    expect(globe.angle()).toBeGreaterThan(0);
+    expect(picture?.offset.x).toBeCloseTo(-globe.angle() / (2 * Math.PI));
+  });
+
   it('gives the first finger back to the room when a second comes down, for a pinch', () => {
     send('pointerdown', MIDDLE);
     send('pointerdown', MIDDLE + 90, 2);
@@ -205,6 +294,28 @@ describe('a press that is the room’s', () => {
     room.add(book);
     room.updateMatrixWorld(true);
     reaches(MIDDLE);
+  });
+
+  it.each([
+    ['the right button', { button: 2 }],
+    ['Shift, which pans', { shiftKey: true }],
+    ['Ctrl, which pans', { ctrlKey: true }],
+    ['Cmd, which pans', { metaKey: true }],
+    ['a second finger, with the first beside the globe', { isPrimary: false, pointerId: 2 }],
+  ])('is one with %s', (_what, how) => {
+    const at = { bubbles: true, clientX: MIDDLE, clientY: MIDDLE, isPrimary: true, pointerId: 1 };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { ...at, button: 0, ...how }));
+    expect(heard).toHaveLength(1);
+  });
+
+  it('is one on a button of the page that lies over the globe, and the button hears it', () => {
+    const button = document.createElement('button');
+    canvas.parentElement?.append(button);
+    const pressed = vi.fn();
+    button.addEventListener('pointerdown', pressed);
+    const at = { clientX: MIDDLE, clientY: MIDDLE, isPrimary: true, pointerId: 1, button: 0 };
+    button.dispatchEvent(new PointerEvent('pointerdown', { ...at, bubbles: true }));
+    expect(pressed).toHaveBeenCalledOnce();
   });
 
   it('is any press while a book is in the hand', () => {

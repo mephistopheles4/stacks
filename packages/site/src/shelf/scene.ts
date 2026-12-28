@@ -1126,8 +1126,8 @@ function assembleShelf(
     const id = request?.id;
     if (id === undefined) return;
     const switches = ROOM_SWITCHES[id as string as keyof typeof ROOM_SWITCHES];
-    const sheet = ROOM_GLOBES[id];
-    if (switches.length === 0 && sheet === undefined) return;
+    const entry = ROOM_GLOBES[id];
+    if (switches.length === 0 && entry === undefined) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const free = (): boolean => hooks?.holdsCamera() !== true;
     const list = mountClickables({
@@ -1149,6 +1149,7 @@ function assembleShelf(
         switches,
         night: ROOM_NIGHTS[id as string as keyof typeof ROOM_SWITCHES],
         group: loaded.group,
+        scene,
         camera,
         canvas,
         live: {
@@ -1176,14 +1177,13 @@ function assembleShelf(
         if (hint !== null) hint.textContent = words ?? '';
       };
     }
-    if (sheet !== undefined) {
-      const ids = switches.map((s) => s.id);
-      loadGlobe(globeFolder(id), ids)
+    if (entry !== undefined) {
+      loadGlobe(globeFolder(id), entry)
         .then((found) => {
           if (clickables !== list) return; // the room was let go of while the pictures came
           const { group } = loaded;
           const still = (): boolean => reducedMotion.matches;
-          const where = { group, scene, sheet, camera, canvas };
+          const where = { group, scene, sheet: entry.sheet, camera, canvas };
           globe = mountRoomGlobe({ ...where, lights: roomLights, free, still }, found);
           list.add(globe);
         })

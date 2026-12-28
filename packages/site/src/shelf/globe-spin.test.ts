@@ -91,6 +91,13 @@ describe('a globe in the hand', () => {
     expect(spin.angle(60)).toBeCloseTo(at);
   });
 
+  it('can still be spun after a hand that held it and did not turn it', () => {
+    const spin = createSpin();
+    spin.release(flick(spin, 0, 0), false);
+    spin.push(1, false);
+    expect(spin.angle(60)).toBeGreaterThan(1);
+  });
+
   it('stays where it is let go for a visitor who asks for less motion', () => {
     const spin = createSpin();
     const end = flick(spin, 0, 0.06);
