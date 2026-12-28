@@ -83,7 +83,7 @@ With every switch off, nothing is left in the reading corner, so a faint cool li
 
 ## Two texture sets and one worker
 
-Each room ships its textures twice: KTX2 (ETC1S), which is the default because it takes far less GPU memory, and WebP, which every browser can draw. `DEFAULT_ROOM_CODEC` in [`room-codec.ts`](../../../packages/site/src/shelf/room-codec.ts) is the switch, and `?tex=webp` or `?tex=etc1s` picks one for a single load. The first KTX2 failure moves the whole page load to WebP and warns once.
+Each room ships its textures twice: KTX2 (ETC1S), which is the default because it takes far less GPU memory, and WebP, which every browser can draw. The reading corner's two sheets of green panelling are UASTC instead: they are nearly black in places, and ETC1S drew coloured blocks there. `FINE_SHEETS` in `encode_ktx2.mjs` names them. `DEFAULT_ROOM_CODEC` in [`room-codec.ts`](../../../packages/site/src/shelf/room-codec.ts) is the switch, and `?tex=webp` or `?tex=etc1s` picks one for a single load. The first KTX2 failure moves the whole page load to WebP and warns once.
 
 A mesh's node names its texture in one of two ways: `albedo` and `lightmap`, a colour texture and a light texture apart, or `baked`, one texture with the light already in the colour. The reading corner uses both, the scriptorium only `baked`. Two nodes that name the same `baked` file share one texture.
 
