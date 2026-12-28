@@ -48,6 +48,9 @@ const flags = (over: Partial<AskFlags> = {}): AskFlags => ({
 });
 
 describe('parseAskArgs', () => {
+  it('turns nothing on that was not asked for', () => {
+    expect(parseAskArgs([])).toEqual(flags());
+  });
   it('reads the flags', () => {
     expect(parseAskArgs(['--dry-run', '--ai-off', '--any-branch'])).toEqual(
       flags({ dryRun: true, aiOff: true, anyBranch: true }),
@@ -60,9 +63,11 @@ describe('parseAskArgs', () => {
     ['--gateway'],
     ['--gateway', 'Bad Id'],
     ['--gateway', '-x'],
+    ['--gateway', 'stacks-test/other'],
     ['--gateway', 'default'],
     ['--gateway', 'stacks-ask'],
     ['--nope'],
+    ['--nope', 'stacks-test'],
   ])('refuses %s', (...argv) => {
     expect(parseAskArgs(argv)).toHaveProperty('refusal');
   });
@@ -120,6 +125,7 @@ describe('bundleLeaks (C42)', () => {
       ['b.js', 'clean'],
     ]);
     expect(bundleLeaks(bundles, ['C:\\Users\\me\\Vault'])).toEqual(['a.js holds the vault path']);
+    expect(bundleLeaks(new Map([['a.js', 'x /abc y']]), ['/abc'])).not.toEqual([]);
   });
   it('finds nothing in a clean bundle, and ignores an empty vault setting', () => {
     expect(bundleLeaks(new Map([['a.js', 'clean']]), ['C:\\Users\\me\\Vault', ''])).toEqual([]);
