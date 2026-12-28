@@ -54,7 +54,8 @@ that turns its head in place after a walk.
 **Near the main bookcase** a turn comes in along the line to the anchor, as far as the keep-out asks
 ([ADR-0178](0178-the-room-is-closed-by-its-own-wall-pieces-and-the-camera-comes-in-at-the-box.md)). The
 distance the visitor asked for is kept, so turning away lets the camera back out, and a camera that finds
-itself inside the case is put outside it. Nearer than 1.5 a turn is made in place instead, so the bookcase never holds a drag still.
+itself inside the case is put outside it. Nearer than 1.5, or when its step would cross the case, a turn is made in
+place instead, so the bookcase never holds a drag still.
 
 **Considered and set aside:** a fixed anchor a set distance ahead (the issue's first candidate, `?pivot=`),
 which made the pan and the zoom feel the same at any depth but orbited empty air in front of a far wall;
