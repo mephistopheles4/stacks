@@ -43,9 +43,9 @@ and how far out it may stand in
    it would be another program reading the shadow map, which
    [ADR-0088](0088-one-program-samples-the-shadow-map-in-two-draws.md) keeps at one.
 7. **The camera is kept out of the main bookcase and of nothing else.** The keep-out reaches
-   `BOOKCASE_STANDOFF` (0.3) past the case's front, sides and top (`bookcaseBox`, `room-data.ts`, from the
-   baked caster's width and depth and the case's own height), because the box's back face (z -0.2) lies
-   behind the front of the books. It holds for a turn, a pan, a walk and the keys (`room-orbit.ts`). The
+   `BOOKCASE_STANDOFF` (0.3) past the case's front, back, sides and top (`bookcaseBox`, `room-data.ts`, from
+   the baked caster's width and depth and the case's own height), so the camera's near plane clears the
+   spines. Nothing else would stop the camera there, because it may leave the room's box. It holds for a turn, a pan, a walk and the keys (`room-orbit.ts`). The
    armchair, the plant and the other furniture can be walked through: keeping out of them needs their
    boxes in the room's data, and nobody has asked for it.
 

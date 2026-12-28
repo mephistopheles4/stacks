@@ -12,8 +12,8 @@ and cover-on, and the visitor opens it.** The owner's reason is that the pickup
 is more fun when the visitor opens the book; the cost, which they accepted by
 asking, is that reading a book's Thoughts takes a second action.
 
-- **`held` means at rest in the hand**, closed or open. Whether the book is open
-  is a reading of its own (`opened`), so every put-back and swap rule that reads
+- **`held` means in the hand and past the lift**: closed at rest, opening, open or
+  closing. Which of them is a reading of its own (`opened`, `closed()`), so every put-back and swap rule that reads
   `held` covers both.
 - **One timeline, which stops at closed.** The slide and the turn run, the track
   rests, and opening plays the rest from there (`pickup-track.ts`). Going
@@ -51,8 +51,9 @@ track is stepped from the shelf's frame and a stalled tab jumps.
 
 ## Consequences
 
-- **No check in CI looks at the closed arrival in a browser**, neither its angle
-  nor the hidden pages. The device check after merge taps a book and holds it
+- **No check before a merge looks at the closed arrival in a browser.** The device
+  check after one taps a book and holds it, and reads neither its angle nor the
+  hidden pages
   ([ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md));
   the state and the track are unit-tested.
 - A sighted visitor who misses the hint and never clicks the book sees no

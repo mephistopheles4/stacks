@@ -59,6 +59,6 @@ inside it, and every one of them is gitignored.
 ## How this was decided
 
 - **2026-11-16** — proposed in #600, against two rules G13 had then: named files and
-  never a directory, and CC0 alone. The owner accepted both by merging it.
+  never a directory, and CC0 alone. Both were accepted when it was merged.
 - **2026-12-28** — brought up to date (STACKS-67): the status, the light pictures and
   the second room.

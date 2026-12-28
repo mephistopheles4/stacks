@@ -74,5 +74,5 @@ room that fails gives a link without a room id back to the plain shelf.
 
 - **2026-12-24** — the scriptorium became the second room, so the picker shows, and its place on a phone
   was settled ([ADR-0262](0262-the-scriptorium-is-the-second-room.md)).
-- **2026-12-28** — brought up to date (STACKS-67). The proposed claim about `?debug` links is claim C6 of
-  [the room's claims](../spec/room/04-claims.md).
+- **2026-12-28** — brought up to date (STACKS-67). The part of the proposed claim about a link's
+  lighting and scene is claim C6 of [the room's claims](../spec/room/04-claims.md); item 5 holds the rest.

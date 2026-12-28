@@ -30,8 +30,8 @@ book**, whether or not it has Thoughts. There is no card over the shelf.
   on a canvas with no accessible children, so there is no focus origin to return
   to. ⚠️ A keyboard path to the books on the shelf would reopen this. A chat link
   is the one keyboard path there is, and ADR-0137 says what it does.
-- **The announcement is the only way a screen-reader user learns which book they
-  hit**, so it is short, `«Title» by «Author»`, and not complete.
+- **With focus unmoved, the announcement is what tells a screen-reader user which
+  book they hit**, so it is short, `«Title» by «Author»`, and not complete.
 - **It lives in a permanent, visually hidden `role="status"` element**, outside
   everything that hides: a hidden element is out of the accessibility tree, so a
   live region inside one could not announce the book arriving.

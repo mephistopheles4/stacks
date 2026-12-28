@@ -23,7 +23,8 @@ turned book eases square as it opens.
   shelf live, so that a click on another book swaps. Back is answered by the
   pickup's own history entry, Escape puts the book back, and the X's description
   says the book turns. The one thing a modal would add is a focus trap, and going
-  without it is accepted.
+  without it is accepted. Nor does the book claim `role="dialog"`: a pickup moves no
+  focus, and several screen readers announce a dialog only when focus enters it.
 - **The X is at the top right.** Under the logo it lay over the open book's left
   page. The hint is hidden while a book is open (#553: it was drawn across the
   page), reads "Drag to turn it" over "click to open" at the closed rest, two

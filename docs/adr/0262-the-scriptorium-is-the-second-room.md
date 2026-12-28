@@ -27,5 +27,4 @@
 
 ## How this was decided
 
-- **2026-12-28** — brought up to date (STACKS-67): what this changed on ADR-0180 and ADR-0171 is written
-  on those pages.
+- **2026-12-28** — brought up to date (STACKS-67): the note on which pages this one changed is gone.
