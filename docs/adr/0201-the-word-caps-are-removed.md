@@ -3,7 +3,7 @@
 **Date:** 2026-11-29
 **Status:** accepted.
 **Issue:** STACKS-19
-**Supersedes:** parts of [ADR-0148](0148-stacks-has-a-threat-model-boundaries-first-capped-at-3000-words.md), [ADR-0150](0150-the-agent-docs-hold-what-holds-now.md) and [ADR-0198](0198-long-reference-docs-carry-a-generated-table-of-contents.md), named below. No record is edited.
+**Supersedes:** parts of [ADR-0148](0148-stacks-has-a-threat-model-boundaries-first.md), [ADR-0150](0150-the-agent-docs-hold-what-holds-now.md) and [ADR-0198](0198-long-reference-docs-carry-a-generated-table-of-contents.md), named below. No record is edited.
 
 ## Decision
 

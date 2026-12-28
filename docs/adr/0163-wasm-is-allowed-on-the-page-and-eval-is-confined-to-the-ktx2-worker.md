@@ -3,7 +3,7 @@
 **Date:** 2026-11-15
 **Status:** accepted, built in [#601](https://github.com/mephistopheles4/stacks/issues/601)
 **Issue:** [#601](https://github.com/mephistopheles4/stacks/issues/601), ticket T2 of the room spec ([#593](https://github.com/mephistopheles4/stacks/issues/593), revision 3, S5 and S6)
-**Amends:** [ADR-0065](0065-the-csp-is-generated-not-written.md): two additions to the page policy, one block in `_headers`
+**The policy it adds to:** [ADR-0065](0065-the-csp-is-generated-not-written.md)
 **Spec:** [revision 3](https://github.com/mephistopheles4/stacks/issues/593#issuecomment-6904699109)
 
 ## Decision
@@ -25,9 +25,9 @@
    builds it from three's `KTX2Loader` and `basis_transcoder.js` at the installed three version,
    and is rerun on every three upgrade. The generated file is excluded from Prettier and ESLint, so
    the committed bytes are the tested bytes and the served bytes.
-6. **Both texture sets ship and WebP is the default.** The default is one constant,
-   `DEFAULT_ROOM_CODEC` in `room-codec.ts`, and the owner flips it to `'etc1s'` by a typed word, in a
-   commit of its own, after the device matrix passes. A KTX2 failure (the worker will not start or
+6. **Both texture sets ship and KTX2 is the default.** The default is one constant,
+   `DEFAULT_ROOM_CODEC` in `room-codec.ts`, `'etc1s'` since 2026-11-17; setting it back to `'webp'` is
+   the rollback. A KTX2 failure (the worker will not start or
    stays silent, the wasm does not load, a transcode fails) drops that page load to the WebP set and
    warns once.
 7. **G20 holds all of it** in `dist/`: the page's `script-src` with `'wasm-unsafe-eval'` and never
@@ -54,14 +54,14 @@ the worker can reach nothing, so what eval can do there is bounded by what the w
   worker loaded from a URL takes its policy from its own response, so if that header is not served
   or not applied, nothing else confines the worker: the file is this project's own generated one,
   but it could then fetch, import and use eval. G20 reads `_headers`, not the served response, so
-  a host that changes how it serves that header is not seen; the check that the served response
-  carries it, and that the worker fails to `fetch`, start a worker or `importScripts`, is made once
-  by hand on a preview (T6). Whether Safari on iOS applies the worker's response policy, and
-  whether Cloudflare Pages serves the `_headers` block on that path, are unverified until then. If
-  a browser applies the page's policy instead, eval is refused inside the worker and nothing
+  a host that changes how it serves that header is not seen. The header was read back once on the
+  live site, on 2026-12-25. That the worker fails to `fetch`, start a worker or `importScripts` is
+  checked by hand on a preview, with `pnpm preview:fixture --probe`
+  ([ADR-0165](0165-the-fixture-preview-and-the-tunnel-launcher-carry-a-fixture-build-only.md)), when
+  the worker, its header, three or the codec changes. If a browser applies the page's policy instead, eval is refused inside the worker and nothing
   reaches the page: no `error` event fires (measured in headless Chrome). The loader treats a first
   worker silent for 15 seconds (`KTX2_STALL_MS`) as a KTX2 failure and drops that page load to
-  WebP, and the flip waits for a fix.
+  WebP.
 - **`worker-src 'self'` admits any same-origin script as a worker.** Before this change a worker
   fell back to `script-src`, which admitted the same origin and two Cloudflare origins, so this
   narrows the page and was already true of it. It matters only after the page is compromised,
@@ -88,8 +88,8 @@ the worker can reach nothing, so what eval can do there is bounded by what the w
 
 `basis_transcoder.js` and `basis_transcoder.wasm` are the Basis Universal transcoder (Binomial
 LLC, Apache-2.0) as three 0.185.1 ships it under `examples/jsm/libs/basis/`; the worker body is
-three's own (MIT). Both licences allow redistribution. Neither file is a binary the G13
-(`no-third-party-material`) extension list reads, and the room's own `SOURCES.md` is T1's.
+three's own (MIT). Both licences allow redistribution. G13 (`no-third-party-material`) reads `.wasm` as a binary and
+allows this one file by name.
 
 Apache-2.0 §4(a) makes a copy of the licence part of redistributing the binary, so the licence
 text is served beside it, as `/rooms/basis/LICENSE-basis-universal.txt`, and G20 refuses a build
@@ -99,13 +99,13 @@ transcoder contains and whose binary redistribution must reproduce it. The wasm 
 three ships it, so §4(b) has nothing to mark. The licence file is copied by hand from the
 repository, so it moves with a three upgrade, as the wasm does.
 
-## Not built here
+## The confinement probe
 
-The confinement probe (it tries `fetch`, a second worker and `importScripts`, and is served from a
-scratch folder alone) and the Pages fixture preview are T6's. G20 already refuses a probe in a
+The probe tries `fetch`, a second worker and `importScripts` from the worker's own path, and is served
+from a scratch folder alone (`scripts/lib/confinement-probe.ts`). G20 refuses a probe in a
 production build, by a file under `rooms/` named `*probe*` (a book's cover may be called
 "The Space Probe", so a name elsewhere is no probe) and by the marker string
-`stacks-confinement-probe` in any text file the build holds; T6's probe carries that marker.
+`stacks-confinement-probe` in any text file the build holds; the probe carries that marker.
 
 ## How this was decided
 
@@ -113,3 +113,8 @@ Spec revision 3 on #593, S5 and S6, signed off by the owner in chat on 2026-11-1
 rounds, with the security pair's findings taken (E23, E37, E46, E51). The prototype branch
 `prototype/593-baked-room` holds the worker setup this takes: the generator, the `_headers` block
 and the loader's own-worker start.
+
+- **2026-11-17** — KTX2 became the default. The owner asked for it, and two iPhones, a Moto G71 and
+  Windows Chrome had decoded it that day through the built policy with no fallback (#605).
+- **2026-12-28** — brought up to date (STACKS-67) with that change, the header read back on the live
+  site, and the probe and the preview, which are built.

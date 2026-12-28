@@ -71,6 +71,8 @@ file as a live record. The shape is number, colon, old title, new home, date:
 
 <!-- STACKS-67, lane 4: its lines go here -->
 
+- 0131: The input budget is 6,000 estimated tokens, and memory is never dropped. Now in [0132](./0132-the-model-searches-the-library-with-two-tools-and-the-catalogue-leaves-the-prompt.md). Deleted 2026-12-28.
+
 <!-- STACKS-67, lane 5: its lines go here -->
 
 <!-- STACKS-67, lane 6: its lines go here -->
@@ -211,7 +213,6 @@ Two other files hold what these deliberately do not:
 | [0128](./0128-the-csp-admits-turnstile-and-nothing-else.md) | The CSP admits Turnstile's origin in two directives, and nothing else for Turnstile |
 | [0129](./0129-terraform-holds-the-sites-cloudflare-rules.md) | Terraform holds the site's Cloudflare rules, under `infra/` |
 | [0130](./0130-the-page-remembers-two-exchanges-and-sends-them-in-the-user-message.md) | The page remembers two exchanges and sends them in the user message |
-| [0131](./0131-the-input-budget-is-6000-and-memory-is-never-dropped.md) | The Ask input budget is 6,000 estimated tokens, and memory is never dropped |
 | [0132](./0132-the-model-searches-the-library-with-two-tools-and-the-catalogue-leaves-the-prompt.md) | The model searches the library with two tools, and the catalogue leaves the Ask prompt |
 | [0133](./0133-the-ask-worker-runs-on-workers-paid-and-the-spend-limit-is-its-only-cap.md) | The Ask Worker runs on Workers Paid, and the gateway spend policy is its only hard cap |
 | [0134](./0134-mutation-scoring-has-a-dated-exception-for-code-not-yet-measured.md) | Mutation scoring has a dated exception for code not yet measured (the Ask Worker and drawer) |
@@ -224,7 +225,7 @@ Two other files hold what these deliberately do not:
 | [0145](./0145-new-specs-live-on-their-issues.md) | New specs live on their issues, and the ones written before stay files |
 | [0146](./0146-the-notices-open-in-one-modal-over-the-shelf.md) | The attribution and privacy notices open in one modal over the shelf |
 | [0147](./0147-oreilly-is-removed.md) | O'Reilly is removed as a metadata provider |
-| [0148](./0148-stacks-has-a-threat-model-boundaries-first-capped-at-3000-words.md) | Stacks has a threat model, boundaries first |
+| [0148](./0148-stacks-has-a-threat-model-boundaries-first.md) | Stacks has a threat model, boundaries first |
 | [0150](./0150-the-agent-docs-hold-what-holds-now.md) | The agent docs hold what holds now, and the history lives in `docs/log/` |
 | [0151](./0151-the-open-book-reads-in-a-flat-layer.md) | The open book reads in a flat layer at rest, so iOS can scroll it |
 | [0160](./0160-gltfpack-is-a-pinned-root-devdependency-run-through-node.md) | gltfpack is a pinned root devDependency, run through node (the room's pack step) |

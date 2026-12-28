@@ -118,10 +118,6 @@ const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
   // Lane 3: deploy, hosting and keys
   '0116': 'delete',
   '0140': 'delete',
-  // Lane 4: Ask, page policy, notices, threat model
-  '0127': 'edit',
-  '0130': 'edit',
-  '0131': 'delete',
   // Lane 5: checks, hooks, CI, the device check
   '0057': 'edit',
   '0108': 'delete',

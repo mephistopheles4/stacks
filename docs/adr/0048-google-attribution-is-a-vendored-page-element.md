@@ -30,18 +30,18 @@ this project caches every response already.
 ## Persistent, because the repo decided it rather than taste
 
 `pages` drives spine thickness, so the shelf renders Google-derived **geometry**
-continuously with no card open. A card-conditional graphic would be absent for
+continuously with no book in the hand. A graphic shown only with a held book would be absent for
 the entire time the obligation is live. That also disqualifies a colophon behind
 a click: *"always displayed"* is strained by anything requiring an interaction.
 
-The per-result link limb needed no new work: the card's Google mark links
+The per-result link limb needed no new work: the Google mark on a held book's page links
 `books.google.com/books?id={volumeId}` on exactly the books Google contributed
 to, because the id key *is* the record of contribution
 ([ADR-0047](0047-the-contributor-set-is-the-id-keys.md)). Obligation and
 affordance share a population by construction.
 
-⚠️ **The two limbs are separate.** A published claim on the map — that an open
-card discharges the corner's obligation — is wrong: the mark is the *link* limb
+⚠️ **The two limbs are separate.** A published claim on the map — that a held
+book's page discharges the corner's obligation — is wrong: the mark is the *link* limb
 and the occluded graphic is the *graphic* limb.
 
 ## Vendored, against the recommendation
@@ -50,8 +50,8 @@ Google serves the image from its own host with no registration, and hotlinking
 would make the redistribution question vanish. It was recommended on that basis
 and argued down:
 
-- **The page makes zero third-party requests today.** A hotlinked PNG would be
-  the first, disclosing every visitor's IP and referer to Google on a `noindex`
+- **The page asks nothing of Google, or of any other data provider.** A hotlinked
+  PNG would disclose every visitor's IP and referer to Google on a `noindex`
   site — a privacy regression accepted to satisfy an obligation that has nothing
   to do with privacy.
 - **An attribution you do not host can fail silently**, and a broken image is a
@@ -64,7 +64,7 @@ byte-for-byte as Google serves it. Two of this record's figures were guesses and
 are now measurements: it is **62×30**, not 144×26, and it is **dark on
 transparent**, so it is invisible on this page and sits on a quiet plate. See
 [ADR-0050](0050-provider-marks-are-redrawn-monotone.md), which also records the
-card's three marks going a different way — redrawn monotone rather than vendored.
+held book's three marks going a different way — redrawn monotone rather than vendored.
 
 ## Half size and 0.8, and where the legibility floor actually is
 
@@ -111,7 +111,8 @@ certainty.
 
 ## What the second page cost
 
-`/attribution` is the first page this site has had besides the shelf. It carries
+`/attribution` was the first page this site had besides the shelf, and `/privacy`
+is the second. It carries
 `index.astro`'s `noindex` posture, and ⚠️ **`pnpm gate:public`'s robots rule read
 `dist/index.html` alone** — so a second page shipping searchable would have
 passed. It now reads every built page.
@@ -123,3 +124,6 @@ Map [#88](https://github.com/mephistopheles4/stacks/issues/88), tickets
 publish), [#104](https://github.com/mephistopheles4/stacks/issues/104) (whether
 it binds), [#106](https://github.com/mephistopheles4/stacks/issues/106) (what the
 surface carries and where it sits, measured with `?attribproto=`).
+
+- **2026-12-28** — brought up to date (STACKS-67): the card became the held book's
+  page, and the shelf does make requests to Cloudflare, though none to Google.

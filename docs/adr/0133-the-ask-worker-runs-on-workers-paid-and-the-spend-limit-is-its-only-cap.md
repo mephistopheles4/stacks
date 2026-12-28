@@ -1,41 +1,52 @@
-# ADR-0133 — The Ask Worker runs on Workers Paid, and the spend limit is its only cap
+# ADR-0133 — The Ask Worker runs on Workers Paid, and the gateway spend policy is its only hard cap
 
 **Date:** 2026-11-05
 **Status:** accepted. The owner added Workers Paid on 2026-11-04 and says billing moves to
-Unified Billing with budgets. It reverses the "What was rejected" entry on Workers Paid in
-[ADR-0127](./0127-the-ask-worker-is-the-sites-first-endpoint-and-its-first-outbound-flow.md),
-which kept the free plan's 10,000-Neuron daily stop as a second cap. Nothing is deployed yet.
+Unified Billing with budgets.
 
 ## Decision
 
-The Ask the library Worker is built and sized for **Workers Paid**. Workers Free's daily stop at
-10,000 Neurons no longer protects anything, so **the AI Gateway spend limit is the only hard cap on
-calls that go through the gateway**, and G69 (`one-ai-call`) is what keeps every call going through it.
+The Ask the library Worker is built and sized for **Workers Paid**. The free plan's daily stop
+at 10,000 Neurons is not there to protect anything, so **the AI Gateway's spend policy is the
+only hard cap on calls that go through the gateway**, and G69 (`one-ai-call`) is what keeps every
+call going through it.
+
+The policy is $0.09 over a sliding 86,400 seconds, for every request. It is created with `cf` and
+not by Terraform, as [`infra/README.md`](../../infra/README.md#the-spend-limit-moves-to-a-gateway-policy)
+says, because the pinned provider has no resource for one.
 
 ## Why
 
 Another need of the owner's put the account on Paid, and a plan belongs to the account, not to one
-feature. ADR-0127 had named exactly this as the reason to refuse it; the owner chose it anyway.
+feature. Staying on the free plan would have kept its daily stop as a second cap; the owner chose
+Paid knowing that.
 
-## What changes
+## What this means
 
-- **Limits.** A search reads every note with Thoughts (ADR-0132), 11 today, one fetch each, which
-  Workers Free's 50 subrequests per request would have allowed only for a few more books. Paid's
-  subrequest and CPU limits are far larger, so the "at most 3 notes" design is no longer needed
-  to fit them.
-- **Cost, not availability, is what the spend limit now bounds.** Without Free's stop, the day's
-  AI spend is the gateway rule alone ($0.09 a day, about 8,000 Neurons). It is in beta, an
-  estimate, and can overshoot in a burst; budget alerts only notify (S16).
-- **Availability bullets in S5** that cite Workers Free's 100,000 requests a day are out of date:
-  Paid's allowance and cost still need reading from Cloudflare's current pricing.
+- **Limits.** A search reads every note with Thoughts, one fetch each
+  ([ADR-0132](./0132-the-model-searches-the-library-with-two-tools-and-the-catalogue-leaves-the-prompt.md)).
+  The free plan's 50 subrequests a request would have left room for only a few more books.
+- **The cap is an estimate.** A burst can pass it by a little: on 2026-12-16 a $0.001 policy on a
+  test gateway refused the third call, at $0.0018. It also fails open when the gateway cannot read
+  current spend, as Cloudflare's docs say. Budget alerts only notify.
+- **The rest of the bill is outside it.** Plain Worker requests on the paid plan do not go through
+  the gateway, and what they can cost has not been read yet.
+- **How a spent budget looks.** The Worker treats error 2045, or the policy's "Spending limit
+  exceeded", as a spent budget and answers with plain search results.
 - **Unified Billing is not yet read:** whether free daily Neurons still apply, the Terraform field
-  that pays Workers AI from prepaid credits, and the error when credits run out. S12 records them
-  as open. The Worker treats 2045 as `spent`, and will treat the out-of-credits error the same once
-  its code is known.
+  that pays Workers AI from prepaid credits, and the error when credits run out. Until that error is
+  known, the Worker logs it as an ordinary failure.
 - **The `stacks-ask` gateway's billing setting** stays the owner's decision.
 
 ## What was rejected
 
 - **Keeping Free for the Worker.** A plan applies to the account.
-- **A second spend cap in code.** The gateway rule is the cap; a counter in the Worker would be a
-  second, softer one.
+- **A second spend cap in code.** The gateway's policy is the cap; a counter in the Worker would be
+  a second, softer one.
+
+## How this was decided
+
+- **2026-12-16** — the cap moved from a gateway spend limit, which Cloudflare has deprecated, to a
+  gateway policy of the same size (STACKS-13).
+- **2026-12-28** — brought up to date (STACKS-67) with that move, with what the cap does not cover,
+  and with the Worker being deployed.

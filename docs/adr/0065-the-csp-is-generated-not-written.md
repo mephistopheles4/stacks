@@ -38,11 +38,13 @@ Two consequences, one of them a genuine gain:
   from the other. Policies compose — each is enforced independently — and one
   declaring no fetch directives restricts nothing but framing. See *What was
   rejected* below, where a fuller header policy is weighed and refused.
-- **`pnpm smoke:render` enforces this policy for free.** It builds `dist/`, serves
-  it over HTTP and loads it in real Chrome, which honours a meta CSP. A
-  `_headers` policy would have been invisible to it, because Cloudflare Pages is
-  the only thing that reads that file. The gate that already existed became a
-  second observer of this one without being asked to.
+- **Any browser that opens the built page enforces the policy**, however the page is
+  served, where a `_headers` policy needs the host that reads that file, the site
+  Worker's static assets. ⚠️ **No check watches for a violation, though.** The one
+  that loaded the built page in Chrome on every pull request is retired
+  ([ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)),
+  so a style or a script the policy blocks shows only on the device check's
+  screenshots, after a merge.
 
 The same reasoning was reached independently in `aymandiab.com`, a sibling Astro
 site on the same Cloudflare zone, and its notes supplied the two traps below.
@@ -82,14 +84,15 @@ case directly:
 and framed this issue as narrowing it *"from the other end — a CSP constrains what
 injected script could **do** — without ever detecting that it happened."* That is
 what this policy does. The no-outbound-flow principle is scoped to flows
-*"carrying anything derived from the owner's reading"*, and a page-load count on a
-two-page site carries none of it.
+*"carrying anything derived from the owner's reading"*, and a page-load count
+carries none of it.
 
 ⚠️ **The injected beacon reports same-origin, to `/cdn-cgi/rum`.** Only a
 hand-embedded beacon posts to `cloudflareinsights.com`, and a manual snippet on a
 zone configured for automatic install 404s — so never add one. This is why
 `connect-src 'self'`, the directive the whole issue is about, needed no widening
-at all: the beacon question turned out to be orthogonal to it.
+for the beacon. Only a build with analytics on widens it, for Plausible
+([ADR-0139](0139-optional-plausible-direct-to-plausible-io.md)).
 
 ⚠️ **The origin, never the exact file.** The beacon loads from a versioned path
 (`/beacon.min.js/v4513226c…`) whose version changes with every Cloudflare release,
@@ -106,10 +109,17 @@ intact.
 
 `csp` in `scripts/lib/public-build.ts` reads every built HTML page — per page, for
 the reason `robots` is, since a meta CSP governs only the document carrying it —
-and holds the **whole** directive set in `CSP_DIRECTIVES` to its exact sources:
-`default-src 'none'`, `img-src 'self'`, `connect-src 'self'`, `base-uri 'none'`,
-`form-action 'none'`, `script-src 'self' https://static.cloudflareinsights.com`,
-`style-src 'self'`.
+and holds the **whole** directive set in `CSP_DIRECTIVES` to its exact sources.
+**That constant is the list; read it there.** It denies by default and allows this
+site itself, plus these named exceptions, each with its own reason:
+
+| Source | Directive | Why |
+| --- | --- | --- |
+| `https://static.cloudflareinsights.com` | `script-src` | the beacon, above |
+| `https://challenges.cloudflare.com` | `script-src`, `frame-src` | Turnstile ([ADR-0128](0128-the-csp-admits-turnstile-and-nothing-else.md)) |
+| `'wasm-unsafe-eval'` | `script-src` | the room's decoders ([ADR-0163](0163-wasm-is-allowed-on-the-page-and-eval-is-confined-to-the-ktx2-worker.md)) |
+| `'self'` | `worker-src` | the room's texture worker (ADR-0163) |
+| `https://plausible.io` | `connect-src` | only in a build with analytics on ([ADR-0139](0139-optional-plausible-direct-to-plausible-io.md)) |
 
 ⚠️ **It pinned `connect-src` and the script origins alone at first, and review
 caught it.** The other four could each be deleted from `astro.config.mjs` with
@@ -134,10 +144,10 @@ every comparison; `style-src` is held to its `'self'` and to being present at al
 which is the stable part of it.
 
 **The script origins are pinned as a set so the exception stays enumerable.** The
-property is *same-origin except one named origin*, and the answer to "which third
+property is *same-origin except the named origins*, and the answer to "which third
 parties does the shelf permit" has to be a list somebody can read. This is
 `cover_source`'s reasoning applied to a different question: the value of naming
-the exception is that the *second* one cannot arrive unnoticed.
+each exception is that the *next* one cannot arrive unnoticed.
 
 **Both framing controls are asserted too**, out of the `/*` block by name, for the
 same reason. They were described here and in `_headers` as the enforced half of
@@ -190,11 +200,18 @@ the version that adds none.
 
 **Nothing detects that injection happened.** #119 recorded that gap and accepted
 it; this narrows what injected script may do and leaves the gap exactly where it
-was. `deploy.ts`'s stamp check is deliberately blind to edge modification, for its
-own good reasons (`deploy.ts:443`), and remains so.
+was. `verifyBuildLive` in `scripts/deploy.ts` reads the build stamp and the live
+`connect-src`, and is deliberately blind to any other edit made at the edge: a zone's
+own transforms rewrite markup, and comparing whole pages would fail forever for a
+reason unconnected to deploying.
 
 **The rule reads the artifact, not the zone.** A CSP correct in `dist/` says
 nothing about Cloudflare features enabled in the dashboard afterwards. In
 particular, **do not enable JS Detections** under Super Bot Fight Mode: it injects
 an inline script no hash can cover, so this policy would block it — cost without
 benefit, on every page load.
+
+## How this was decided
+
+- **2026-12-28** — brought up to date (STACKS-67): the policy's later sources are listed
+  with the decision behind each, and the page says that no check watches for a violation.
