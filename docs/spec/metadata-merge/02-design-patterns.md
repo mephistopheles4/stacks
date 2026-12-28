@@ -222,7 +222,8 @@ Apple listed the book.
 A cover URL is only a candidate. `cacheCover` downloads candidates in order and
 takes the first one shaped like a cover. A wider picture is probably a whole
 jacket, so it is used only when nothing better downloads. A blank "no image"
-card is skipped. The download limits, the allowed formats and the redirect
+card is skipped, and so is a picture that is broken or cut short: with no whole
+one the note gets no cover, and `enrich` asks again. The download limits, the allowed formats and the redirect
 rule are in [ADR-0018](../../adr/0018-bounded-cover-downloads.md) and
 [ADR-0205](../../adr/0205-a-cover-redirect-is-followed-only-to-its-own-host-or-archive-org.md).
 
