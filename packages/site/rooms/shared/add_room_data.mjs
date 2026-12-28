@@ -1,10 +1,12 @@
-// #593, ADR-0164: write a room's camera and live lights into its GLB as named empties.
+// #593, ADR-0164: write a room's camera and live lights into its GLB as named empties, and the walls its
+// pieces hang on into their extras.
 //
 //   node packages/site/rooms/shared/add_room_data.mjs <room>
 //
 // `packages/site/rooms/<room>/room-data.json` says where the camera opens, the room's box and the
 // live lights; the page reads them off the GLB (`view_open`, `bounds_min`, `bounds_max`,
-// `live_ambient`, `live_key`, `live_fill`, `live_lamp`), so no room position lives in code. This adds
+// `live_ambient`, `live_key`, `live_fill`, `live_lamp`, and `on_walls` on a mesh's node), so no room
+// position lives in code. This adds
 // them to the JSON chunk of the packed GLB and leaves the binary chunk, and so every mesh, untouched:
 // the room's look cannot change by it. Run by `build_room.py --pack` as its last step, and by hand
 // after editing the data. Idempotent: an empty of the same name is replaced, never doubled.
@@ -92,6 +94,17 @@ if (dropped.size > 0) {
 for (const empty of empties) {
   scene.nodes.push(json.nodes.length);
   json.nodes.push(empty);
+}
+
+// The walls a piece hangs on go on its node, for the page to hide it with them. Cleared first, so a
+// piece taken out of the data is taken out of the file.
+for (const node of json.nodes) {
+  if (node.extras) delete node.extras.on_walls;
+}
+for (const [name, walls] of Object.entries(data.on_walls ?? {})) {
+  const node = json.nodes.find((n) => n.name === name);
+  if (!node) throw new Error(`on_walls names ${name}, which is not in ${glbs[0]}`);
+  node.extras = { ...node.extras, on_walls: walls };
 }
 
 let body = Buffer.from(JSON.stringify(json), 'utf8');

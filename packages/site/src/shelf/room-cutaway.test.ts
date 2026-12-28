@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { Box } from './room-data.ts';
@@ -166,32 +167,125 @@ describe('stripOuterFaces (#637)', () => {
   });
 });
 
-describe('what stands on the front wall (STACKS-76)', () => {
-  const mesh = (): THREE.Mesh =>
-    new THREE.Mesh(geometryOf(wall(0, true)), new THREE.MeshBasicMaterial());
-
-  it('goes away while the camera is outside that wall, and comes back inside', () => {
-    const door = mesh();
-    const chair = mesh();
-    const holder = under('room_doorway', door); // the packer leaves the extras on the node above
-    holder.userData.wall_z = 13;
+describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
+  /** A triangle on each of the four walls, 0.2 into the room, in the order back, right, left, front. */
+  const onEachWall = (): THREE.BufferGeometry =>
+    geometryOf(
+      [1, 4, -9.8, 3, 4, -9.8, 1, 6, -9.8],
+      wall(9.8, false),
+      wall(-9.8, true),
+      [1, 4, 9.8, 3, 4, 9.8, 1, 6, 9.8],
+    );
+  const WALLS = [
+    ['z', -10],
+    ['x', 10],
+    ['x', -10],
+    ['z', 10],
+  ];
+  const cameraOutside = {
+    back: new THREE.Vector3(0, 5, -10.1),
+    right: new THREE.Vector3(10.1, 5, 0),
+    left: new THREE.Vector3(-10.1, 5, 0),
+    front: new THREE.Vector3(0, 5, 10.1),
+  };
+  /** The walls whose triangle is still drawn, by the corner every triangle here starts at. */
+  const drawn = (root: THREE.Object3D): string[] => {
+    const out: string[] = [];
+    root.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh !== true || !mesh.visible) return;
+      const position = mesh.geometry.getAttribute('position');
+      const { index } = mesh.geometry;
+      for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+        const at = new THREE.Vector3()
+          .fromBufferAttribute(position, index?.getX(i) ?? i)
+          .applyMatrix4(mesh.matrixWorld);
+        out.push(at.z < -9 ? 'back' : at.x > 9 ? 'right' : at.x < -9 ? 'left' : 'front');
+      }
+    });
+    return out.sort();
+  };
+  const framed = (walls: unknown): { root: THREE.Group; frames: THREE.Mesh } => {
+    const frames = new THREE.Mesh(onEachWall(), new THREE.MeshBasicMaterial());
+    const holder = under('room_frames', frames); // the packer leaves the extras on the node above
+    holder.userData.on_walls = walls;
     const root = new THREE.Group();
-    root.add(holder, under('room_chair', chair));
-    const pieces = wallPieces(root);
+    root.add(holder);
+    return { root, frames };
+  };
 
-    hideWithWall(pieces, new THREE.Vector3(1, 12, 13.1));
-    expect([door.visible, chair.visible]).toEqual([false, true]);
+  it.each(Object.entries(cameraOutside))(
+    'from outside the %s wall, what hangs there goes and the other walls keep theirs',
+    (name, camera) => {
+      const { root } = framed(WALLS);
+      const { pieces } = wallPieces(root, box);
 
-    hideWithWall(pieces, new THREE.Vector3(1, 12, 12.9));
-    expect([door.visible, chair.visible]).toEqual([true, true]);
+      hideWithWall(pieces, camera);
+      expect(drawn(root)).toEqual(
+        ['back', 'front', 'left', 'right'].filter((other) => other !== name),
+      );
+
+      hideWithWall(pieces, new THREE.Vector3(0, 5, 0));
+      expect(drawn(root)).toEqual(['back', 'front', 'left', 'right']);
+    },
+  );
+
+  it('splits a mesh into one piece for each wall, on the same material, and says how many it added', () => {
+    const { root, frames } = framed(WALLS);
+
+    const { pieces, added } = wallPieces(root, box);
+
+    expect(added).toBe(3);
+    expect(new Set(pieces.map(({ mesh }) => mesh.material))).toEqual(new Set([frames.material]));
+    expect(pieces.map(({ mesh }) => mesh.parent)).toEqual(pieces.map(() => frames.parent));
   });
 
-  it('is found by extras on the mesh itself too', () => {
-    const door = mesh();
-    door.userData.wall_z = 13;
+  it('leaves a mesh on one wall whole, and one that names no wall alone', () => {
+    const door = new THREE.Mesh(geometryOf(wall(9.8, false)), new THREE.MeshBasicMaterial());
+    door.userData.on_walls = [['x', 10]];
+    const chair = new THREE.Mesh(geometryOf(wall(0, true)), new THREE.MeshBasicMaterial());
     const root = new THREE.Group();
-    root.add(door);
+    root.add(door, under('room_chair', chair));
+    const whole = door.geometry;
 
-    expect(wallPieces(root)).toEqual([{ mesh: door, wallZ: 13 }]);
+    const { pieces, added } = wallPieces(root, box);
+    hideWithWall(pieces, cameraOutside.right);
+
+    expect([added, door.geometry === whole]).toEqual([0, true]);
+    expect([door.visible, chair.visible]).toEqual([false, true]);
+  });
+
+  it('the reading corner names a wall for everything that hangs on one', () => {
+    const file = readFileSync(
+      new URL('../../public/rooms/reading-corner/room-audition.glb', import.meta.url),
+    );
+    const { nodes } = JSON.parse(
+      file.subarray(20, 20 + file.readUInt32LE(12)).toString('utf8'),
+    ) as { nodes: { name?: string; extras?: { on_walls?: unknown } }[] };
+    const named = nodes.flatMap(({ name, extras }) =>
+      extras?.on_walls === undefined ? [] : [[name, extras.on_walls]],
+    );
+
+    expect(Object.fromEntries(named)).toEqual({
+      room_shell: [
+        ['z', -0.5],
+        ['z', 13],
+      ],
+      room_walls: [
+        ['x', -7.89],
+        ['x', 9.89],
+      ],
+      room_frames: [
+        ['z', -0.5],
+        ['x', 9.89],
+      ],
+      room_pictures: [
+        ['z', -0.5],
+        ['x', 9.89],
+      ],
+      room_map: [['x', -7.89]],
+      room_doorway: [['z', 13]],
+      room_hall: [['z', 13]],
+    });
   });
 });
