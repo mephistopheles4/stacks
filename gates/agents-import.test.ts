@@ -19,8 +19,9 @@
  * second copy of the invariants and was right to; an import is not a copy. But
  * the arrangement it refused is now one careless paste away, because there are
  * two files where there was one, and the wrong half is the one Claude Code
- * opens by name. So the three sections other gates parse must not appear in
- * `CLAUDE.md`.
+ * opens by name. So three of the four sections other gates parse must not appear
+ * in `CLAUDE.md`. The fourth, `## Working rules for agents`, is read by G55
+ * (`pr-conventions`) and is not checked here.
  *
  * **The positive control is G8, G14 and G19**, not a fourth assertion here.
  * Those three read `## Frontmatter contract`, `## Commands` and `## Invariants`
@@ -56,8 +57,9 @@ const STUB = 'CLAUDE.md';
 const IMPORT_LINE = /^@AGENTS\.md$/m;
 
 /**
- * The three headings other gates parse. A copy of any of them in the stub is
- * the start of the second constitution ADR-0026 refused.
+ * Three of the four headings other gates parse; the header names the fourth. A
+ * copy of any of them in the stub is the start of the second constitution
+ * ADR-0026 refused.
  */
 const PARSED_SECTIONS = ['Invariants', 'Commands', 'Frontmatter contract'];
 

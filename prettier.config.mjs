@@ -38,12 +38,12 @@ export default {
   // Prettier's default `trailingComma: 'all'` added one after the last key, and
   // markdownlint-cli2 accepted it — JSONC permits trailing commas, so
   // `pnpm lint:md` stayed green and the change looked safe. **G48's own gate
-  // does not**: `enabledRules` in `scripts/lib/markdown-lint.ts` strips `//`
-  // lines and hands the rest to `JSON.parse`, which rejects it outright.
+  // did not**: `enabledRules` in `scripts/lib/markdown-lint.ts` handed it to
+  // `JSON.parse`, which rejects one. It takes trailing commas out first now, so
+  // one typed by hand passes.
   //
-  // So the file has two readers that disagree about the same bytes, and the
-  // stricter one is ours. Formatting it is still right — it is tracked code and
-  // a green `format:check` should mean something about it — so the override is
-  // narrowed to the one setting that broke it rather than excluding the file.
+  // Formatting the file is still right — it is tracked code and a green
+  // `format:check` should mean something about it — so the override covers the
+  // one setting that broke it rather than excluding the file.
   overrides: [{ files: '*.jsonc', options: { trailingComma: 'none' } }],
 };

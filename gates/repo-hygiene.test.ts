@@ -10,10 +10,11 @@
  * G13 is the rule most likely to be broken by someone who has never read
  * `fixtures/README.md`, and it is invisible to every other gate here. Cover art
  * from a provider is somebody else's copyrighted image; the project's standing
- * constraint is that none of it is committed, and that fixtures are wholly
- * invented. Real covers exist at runtime only, in a gitignored vault. A
- * contributor adding one real cover to "improve the fixtures" would be the
- * easiest possible way to create a legal problem, and nothing but this would
+ * constraint is that none of it is committed, and that the fixture vault is
+ * wholly invented. `fixtures/api/` is not: some of its recorded provider
+ * answers are about real books. Real covers exist at runtime only, in a
+ * gitignored vault. A contributor adding one real cover to "improve the
+ * fixtures" would be the easiest possible way to create a legal problem, and nothing but this would
  * notice.
  *
  * See docs/gates.md, rows G5 (vault-is-truth) and G13 (no-third-party-material).

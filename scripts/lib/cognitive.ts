@@ -3,10 +3,10 @@
  *
  * **`complexity.ts`'s twin, and deliberately not its replacement.** The two
  * measures agree broadly and diverge really — 1105 scored pairs at Pearson
- * r 0.9159, with 54 places where cognitive exceeds cyclomatic — and one
- * function in this repository scores cyclomatic 17 and cognitive **0**, because
+ * r 0.9159, with 54 places where cognitive exceeds cyclomatic — and when that was
+ * measured, one function here scored cyclomatic 17 and cognitive **0**, because
  * optional chaining is branching to one measure and nothing at all to the
- * other. A replacement makes a 17-branch function invisible. See
+ * other. A replacement would have made a 17-branch function invisible. See
  * [ADR-0073](../../docs/adr/0073-cognitive-complexity-is-published-beside-cyclomatic.md)
  * and [#234](https://github.com/mephistopheles4/stacks/issues/234).
  *
@@ -28,9 +28,9 @@
  * scoring zero is silently absent — so the report is a subset of unknown size.
  * The population therefore comes from the **cyclomatic** report, minus the two
  * node kinds this rule never visits, and every function the rule said nothing
- * about counts as zero. That is why the denominators differ — #230 measured
- * 1105 against 1114, and the **gap of nine** is the invariant rather than
- * either total, which move with the tree.
+ * about counts as zero. That is why the denominators differ: #230 measured
+ * 1105 against 1114. The gap is the number of nodes of those two kinds, so it
+ * moves with the tree as the totals do.
  *
  * **Pure where it can be, with the disk and Oxlint at the edge**, as its twin
  * is: `cognitivePopulationOf` and `cognitiveCountsFrom` touch nothing, which is
@@ -72,11 +72,11 @@ import { REPO_ROOT } from './repo-root.ts';
  *
  * ⚠️ **It is anchored differently from `MCCABE_CUT`'s, and it had to be.**
  * `floors.test.ts` closes that one against `CAPPED_SERIES`, which works only
- * because `complexity-mass-over-10` is in that array. **No cognitive name is,
- * and none ever will be** — `cognitive-mass-over-15` may never be capped, which
- * is the whole condition on accepting an underived cut. So the same assertion
- * would be vacuous here. `cognitive.test.ts` anchors on `TREND_SERIES` instead,
- * which carries the name and which G36 holds to the `## Trends` table.
+ * because `complexity-mass-over-10` is in that array. `cognitive-max` is there
+ * too, but it has no cut in its name. **`cognitive-mass-over-15` is not, and
+ * never will be**: it may never be capped, which is the whole condition on
+ * accepting an underived cut. So the same assertion would be vacuous here.
+ * `cognitive.test.ts` anchors on `TREND_SERIES` instead, which carries the name and which G36 holds to the `## Trends` table.
  */
 export const COGNITIVE_CUT = 15;
 
@@ -91,12 +91,10 @@ export const COGNITIVE_CUT = 15;
  * both of those as implicit functions, so they carry cyclomatic mass and no
  * cognitive mass at all.
  *
- * ⚠️ **Nine such nodes across the eight declared scopes, and the nine is the
- * durable number — not the totals either side of it.** #230 measured 1114
- * cyclomatic functions against 1105 cognitive; re-measured on adoption the
- * totals were 1133 and 1124, all nine of the difference in
- * `packages/site/src/shelf`. The totals grow with the tree and the gap does
- * not, so a reader checking this comment should check the difference.
+ * ⚠️ **The gap is a count of such nodes and not a constant.** At adoption in
+ * August 2026 it was nine, 1133 cyclomatic functions against 1124 cognitive, all
+ * nine in `packages/site/src/shelf`. A new class field initialiser or static
+ * block widens it, so a changed gap is not by itself a fault in this counter.
  *
  * ⚠️ **Not to be confused with absent-at-zero.** A function this rule *visits*
  * and scores zero is silently absent from the report and **is** in the
@@ -316,7 +314,7 @@ export const COGNITIVE_INVENTORY = {
     { label: 'function `logicalAssignment`', cognitive: null },
     // ⚠️ Absent at zero, and this is the divergence in miniature. Cyclomatic
     // scores this 4 — every `?.` link is a branch — and cognitive scores it
-    // nothing at all. `resolveSettings` is the same mechanism at 17 against 0.
+    // nothing at all.
     { label: 'function `optionalChain`', cognitive: null },
     // Absent at zero: a default is an implicit branch to cyclomatic and nothing here.
     { label: 'function `defaults`', cognitive: null },
