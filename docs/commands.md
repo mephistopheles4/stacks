@@ -1,31 +1,31 @@
 # The commands, in detail
 
-The command lists themselves live in [`AGENTS.md`](../AGENTS.md), where
+The command lists live in [`AGENTS.md`](../AGENTS.md), where
 `gates/commands.test.ts` (G14) holds them to `package.json` and the CLI in both
-directions. This file carries the *why* behind some of them — the parts a
-session needs only when it is linting, formatting the tree, deploying, cutting
-a worktree, or reading a mutation score.
+directions. This file says how some of them work and why, for a session that is
+linting, formatting the tree, deploying, cutting a worktree or reading a
+mutation score.
 
-⚠️ **`deploy:site`'s gate-ordering rule stayed in `AGENTS.md` on purpose** — it
-is compaction-fragile safety, not reference, and no code catches it. It is not
-restated here, because a rule with two homes is a rule that drifts
+⚠️ **The order of `deploy:site`'s steps is in `AGENTS.md` and is not restated
+here**: every session has to know it, and a rule with two homes drifts
 ([ADR-0026](adr/0026-constitution-is-gated-not-duplicated.md)).
 
 <!-- START doctoc generated TOC please keep comment here to allow auto update -->
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [`pnpm lint` — the rule set, the fix flag, and the file it is not in](#pnpm-lint--the-rule-set-the-fix-flag-and-the-file-it-is-not-in)
-- [`pnpm format` and `pnpm format:check` — and the quarter of the site they never open](#pnpm-format-and-pnpm-formatcheck--and-the-quarter-of-the-site-they-never-open)
+- [`pnpm format` and `pnpm format:check` — and the `.astro` files they never open](#pnpm-format-and-pnpm-formatcheck--and-the-astro-files-they-never-open)
 - [Deploy your own — what to set, and what needs a zone](#deploy-your-own--what-to-set-and-what-needs-a-zone)
 - [`pnpm deploy:site` — the branch guard](#pnpm-deploysite--the-branch-guard)
 - [`pnpm deploy:site` — the upload, and what it refuses](#pnpm-deploysite--the-upload-and-what-it-refuses)
 - [`pnpm deploy:site` — what it checks after the upload](#pnpm-deploysite--what-it-checks-after-the-upload)
 - [`pnpm deploy:site` — published Thoughts, and taking them back](#pnpm-deploysite--published-thoughts-and-taking-them-back)
 - [`pnpm deploy:site` — the trend panel, and what a stale record refuses](#pnpm-deploysite--the-trend-panel-and-what-a-stale-record-refuses)
-- [`pnpm deploy:site` — the mutation floor, and the four things it refuses](#pnpm-deploysite--the-mutation-floor-and-the-four-things-it-refuses)
+- [`pnpm deploy:site` — the mutation floors, the complexity caps, and what they refuse](#pnpm-deploysite--the-mutation-floors-the-complexity-caps-and-what-they-refuse)
 - [`pnpm deploy:ask`, `pnpm evals:ask` and `pnpm ask:status` — the Ask the library Worker](#pnpm-deployask-pnpm-evalsask-and-pnpm-askstatus--the-ask-the-library-worker)
 - [`pnpm turnstile` — the Ask the library Turnstile widget and its secret](#pnpm-turnstile--the-ask-the-library-turnstile-widget-and-its-secret)
 - [`pnpm preview:fixture` and `scripts/browserstack-local.ts` — the room on a real device](#pnpm-previewfixture-and-scriptsbrowserstack-localts--the-room-on-a-real-device)
+  - [A finger on the open book, before a merge — `scripts/ios-swipe-check.ts`](#a-finger-on-the-open-book-before-a-merge--scriptsios-swipe-checkts)
 - [`pnpm worktree <branch>`](#pnpm-worktree-branch)
 - [`pnpm stacks covers --bigger` — swapping small covers](#pnpm-stacks-covers---bigger--swapping-small-covers)
 - [`pnpm stacks import audible` — a book already on the shelf](#pnpm-stacks-import-audible--a-book-already-on-the-shelf)
@@ -46,7 +46,7 @@ restated here, because a rule with two homes is a rule that drifts
 - [`pnpm lint:md` and `pnpm lint:md:fix` — the Markdown gate, and why its fix is allowlisted](#pnpm-lintmd-and-pnpm-lintmdfix--the-markdown-gate-and-why-its-fix-is-allowlisted)
 - [`pnpm toc` — the tables of contents](#pnpm-toc--the-tables-of-contents)
 - [The hooks — what arrives with `pnpm install`, and reading the CRAP table](#the-hooks--what-arrives-with-pnpm-install-and-reading-the-crap-table)
-  - [`.githooks/pre-commit` is retired, and why it could not simply stay](#githookspre-commit-is-retired-and-why-it-could-not-simply-stay)
+  - [The CRAP print is opt-in](#the-crap-print-is-opt-in)
   - [What it does, on every commit](#what-it-does-on-every-commit)
   - [Reading it](#reading-it)
 - [`pnpm check:devices` — the three-device check](#pnpm-checkdevices--the-three-device-check)
@@ -70,10 +70,8 @@ non-zero on a single finding, and the `style` job in `gates.yml` runs it on ever
 pull request.
 
 ⚠️ **It is not `oxlint.complexity.json` or `oxlint.cognitive.json`.** Those are the
-two complexity counters: one rule each, at a threshold nothing can satisfy, whose
-options are hashed onto the trend record. The linter lives in `.oxlintrc.json`,
-the name Oxlint finds by itself, and each counter names its own file with
-`--config`, which *replaces* the lookup. So a lint rule added here moves no count.
+two complexity counters, each loaded by name with `--config`, which *replaces* the
+lookup that finds `.oxlintrc.json`. So a lint rule added here moves no count.
 
 ⚠️ **The type-aware rules run on a TypeScript of their own**, built into
 `oxlint-tsgolint`, whose version names it: 7.1.2000 is TypeScript 7.1.2. Dependabot
@@ -81,64 +79,43 @@ moves it with `typescript`, in one group
 ([ADR-0268](adr/0268-one-compiler-and-one-linter.md)).
 
 **`pnpm lint --fix` repairs about a quarter of what this can report**: the rest has
-no fix, or only an editor suggestion. Run it, then read the rest. What makes the
-rest reachable is the rule's own message naming the file, the line and the
-problem — not the flag.
+no fix, or only an editor suggestion. Run it, then read the rest.
 
 **Four rule options are tuned, and each one is in the config with its reason.**
 `require-await` is left out, `no-unused-vars` honours the `_` prefix,
 `no-irregular-whitespace` skips regular expressions, and
 `switch-exhaustiveness-check` accepts a `default:` clause. Each one stops a finding
-that named deliberate, documented idiom and no real defect — a linter that flags
-the house style trains people to ignore it. ⚠️ **Do not remove one of those
-reasons without removing the option it justifies**: no
-gate reads this config, and the comment is what stands in for one.
+that named deliberate, documented idiom and no real defect. ⚠️ **Do not remove one
+of those reasons without removing the option it justifies**: no gate reads this
+config, and the comment is what stands in for one.
 
-**It takes about a second** over the whole tree. The same call sits in
-`.husky/pre-push` and **not** in `.husky/pre-commit`: a type-aware verdict is about
-the whole tree, since a commit can break a file it does not touch.
+The same call sits in `.husky/pre-push` and **not** in `.husky/pre-commit`: a
+type-aware verdict is about the whole tree, since a commit can break a file it does
+not touch.
 
-## `pnpm format` and `pnpm format:check` — and the quarter of the site they never open
+## `pnpm format` and `pnpm format:check` — and the `.astro` files they never open
 
 **`pnpm format` rewrites the tree; `pnpm format:check` exits non-zero and names
-every file that would change.** The check is the gate form and the write is its
-whole remedy: whoever hits the red runs one command they did not have to know this
-repository to find.
+every file that would change.** The write is the check's whole remedy.
 
-⚠️ **`pnpm format` reports success having never opened four files, and they are
-every stylesheet rule the site has.** Prettier infers a parser from the
-extension and has none for `.astro`, so under a directory sweep it skips
-`Shelf.astro`, `index.astro`, `Attribution.astro` and `attribution.astro` in
-silence — **979 lines, and this repository has no `.css` file at all**. Named on
-the command line those same four files are an *error* (`No parser could be
-inferred`, exit 2); swept as part of `.` they are simply absent from the count.
-So a green `format:check` says nothing whatever about a quarter of the site's
-source, and the number it prints is not a coverage figure.
+⚠️ **Neither opens an `.astro` file, and neither says so.** Prettier has no parser
+for the extension, so a sweep skips every one in silence, and they hold every
+stylesheet rule the site has: this repository has no `.css` file. Named on the
+command line, the same files are an *error* (`No parser could be inferred`, exit 2).
+So a green `format:check` says nothing about them.
 
-**The gap is left open on purpose.** `prettier-plugin-astro` closes it and is a
-new dependency, which `AGENTS.md` says owes a record under `docs/adr/` — and
-formatting `.astro` would split a three-element bootstrap guard across
-five lines, and **G7 (`astro-no-logic`) counts lines rather than statements**, so
-a block one *under* its cap of 6 is reported as nine. That is a false red whose
-message tells the contributor to move code that nobody moved. Taking the plugin
-means repairing G7 in the same change.
+**The gap is left open on purpose.** `prettier-plugin-astro` would close it, as a
+new dependency, and it would split the short script blocks across more lines.
+**G7 (`astro-no-logic`) counts lines, not statements**, so a block under its cap of 6
+would go over it with no code moved. Taking the plugin means repairing G7 in the same
+change.
 
-**The configuration is two overrides and a few exclusions, and not one of them
-is restated here.** `singleQuote: true` and `printWidth: 100` live in
-[`prettier.config.mjs`](../prettier.config.mjs); the exclusions
-live in [`.prettierignore`](../.prettierignore). **Each carries
-its measured reason as a comment beside the setting it explains**, and
-[ADR-0074](adr/0074-prettier-formats-code-and-nothing-else.md) carries the
-decision behind the whole set — including which two settings are load-bearing
-for a gate rather than cosmetic, what each one was measured against, and the
-rule in another ticket that the Markdown exclusion leans on. Summarising any of
-that a second time here is what
-[ADR-0026](adr/0026-constitution-is-gated-not-duplicated.md) exists to prevent.
-
-**Prettier is pinned exact**, not caret-ranged, for
-[ADR-0067](adr/0067-the-counters-inputs-are-pinned-exact.md)'s reason: the tool version
-is an input to what the check *means*, and a minor bump that changes a default
-turns an unchanged tree red.
+The settings are in [`prettier.config.mjs`](../prettier.config.mjs) and the
+exclusions in [`.prettierignore`](../.prettierignore), **each with its measured
+reason beside it**; [ADR-0074](adr/0074-prettier-formats-code-and-nothing-else.md)
+is the decision behind the set. **Prettier is pinned exact**, because a minor bump
+that changes a default turns an unchanged tree red
+([ADR-0067](adr/0067-the-counters-inputs-are-pinned-exact.md)).
 
 ## Deploy your own — what to set, and what needs a zone
 
@@ -220,14 +197,12 @@ and uploads nothing.
 ## `pnpm deploy:site` — the branch guard
 
 **It publishes `main` and refuses anything else**, before the gates rather than
-after two minutes of them. With one checkout that question answered itself by
-standing somewhere; with worktrees there can be four, on four branches, all
-reading the one `.env` — so all of them hold `SITE_URL` and the command looks
-identical from every one. `--any-branch` is the deliberate override, and a
-detached HEAD is refused outright because nobody could say afterwards what went
-out. `--dry-run` and `--check-only` are exempt: neither uploads, and a dry run
-from a feature branch is how you would check this path before merging it.
-Pinned by `gates/deploy-branch.test.ts`.
+after minutes of them. Every worktree reads the one `.env`, so the command looks
+identical from each of them, whatever branch it is on. `--any-branch` is the
+deliberate override, and a detached HEAD is refused because nobody could say
+afterwards what went out. `--dry-run` and `--check-only` are exempt: neither
+uploads, and a dry run from a feature branch is how you would check this path before
+merging it. Pinned by `gates/deploy-branch.test.ts`.
 
 **`--stop-after-record` runs as far as the trend record, and stops.** It exits
 0 once the record has printed and before anything judges it, so no stale or
@@ -235,25 +210,28 @@ absent record decides where the run ends, and nothing is built or published. It
 clears nothing: the branch guard runs before it and still refuses — unless
 `--dry-run` or `--check-only` skipped the guard, in which case reaching the stop
 proves nothing about the branch. It exists so G17's test can drive the real
-checkout past the guard on a pull request, where the checkout is never `main`,
-without being able to deploy. Typed by hand it
-is a harmless look at the branch guard, `SITE_URL` and the trend record.
+checkout past the guard on a pull request without being able to deploy.
 
 ## `pnpm deploy:site` — the upload, and what it refuses
+
+**Before the upload it checks the real `dist/`**, with the rules `gate:public` applies
+to a fixture build: the gates prove the code path with fixtures and say nothing about
+the folder about to go out. It also refuses a build that holds a fixture book, which
+means the real build did not run last. No flag clears a problem; `--check-only`
+reports it and goes on, since it uploads nothing.
 
 **The upload runs the `cf` the lockfile holds**, by its entry point in the root
 `node_modules` (`node_modules/cf/bin/cf`) under the deploy's own Node, with no
 shell, not a version fetched at deploy time and not whatever `cf` a PATH lookup
 or a package folder's `.bin` would find. ⚠️ **That holds only with `cf`'s delegation
-off**: `cf` 1.0.0's bin hands the run to whichever `cf` the folder it runs in resolves, a
-package's own `node_modules/cf` first, unless `CF_DELEGATION` is set to anything non-empty
-(`node_modules/cf/dist/delegate-*.mjs`), and the pin check below reads only the root copy. So
-every script sets `CF_DELEGATION=1` beside the telemetry switches. `cf` is an exact-pinned root devDependency, so
+off**: unless `CF_DELEGATION` is set to anything non-empty, `cf` hands the run to
+whichever `cf` the folder it runs in resolves, a package's own `node_modules/cf` first
+(`node_modules/cf/dist/delegate-*.mjs`), and the pin check below reads only the root
+copy. So every script sets `CF_DELEGATION=1` beside the telemetry switches. `cf` is an exact-pinned root devDependency, so
 the lockfile's release-age window and trust policy cover the one install that
 carries the Cloudflare credential, and G67 (`release-age`) holds the pin and
 holds every script that runs `cf` to that one form
-([ADR-0116](adr/0116-wrangler-is-a-pinned-dev-dependency.md),
-[ADR-0235](adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md)).
+([its row](gates.md), [ADR-0235](adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md)).
 
 **It uploads the site Worker, `STACKS_SITE_WORKER` (`stacks-site` unset).** `cf deploy ./dist` runs from
 `packages/site`, whose `cloudflare.config.ts` declares an assets-only Worker: no
@@ -265,14 +243,13 @@ is refused rather than deployed with no route ([Deploy your own](#deploy-your-ow
 The run prints which. ⚠️ **On the owner's deploy, a route, not a custom
 domain**: the hostname's DNS record still points at the Pages project the site
 moved from, and the route runs in front of it, so **deleting the route is the way
-back** and hands the hostname straight to Pages. ⚠️ **That way back serves the
-build from before the cutover.** The Pages project's production deployment is
-frozen at the last Pages deploy, and Cloudflare will not delete a project's
-production deployment while the project exists, so it cannot be taken down on its
-own: deleting the route puts that build back on the hostname, and a book made
-private since would reappear. The plan is to delete the Pages project once the
-Worker is confirmed live; after that the way back is a fresh deploy to Pages. The Ask Worker's two exact routes are more specific than `/*`,
-so they keep `/api/chat`.
+back** and hands the hostname straight to Pages. ⚠️ **That way back serves the build from
+before the move to Workers.** The Pages project's production
+deployment is frozen at the last Pages deploy, and Cloudflare will not delete a project's
+production deployment while the project exists: deleting the route puts that build
+back on the hostname, and a book made private since would reappear. Once the Pages
+project itself is deleted, the way back is a fresh deploy to Pages. The Ask Worker's
+two exact routes are more specific than `/*`, so they keep `/api/chat`.
 
 **It refuses before the upload** unless the version in the repository's own
 `node_modules/cf/package.json` equals the pin in `package.json`, because a stale
@@ -310,15 +287,11 @@ not reach the upload unless it is a `CLOUDFLARE_` or `CF_` name.
 
 **After the upload it asks the live site which build it is serving**, and then
 compares every cover the build produced against what the origin actually serves.
-A successful upload is not the same as a changed site, and the two checks fail
-differently. Every build stamps `index.html` with a hash of itself, because cover
-bytes cannot answer "which build is this": covers are named after book titles and
-keep those names, so a deploy that changes only code leaves every one of them
-identical and the cover check passes against either build. The cover check
-remains for the opposite case, a cached copy carrying the right name and an
-older image. The build check
-waits out edge propagation before complaining, since a deploy is not live the
-instant `cf` returns.
+Every build stamps `index.html` with a hash of itself, because covers keep their names
+and mostly their bytes from one deploy to the next, so they cannot say which build is
+live. The cover check is for the opposite case: a cached copy with the right name and
+an older image. The build check waits out edge propagation before complaining. A stale
+build or cover is a warning, since the upload itself worked.
 
 The cover check downloads each cover, the larger copies a held book shows included,
 and compares its **bytes** with the build's: the site Worker answers a `HEAD` without a
@@ -334,14 +307,11 @@ that shape is described in [Analytics](#analytics) below.
 
 **Both checks read the HTTP status before the body, and say "refused" rather
 than guessing.** Bot protection answers a non-browser client with a *challenge
-page*, which is HTML carrying no build stamp and a content-length of its own —
-so read as content, a refusal is indistinguishable from the stale build these
-checks exist to catch, and recommends purging a cache that was never involved.
-A refusal retries like anything else
-and is reported only after every attempt, since one refusal is not evidence of a
-standing one. **Do not make it pass by sending a browser user agent** — that was
-measured and does not work. See
-[ADR-0027](adr/0027-deploy-check-reports-refusal.md).
+page*, HTML with no build stamp, which read as content looks like a stale build.
+A refusal is retried, and reported only after every attempt. **Do not try to make it
+pass by sending a browser user agent**: that was measured and does not work
+([ADR-0027](adr/0027-deploy-check-reports-refusal.md)). What to change instead is in
+[The deploy check and the zone](#the-deploy-check-and-the-zone).
 
 ## `pnpm deploy:site` — published Thoughts, and taking them back
 
@@ -363,9 +333,10 @@ field, a character reference such as `&amp;`, a web address, an `About`
 heading or a lone `About` line, or **two `$` anywhere in the section, escaped
 or not**, since they may be math — write one price as words. A `%%` comment, a
 code fence, a `$$` or HTML anywhere **above** the section withholds it too,
-because Obsidian may draw those blocks differently from the parser. A note body
-over 20,000 characters withholds its section too, unread, since the parser
-slows sharply on some shapes past that. To publish a withheld section, rewrite
+because Obsidian may draw those blocks differently from the parser. A section over
+8,000 characters is withheld, never cut, and a note body over 20,000 withholds its
+section unread, since the parser slows sharply on some shapes past that. To publish a
+withheld section, rewrite
 the shape the warning names. The list and its reasons are
 [ADR-0106](adr/0106-thoughts-ship-only-plain-prose.md) and
 [ADR-0107](adr/0107-thoughts-are-read-by-a-commonmark-parser.md); the steps and
@@ -465,69 +436,63 @@ verdict, and publishes nothing either. Gated by **G39**
 ⚠️ **Honest cost: if you go a long time without deploying, you go that long
 without learning.** Nothing in the design fixes that.
 
-## `pnpm deploy:site` — the mutation floor, and the four things it refuses
+## `pnpm deploy:site` — the mutation floors, the complexity caps, and what they refuse
 
-**Every scope ships `unarmed`, so today this refuses nothing on a score.** The
-floors live in `stryker.floors.json`, beside the Stryker config the hash below
-ties them to, and the block prints at every deploy: each scope's state, how far
+**Every floor and every cap ships `unarmed`, so today none of them refuses a deploy on
+a number.** They live in `stryker.floors.json`, beside the Stryker config the hash
+below ties them to, and the block prints at every deploy: each scope's state, how far
 its calibration window has filled, and how long it has sat unarmed.
 
 **Arming is a human judgement, per scope, after that scope's window fills** —
 consecutive healthy nightlies covering **ten distinct trees**, no gap over three
-days, all scored under the same configuration. Ten *trees*, not ten runs: several
-nightlies re-measure one commit while `main` stands still, so a run count named
-more evidence than it held ([ADR-0084](adr/0084-the-counting-stamp-is-behaviour-not-a-version.md)). The floor is then the lowest score observed across that window,
-applied **once, at arming**. Type the value the deploy prints beside `armable`: it
-is that lowest score rounded **down** to a hundredth. Rounding to nearest can give
-a floor above a score the window holds, and the next deploy would then refuse the
-run the floor came from. It is not a standing function: after arming a floor
-moves up only, by hand, and **re-deriving is lowering**. There is no single
-moment at which the ratchet becomes armed, and nothing in the tooling arms
-anything.
+days, all scored under the same configuration. Ten *trees*, not ten runs, because
+several nightlies can measure one commit
+([ADR-0084](adr/0084-the-counting-stamp-is-behaviour-not-a-version.md)). The floor is
+the lowest score observed across that window, applied **once, at arming**. Type the
+value the deploy prints beside `armable`: it is that lowest score rounded **down** to a
+hundredth, because rounding to nearest can give a floor above a score the window
+holds. After arming, a floor moves up only, by hand, and **re-deriving is lowering**.
+A complexity cap is the same thing upside down: the highest count its window held, and
+it only falls ([ADR-0068](adr/0068-the-complexity-cap-only-falls.md)). Nothing in the
+tooling arms anything.
 
-Four refusals, and **no flag clears any of them**:
+What the deploy refuses, and **no flag clears any of it**:
 
 | Refusal | What it means |
 | --- | --- |
-| **breached floor** | an armed scope scored under its floor. Names the scope, the score, the floor, and — when a local mutation report exists — what one mutant is worth in that scope |
-| **unaccounted scope** | `stryker.scopes.json` declares a scope `stryker.floors.json` does not name. It would be scored by every run and floored by nothing |
-| **orphan entry** | the floors file names a scope nothing declares. Left alone the file rots into a list of places that are not there |
-| **configuration mismatch** | the run was scored under a different Stryker configuration from the one these floors were derived under. ⚠️ **A run stamped with a *different* hash refuses whatever is armed** — somebody changed the scoring configuration without re-deriving. A run carrying **no** hash is a record from before the stamp existed, which is evidence of nothing, and refuses only once a scope is armed and there is a comparison to protect |
+| **breached floor or cap** | an armed scope scored under its floor, or counted over its cap. For a floor it names the scope, the score, the floor, and — when a local mutation report exists — what one mutant is worth in that scope |
+| **unaccounted scope** | `stryker.scopes.json` declares a scope that `stryker.floors.json` does not name, or names without a cap. It would be measured by every run and held by nothing |
+| **orphan entry** | the floors file names a scope nothing declares |
+| **configuration mismatch** | the run was scored under a different Stryker configuration, or counted under a different counting rule, from the one these numbers were derived under. ⚠️ **A run stamped with a *different* hash refuses whatever is armed.** A run carrying **no** hash is a record from before the stamp existed, and refuses only once there is an armed number to protect |
 
-⚠️ **The absence of an override is the design, not an omission.** `deploy:site`
-carries two metric refusals — a stale record and a floor breach — and a
-blanket flag would get reached for on the stale-record one, a blameless dead
-pipe, silently clearing the floor at the same time. The only way past a breach is
-a committed lowering: a one-line diff in `stryker.floors.json` plus a `notes`
-line saying why, in a pull request, through gates, because deploy runs from
-`main`. See [ADR-0061](adr/0061-the-mutation-floor-refuses-deploy.md).
+Just before that block, a declared scope whose files exist and which **scored no
+mutants in this machine's last run** refuses too (G38); `--check-only` only warns.
 
-⚠️ **The cost is real and is not softened.** The day you add a book and the
-deploy refuses because a refactor last Tuesday dropped a scope below its floor,
-there is no way to ship that book today. **The design's answer is that the
-lowering is visible, not that it is avoidable.**
+⚠️ **The absence of an override is the design, not an omission.** A blanket flag would
+get reached for on a stale record, a blameless dead pipe, and silently clear the floor
+at the same time. The only way past a breach is a committed lowering: a one-line diff
+in `stryker.floors.json` plus a `notes` line saying why, in a pull request, because
+deploy runs from `main` ([ADR-0061](adr/0061-the-mutation-floor-refuses-deploy.md)).
+**So a breach can hold up a deploy that only adds a book**: the lowering is meant to be
+visible, not avoidable.
 
-**`--dry-run` runs all four and uploads nothing**, which is the honest way to
-watch one fail on purpose. **`--check-only` does not reach them at all** — it
-builds nothing and exists to ask a live origin what it is serving.
+**`--dry-run` runs all of these and uploads nothing**, which is the honest way to
+watch one fail on purpose. **`--check-only` does not reach the floors block at all.**
 
-⚠️ **No flag skips the gates.** --skip-gates no longer exists: typing it is
-inert — the gates run — which is the safe direction for a flag still sitting in
-somebody's shell history. See [ADR-0064](adr/0064-no-flag-skips-the-deploy-gates.md).
+⚠️ **No flag skips the gates.** --skip-gates no longer exists: typing it is inert,
+and the gates run ([ADR-0064](adr/0064-no-flag-skips-the-deploy-gates.md)).
 
-**The flags on this page are the roster.** `gates/deploy-flags.test.ts` (**G45**)
-holds these four sections to `scripts/deploy.ts` in both directions, so a flag
-documented here and unread, or read there and undocumented, is a red build.
-⚠️ **That is why the retired flag above is not in backticks**: the gate reads a
-flag as a code span, so writing a dead one that way would demand the script grow
-it back. **The same applies to the four flags this command merely forwards** —
---public, --vault and --assets go to `stacks build` and --filter to pnpm, and
-not one of them is a flag you can type at `deploy:site`. Name those in prose, as this paragraph does, and never in
-a code span.
+**The flags in the `deploy:site` sections are the roster.** `gates/deploy-flags.test.ts`
+(**G45**) holds every section whose heading starts with that command to
+`scripts/deploy.ts` in both directions, so a flag documented here and unread, or read
+there and undocumented, is a red build. ⚠️ **The gate reads a flag as a code span**, so
+name any other flag in prose, as the retired one above is. That includes the four this
+command merely forwards: --public, --vault and --assets go to `stacks build` and
+--filter to pnpm, and none of them can be typed at `deploy:site`.
 
-`ignored` — the disable-directive counter beside each floor — is the one field
-gated at merge, by **G43** (`ignored-mutants`) in [`docs/gates.md`](gates.md).
-There are zero such directives in this repo, so any increase is a real event.
+`ignored` — the disable-directive counter beside each floor — is gated at merge, by
+**G43** (`ignored-mutants`) in [`docs/gates.md`](gates.md). There are zero such
+directives in this repo, so any increase is a real event.
 
 ## `pnpm deploy:ask`, `pnpm evals:ask` and `pnpm ask:status` — the Ask the library Worker
 
@@ -586,14 +551,15 @@ their answer even on a pass, because only a person can see an invented reason.
 --strictPort` serves the Worker through its Vite dev server on port 8787, where the site's
 `/api/chat` dev proxy expects it. Its secrets come from `packages/ask/.dev.vars`, and its
 local state goes to `packages/ask/.cloudflare/state`. The config names the real gateway,
-`stacks-ask`, which does not exist until the owner applies Terraform, so for a local run set
-`STACKS_ASK_GATEWAY_ID` to a test gateway in the shell that starts `cf dev`, or every question
-falls back to search within milliseconds. The AI binding reaches Cloudflare,
+`stacks-ask`, so for a local run set
+`STACKS_ASK_GATEWAY_ID` to a test gateway in the shell that starts `cf dev`; with no gateway of
+that name on the account, every question falls back to search within milliseconds. The AI
+binding reaches Cloudflare,
 so a local answer spends real Neurons. ⚠️ **`cf` sends usage telemetry by
 default.** The scripts switch it off for every call they make, and the "ask worker"
 entry in `.claude/launch.json` sets `CF_SEND_TELEMETRY=false` and `DO_NOT_TRACK=1`, with
-`CF_DELEGATION=1`; a `cf` command typed by hand gets none of them. This machine has it off for good through
-`cf cli telemetry disable` (`cf cli telemetry status` says which), and
+`CF_DELEGATION=1`; a `cf` command typed by hand gets none of them. `cf cli telemetry disable`
+switches telemetry off for good on a machine (`cf cli telemetry status` says whether it is off), and
 `DO_NOT_TRACK=1` in the shell works too. The log says why a question fell back:
 `reason` is `budget` (with `code` 2045 from the deprecated spend limit, and no `code` from a gateway policy), `timeout`, `blank` or `error`; `toolCalls` counts the model's tool calls; and `code` is the
 platform's four-digit code when its message starts with one (such as 3043); it is digits only.
@@ -612,8 +578,8 @@ lockfile's `cf` behind its pin check, run by its own entry point from `packages/
 `cf`'s usage telemetry off. Only its exit status is read on a failure, never its output, and
 a refusal says the login may lack a Workers Observability scope.
 
-- **A day is read** once it ended an hour ago, and only while all of it is kept: 3 days
-  of logs, 7 for logs from 2026-12-01. Run it at least every 6 days; a day missed is a gap on the page, never a low number.
+- **A day is read** once it ended an hour ago, and only while all of it is kept: 7 days
+  of logs. Run it at least every 6 days; a day missed is a gap on the page, never a low number.
 - **Every reply is checked against Cloudflare's documented shape** and refused on any
   difference, a sampled count or a reply at the group limit included. The one exception:
   a sampled outcome count prints with `, sampled` and does not refuse. A refused day
@@ -757,10 +723,40 @@ token. A bridge nobody stops ends itself after an hour. `--stop` reaches only th
 checkout started.
 
 The launcher's `--only`
-names `localhost`, `127.0.0.1` and `bs-local.com` on one port, and sends the key by a temp `--config-file`. `--key-file` reads `~/.config/browserstack.env`, so nobody types or reads the key. Without it the key comes from the environment. **Set it there without typing it**, or the shell keeps it in its history: PowerShell `$env:BROWSERSTACK_ACCESS_KEY = Read-Host -MaskInput`, bash `read -rs BROWSERSTACK_ACCESS_KEY; export BROWSERSTACK_ACCESS_KEY`; likewise the username, and clear both in that shell when the run ends, as every later command in it inherits them. **The key** is otherwise read by the launcher alone: the
+names `localhost`, `127.0.0.1` and `bs-local.com` on one port, and sends the key by a temp `--config-file`. `--key-file` reads `~/.config/browserstack.env`, so nobody types or reads the key. Without it the key comes from the environment. **Set it there without typing it**, or the shell keeps it in its history: PowerShell `$env:BROWSERSTACK_ACCESS_KEY = Read-Host -MaskInput`, bash `read -rs BROWSERSTACK_ACCESS_KEY; export BROWSERSTACK_ACCESS_KEY`; likewise the username, and clear both in that shell when the run ends, as every later command in it inherits them. **The key** is otherwise read only by `scripts/check-devices.ts` and `scripts/ios-swipe-check.ts`: the
 deploys, `preview:fixture` and the launcher refuse a root `.env` or `.env.local` naming a `BROWSERSTACK_`
 variable, and `uploadEnv` drops them (G9). ⚠️ The binary's ports (45690, 45691) are fixed: on a machine
 with a hidden Windows reservation over them it dies with `SYS_CONFLICT`, though nothing shows as using them.
+
+### A finger on the open book, before a merge — `scripts/ios-swipe-check.ts`
+
+`pnpm check:devices` swipes the open book on an iPhone and a Pixel after every merge. This is the
+same swipe by hand, before one: run it before merging anything that touches `held-flat.ts`, the held
+pages' stacking or `CSS3DRenderer`'s layer. iOS will not start a scroll inside that layer, and only a
+real iPhone shows it, since a script that sets `scrollTop` scrolls where a finger cannot
+([ADR-0151](adr/0151-the-open-book-reads-in-a-flat-layer.md)). It is
+[not a gate](gates.md#not-gated-deliberately): it needs the owner's BrowserStack account.
+
+```sh
+pnpm exec tsx scripts/ios-swipe-check.ts --local     # the branch's fixture build, on an iPhone, with the bridge above running
+pnpm exec tsx scripts/ios-swipe-check.ts --local --device "Google Pixel 9" --os 15 --browser chrome
+pnpm exec tsx scripts/ios-swipe-check.ts             # the live site
+```
+
+It opens the book with the longest Thoughts, swipes its page and passes when the page scrolled 100 px
+or more with the book still open and no fallback to painted shadows. `--local` first refuses unless every title being served is one the fixture generator writes.
+The key comes from `~/.config/browserstack.env` and is never printed, in a URL or on a command line.
+Chrome on iOS is WebKit too, so the Safari result stands for it. The script's own header lists the
+other flags: `--premise` tries the live page in a flat layer, and `--serve` and `--check-served` serve
+and check `packages/site/dist` without the bridge. For those, build the fixture site there first, and
+build nothing else there while it is served: the phone would load it. The bridge needs neither, since it
+builds a copy of its own:
+
+```sh
+pnpm fixtures:50
+pnpm stacks build --public --vault fixtures/vault-50 --assets packages/site/public
+pnpm --filter @stacks/site build
+```
 
 ## `pnpm worktree <branch>`
 
@@ -864,8 +860,7 @@ it.** `packages/core/src` is the **non-recursive** scope, `timeoutMS` is part of
 what a score means rather than a tuning knob, and every exclusion owes a *named
 mechanism* — a file is out of reach because something specific puts it there, or
 it is not excluded. `covers/measure.ts` has no spec and stays in the denominator
-anyway, because "nothing tests it" is a gap and not a mechanism. See
-[ADR-0053](adr/0053-stryker-measures-eight-declared-scopes.md).
+anyway, because "nothing tests it" is a gap and not a mechanism.
 
 **`--markdown` prints the nightly's job summary** instead of the terminal
 table: the same score table, then per scope the five files with the most
@@ -1065,10 +1060,9 @@ report short of a commit or out of order.
 
 **Two populations, and they do not add up.** The ten declared scopes, and
 whole-tree TypeScript. A clone is a relation between two places, so a clone
-whose halves sit in two scopes is counted by **both** — the ten rows are
-deliberately not a partition of the tenth. The whole-tree row exists because a
-scope list is structurally blind to exactly that clone, and because `gates/` is
-read by no scope at all. See
+whose halves sit in two scopes is counted by **both** — the ten scope rows do not
+add up to the whole-tree row. That row exists because a scope
+list cannot see that clone as one, and because `gates/` is read by no scope at all. See
 [ADR-0072](adr/0072-a-clone-is-a-relation-between-two-places.md).
 
 **Whole-tree means whole-tree *TypeScript*.** Over every file jscpd reports a
@@ -1077,8 +1071,8 @@ provider responses and a provisioned dashboard — and a recorded response canno
 be de-duplicated without falsifying the fixture.
 
 **The thresholds are the measurement, not settings around it.** 50 tokens, 5
-lines, `mild` mode. One step looser gives 82 clones where these give 12, over the
-identical tree — so the three are hashed together with the jscpd version into
+lines, `mild` mode. A looser setting reports several times as many clones over the
+identical tree, so the three are hashed together with the jscpd version into
 `jscpd.floors.json`'s `duplicationHash`, kept **separate** from the complexity
 counter's `fixtureHash`, and G47 (`ignored-clones`) holds the stamp to the tool
 actually installed.
@@ -1105,7 +1099,7 @@ removes its lines from the clone count and from the total-line denominator
 together — measured, 34 raw lines with a 12-line block report 20 — so the
 percentage does not move and nothing else anywhere says a suppression happened.
 The per-population count therefore lives in `jscpd.floors.json`, where a diff
-shows it, and **G46 sweeps the tree at merge** to hold the file to it.
+shows it, and **G47 sweeps the tree at merge** to hold the file to it.
 
 - **Write it as a whole-line `//` comment.** That is the only permitted form.
   jscpd honours four and removes a *different span* for each, so the other three
@@ -1143,9 +1137,8 @@ branch; `pnpm trend:sync` below is the reading half. No secret exists anywhere i
 that design, and `gates.yml` is untouched, because a required check whose verdict
 came from a different commit is reporting about code that is not there.
 ⚠️ **The record is *durable*, never *immutable*:** the branch is unprotected and
-force-pushable, and append-only is enforced by nothing. Both claims are stated
-once, in [ADR-0055](adr/0055-ci-writes-a-durable-record.md), rather than a sixth
-time here.
+force-pushable, and append-only is enforced by nothing
+([ADR-0055](adr/0055-ci-writes-a-durable-record.md)).
 
 **The survivor record is the nightly's second branch, and reading it is two
 commands.** After a clean mutation run on `main`, the nightly commits one
@@ -1319,21 +1312,18 @@ were measured safe on this tree.** Both read tracked Markdown outside
 carries the measurement that turned it off. The gate runs in CI in the `style`
 job, and a red there is this command's own output.
 
-The documentation here is load-bearing rather than decorative, which is why a
-Markdown rule break is a defect and not a matter of taste. G19 holds
-`docs/gates.md` to `AGENTS.md`, G14 holds `docs/commands.md` to `package.json`,
-G41 extracts `docs/log/2026-08-20-gate-register.md` **by heading**, and nine gate regexes read
-table pipes and emphasis markers as text. When a gate parses a document, the
-document's shape is part of the contract.
+A Markdown rule break is a defect here because gates parse these documents: G19 holds
+`docs/gates.md` to `AGENTS.md`, G45 reads the `deploy:site` sections of this file, G41
+extracts `docs/log/2026-08-20-gate-register.md` **by heading**, and several gate regexes
+read table pipes and emphasis markers as text.
 
 ⚠️ **The rule set is narrow because a default run here is actively dangerous,
 and the danger is silent.** At default rules a fix pass over this tree turns
 issue references into H1 headings, strips an intentional space from code spans —
 some of them regexes gates depend on — and renumbers a **verbatim quotation** in
-`docs/log/2026-08-20-gate-register.md` sitting under a heading that says the file
-"still defined category 5". `pnpm test` stays **green** on the damaged tree.
-Prettier's Markdown damage is loud, because four gates go red; this tool's is
-not. The narrow allowlist is the entire protection.
+`docs/log/2026-08-20-gate-register.md`, and `pnpm test` stays **green** on the
+damaged tree. The narrow allowlist is the entire protection
+([ADR-0075](adr/0075-the-markdown-fix-flag-is-allowlisted.md)).
 
 **Three settings are worth knowing about**, because each is a rule whose default
 would have protected nothing:
@@ -1341,15 +1331,13 @@ would have protected nothing:
 | Setting | Why not the default |
 | --- | --- |
 | `MD060: compact` | MD060's default is `any`, which enforces consistency *within* a table and accepts a column-aligned one. G41 and G31 hardcode an exact single space at a pipe, so an aligned table passes the linter and goes invisible to both gates. Since Prettier excludes Markdown rather than repairing those regexes, this setting is their sole protection. |
-| `MD050: asterisk` | MD050 governs `**strong**`, which is what the nine gate regexes match — MD049 governs `*emphasis*` and is measurably blind to `__G41__`. Zero findings today, so it is purely preventive. |
-| `MD013: off` | 1540 findings, 76% of everything the tool reports here, and no auto-fix at any limit. The longest Markdown line is a 2048-character table row, which does not wrap. Recorded in [`gates.md`](gates.md#not-gated-deliberately). |
+| `MD050: asterisk` | MD050 governs `**strong**`, which is what those gate regexes match — MD049 governs `*emphasis*` and is measurably blind to `__G41__`. Zero findings today, so it is purely preventive. |
+| `MD013: off` | Line length. It was three quarters of everything the tool reported here, it has no auto-fix, and no limit works: the longest lines are table rows, which do not wrap. Recorded in [`gates.md`](gates.md#not-gated-deliberately). |
 
-⚠️ **The fix pass refuses rather than filters, and that is not a stylistic
-choice.** markdownlint-cli2's discovered root config beats every mechanism for
-narrowing it — `--config` is documented as *"the base configuration"*,
-`optionsOverride.config` is never consulted, and an `overrides` entry at
-`combine: "replace"` loses too, all three measured at 0.23.2. So a second config
-file would read as a restriction and restrict nothing. Instead
+⚠️ **The fix pass refuses rather than filters.** markdownlint-cli2's discovered root
+config beats every mechanism for narrowing it: `--config`, `optionsOverride.config` and
+an `overrides` entry at `combine: "replace"` all lose, measured at 0.23.2. So a second
+config file would read as a restriction and restrict nothing. Instead
 `scripts/lint-md.ts` measures what the installed version can actually rewrite,
 against one probe document per adopted rule, and **stops before touching a file**
 when that set is not exactly the allowlist **plus the declared exclusions** in
@@ -1375,13 +1363,10 @@ and `pnpm lint:md` goes red naming MD050 and the line, and `pnpm lint:md:fix`
 **refuses** and tells you to repair it by hand and read the diff. Doing that, and
 finding the fix right, is what promotes the rule to the allowlist.
 
-**The version is pinned exact** — `markdownlint-cli2` at `0.23.2` — for
-[ADR-0067](adr/0067-the-counters-inputs-are-pinned-exact.md)'s reason. ⚠️ **The
-rules reconcile with CodeRabbit and the versions cannot.** CodeRabbit reads
-`.markdownlint.jsonc` out of the repository and skips its own markdownlint run
-once a workflow runs one, so there is no rule set to negotiate; but its docs name
-`0.23.1` and it floats, and this repo can pin only its own copy. That residual is
-tolerable because the review half is advisory.
+**The version is pinned exact**, for
+[ADR-0067](adr/0067-the-counters-inputs-are-pinned-exact.md)'s reason. ⚠️ **CodeRabbit
+reads the same rules at a version of its own**, which this repo cannot pin. That is
+tolerable because its review is advisory.
 
 ## `pnpm toc` — the tables of contents
 
@@ -1407,11 +1392,9 @@ link for one that GitHub does not follow, and `pnpm lint:md` then fails on it.
 ## The hooks — what arrives with `pnpm install`, and reading the CRAP table
 
 **Not commands, and not gates.** Two hook scripts live in
-[`.husky/`](../.husky), and unlike everything else optional in this repository
-they **arrive on their own**: `husky` is a devDependency and `prepare` is a
-lifecycle script, so `pnpm install` wires them for every contributor without
-anybody asking. That is a real posture change and it earns its own record —
-[ADR-0083](adr/0083-hooks-arrive-with-pnpm-install.md).
+[`.husky/`](../.husky), and they **arrive on their own**: `husky` is a devDependency
+and `prepare` is a lifecycle script, so `pnpm install` wires them for every
+contributor ([ADR-0083](adr/0083-hooks-arrive-with-pnpm-install.md)).
 
 ⚠️ **The gates are still the whole contract.** Every check in either hook
 already refuses in CI, so this layer buys **latency and no new coverage**: a
@@ -1436,40 +1419,25 @@ twice.** Prettier errors on a `.astro` file named explicitly (see above), so
 `*` would fail every commit touching the site; and `.prettierignore` keeps
 Markdown and `fixtures/` out.
 
-**The list is wider than the tree**, deliberately: it carries `js`, `jsx`,
-`tsx`, `cjs` and `cts`, of which this repository holds **zero**. A glob that
-matches nothing costs nothing, and each of those was checked to parse rather
-than error the way `.astro` does — so the only asymmetry left is the safe one.
-⚠️ **It is not a policy instrument**: listing `tsx` is not a plan to adopt
-React, which the tech decisions rule out and which a formatter glob is the wrong
-place to enforce. ⚠️ **And the hook missing a file would not have been a hole
-anyway** — `pnpm format:check` sweeps the whole tree and refuses a badly
-formatted `.js` (measured), so CI is the backstop this layer never replaces.
+**The list is wider than the tree**, deliberately: it carries extensions this
+repository holds no file of, such as `jsx` and `cjs`. A glob that matches nothing costs
+nothing, and each was checked to parse rather than error the way `.astro` does. ⚠️ **It
+is not a policy instrument**: listing `tsx` is not a plan to adopt React. A file the
+hook misses is still caught by `pnpm format:check`, which sweeps the whole tree.
 
-### `.githooks/pre-commit` is retired, and why it could not simply stay
+### The CRAP print is opt-in
 
-**Git has exactly one `core.hooksPath`**, and husky claims that slot on
-`pnpm install`, so the opt-in CRAP print lives in `.husky/pre-commit` and
-`pnpm lint` is the pre-push hook's.
-
-**The print is opt-in** — it is a ranking whose exponents nobody calibrated,
-and making it everybody's would be the refusing hook
-[ADR-0068](adr/0068-the-complexity-cap-only-falls.md) turned down:
+It is a ranking whose exponents nobody calibrated, and making it everybody's would be
+the refusing hook [ADR-0068](adr/0068-the-complexity-cap-only-falls.md) turned down:
 
 ```sh
 git config --bool stacks.hooks.crap true    # opt in
 git config --unset stacks.hooks.crap        # opt out
 ```
 
-⚠️ **A clone that had opted the old hook in keeps pointing at a file that is
-gone until its next `pnpm install`**, which repoints `core.hooksPath` at husky.
-Nothing breaks in between: git runs no hook it cannot find.
-
 **It prints and it never refuses.** Every failure — no dependencies installed,
 a Vitest run that died, a file Oxlint could not parse — costs you the print and
-nothing else; the step is called with `|| printf …` and the hook ends in an
-unconditional `exit 0`. The only teeth in this rollout remain the per-scope cap
-at `deploy:site`.
+nothing else. What holds complexity is the per-scope cap at `deploy:site`.
 
 ### What it does, on every commit
 
@@ -1506,11 +1474,9 @@ last week's is not a thing it can do: it keeps no history.
 
 Three things print no number at all, and each says which:
 
-- **`no in-process oracle`** — the file is on a mutation scope's exclusion list,
-  because its only oracle is a headless browser or a child process. Twenty-eight
-  files are in this state. They read 0% for a reason that is about Vitest's
-  reach rather than about the code, and a CRAP of 420 for `scene.ts` would be a
-  measurement of the harness.
+- **`no in-process oracle`** — the file is on a mutation scope's exclusion list in
+  `stryker.scopes.json`, for the mechanism named there, usually that no Vitest spec reaches it
+  in-process. A CRAP computed for it would say more about Vitest's reach than about the code.
 - **`implicit function — no counterpart in the coverage report`** — a class field
   initialiser or a static block. Oxlint scores both as functions; Istanbul has
   no entry for either, so there is a complexity and there is no coverage grain.
@@ -1530,8 +1496,8 @@ floor, no threshold, no series, no badge. See
 
 ## `pnpm check:devices` — the three-device check
 
-**The Phase 2 gate, after merge.** It replaced `pnpm smoke:render`, a headless Chrome on a CI software
-renderer, with a real Pixel in Chrome, a real iPhone in Safari and Chrome on Windows, in BrowserStack,
+**The shelf's gate after merge**: a real Pixel in Chrome, a real iPhone in Safari and Chrome on
+Windows, in BrowserStack,
 the three in parallel ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
 Each device opens the fixture build at `/` through BrowserStack Local, and the two phones then open
 `/?room=scriptorium`, in a session of its own. That second visit
@@ -1551,8 +1517,7 @@ return prints `console: not reported` and is not failed for it.
 
 **The Pixel's hold sits under two limits.** BrowserStack ends a session that gets no command for
 90 seconds, and no command is sent during a hold, so a longer one needs its `idleTimeout` raised
-first. The `devices` job stops at 15 minutes; its check step took 210 seconds at its slowest between
-2026-11-17 and 2026-12-24, before the hold grew by 50.
+first. The `devices` job stops at 15 minutes.
 
 **It runs after merge only.** `.github/workflows/devices.yml`, on a push to `main` and nothing else:
 the `build` job (no secret) builds and judges `fixtures/vault-50` and uploads `dist/`; the `devices`
@@ -1585,18 +1550,16 @@ vault. Each run names its own tunnel (`device-check-<run id>`), so two runs on o
 `--device pixel|iphone|desktop` runs that one device, every visit of a phone, to diagnose it. Each visit's verdict is
 also set as its BrowserStack session status, and the line ends `[BrowserStack status: set]` or
 `not set`. **Before every real tap the check taps once where nothing listens and reads where it
-landed**: iOS Safari takes tap coordinates from the screen, so its top bar shifted a tap 62 px up
-and the iPhone never picked a book up (the first run on `main`); a device that needs no
-correction reads zero. **If the page reloaded between the probe and its read** — the first run on
-`main` after the room picker landed read `window.__probeStop` of a page that was gone — the
+landed**: iOS Safari takes tap coordinates from the screen, so a tap lands above where it was asked, by the height of the top bar;
+a device that needs no correction reads zero. **If the page reloaded between the probe and its read**, the
 calibration arms once more, and a second reload is the verdict `the page reloaded during the
 calibration tap, twice`. A step that fails leaves `<device>-failed.png`, or `<device>-scriptorium-failed.png`, beside the
 screenshots: what the page looked like when it did.
 
-**What it cannot see**, and the owner chose it: the 50-book render, the open-spread layout, the
-CSP-violation check, and the keyboard, touch, focus, accessibility-tree and reduced-motion cells all
-left with the smoke. A new inline style the CSP blocks shows only on the device screenshots, and the
-README image (`scripts/make-readme-image.ts <screenshot>`) is cropped from the desktop one.
+**What it cannot see**, and the owner chose it: the 50-book render, the open-spread layout, CSP
+violations, and the keyboard, touch, focus, accessibility-tree and reduced-motion cases. A new inline
+style the CSP blocks shows only on the device screenshots. The README image
+(`scripts/make-readme-image.ts <screenshot>`) is cropped from the desktop one.
 
 ## `athanor run` — the suite in a Linux container
 
@@ -1634,7 +1597,7 @@ that never saw your new file looks exactly like a green run that did.
 athanor unpacks the snapshot into `$HOME/work` and runs the command there.
 `node_modules` is gitignored, so the snapshot never carries one, and
 the image installs the workspace into that same folder at build time, so a run
-installs nothing. The image is keyed on the six manifests listed under `inputs`
+installs nothing. The image is keyed on the seven files listed under `inputs`
 — the root `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` and each
 package's `package.json` — so a dependency change rebuilds it on the next run
 and a source edit never does. The build installs with `--frozen-lockfile`,
@@ -1655,9 +1618,7 @@ the host.
   a fresh repository. Every gate passes against that today; a gate that starts
   reading history, a branch name or `origin/*` will see something the host
   does not.
-- **There is no browser in the image.** The one run that needed Chromium, with a
-  `--no-sandbox` wrapper and an accepted sandbox risk (ADR-0122), left with the
-  smoke gate (ADR-0171), and the risk with it.
+- **There is no browser in the image**, and no gate needs one.
 - **Limits are 6 GB and 4 CPUs**, under athanor's default ceilings of 8 GB and
   4. Node reads the CPU quota, so vitest starts 3 workers in the container
   rather than one per host core.
@@ -1740,8 +1701,8 @@ time, from the shell or `.env`. Unset is a complete and supported build.
 - **Your own visits.** Run `localStorage.plausible_ignore = 'true'` in the console of the live
   site.
 - **The gates check the shape they were asked to.** `gate:public` strips the variable from its
-  build child, so it proves the off build only; the browser check of the on build left with the
-  smoke gate (ADR-0171). G20 reads no environment variable,
+  build child, so it proves the off build only, and no gate opens the on build in a browser. G20
+  reads no environment variable,
   so `athanor run -- sh -c 'PUBLIC_PLAUSIBLE_DOMAIN=stacks.aymandiab.com pnpm test'` is as green as
   the plain run.
 - **Marking a book private** after it was published does not remove its past events from
@@ -1751,18 +1712,16 @@ time, from the shell or `.env`. Unset is a complete and supported build.
 
 ## Environment findings
 
-Facts about the machines and services this repository runs on, moved here unedited from `docs/progress.md` when that file was retired ([ADR-0212](./adr/0212-progress-md-is-retired-and-the-tracker-says-what-is-open.md)). What is open or in flight lives on Linear, team `STACKS`, and nowhere in the repository.
+Facts about the machines and services this repository runs on. What is open or in flight lives on Linear, team `STACKS`, and nowhere in the repository ([ADR-0212](./adr/0212-progress-md-is-retired-and-the-tracker-says-what-is-open.md)).
 
 | Finding | Status |
 | --- | --- |
-| Node / pnpm / git | ✅ Node 24.14.1, pnpm 11.18.0, git 2.55.0 (Windows) |
-| `@stacks/core` resolves under tsx, vitest, astro and tsc | ✅ |
-| Headless Chrome for Phase 2 | ✅ system Chrome; use `channel: 'chrome'`, no download |
+| Node and pnpm | Node 24 or later (`engines` in the root `package.json`; CI and the container run 24), and pnpm at exactly `packageManager`'s version |
 | **`.astro` files are typechecked and counted by nothing** | TypeScript reads them inside `pnpm build` as G50 (`astro-types`), through `@astrojs/ts-content-mapper`, pinned exact on `packages/site` and named in `packages/site/tsconfig.astro.json` ([ADR-0268](./adr/0268-one-compiler-and-one-linter.md)). ⚠️ **Never put `contentMappers` in a `tsconfig.json`**: Oxlint reads that name and refuses it. ⚠️ **Keep logic in `.ts`**: every mutation scope and every complexity population globs `*.ts`, so logic in an `.astro` file earns no score and no series |
-| **On Windows, sharp keeps a file it read by path open** | ✅ fixed: libvips's file cache held the handle, so the same process could neither rewrite nor delete the cover (EBUSY, or UNKNOWN on open). That failed 11 publish and G20 tests on a Windows host, and `pnpm deploy:site` with them; Linux allows both, so CI never saw it. Every module that opens an image by path imports sharp from `packages/core/src/covers/sharp.ts`, which sets `sharp.cache({ files: 0 })`. Import sharp from there in a new one |
+| **On Windows, sharp keeps a file it read by path open** | ⚠️ libvips's file cache holds the handle, so the same process can neither rewrite nor delete the cover (EBUSY, or UNKNOWN on open). Linux allows both, so CI never sees it. Every module that opens an image by path imports sharp from `packages/core/src/covers/sharp.ts`, which sets `sharp.cache({ files: 0 })`. Import sharp from there in a new one |
 | **`node -e` with ESM top-level await exits silently** | ⚠️ prints nothing, exit 0. Put scripts in a file and run with `pnpm tsx` |
 | **The Bash tool sandbox blocks network** | ⚠️ outbound `fetch` needs `dangerouslyDisableSandbox` |
-| **A worktree cut by anything but `pnpm worktree` has no `node_modules`** | ⚠️ every command fails with `'tsx' is not recognized`, which reads as a broken toolchain. Run `pnpm install` in it first. A root-only install (`pnpm add -w`) also leaves `packages/site/node_modules` missing: `astro` and `three` are the site package's dependencies, so `pnpm test` fails the 8 spec files that import `three`, `pnpm build` dies at `Cannot find module 'three'`, and Stryker's sandbox fails with *"Failed to load tsconfig 'astro/tsconfigs/strict'"*, which names a tsconfig and misleads |
+| **A worktree cut by anything but `pnpm worktree` has no `node_modules`** | ⚠️ every command fails with `'tsx' is not recognized`, which reads as a broken toolchain. Run `pnpm install` in it first. A root-only install (`pnpm add -w`) also leaves `packages/site/node_modules` missing: `astro` and `three` are the site package's dependencies, so `pnpm test` fails every spec that imports `three`, `pnpm build` dies at `Cannot find module 'three'`, and Stryker's sandbox fails with *"Failed to load tsconfig 'astro/tsconfigs/strict'"*, which names a tsconfig and misleads |
 | Google Books unauthenticated | ⚠️ 429s on a shared quota: a bonus, never a dependable fallback |
 | **Open Library's bare `/api/books` answers 404; `/api/books.json` answers 200** | ⚠️ the docs still show the bare path. The 404 is silent (`HttpGet` returns `undefined` for it as for a miss), so every ISBN lookup would fall through to Google's fuzzy `q=isbn:`. [ADR-0093](./adr/0093-open-library-isbn-lookups-ask-api-books-json.md) |
 | **Fixture-capture scripts need the key in the *environment*** | ⚠️ a script that reads `process.env` without `loadEnv()` records a corpus of 429s when the key is only in `.env`, and G26 goes green against it. Check any capture script's env before trusting what it wrote. See [`gates.md`](gates.md) |
@@ -1781,13 +1740,13 @@ Facts about the machines and services this repository runs on, moved here unedit
 | **`git checkout -- <path>` discards uncommitted work on a tracked file, and is a no-op on one only the working tree has** | ⚠️ reverting a planted defect takes the real edits with it when the plant and the work are both uncommitted. Commit before planting |
 | **The live site answers a `HEAD` with 200 and no `content-length`, for a cover it has and for a path it does not** | ⚠️ not a 404, and no size to compare. A missing path comes back as the shelf's page, so the cover check downloads each cover and reports one that is not an image as `uncomparable`, counted and named, never as stale and never silently dropped. See [the log](./log/2026-08-19-the-reading-half-lands-and-a-count-that-said-three.md) |
 | **After a real context loss, Android Chrome blocks WebGL for the page, and a force-stop clears it** | ⚠️ on the Pixel 10 Pro XL, after `GPU process exited unexpectedly` a new canvas in the same page is refused (`Web page caused context loss and was blocked`) for at least 24 s, and a reload at about 9 s is refused too ([the log](./log/2026-09-25-a-lost-context-falls-back-to-painted.md)). **A run after a loss measures the block, not the shelf**, so force-stop Chrome and clear the site's lost-context record before looking again |
-| Resolved versions | TypeScript 7.1.2 pinned exactly · Oxlint 1.98.0 · Vitest 4 · Astro 7.2.3 · three 0.185.1 · sharp 0.35 · Stryker 9.6.1 pinned exactly · Prometheus 2.55.1 (the trend store's image) |
+| Resolved versions | read `package.json` and `pnpm-lock.yaml`; the trend store's image is pinned in `scripts/trend-sync.ts` |
 
 ### The deploy check and the zone
 
 When the zone answers automated requests with a Cloudflare challenge (`403`, `Cf-Mitigated: challenge`), `deploy:site` uploads correctly and then cannot confirm what the site is serving. Allow "definitely automated" traffic and the check reads the site again. The check reports the refusal instead of waiting it out ([ADR-0027](./adr/0027-deploy-check-reports-refusal.md)). Four things to know:
 
-- **Images are exempt, so the loud part of the output stays green.** A run makes one HTML request and thirty-odd cover requests; only the HTML one is challenged. `.json` is challenged too, `.png` and `.jpg` are not.
+- **Images are exempt, so the loud part of the output stays green.** A run makes one HTML request and one per cover; only the HTML one is challenged. `.json` is challenged too, `.png` and `.jpg` are not.
 - **A refusal reads like the edge propagation delay the check waits out.** It surfaces as "serving a build with no stamp". The check distinguishes the two rather than relying on a setting.
 - **A DNS change is not the first suspect.** `stacks.aymandiab.com` is proxied through the zone, which is the necessary condition for zone rules to apply at all; a setting changed, not the routing.
 - **Only the zone can date a change.** Security → Events names the service that mitigated a request, and the account Audit Log says who changed what and when. Nothing in this repository can see either.
@@ -1797,4 +1756,4 @@ When the zone answers automated requests with a Cloudflare challenge (`403`, `Cf
 - **`gate:public` and the fixture build for the device check each stage a fixture vault into `packages/site/public/`.** Running them while `pnpm dev:watch` is up swaps the live site to fixture data until the next vault edit. Rebuild with `pnpm stacks build --public --assets packages/site/public`.
 - **Verify covers by eye, not by counting.** A contact sheet shows a placeholder graphic or a different book that no count distinguishes.
 - Configuration lives in `.env` (gitignored): `STACKS_VAULT`, and `GOOGLE_BOOKS_API_KEY`, without which Google Books 429s on a shared quota. There is exactly one, in the main checkout, and every worktree reads it.
-- Everything in `fixtures/` is invented. No copyrighted material, ever; see `plan.md` §1.
+- Everything in `fixtures/` is invented. No copyrighted material, ever; see [`fixtures/README.md`](../fixtures/README.md).

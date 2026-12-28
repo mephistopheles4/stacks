@@ -27,6 +27,13 @@ function pngChunkTypes(bytes: Buffer): string[] {
   return types;
 }
 
+/** One JPEG marker segment: `FF`, the marker, a two-byte length counting itself, the payload. */
+function jpegSegment(marker: number, payload: Buffer): Buffer {
+  const length = Buffer.alloc(2);
+  length.writeUInt16BE(payload.length + 2);
+  return Buffer.concat([Buffer.from([0xff, marker]), length, payload]);
+}
+
 describe('unlistedContent: what sharp writes is listed', () => {
   it.each([
     ['a baseline JPEG', () => blank().jpeg().toBuffer()],
@@ -157,6 +164,71 @@ describe('unlistedContent: each planted kind is named', () => {
       ['EXIF', 'IPTC or a Photoshop block', 'XMP', 'a JPEG comment'].toSorted(),
     );
     expect(kinds.join(' ')).not.toMatch(/Invented|More/);
+  });
+
+  it('lists the same JPEG markers before the picture and after it, and no other', async () => {
+    const jpeg = await plant({ format: 'jpeg' });
+    const text = Buffer.from('Invented', 'latin1');
+    const end = jpeg.length - 2;
+    const listedAt = (at: number): number[] => {
+      const listed: number[] = [];
+      for (let marker = 0x01; marker < 0xff; marker++) {
+        // The scan and the end of the image are not segments a reader steps over.
+        if (marker === 0xd9 || marker === 0xda) continue;
+        const bytes = Buffer.concat([
+          jpeg.subarray(0, at),
+          jpegSegment(marker, text),
+          jpeg.subarray(at),
+        ]);
+        if (unlistedContent(bytes).length === 0) listed.push(marker);
+      }
+      return listed;
+    };
+
+    const framesAndTables = [
+      ...[0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7],
+      ...[0xc9, 0xca, 0xcb, 0xcc, 0xcd, 0xce, 0xcf],
+    ];
+    const restarts = [0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7];
+    const counts = [0xdb, 0xdc, 0xdd];
+    expect(listedAt(2)).toEqual([...framesAndTables, ...counts]);
+    // After a scan, a restart marker is part of the scan.
+    expect(listedAt(end)).toEqual([...framesAndTables, ...restarts, ...counts]);
+  });
+
+  it.each([
+    [
+      'an APP0 segment the size of a JFIF header, under another name',
+      () => jpegSegment(0xe0, Buffer.from('Invented txt\0\0', 'latin1')),
+      'an APP0 segment',
+    ],
+    [
+      'a JFIF header longer than the standard one',
+      () =>
+        jpegSegment(
+          0xe0,
+          Buffer.concat([
+            Buffer.from([0x4a, 0x46, 0x49, 0x46, 0x00, 1, 2, 0, 0, 1, 0, 1, 0, 0]),
+            Buffer.from('Invented', 'latin1'),
+          ]),
+        ),
+      'a thumbnail',
+    ],
+    [
+      // Shaped as a listed table but for its first byte, so only its place gives it away.
+      'bytes between two segments',
+      () =>
+        Buffer.concat([
+          jpegSegment(0xee, Buffer.from('Adobe\0\0\0\0\0\0\0', 'latin1')),
+          Buffer.from([0x00, 0xdb, 0x00, 0x0a]),
+          Buffer.from('Invented', 'latin1'),
+        ]),
+      'a structure that cannot be read to its end',
+    ],
+  ] as const)('%s', async (_, planted, kind) => {
+    const jpeg = await plant({ format: 'jpeg' });
+    const bytes = Buffer.concat([jpeg.subarray(0, 2), planted(), jpeg.subarray(2)]);
+    expect(unlistedContent(bytes)).toEqual([kind]);
   });
 
   it('a private chunk is named without its type', async () => {

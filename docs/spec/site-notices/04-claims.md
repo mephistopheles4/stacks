@@ -65,7 +65,7 @@ Browser behaviour that only the retired headless check read is marked "Held by n
 
 ## What analytics sends
 
-**C27.** The tracker starts only when the page's host is exactly `stacks.aymandiab.com`, so a local page, a preview and a copy of the site send nothing to Plausible. Test: [`packages/site/src/analytics/events.test.ts`](../../../packages/site/src/analytics/events.test.ts), "never imports the tracker with the build literal empty" · "never imports the tracker on %s" · [`scripts/lib/analytics-gate.test.ts`](../../../scripts/lib/analytics-gate.test.ts), "is the one host the Ask widget is registered for".
+**C27.** The tracker starts only when the page's host is exactly `stacks.aymandiab.com`, so a local page, a preview and a copy of the site send nothing to Plausible. Test: [`packages/site/src/analytics/events.test.ts`](../../../packages/site/src/analytics/events.test.ts), "never imports the tracker with the build literal empty" · "never imports the tracker on %s".
 
 **C28.** A started tracker sends page views, time and scroll depth on the page, and the three events in C29. A click on a link out and the address change of a pickup send nothing, and nothing is put on `window` for other script to call. Test: [`packages/site/src/analytics/tracker.test.ts`](../../../packages/site/src/analytics/tracker.test.ts), "scrubs u and r on every request and sends nothing for an outbound click".
 
