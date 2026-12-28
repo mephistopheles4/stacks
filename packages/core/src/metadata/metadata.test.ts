@@ -918,6 +918,53 @@ describe('an answer that is not a book', () => {
     expect(found?.isbn).toBe(ISBN);
   });
 
+  describe('when Google answers an ISBN with another book', () => {
+    const another = {
+      title: 'Another Book Entirely',
+      authors: ['Tom Oake'],
+      pageCount: 99,
+      publisher: 'Riverbend Press',
+      industryIdentifiers: [{ type: 'ISBN_13', identifier: '9781000000023' }],
+      imageLinks: { thumbnail: 'https://books.google.com/x?zoom=1' },
+    };
+
+    it('gives no book, by the ISBN or by a search for its digits', async () => {
+      expect(await lookupByIsbn(ISBN, googleOnly(another))).toBeUndefined();
+      expect(await lookup(ISBN, googleOnly(another))).toEqual([]);
+    });
+
+    it('gives no book when a search for its digits finds one that names no ISBN', async () => {
+      const unnamed = { ...another, industryIdentifiers: undefined };
+      const get: HttpGet = async (url) =>
+        url.includes('isbn:') ? {} : await googleOnly(unnamed)(url);
+      expect(await lookup(ISBN, get)).toEqual([]);
+    });
+
+    it('takes nothing from it for the book Open Library has', async () => {
+      const get: HttpGet = async (url) =>
+        await (
+          isHost(url, GOOGLE_BOOKS) ? googleOnly(another) : openLibrary({ title: 'Harbour Lights' })
+        )(url);
+      const [found] = await lookup(ISBN, get);
+
+      expect(found?.title).toBe('Harbour Lights');
+      expect(found?.pages).toBeUndefined();
+      expect(found?.publisher).toBeUndefined();
+      expect(found?.volumeId).toBeUndefined();
+      expect(found?.coverUrl).toBeUndefined();
+    });
+
+    it('finds by its digits a book that names the ISBN', async () => {
+      const right = {
+        ...another,
+        industryIdentifiers: [{ type: 'ISBN_10', identifier: '100000001X' }],
+      };
+      const get: HttpGet = async (url) =>
+        await googleOnly(url.includes('isbn:') ? another : right)(url);
+      expect((await lookup(ISBN, get))[0]?.isbn).toBe('100000001X');
+    });
+  });
+
   it('takes the largest cover Open Library names', async () => {
     const sizes = { small: 'https://a.test/S', medium: 'https://a.test/M' };
     const cover = async (named: object): Promise<string | undefined> =>

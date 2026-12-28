@@ -34,6 +34,22 @@ export function isValidIsbn(value: string): boolean {
   return false;
 }
 
+/** Whether two ISBNs name one book: an ISBN-10 and its ISBN-13 do. */
+export function isSameIsbn(a: string, b: string): boolean {
+  return toIsbn13(a) === toIsbn13(b);
+}
+
+function toIsbn13(value: string): string {
+  const isbn = normaliseIsbn(value);
+  if (isbn.length !== 10) return isbn;
+  const body = `978${isbn.slice(0, 9)}`;
+  const sum = [...body].reduce(
+    (total, digit, i) => total + Number(digit) * (i % 2 === 0 ? 1 : 3),
+    0,
+  );
+  return `${body}${String((10 - (sum % 10)) % 10)}`;
+}
+
 /**
  * Strips leading and trailing `-` and `/`. A loop and not `/^[-/]+|[-/]+$/g`: the
  * trailing alternative retries from every position in a long mid-string run of
