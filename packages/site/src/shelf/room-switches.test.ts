@@ -183,16 +183,15 @@ describe('nightShare', () => {
       expect(lit(...ids), ids.join()).toBe(0);
   });
 
-  it('comes up step by step as the last big light fades', () => {
-    const fading = (out: number): number =>
-      nightShare(
-        corner,
-        corner.map(({ id }) => (id === 'lamp' ? out : 1)),
-      );
-    const steps = [0.1, 0.3, 0.5, 0.7].map(fading);
-    expect(steps).toEqual([...new Set(steps)].toSorted((a, b) => a - b));
-    expect(steps[0]).toBeGreaterThan(0);
-    expect(steps.at(-1)).toBeLessThan(1);
+  it.each(['lamp', 'chandelier'])('comes up in step with the %s as it fades out last', (last) => {
+    // later than the fade, and the room dips darker than it ends
+    for (const out of [0.1, 0.5, 0.9])
+      expect(
+        nightShare(
+          corner,
+          corner.map(({ id }) => (id === last ? out : 1)),
+        ),
+      ).toBeCloseTo(out);
   });
 });
 

@@ -324,29 +324,24 @@ describe('the night light', () => {
   const night = { colour: 0x8899ff, intensity: 0.5 };
   const switches: readonly RoomSwitch[] = [
     { id: 'desk', label: 'Desk', flames: ['flame_0'], keeps: { ambient: 0.1 } },
-    { id: 'stand', label: 'Stand', flames: ['flame_1', 'flame_2'], keeps: { ambient: 0.9 } },
+    { id: 'stand', label: 'Stand', flames: ['flame_1', 'flame_2'], keeps: { ambient: 0.98 } },
   ];
   const onBooks = () => scene.children.find((c) => c instanceof THREE.AmbientLight);
 
-  it('comes up on the books and the sheets alike as the room loses its light', async () => {
-    const { lights, desk, stand } = mount({ night, switches });
+  it('comes up on the books and the sheets alike as the big light fades', async () => {
+    const { lights, desk } = mount({ night, switches });
     const onSheets = compiled().uniforms['uNight'];
     const share = () => [onBooks()!.intensity / night.intensity, onSheets?.value as number];
-    lights.step(0);
-    expect(share()).toEqual([0, 0]);
     desk.act();
     await settle();
-    run(lights, 100);
-    const [books, sheets] = share();
-    expect(books).toBeCloseTo(sheets!);
-    expect(books).toBeGreaterThan(0);
-    expect(books).toBeLessThan(1);
-    stand.act();
-    run(lights, 5000);
-    for (const up of share()) expect(up).toBe(1);
+    lights.step(0);
+    expect(share()).toEqual([0, 0]);
+    lights.step(350);
+    for (const up of share()) expect(up).toBeCloseTo(0.5);
+    run(lights, 400);
+    expect(share()).toEqual([1, 1]);
     desk.act();
-    stand.act();
-    run(lights, 10000);
+    run(lights, 5000);
     expect(share()).toEqual([0, 0]);
     lights.dispose();
     expect(onBooks()).toBeUndefined();

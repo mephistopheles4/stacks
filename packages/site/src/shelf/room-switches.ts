@@ -175,17 +175,15 @@ export function liveShare(
 }
 
 /**
- * How much of a room's light is gone when its night light starts to come up, and when it is all the way
- * up. In the reading corner 75.4% is gone with the reading lamp alone lit, and that look stays as it was
- * baked. The small lights give 2.3% together, so lighting one never holds the night light down.
+ * The share of a room's light above which a switch holds the night light down. In the reading corner a
+ * candle gives under 1%, the reading lamp 24.5% and the chandelier 73.1%.
  */
-const NIGHT_FROM = 0.76;
-const NIGHT_FULL_AT = 0.97;
+const BIG = 0.05;
 
-/** How far up the night light is, 0 to 1, from how much of the room's own light is gone. */
+/** How far up the night light is, 0 to 1: as far as the last of the room's big lights is out. */
 export function nightShare(switches: readonly RoomSwitch[], outs: readonly number[]): number {
-  const gone = 1 - liveShare(switches, outs, 'ambient');
-  return Math.min(1, Math.max(0, (gone - NIGHT_FROM) / (NIGHT_FULL_AT - NIGHT_FROM)));
+  const big = outs.filter((_, i) => 1 - (switches[i]?.keeps?.ambient ?? 1) > BIG);
+  return Math.min(1, ...big);
 }
 
 /** How near the edge a light may be drawn before the room turns to it: 1 is the edge itself. */
