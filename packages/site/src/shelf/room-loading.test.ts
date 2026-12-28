@@ -202,12 +202,10 @@ describe('the page’s own cover', () => {
 });
 
 describe('the markup', () => {
-  const read = (path: string): string =>
-    readFileSync(new URL(path, import.meta.url), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 
   it('is first in the page, so the logo and the attribution are never painted before it', () => {
-    const body = read('../pages/index.astro').split('<body>')[1]?.trimStart();
-    expect(body).toMatch(/^<Loading \/>/);
+    expect(read('../pages/index.astro')).toMatch(/<body>\s*(?:<!--[^>]*-->\s*)?<Loading \/>/);
   });
 
   it('has every part the script looks for', () => {
