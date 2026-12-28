@@ -1,8 +1,9 @@
 # No flag skips the deploy gates
 
-`--skip-gates` is **deleted**. `pnpm deploy:site` reads three flags — `--dry-run`,
-`--check-only`, `--any-branch` — and none of them clears the four-gate contract
-on any path that publishes.
+`--skip-gates` is **deleted**. `pnpm deploy:site` reads four flags — `--dry-run`,
+`--check-only`, `--stop-after-record`, `--any-branch` — and none of them clears
+the three gates (`pnpm test`, `typecheck`, `gate:public`) on any path that
+publishes.
 
 The roster is no longer a fact about the source. `gates/deploy-flags.test.ts`
 (**G45**, `deploy-flags`) holds every flag
@@ -21,8 +22,9 @@ const skipGates = process.argv.includes('--skip-gates');
 ```
 
 It sat between `--check-only`, which uploads nothing, and the `else` that runs
-`pnpm test`, `typecheck`, `gate:public` and `smoke:render`. **It was not a dry
-run.** It warned, and then built and uploaded to the live address.
+`pnpm test`, `typecheck`, `gate:public` and `smoke:render`, a fourth gate since
+retired ([ADR-0171](./0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
+**It was not a dry run.** It warned, and then built and uploaded to the live address.
 
 **It shipped in this file's first commit** — `7724545`, *"Add a deploy that
 cannot publish the fixtures"* (#6), on **2026-08-01** — and no record, doc or
@@ -42,9 +44,9 @@ saved.
 
 ## Why deleted rather than kept
 
-**It bought about 35 seconds.** Measured on one machine, warm, at `origin/main`
-immediately before this change — so the numbers are what the flag was skipping,
-not what it would skip now that this commit has added a gate:
+**It bought about 35 seconds.** Measured in August 2026 on one machine, warm, at
+`origin/main` immediately before the deletion, so the numbers are what the flag
+was skipping then, not what a deploy runs now:
 
 | Gate | |
 | --- | --- |
@@ -94,19 +96,16 @@ line in that file's *Not gated, deliberately* table.
 
 ## What this closes, and what it does not
 
-[ADR-0061](0061-the-mutation-floor-refuses-deploy.md) placed the mutation-floor
-refusals outside every flag's reach on the merits, and named this flag as the
-reason a *"removing the flag makes the adversary's move the only move"* argument
-was false about this repo. **That sentence is now out of date in the direction it
-hoped for.** ADR-0061 is left as written — it is a record — and this is the
-record that changes the fact underneath it.
+[ADR-0061](0061-the-mutation-floor-refuses-deploy.md) places the mutation-floor
+refusals outside every flag's reach on the merits, so it does not depend on this
+decision.
 
 ⚠️ **`pnpm deploy:site --skip-gates` is now inert rather than an error.** The
 script does not reject unknown arguments, so the flag typed from shell history
 runs a normal deploy: gates first, upload last. That is the safe direction, and
 rejecting unknown flags outright is a separate change nobody has asked for.
 
-⚠️ **G45 pins the roster, never a flag's reach.** That `--dry-run` runs all four
+⚠️ **G45 pins the roster, never a flag's reach.** That `--dry-run` runs all three
 gates while `--check-only` never reaches them is not gated and cannot easily be:
 the gate commands sit past step 0, and every harness that drives this script
 stops the run at step 0 rather than spend two minutes and a network. What holds
@@ -129,3 +128,6 @@ itself the record its own last section asked for:
 Found by the cold grading pass in #139 and verified three times before it was
 filed: by the grading agent, by the session that posted that resolution, and
 again while resolving #147.
+
+- **2026-12-28** — Brought up to date (STACKS-67): four flags and three gates, since
+  `--stop-after-record` was added and `smoke:render` retired.

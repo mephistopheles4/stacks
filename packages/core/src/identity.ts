@@ -181,8 +181,8 @@ function fullNames({ author }: Named): readonly string[] {
  *
  * A denylist, and it grows only on evidence: every word added here silently
  * refuses some real book whose title happens to carry it. `journal` earned its
- * place from a book in the vault; the neighbours it suggests — notebook,
- * planner, diary — have not, and are deliberately absent.
+ * place from the pair above; the neighbours it suggests — notebook, planner,
+ * diary — have no such pair, and are deliberately absent.
  */
 const DERIVATIVE =
   /\b(?:summary|summaries|workbook|study|guide|companion|analysis|takeaways|abridged|journal)\b/;
@@ -204,7 +204,7 @@ export function looksDerivative(title: string): boolean {
  *
  * The scored rule above fails when a subtitle is *long*: an Audible export's
  * "Staff Engineer: Leadership Beyond the Management Track — Will Larson" shares
- * only half its tokens with the vault's "Staff Engineer — Will Larson", so the
+ * only half its tokens with a note's "Staff Engineer — Will Larson", so the
  * weaker direction scores 0.5 and the pair is missed. It is plainly one book.
  *
  * Containment catches that without opening the door to false positives: two
@@ -235,14 +235,12 @@ function isContainedIn(shorter: string, longer: string): boolean {
    * **This allowed a drift of two tokens and that was exactly two too many.**
    * "Beyond Order:" is two tokens, so *Beyond Order: 12 More Rules for Life*
    * contained a bare "12 Rules for Life" and the sequel was refused as a
-   * duplicate of the original. Any vault note stored without its subtitle is
-   * open to that, and several are.
+   * duplicate of the original. Any note stored without its subtitle is
+   * open to that.
    *
-   * Tightening it changed **no verdict** across 2304 real pairs — every vault
-   * label, every recall-corpus label, and eight adjacent real works — because
-   * the live false positives run through the scored rule instead. So this is
-   * hardening against a shape that has bitten once, not a fix for anything
-   * currently observable. See ADR-0007.
+   * Tightening it changed **no verdict** on the pairs it was tried on, because
+   * the false positives seen there run through the scored rule instead. So this
+   * is hardening against a shape that has bitten once. See ADR-0007.
    */
   const firstToken = small[0];
   if (firstToken === undefined || largeTokens[0] !== firstToken) return false;
@@ -283,7 +281,7 @@ export function titleMatchScore(query: string, candidate: string): number {
  * because against a title-only query the author's tokens read as padding. Open
  * Library returns exactly that pair for "12 Rules for Life" — one record with
  * Jordan B. Peterson and 480 pages, one with neither — and the empty one won,
- * 2.0 against 1.914. The note went into the vault with no author while the
+ * 2.0 against 1.914. The note would be written with no author while the
  * answer sat in the same response, and `enrich` could never recover it: it
  * re-queries by the ISBN that record carries, which is the sparse edition.
  *

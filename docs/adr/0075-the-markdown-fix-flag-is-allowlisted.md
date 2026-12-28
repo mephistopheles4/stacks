@@ -1,6 +1,6 @@
 # The Markdown fix flag is allowlisted, and the allowlist is measured rather than declared
 
-`markdownlint-cli2` is a dev dependency pinned **exact** at `0.23.2`. Its rule
+`markdownlint-cli2` is a dev dependency pinned **exact**. Its rule
 set is narrow, six rules are off with a measurement each, and `pnpm lint:md:fix`
 may rewrite **seven** of the fifteen rules that are on. The seven are named in
 `scripts/lib/markdown-lint.ts`, and the command **refuses to run** when the
@@ -33,7 +33,7 @@ A `--fix` pass at **default** rules over this tree changed **55 files,
   the subjects separator `AGENTS.md` documents and **G31 gates in both
   directions**. One is `` `^### G(\d+) ` ``, **G41's own documented extraction
   regex**, whose trailing space is what separates `### G4 ` from `### G41 `.
-- **A verbatim quotation was renumbered** (MD029), in `docs/gate-register.md`,
+- **A verbatim quotation was renumbered** (MD029), in `docs/log/2026-08-20-gate-register.md`,
   under a heading that says the file *"still defined category 5"*. The passage
   now claimed category 5 and quoted an item numbered 1. This repository's
   decision policy is to carry original reasoning verbatim, so that rule is aimed
@@ -68,24 +68,24 @@ three were tried against a fixture whose override set `default: false`, and all
 three still reported a rule that set turns off.
 
 Moving the adopted rules out of `.markdownlint.jsonc` to escape that is not
-available: **that exact filename is load-bearing.** It is on CodeRabbit's
-recognised list *and* it takes comments, so each rule turned off can carry its
-measurement at the line that turns it off. CodeRabbit also skips its own
-markdownlint run once a workflow runs one, so the file reconciles review and CI
-by construction. The `-cli2` variant CodeRabbit reads is `.json`, without
-comments; picking it would silently un-reconcile the halves and lose every
-reason.
+available: **that exact filename is load-bearing.** It takes comments, so each
+rule turned off carries its measurement at the line that turns it off, and it is
+on the list CodeRabbit reads. CodeRabbit reviewed pull requests here until 21
+November 2026 and has posted nothing since. If it reviews again, it reads this
+file and skips its own markdownlint run once a workflow runs one, so review and
+CI hold the same rules by construction. The `-cli2` variant CodeRabbit reads is
+`.json`, without comments; picking it would lose every reason.
 
 **So the allowlist is a refusal rather than a filter**, and that is the trade-off
 this record exists to state. A file that read as a restriction and restricted
 nothing would be worse than no file — the category-1 failure
-`docs/gate-register.md` catalogues, arriving in the mechanism written to prevent
+`docs/log/2026-08-20-gate-register.md` catalogues, arriving in the mechanism written to prevent
 a different one.
 
 ## Why measured, not declared
 
-A declared list of seven names would be **a claim about 0.23.2 sitting in a file
-that outlives it**. What a rule's fix does is a property of a version, so the
+A declared list of seven names would be **a claim about one version sitting in a
+file that outlives it**. What a rule's fix does is a property of a version, so the
 list is true when written and unfalsifiable afterwards — and the way it fails is
 a bump making an eighth rule fixable, which is exactly the silent case above.
 
@@ -158,12 +158,8 @@ version-bump half. The rule-already-enabled half stayed open, and the measuremen
 that would have shown it — the probe run — reported MD050 as fixable on the very
 first pass, in a list that was read as agreement.
 
-**The rules reconcile with CodeRabbit and the versions cannot.** Its docs name
-`0.23.1`, the review on
-[#226](https://github.com/mephistopheles4/stacks/issues/226) ran `0.23.2`, and
-this repository can pin only its own copy. Tolerable because the review half is
-advisory, and it is why the reconciliation above is about rules and never about
-versions.
+**The rules reconcile with CodeRabbit and the versions cannot**: it runs a version
+of its own choosing, and this repository can pin only its own copy.
 
 ## What would reverse this
 
@@ -178,3 +174,12 @@ sole protection. Reversing that exclusion requires dropping MD049 — Prettier
 writes `_em_`, this rule writes `*em*`, and whichever ran last wins — **and**
 re-deciding MD060, whose `compact` and Prettier's column alignment cannot both
 hold. Neither is obvious from either tool's configuration alone.
+
+## How this was decided
+
+- **2026-08-23**: decided on
+  [#235](https://github.com/mephistopheles4/stacks/issues/235), whose
+  measurements are above.
+- **2026-12-28**: brought up to what holds now (STACKS-67): the version number is
+  left to `package.json`, and CodeRabbit is no longer described as reviewing. The
+  three ways of narrowing the run were measured at 0.23.2 and not again since.

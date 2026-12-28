@@ -55,11 +55,11 @@
  * so a person was already required.
  *
  * ⚠️ **`preserves` is read for two of the three.** There is no duplication
- * calibration window — the six duplication caps are
- * [#269](https://github.com/mephistopheles4/stacks/issues/269)'s and unbuilt — so
- * the field is required on a `duplicationHash` entry and read by nothing. This
- * row does not check it either way, and nothing reddens when #269 lands to say
- * it now has a window to wire.
+ * calibration window: the six duplication caps are in `jscpd.floors.json`, all
+ * `unarmed`, and nothing computes a window for them. So the field is required on
+ * a `duplicationHash` entry and read by nothing. This row does not check it
+ * either way, and nothing reddens when such a window is built to say it has to
+ * be wired.
  */
 
 import { describe, expect, it } from 'vitest';

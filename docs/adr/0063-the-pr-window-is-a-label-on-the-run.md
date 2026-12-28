@@ -1,8 +1,8 @@
 # The PR window is a label on the run, and CI is the only place that can compute it
 
-`stacks_run_info` gains a `pr_window` label: `#124, #125` for a window, `[]` for
+`stacks_run_info` carries a `pr_window` label: `#124, #125` for a window, `[]` for
 an empty one, `unknown` when nothing could be read. It is derived **in CI**, by
-`scripts/emit-metrics.ts`, from `git log <the previous record's commit>..HEAD`.
+`scripts/emit-metrics.ts`, from `git log <the last scored run's commit>..HEAD`.
 
 ## Why it had to be built here at all
 
@@ -73,9 +73,13 @@ one absent answer.
 
 ## What it costs
 
-- **`fetch-depth: 0` on both halves of `metrics.yml`.** The default depth of 1
-  has no range for `git log` to walk. ⚠️ It would not have failed loudly: the
-  window would render `unknown` forever, honest and useless, and nobody would
+- **Both jobs in `metrics.yml` fetch the full history of the ref they run on.**
+  They check out at depth 1, then run
+  `git fetch --no-tags --unshallow origin <ref>`, which leaves the growing
+  `survivors` branch behind
+  ([ADR-0117](./0117-survivors-are-matched-by-content-and-recorded-on-their-own-orphan-branch.md)).
+  Depth 1 alone has no range for `git log` to walk. ⚠️ It would not fail loudly:
+  the window would render `unknown` forever, honest and useless, and nobody would
   think to blame the checkout.
 - **One more anonymous fetch per run**, of the `metrics` branch, through
   `fetchRecords` — the same code path the sync and the deploy staleness check
@@ -96,3 +100,7 @@ Implementing #159, which cannot satisfy its own first acceptance criterion
 without it. Flagged in that ticket's commit as the second place this work goes
 past the spec's *"What lands where"* table — the dashboard artifact being the
 first, which the ticket itself declared.
+
+- **2026-12-28** — The opening still measured from the previous record, which the
+  page itself calls wrong, and the checkout is no longer `fetch-depth: 0`. Both
+  corrected (STACKS-67).

@@ -1,12 +1,23 @@
-# Fixtures are entirely invented, and no third-party material is ever committed
+# The fixture vault is entirely invented, and third-party material is committed only as a named exception
 
-Every book in `fixtures/` is made up: titles, authors, blurbs and cover art. Structural traits were derived from a real library; none of its content was.
+Every book in `fixtures/vault/` is made up: titles, authors, note text and cover art. So is the Audible export in `fixtures/api/`. Structural traits were derived from a real library; none of its content was.
 
-A real cover is somebody else's copyrighted image, and this is the easiest rule to break by accident and the most expensive to undo — so it is also a gate (G13), not just a convention.
+A real cover is somebody else's copyrighted image, and this is the easiest rule to break by accident and the most expensive to undo. No real cover is ever committed.
+
+**Provider replies are real, and are committed for their facts.** The other files in `fixtures/api/` are replies from Open Library, Google Books and Apple, so the parser is tested against their real shape ([ADR-0005](0005-three-metadata-providers.md)). One is not: `google-books-volume-translation.json` is an invented record in Google's shape. Titles, authors, identifiers and dates are facts and may stay. A publisher's blurb is somebody's text and may not, so every blurb in these files is invented. The two capture scripts write the invented text themselves, and `scripts/lib/stand-in-text.test.ts` fails on any other in the Apple, Google ISBN and lookup files, the ones that carry blurbs.
+
+**Other third-party files are exceptions, each allowed for a stated reason:**
+
+- a baked room, on the `SOURCES.md` beside it ([ADR-0162](0162-the-rooms-directory-is-allowed-on-its-sources-file.md)), and the light pictures made from that room ([ADR-0293](0293-a-rooms-lights-go-out-by-shares-of-the-baked-light.md));
+- one Apache-2.0 `.wasm` file copied from three ([ADR-0163](0163-wasm-is-allowed-on-the-page-and-eval-is-confined-to-the-ktx2-worker.md));
+- the CC0 wood sheets and the CC0 globe's pictures, listed by filename in G13;
+- Google's "powered by Google" graphic, which its terms require the site to show ([ADR-0048](0048-google-attribution-is-a-vendored-page-element.md)). The other brand files are this project's own.
+
+**G13 (`no-third-party-material`) holds the binary half.** It goes by file extension, so it catches a cover and never reads prose: a blurb inside a JSON file passes it, which is why the blurbs have a test of their own.
 
 ## How this was decided
 
-*Carried verbatim from the Decision Log this repository kept from July 2026, newest last.*
+*The entries of July and August 2026 are from the Decision Log this repository kept from July 2026, newest last. What no longer holds has been taken out of them.*
 
 - **2026-07-31** — **Fixtures are entirely invented.** Owner constraint: no third-party copyrighted material in the repo. Structural traits (9-author volume, ASIN-only identifiers, print+audiobook pair, colon subtitles) were derived from a real library; none of its content was. See `fixtures/README.md`.
 
@@ -18,4 +29,6 @@ A real cover is somebody else's copyrighted image, and this is the easiest rule 
 
 - **2026-07-31** — The Audible test fixture is **invented**, mirroring Libation's shape. The real export contains the owner's email address and cannot be committed.
 
-- **2026-07-31** — `artifacts/` is gitignored — screenshots are regenerable via `pnpm smoke:render`, so the repo stays free of binaries. The human reviews them locally.
+- **2026-07-31** — `artifacts/` is gitignored, so screenshots stay out of the repo. The human reviews them locally.
+
+- **2026-12-28** — **The page names its exceptions** (STACKS-67). It said every book in `fixtures/` was invented and that no third-party material was ever committed. Later records had allowed the exceptions above, and the provider replies were real from the start. Their blurbs became invented ones the same day (STACKS-70).

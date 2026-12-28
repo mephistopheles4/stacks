@@ -2,10 +2,6 @@
 
 **Date:** 2026-08-23
 **Status:** accepted
-**Supersedes the fog item:** *"Stryker's type checker back on"*, on
-[#186](https://github.com/mephistopheles4/stacks/issues/186)'s *Not yet
-specified*, which reserved this decision *"its own ADR, after the TS 6 pin
-lands"*. The pin landed in `738ee75`; this is that ADR.
 
 ## Decision
 
@@ -14,24 +10,13 @@ the `typescript` version becomes an ingredient of `RunFacts.configHash`, or of a
 sibling hash beside it, so that a compiler upgrade refuses a comparison instead
 of silently changing one.
 
-Nothing in this decision changes `stryker.config.mjs`'s exported object, so
-**the config hash does not move and no calibration window restarts.** The only
-decision-bearing edits are a comment in that file and this one; `docs/adr/README.md`
-also gains the index entry every record here carries.
+⚠️ **There is a second bar today.** Stryker's checker needs an API that the
+installed compiler, TypeScript 7, does not export, and
+`@stryker-mutator/typescript-checker` is not installed. It ran on TypeScript 6,
+where a spike saw 2 of `measure.ts`'s 11 mutants come back `CompileError`
+([#196](https://github.com/mephistopheles4/stacks/issues/196)).
 
 ## Context
-
-[ADR-0066](./0066-typescript-6-until-7-1.md) pinned `typescript` to `6.0.3`
-exactly and recorded, from the spike on
-[#196](https://github.com/mephistopheles4/stacks/issues/196), that the checker
-now works where it could not on TypeScript 7:
-
-> Starts and works — 2 of `measure.ts`'s 11 mutants come back `CompileError`.
-> ⚠️ **It stays off**; see below.
-
-That "see below" deferred the question rather than answering it, on the correct
-grounds that turning the checker on is a **scoring** change and not a
-configuration one.
 
 **What a `CompileError` actually does to the number.** The score is Stryker's
 total variant, and `scripts/lib/mutation-score.ts` states the arithmetic:
@@ -72,17 +57,12 @@ be, is the version of `typescript` doing the checking. A one-line Dependabot bum
 of the compiler would then move every scope's score with **no hash change and
 nothing saying so**.
 
-That is not a hypothetical failure mode in this repo; it is the exact one
-[ADR-0067](./0067-the-counters-inputs-are-pinned-exact.md) built `fixtureHash`
-to close for the complexity counter, in almost the same words:
-
-> An ESLint upgrade that counts one more construct would raise every count with
-> no branch written — breaching every cap at once and reading as a regression
-> nobody caused.
-
-Swap *ESLint* for *TypeScript* and *count* for *verdict* and the sentence
-survives intact. Having built a hash to shut that door on one series, opening it
-on the other is not a trade-off; it is an inconsistency.
+The complexity counter has the same exposure and an answer to it: its
+inventories say what each rule must report about every counted construct, so an
+upgrade that counts differently goes red at merge
+([ADR-0084](./0084-the-counting-stamp-is-behaviour-not-a-version.md)). The
+mutation score has no inventory. An unhashed compiler would move it with nothing
+red at all.
 
 `SCORE_NEUTRAL_OPTIONS`' own doctrine points the same way. It is a **denylist in
 a repo that prefers allowlists**, and its comment says why: *"this fails closed
@@ -91,33 +71,40 @@ classified is hashed."* An unhashed compiler version is the one score-affecting
 input that failure mode cannot reach, because it is not an option at all.
 
 **The mutant is not lost meanwhile.** With `checkers: []` the mutant still runs —
-Vitest transpiles through esbuild, which strips types without checking them — and
-gets a real killed-or-survived verdict. Measured across eight runs: `CompileError`
-0, `RuntimeError` 0–1. The information is redundant with the compiler, not
-absent.
+Vitest strips the types without checking them — and gets a real
+killed-or-survived verdict. Measured across eight runs in August 2026:
+`CompileError` 0, `RuntimeError` 0–1. The information is redundant with the
+compiler, not absent.
 
-**And the price of being wrong is three weeks.** Enabling the checker restarts
-every calibration window: 20 consecutive healthy nightlies per scope, no gap over
-three days. Doing it on a 2-of-11 sample from one small file, without knowing
-which direction any scope moves, spends that on a guess.
+**And the price of being wrong is about three weeks.** Enabling the checker
+restarts every calibration window: healthy nightlies over ten distinct trees per
+scope, no gap over three days. Doing it on a 2-of-11 sample from one small file,
+without knowing which direction any scope moves, spends that on a guess.
 
 ## Consequences
 
-- `stryker.config.mjs` keeps `checkers: []`, and its comment now names the
-  hashing gap as the reason rather than pointing at fog.
+- `stryker.config.mjs` keeps `checkers: []`, and its comment names the hashing
+  gap as the reason.
 - **The condition is checkable, and it is somebody's next move rather than a
   wish.** Fold the resolved `typescript` version into the score's stamp — the
-  shape `fixtureHashOf` already uses for `eslint` and
-  `@typescript-eslint/parser`, read back from what is actually installed rather
-  than from `package.json`. With that in place this ADR is superseded by
-  re-deciding, not by drift.
+  shape `duplicationHashOf` already uses for jscpd, read back from what is
+  actually installed rather than from `package.json`. With that in place this
+  is decided again on purpose, not by drift.
 - **Do it before a window fills, never during.** The flip restarts every window,
   so its cheapest moment is immediately after a deliberate re-derivation and its
-  most expensive is run 19 of 20.
-- ⚠️ **This does not settle `tsconfigFile`.** It is hashed today although with
-  `checkers: []` it cannot reach a verdict, which is correct conservatism under
-  the denylist. Whether it belongs in `SCORE_NEUTRAL_OPTIONS` is
-  [#224](https://github.com/mephistopheles4/stacks/issues/224)'s third question
-  and is deliberately left there — and note that answering it *yes* would have to
-  be revisited the moment this ADR's condition is met, because a checker that is
-  on makes `tsconfigFile` score-affecting again.
+  most expensive is tree 9 of 10.
+- `tsconfigFile` stays hashed
+  ([ADR-0079](./0079-the-floors-stamp-is-compared-at-merge.md)). It names a file
+  that does not exist, which TypeScript 7 needs
+  ([ADR-0268](./0268-one-compiler-and-one-linter.md)). A checker that is on would
+  need a real one.
+
+## How this was decided
+
+- **2026-08-23**: decided once the repository was on TypeScript 6 and the checker
+  could run, a question
+  [#186](https://github.com/mephistopheles4/stacks/issues/186) had kept for a
+  record of its own.
+- **2026-12-28**: brought up to what holds now (STACKS-67): the compiler is
+  TypeScript 7 again, the complexity stamp holds no version, and the window is
+  ten trees rather than twenty nightlies.

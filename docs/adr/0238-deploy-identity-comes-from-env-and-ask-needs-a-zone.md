@@ -1,10 +1,8 @@
-# ADR-0238 — Deploy identity comes from the environment, the site needs no zone, and Ask needs one
+# ADR-0238 — Deploy identity comes from the environment: the site needs no zone and serves on `workers.dev` without one, and Ask needs one
 
 **Date:** 2026-12-15
 **Status:** accepted. **Owner decision, from chat**, on PR #677 (STACKS-13): "yes we should fix it,
-its not a tool just for me, its public / and yes definitely check the docs". **Amends**
-[ADR-0235](./0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md), whose
-configs hard-coded the owner's host, zone and Worker names.
+its not a tool just for me, its public / and yes definitely check the docs".
 
 ## Decision
 
@@ -13,7 +11,7 @@ configs hard-coded the owner's host, zone and Worker names.
   `stacks-ask`). No deploy config and no script that runs `cf` names the owner's host or zone; a
   copy deploys as whoever runs it, with no file edited. Three owner-specific constants stay on
   purpose, none of them reaching `cf`: the analytics host (`PRODUCTION_HOST`, so a copy's
-  visitors are never counted in the owner's analytics), the phone check's `LIVE_URL`, and the
+  visitors are never counted in the owner's analytics), the iOS swipe check's `LIVE_URL`, and the
   AI Gateway id, which is per account.
 - **One zero-dependency module parses them**, `scripts/lib/deploy-identity.ts`, and both
   `cloudflare.config.ts` files and every script that runs `cf` for a Worker (`deploy:site`,
@@ -70,3 +68,8 @@ owner's routes, or commit its own. The facts this rests on, checked in `cf` 1.0.
   prints `pnpm deploy:site` as the way to publish, not the bare upload.
 - The analytics `PRODUCTION_HOST` stays the owner's: Plausible is opt-in, and on another host the
   tracker does not start.
+
+## How this was decided
+
+- **2026-12-28** — Brought up to date (STACKS-67): the hand-run phone check is gone, so the constant that
+  stays is the iOS swipe check's.
