@@ -68,8 +68,7 @@
  *
  * 80 files and 80 rows. A floor exists because a record pattern that stops
  * matching would leave both directions passing over nothing. Records may be
- * deleted, so it sits far below the count: 175 records on 2026-12-28, of which 20
- * were due to go.
+ * deleted, so it sits far below the count.
  *
  * See docs/gates.md, row G58 (adr-index).
  */
@@ -101,17 +100,6 @@ const RECORD_FILE = /^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
  * patterns were two definitions of "an entry" and the gap between them the hole.
  */
 const ROW_CELL = /^\[(\d{4})\]\(\.\/([^)]+)\)$/;
-
-/**
- * The records not yet brought to the rule, by number. `edit` carries a mark saying
- * a later decision changed it; `delete` was replaced and is due to go. Take an
- * entry off in the pull request that edits or deletes its page: an entry with
- * nothing left to do is red. **It lists marks and pages that go, not every page
- * that needs an edit.** The last pull request of STACKS-67 removes the list, with
- * the `toDo` parameter, `finishedToDos`, their tests, and the sentences on it in
- * `docs/adr/README.md` and G58's row.
- */
-const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {};
 
 interface Row {
   readonly number: string;
@@ -245,19 +233,13 @@ function staleness(
   records: ReadonlyMap<string, string>,
   index: string,
   files: ReadonlyMap<string, string>,
-  toDo: Readonly<Record<string, 'edit' | 'delete'>>,
 ) {
   const texts = new Map([...records].map(([name, text]) => [name.slice(0, 4), text]));
   const deleted = deletedIn(index);
   const marked = [...texts].filter(([, text]) => isMarked(text)).map(([number]) => number);
 
   return {
-    marked: marked.filter((number) => !(number in toDo)),
-    finishedToDos: Object.entries(toDo)
-      .filter(([number, what]) =>
-        what === 'delete' ? !texts.has(number) : !marked.includes(number),
-      )
-      .map(([number]) => number),
+    marked,
     strayDeletions: deleted.strays,
     reusedNumbers: [
       ...new Set([
@@ -367,7 +349,6 @@ describe('G58 — the clauses, against planted failures', () => {
 describe('G58 — a record says only what holds now, against planted failures', () => {
   const CLEAN = {
     marked: [],
-    finishedToDos: [],
     strayDeletions: [],
     reusedNumbers: [],
     lostNumbers: [],
@@ -379,12 +360,8 @@ describe('G58 — a record says only what holds now, against planted failures', 
   const cite = (number: string): string => `ADR-${number}`;
 
   const record = (text: string) => new Map([['0001-a.md', `# A\n\n${text}\n`]]);
-  const check = (
-    records: ReadonlyMap<string, string>,
-    index = indexWith(GONE),
-    text = '',
-    toDo: Readonly<Record<string, 'edit' | 'delete'>> = {},
-  ) => staleness(records, index, new Map([['notes.md', text]]), toDo);
+  const check = (records: ReadonlyMap<string, string>, index = indexWith(GONE), text = '') =>
+    staleness(records, index, new Map([['notes.md', text]]));
 
   it('leaves talk about marks, a dated line and a deleted number alone', () => {
     const found = check(
@@ -419,19 +396,6 @@ describe('G58 — a record says only what holds now, against planted failures', 
     ['an undated bullet', '## How this was decided\n\n- **No longer true above:** the name.'],
   ])('refuses a mark in %s', (_, text) => {
     expect(check(record(text))).toEqual({ ...CLEAN, marked: ['0001'] });
-  });
-
-  it('allows a mark on the to-do list, and a page there that is due to go', () => {
-    const marked = record('Superseded by a later one.');
-
-    expect(check(marked, undefined, '', { '0001': 'edit' })).toEqual(CLEAN);
-    expect(check(record('Unmarked.'), undefined, '', { '0001': 'delete' })).toEqual(CLEAN);
-  });
-
-  it('refuses a to-do entry whose page is already edited or deleted', () => {
-    const found = check(record('Clean.'), undefined, '', { '0001': 'edit', '0002': 'delete' });
-
-    expect(found).toEqual({ ...CLEAN, finishedToDos: ['0001', '0002'] });
   });
 
   it('refuses a deleted number used again', () => {
@@ -479,7 +443,6 @@ describe('G58 — the tree', () => {
     new Map(found.files.map((name) => [name, readRepoFile(`${DIRECTORY}/${name}`)])),
     readRepoFile(INDEX),
     files,
-    TO_DO,
   );
 
   it('reads the records and the rows', () => {
@@ -533,14 +496,6 @@ describe('G58 — the tree', () => {
       `records in ${DIRECTORY} that say a later decision superseded, amended, replaced or ` +
         'reversed them. Edit the page so it says only what holds now and drop the line, or ' +
         `delete it if nothing in it holds: "When a decision changes" in ${INDEX}`,
-    ).toEqual([]);
-  });
-
-  it('keeps no finished page on the to-do list', () => {
-    expect(
-      stale.finishedToDos,
-      'entries of TO_DO in this file whose page no longer carries a mark, or is gone. ' +
-        'Take each one off the list',
     ).toEqual([]);
   });
 
