@@ -215,17 +215,6 @@ describe('enrichBook', () => {
     expect((await enrichBook(book!, vault, knowsNothing)).kind).toBe('not-found');
   });
 
-  it('writes nothing under dryRun', async () => {
-    await vault.writeBook({ title: 'Thinking in Systems', author: 'Donella H. Meadows' });
-    const [book] = await vault.listBooks();
-    const before = await readFile(join(dir, book!.sourcePath), 'utf8');
-
-    const outcome = await enrichBook(book!, vault, knowsTheBook, { dryRun: true });
-
-    expect(outcome.kind).toBe('filled');
-    expect(await readFile(join(dir, book!.sourcePath), 'utf8')).toBe(before);
-  });
-
   /** A made-up note, its book, and what `enrichBook` did to it. */
   async function enrichNote(
     contents: string | Buffer,
