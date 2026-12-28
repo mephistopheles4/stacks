@@ -88,6 +88,9 @@ export function stripOuterFaces(root: THREE.Object3D, box: Box): number {
  */
 type Wall = readonly ['x' | 'z', number, number?, 'faces'?];
 
+/** A place in a mesh's baked picture, across and down, each 0 to 1. */
+type Place = readonly [number, number];
+
 /** A wall's place, and which way is out of the room there. */
 interface WallPlane {
   readonly axis: 'x' | 'z';
@@ -122,7 +125,8 @@ interface Share {
  *
  * Stonework and the door are joined with things that stay, so their walls name a reach, and the mesh is
  * split by loose part. The whole mesh is what is drawn from inside, as if it were never split: its parts
- * stand in for it only while the camera is outside one of its walls, and `added` leaves them out.
+ * stand in for it only while the camera is outside one of its walls, and `added` leaves them out. The
+ * stonework that stays is then seen from behind, so it takes the tone its extras name (`toneUnlit`).
  */
 export function wallPieces(
   root: THREE.Object3D,
@@ -145,10 +149,14 @@ export function wallPieces(
     });
     const reaches = walls.flatMap(([, , reach]) => (reach === undefined ? [] : [reach]));
     if (reaches.length === walls.length) {
-      const parts = sharesByPart(mesh, planes, reaches, walls[0]![3] === 'faces').map((share) => ({
-        ...partOf(mesh, share),
-        standsInAt: planes,
-      }));
+      const tone = (mesh.userData.unlit_tone ?? mesh.parent?.userData.unlit_tone) as
+        Place | undefined;
+      const parts = sharesByPart(mesh, planes, reaches, walls[0]![3] === 'faces').map((share) => {
+        const part = partOf(mesh, share);
+        // what goes with no wall is seen from behind
+        if (share.walls.length === 0 && tone !== undefined) toneUnlit(part.mesh, tone);
+        return { ...part, standsInAt: planes };
+      });
       return [{ mesh, walls: planes }, ...parts];
     }
     if (walls.length === 1) return [{ mesh, walls: planes }];
@@ -251,6 +259,47 @@ function geometryOf(whole: THREE.BufferGeometry, corners: readonly number[]): TH
     geometry.setAttribute(name, attribute);
   geometry.setIndex([...corners]);
   return geometry;
+}
+
+/**
+ * Draws a stand-in in the tone of one lit `place` of its baked picture wherever that picture is black: a face
+ * that turns away from the room got no light in the bake, and nobody inside sees it. The light switches read
+ * their pictures at that place there too, so the tone dims with the stone it is taken from.
+ *
+ * The material is a copy, so the mesh this stands in for is drawn as it was. The page gives a room's
+ * materials their picture and the switches' shader after this runs, so the copy takes both up when it is drawn.
+ */
+function toneUnlit(part: THREE.Mesh, [across, down]: Place): void {
+  const whole = part.material as THREE.MeshBasicMaterial;
+  const toned = whole.clone();
+  const place = `vec2(${across.toFixed(5)}, ${down.toFixed(5)})`;
+  let withTone: THREE.Material['onBeforeCompile'] | undefined;
+  const addTone = (): void => {
+    const [before, key] = [toned.onBeforeCompile, toned.customProgramCacheKey()];
+    withTone = (shader, renderer) => {
+      before.call(toned, shader, renderer);
+      // the switches' lines come after these, and read their pictures by `vMapUv`
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+#ifdef USE_MAP
+float lit = smoothstep(0.002, 0.04, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+diffuseColor.rgb = mix(texture2D(map, ${place}).rgb, diffuseColor.rgb, lit);
+vec2 tonedUv = lit < 0.5 ? ${place} : vMapUv;
+#define vMapUv tonedUv
+#endif`,
+      );
+    };
+    toned.onBeforeCompile = withTone;
+    toned.customProgramCacheKey = () => `${key}-toned-${place}`;
+  };
+  part.material = toned;
+  part.onBeforeRender = () => {
+    if (toned.map === whole.map && toned.onBeforeCompile === withTone) return;
+    toned.map = whole.map;
+    if (toned.onBeforeCompile !== withTone) addTone();
+    toned.needsUpdate = true;
+  };
 }
 
 /** A mesh of its own for a share, beside `mesh` and on its material. */

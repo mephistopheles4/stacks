@@ -135,7 +135,7 @@
     "ktx-etc1s/bake/stone.ktx2": "789675d38e6a7601a4f55bcc066af28fc629e94126557413a5af93e6a28a7084",
     "ktx-etc1s/bake/vault.ktx2": "8710c33db6dfd08cafc1d10f7be9299e476c53184d424bd2765a984f34a230ca",
     "ktx-etc1s/bake/walls.ktx2": "cba81b5a4bf5b18ce9e5420db9de0b13df314d5a6809bd4cea3726539035bb26",
-    "room.glb": "fa4a2d7e717052c1128f30325777348305da687cedcba433664548294ffc3dca"
+    "room.glb": "2f8092a6c6455da2cf0bab74f3f63bfa455b1aa47d0b2ab430bbb3001d988a30"
   },
   "lights": {
     "note": "The light each switch gives (2026-12-27, STACKS-59), from the same built room as the served bake, at 32 samples, all 13 parts: 1024 px, and 4096 px for `stone`, whose patches are a few pixels wide. Averaged over a sheet, taking every switch's share away lands 0.6 to 1.9 steps of 255 from the bake with every candle out. Refresh `files` with record_build.mjs <room> lights.",

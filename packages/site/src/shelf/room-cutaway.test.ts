@@ -339,17 +339,56 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
       expect(whole!.geometry).toBe(geometry);
       expect(pieces.filter(({ mesh }) => mesh.visible).map(({ mesh }) => mesh)).toEqual([whole]);
     });
+
+    it('only the stonework that stays takes the tone, over the light switches and with the late picture', () => {
+      const root = joined(REACHING, stone(9.2, 10.2, 1), stone(0, 1, 3));
+      root.children[0]!.userData.unlit_tone = [0.25, 0.75];
+      const [whole] = root.children[0]!.children as THREE.Mesh[];
+      const own = whole!.material as THREE.MeshBasicMaterial;
+      const { pieces } = wallPieces(root, box);
+      const materialsOf = (stays: boolean): THREE.Material[] =>
+        pieces
+          .filter((piece) => piece.standsInAt !== undefined && (piece.walls.length === 0) === stays)
+          .map(({ mesh }) => mesh.material as THREE.Material);
+      const [toned] = materialsOf(true) as THREE.MeshBasicMaterial[];
+      expect(whole!.material).toBe(own);
+      expect(materialsOf(false)).toEqual([own]);
+      expect(toned).not.toBe(own);
+
+      // the page does both after the split: the picture on the whole mesh, the switches on every material
+      own.map = new THREE.Texture();
+      toned!.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          '#include <map_fragment>\nSWITCHES',
+        );
+      };
+      const [stays] = pieces.filter(({ mesh }) => mesh.material === toned);
+      const draw = (): void => {
+        (stays!.mesh.onBeforeRender as () => void)();
+      };
+      draw();
+      const { version } = toned!;
+      draw();
+
+      const shader = { fragmentShader: '#include <map_fragment>' };
+      toned!.onBeforeCompile(shader as never, undefined as never);
+      expect(toned!.map).toBe(own.map);
+      expect(toned!.version).toBe(version); // a second draw compiles nothing
+      expect(shader.fragmentShader).toMatch(/vec2\(0\.25000, 0\.75000\)[^]*SWITCHES/);
+      expect(shader.fragmentShader.match(/SWITCHES/g)).toHaveLength(1);
+    });
   });
 
-  /** The walls each node of a room's committed file names. */
-  const namedIn = (path: string): Record<string, unknown> => {
+  /** What each node of a room's committed file names under `key`: its walls, unless told otherwise. */
+  const namedIn = (path: string, key = 'on_walls'): Record<string, unknown> => {
     const file = readFileSync(new URL(`../../public/rooms/${path}`, import.meta.url));
     const { nodes } = JSON.parse(
       file.subarray(20, 20 + file.readUInt32LE(12)).toString('utf8'),
-    ) as { nodes: { name?: string; extras?: { on_walls?: unknown } }[] };
+    ) as { nodes: { name?: string; extras?: Record<string, unknown> }[] };
     const named: Record<string, unknown> = {};
     for (const { name, extras } of nodes)
-      if (name !== undefined && extras?.on_walls !== undefined) named[name] = extras.on_walls;
+      if (name !== undefined && extras?.[key] !== undefined) named[name] = extras[key];
     return named;
   };
 
@@ -370,6 +409,10 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
       room_stone_0: room(0.7, 'faces'),
       room_stone_1: room(0.7),
     });
+    expect(Object.keys(namedIn('scriptorium/room.glb', 'unlit_tone'))).toEqual([
+      'room_stone_0',
+      'room_stone_1',
+    ]);
   });
 
   it('the reading corner names a wall for everything that hangs on one', () => {
