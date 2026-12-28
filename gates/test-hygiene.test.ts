@@ -24,7 +24,8 @@
  * 6. **A copy of the kit**: a declaration named `until`, `growthRatio` or
  *    `HANG_MS`.
  *
- * `gates/test-kit.ts` is the one file allowed all of it. It is where a test
+ * `gates/test-kit.ts` is the one file allowed all of it; this file, which has to
+ * spell the patterns out, is not scanned either. The kit is where a test
  * takes a wait or a growth ratio from.
  *
  * ⚠️ **No comment lifts a rule, and there is no exception list.** An exception

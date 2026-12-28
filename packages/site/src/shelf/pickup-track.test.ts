@@ -362,6 +362,7 @@ describe('the pickup state on the real track: put back and caught within a frame
     const state: PickupState<string> = createPickupState<string>({
       track: (_book, events) => buildTrack(stages, PICKUP_MOTION, events),
       left: () => undefined,
+      pickedUp: () => undefined,
       landed: () => log.push('landed'),
       opening: () => log.push('opening'),
       opened: () => log.push('opened'),
