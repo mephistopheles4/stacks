@@ -135,8 +135,7 @@ const checkOnly = process.argv.includes('--check-only');
  * trend record.
  *
  * ⚠️ **Before it, this script ended early under test only by accident**: an
- * `actions/checkout` has no `refs/remotes/origin/metrics` mirror, so G39
- * refused. A workflow that ever fetched that ref would have let the run go on.
+ * `actions/checkout` has no record a sync imported, so G39 refused.
  */
 const stopAfterRecord = process.argv.includes('--stop-after-record');
 

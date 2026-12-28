@@ -2,8 +2,8 @@
 
 `pnpm trend:sync` brings up a second pinned container — `grafana/grafana:11.6.6`
 as `stacks-grafana` — beside the store, and provisions it **read-only from
-[`grafana/`](../../grafana) in this repository**: one datasource, one dashboard,
-`allowUiUpdates: false`. Nothing is mounted for Grafana to write to.
+[`grafana/`](../../grafana) in this repository**: one datasource, two dashboards (the
+trend page and the Ask page), `allowUiUpdates: false`. Nothing is mounted for Grafana to write to.
 
 **The panel order is why.** *"Is this real"* is answered before *"is this
 bad"* — [`docs/spec/trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §2 makes that a
@@ -18,12 +18,15 @@ ever sees and no second machine reproduces.
 
 - **Grafana's outbound reporting is switched off, and that is an acceptance
   criterion rather than hygiene.** A stock Grafana phones home: usage analytics,
-  a version check, a plugin-update check, a news feed. The whole trend layer
+  a version check, a plugin-update check, a news feed, two plugins it downloads when it
+  starts, and a request to grafana.com with no switch, whose address is set to nowhere.
+  The whole trend layer
   rests on nothing derived from the owner's reading leaving the machine —
   `docs/spec/trend-layer.md` §5's *"the strongest argument on this effort for the
   dashboard being localhost"* — and **a localhost store whose dashboard reports
-  on itself is not a localhost store.** The four switches are in
-  `scripts/trend-sync.ts`.
+  on itself is not a localhost store.** The settings are in
+  `scripts/trend-sync.ts`, and a container made without one of them is replaced at the
+  next sync.
 - **Anonymous, with no login form — and bound to `127.0.0.1`.** There is no user
   database worth protecting on a container holding nothing but provisioned files,
   and a password on a single-maintainer localhost page is a thing to lose rather
@@ -58,9 +61,8 @@ panel's field config; `live-exclusions` is a bare count with `colorMode: none`,
 because *"exclusion entry N is now false"* would be a verdict and trends carry no
 verdicts.
 
-**Surface D's series are not on this page.** They are in the store and nothing
-reads them yet; #159 specified panels 1 and 2 and the four series, and adding a
-fifth region unasked is the kind of drift a fixed panel order exists to prevent.
+**Surface D's series are not on this page.** They are in the store and no panel reads
+them.
 
 ## What it costs
 
@@ -97,3 +99,6 @@ Implementing [#159](https://github.com/mephistopheles4/stacks/issues/159). The
 spec's *"What lands where"* table names no dashboard artifact; the ticket says so
 in as many words and goes past it deliberately, which is what makes this a
 decision worth a record rather than an application of one.
+
+**Edited on 2026-12-28 ([STACKS-66](https://linear.app/mephistopheles4/issue/STACKS-66)):** plugin downloads and
+the last requests to grafana.com are switched off, and the Ask page is counted.

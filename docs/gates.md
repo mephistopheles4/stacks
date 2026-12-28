@@ -1022,15 +1022,14 @@ G39 entry.
 ⚠️ **A test whose sentinel lies past a dated check inherits that check's
 calendar.** G17 (`deploy-branch`) sat one check *before* the sentinel both files
 share, so a scratch repository with no record at all went red on the day the
-dated bootstrap expired. Its `repoOn` plants a fresh four-series nightly at
-`refs/remotes/origin/metrics`, so a run that crosses the branch guard reaches the
+dated bootstrap expired. Its `repoOn` plants a fresh four-series nightly and a
+`.trend/state.json` that names it, so a run that crosses the branch guard reaches the
 vault refusal and not the freshness one. Every fixture on the path has to satisfy
 the checks it does not mean to test.
 
 ⚠️ **The real-checkout row cannot plant a record.** It reads the **real**
 checkout, the only evidence the guard is wired to anything, and no
-`actions/checkout` carries the mirrored `refs/remotes/origin/metrics` that G39's
-check reads. On `main` it would refuse on the record and never reach the vault,
+`actions/checkout` carries the `.trend/state.json` that G39's check reads. On `main` it would refuse on the record and never reach the vault,
 and no pull request can catch that, because CI on `pull_request` is never on
 `main`. The sentinel therefore sits *upstream* of every environment-dependent
 check, at the step-0b line printed unconditionally once the guard has allowed the

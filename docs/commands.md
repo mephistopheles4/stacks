@@ -418,13 +418,13 @@ bound, checked **per series**: one going quiet while the others stay healthy is
 the failure the record exists to expose, and an aggregate check cannot see it. A
 gated series with **no sample at all** refuses exactly as a stale one does.
 
-**Deploy reads the local store** — the `metrics` branch as `pnpm trend:sync` last
-fetched it, never a fresh fetch — which is what makes the sync the route past the
+**Deploy judges what the last `pnpm trend:sync` imported**, named by the main
+checkout's `.trend/state.json`, which is what makes the sync the route past the
 refusal. A stale store has two causes wearing one face, so the refusal spends
 **one anonymous fetch of the branch tip** and says which it is: *newer rows on the
 branch* means run `trend:sync`, *a branch no fresher* means the nightly has
-stopped, with the Actions link. That fetch writes its own ref and never moves the
-mirror, or a second `deploy:site` would clear the refusal by being run twice —
+stopped, with the Actions link. That fetch changes nothing the check reads, so a
+second `deploy:site` never clears the refusal by being run twice —
 [ADR-0060](adr/0060-the-deploy-reads-the-mirror-and-the-probe-never-moves-it.md).
 
 **No flag clears it**, and `--check-only` reports instead of refusing: it uploads
@@ -1246,7 +1246,8 @@ break. Give a new chart the same value: with `false`, runs a day apart draw as
 dots. The duplication backfill alone joins every gap, because a gap there means
 no commit landed.
 
-**Grafana's own analytics, update checks and news feed are switched off**, because
+**Grafana's own analytics, update checks, plugin downloads and news feed are switched
+off**, because
 the whole layer rests on nothing derived from your reading leaving the machine.
 
 ### Setup: Docker, and nothing else

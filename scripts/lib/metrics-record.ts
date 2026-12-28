@@ -20,8 +20,11 @@
  * shallow fetch is the other end and has no such need: it appends and pushes.
  */
 
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { gitOutput, gitStatus } from './git.ts';
 import { REPO_ROOT } from './repo-root.ts';
+import { parseState } from './trend-state.ts';
 
 /** The orphan branch CI commits one `.prom` file per run to. */
 export const METRICS_BRANCH = 'metrics';
@@ -33,16 +36,9 @@ export const RECORD_DIR = 'metrics';
 export const METRICS_REF = `refs/remotes/origin/${METRICS_BRANCH}`;
 
 /**
- * Where the deploy's **disambiguating** fetch puts the tip it just asked for.
- *
- * ⚠️ **A second ref, and the reason is the whole point of the refusal.** The
- * staleness check reads `METRICS_REF` — the branch as this machine last synced
- * it — so a probe that fetched into that ref would leave the *next* deploy
- * seeing rows the local Prometheus never ingested. The refusal would clear
- * itself by being hit twice, which is the *"the first thing the machinery
- * teaches you is how to get past it"* failure the dated bootstrap exists to
- * avoid, arriving through a different door. `pnpm trend:sync` moves
- * `METRICS_REF`; nothing else does.
+ * Where the deploy's **disambiguating** fetch puts the tip it just asked for: a ref
+ * of its own, so asking whether the branch has moved on leaves `METRICS_REF`, which
+ * `pnpm trend:sync` writes, as it was.
  */
 export const PROBE_REF = `refs/remotes/origin/${METRICS_BRANCH}-probe`;
 
@@ -118,25 +114,18 @@ export function fetchRecords(cwd: string = REPO_ROOT): FetchedRecord | undefined
 }
 
 /**
- * The branch tip as it stands **now**, without touching what the store mirrors.
+ * The branch tip as it stands **now**, in a ref of its own (`PROBE_REF`).
  *
  * The deploy's one request when the staleness refusal fires. Same fetch, same
- * anonymity, different ref — see `PROBE_REF` for why that separation is load
- * bearing rather than tidy.
+ * anonymity, different ref.
  */
 export function probeRecords(cwd: string = REPO_ROOT): FetchedRecord | undefined {
   return fetchInto(PROBE_REF, cwd);
 }
 
 function fetchInto(ref: string, cwd: string): FetchedRecord | undefined {
-  // ⚠️ **`--refmap=` is what makes the probe's separate ref mean anything.**
-  // An explicit refspec does not stop git *opportunistically* updating the
-  // remote-tracking branch a fetched ref would normally land on — so a probe
-  // into `metrics-probe` was also fast-forwarding `origin/metrics`, the mirror
-  // the staleness check reads, and the refusal cleared itself on the second
-  // run. An empty refmap disables that. Found by running the refusal by hand
-  // and reading git's own two-line output; every test passed either way, and
-  // the second deploy is the one that would have published.
+  // `--refmap=` keeps the probe to its own ref. Without it git also moves the
+  // remote-tracking branch a fetched ref would normally land on.
   const fetched = gitStatus(
     ['fetch', '--no-tags', '--refmap=', 'origin', `+refs/heads/${METRICS_BRANCH}:${ref}`],
     cwd,
@@ -146,19 +135,38 @@ function fetchInto(ref: string, cwd: string): FetchedRecord | undefined {
   return recordsAt(ref, cwd);
 }
 
+/** Where the sync writes what it imported, inside `.trend/`. */
+export const STATE_FILE = 'state.json';
+
 /**
- * What the last sync mirrored, read off the local ref and asking nothing.
+ * The `metrics` tip the last sync imported, or `undefined` when none did.
  *
- * **This is what "deploy reads the local store" means.** The staleness refusal
- * fires on what this machine already has — which is exactly why *"you have not
- * synced"* and *"CI stopped writing"* wear one face here, and why one probe is
- * then needed to tell them apart.
+ * Read from the main checkout's `.trend/`, beside the `.git` every linked worktree
+ * shares, so a deploy from any of them judges one store.
+ */
+function importedTip(cwd: string): string | undefined {
+  const common = gitOutput(['rev-parse', '--path-format=absolute', '--git-common-dir'], cwd);
+  if (common === undefined) return undefined;
+  const path = join(dirname(common), '.trend', STATE_FILE);
+  const tip = existsSync(path) ? parseState(readFileSync(path, 'utf8'))?.tip : undefined;
+  return tip !== undefined && /^[0-9a-f]{40}$/.test(tip) ? tip : undefined;
+}
+
+/**
+ * What the last sync **imported**, asking the network nothing.
  *
- * `undefined` when no sync has ever run: nothing has arrived, which the dated
- * bootstrap has an answer for and a staleness bound does not.
+ * **This is what "deploy reads the local store" means.** The sync writes the tip only
+ * after its import succeeded, so this names what the trend page holds. *"You have not
+ * synced"* and *"CI stopped writing"* wear one face here, and one probe is then needed
+ * to tell them apart
+ * ([ADR-0060](../../docs/adr/0060-the-deploy-reads-the-mirror-and-the-probe-never-moves-it.md)).
+ *
+ * `undefined` when no sync has imported anything: the dated bootstrap has an answer
+ * for that and a staleness bound does not.
  */
 export function storedRecords(cwd: string = REPO_ROOT): FetchedRecord | undefined {
-  return recordsAt(METRICS_REF, cwd);
+  const tip = importedTip(cwd);
+  return tip === undefined ? undefined : recordsAt(tip, cwd);
 }
 
 /** The `.prom` filenames at one ref or commit, with the tip they came from. */
