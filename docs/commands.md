@@ -231,7 +231,7 @@ copy. So every script sets `CF_DELEGATION=1` beside the telemetry switches. `cf`
 the lockfile's release-age window and trust policy cover the one install that
 carries the Cloudflare credential, and G67 (`release-age`) holds the pin and
 holds every script that runs `cf` to that one form
-([ADR-0235](adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md)).
+([its row](gates.md), [ADR-0235](adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md)).
 
 **It uploads the site Worker, `STACKS_SITE_WORKER` (`stacks-site` unset).** `cf deploy ./dist` runs from
 `packages/site`, whose `cloudflare.config.ts` declares an assets-only Worker: no
@@ -456,7 +456,7 @@ A complexity cap is the same thing upside down: the highest count its window hel
 it only falls ([ADR-0068](adr/0068-the-complexity-cap-only-falls.md)). Nothing in the
 tooling arms anything.
 
-What it refuses, and **no flag clears any of it**:
+What the deploy refuses, and **no flag clears any of it**:
 
 | Refusal | What it means |
 | --- | --- |
@@ -553,12 +553,13 @@ their answer even on a pass, because only a person can see an invented reason.
 local state goes to `packages/ask/.cloudflare/state`. The config names the real gateway,
 `stacks-ask`, so for a local run set
 `STACKS_ASK_GATEWAY_ID` to a test gateway in the shell that starts `cf dev`; with no gateway of
-that name on the account, every question
+that name on the account, every question falls back to search within milliseconds. The AI
+binding reaches Cloudflare,
 so a local answer spends real Neurons. ⚠️ **`cf` sends usage telemetry by
 default.** The scripts switch it off for every call they make, and the "ask worker"
 entry in `.claude/launch.json` sets `CF_SEND_TELEMETRY=false` and `DO_NOT_TRACK=1`, with
 `CF_DELEGATION=1`; a `cf` command typed by hand gets none of them. `cf cli telemetry disable`
-switches it off for good on a machine (`cf cli telemetry status` says which), and
+switches telemetry off for good on a machine (`cf cli telemetry status` says whether it is off), and
 `DO_NOT_TRACK=1` in the shell works too. The log says why a question fell back:
 `reason` is `budget` (with `code` 2045 from the deprecated spend limit, and no `code` from a gateway policy), `timeout`, `blank` or `error`; `toolCalls` counts the model's tool calls; and `code` is the
 platform's four-digit code when its message starts with one (such as 3043); it is digits only.
@@ -743,11 +744,19 @@ pnpm exec tsx scripts/ios-swipe-check.ts             # the live site
 ```
 
 It opens the book with the longest Thoughts, swipes its page and passes when the page scrolled 100 px
-or more. `--local` first refuses unless every title being served is one the fixture generator writes.
+or more with the book still open and no fallback to painted shadows. `--local` first refuses unless every title being served is one the fixture generator writes.
 The key comes from `~/.config/browserstack.env` and is never printed, in a URL or on a command line.
 Chrome on iOS is WebKit too, so the Safari result stands for it. The script's own header lists the
-other flags: `--serve` and `--check-served` serve and check `packages/site/dist` without the bridge,
-and `--premise` tries the live page in a flat layer.
+other flags: `--premise` tries the live page in a flat layer, and `--serve` and `--check-served` serve
+and check `packages/site/dist` without the bridge. For those, build the fixture site there first, and
+build nothing else there while it is served: the phone would load it. The bridge needs neither, since it
+builds a copy of its own:
+
+```sh
+pnpm fixtures:50
+pnpm stacks build --public --vault fixtures/vault-50 --assets packages/site/public
+pnpm --filter @stacks/site build
+```
 
 ## `pnpm worktree <branch>`
 
@@ -1052,8 +1061,8 @@ report short of a commit or out of order.
 **Two populations, and they do not add up.** The ten declared scopes, and
 whole-tree TypeScript. A clone is a relation between two places, so a clone
 whose halves sit in two scopes is counted by **both** — the ten scope rows do not
-add up to the whole-tree row. That row exists because a
-read by no scope at all. See
+add up to the whole-tree row. That row exists because a scope
+list cannot see that clone as one, and because `gates/` is read by no scope at all. See
 [ADR-0072](adr/0072-a-clone-is-a-relation-between-two-places.md).
 
 **Whole-tree means whole-tree *TypeScript*.** Over every file jscpd reports a
@@ -1322,7 +1331,7 @@ would have protected nothing:
 | Setting | Why not the default |
 | --- | --- |
 | `MD060: compact` | MD060's default is `any`, which enforces consistency *within* a table and accepts a column-aligned one. G41 and G31 hardcode an exact single space at a pipe, so an aligned table passes the linter and goes invisible to both gates. Since Prettier excludes Markdown rather than repairing those regexes, this setting is their sole protection. |
-| `MD050: asterisk` | MD050 governs `**strong**`, which is what the nine gate regexes match — MD049 governs `*emphasis*` and is measurably blind to `__G41__`. Zero findings today, so it is purely preventive. |
+| `MD050: asterisk` | MD050 governs `**strong**`, which is what those gate regexes match — MD049 governs `*emphasis*` and is measurably blind to `__G41__`. Zero findings today, so it is purely preventive. |
 | `MD013: off` | Line length. It was three quarters of everything the tool reported here, it has no auto-fix, and no limit works: the longest lines are table rows, which do not wrap. Recorded in [`gates.md`](gates.md#not-gated-deliberately). |
 
 ⚠️ **The fix pass refuses rather than filters.** markdownlint-cli2's discovered root
@@ -1466,9 +1475,8 @@ last week's is not a thing it can do: it keeps no history.
 Three things print no number at all, and each says which:
 
 - **`no in-process oracle`** — the file is on a mutation scope's exclusion list in
-  `stryker.scopes.json`, because no Vitest spec reaches it in-process. It would read 0%
-  for a reason that is about Vitest's reach rather than about the code, and a CRAP
-  computed from that would be a measurement of the harness.
+  `stryker.scopes.json`, for the mechanism named there, usually that no Vitest spec reaches it
+  in-process. A CRAP computed for it would say more about Vitest's reach than about the code.
 - **`implicit function — no counterpart in the coverage report`** — a class field
   initialiser or a static block. Oxlint scores both as functions; Istanbul has
   no entry for either, so there is a complexity and there is no coverage grain.
@@ -1542,7 +1550,7 @@ vault. Each run names its own tunnel (`device-check-<run id>`), so two runs on o
 `--device pixel|iphone|desktop` runs that one device, every visit of a phone, to diagnose it. Each visit's verdict is
 also set as its BrowserStack session status, and the line ends `[BrowserStack status: set]` or
 `not set`. **Before every real tap the check taps once where nothing listens and reads where it
-landed**: iOS Safari takes tap coordinates from the screen, so its top bar shifts a tap down the page;
+landed**: iOS Safari takes tap coordinates from the screen, so a tap lands above where it was asked, by the height of the top bar;
 a device that needs no correction reads zero. **If the page reloaded between the probe and its read**, the
 calibration arms once more, and a second reload is the verdict `the page reloaded during the
 calibration tap, twice`. A step that fails leaves `<device>-failed.png`, or `<device>-scriptorium-failed.png`, beside the
