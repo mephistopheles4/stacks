@@ -91,17 +91,17 @@ export function abandonedShelf(
   settings: BooksSettings,
 ): AbandonedShelf {
   const abandoned = books.filter((book) => book.status === 'abandoned').sort(compareRecency);
-  const originals = new Map(abandoned.map((book) => [book.id, book]));
-  const spineOut = (shown: readonly LibraryBook[]): ShelfRow[] =>
-    toRows(
-      shown.map((book) => ({ ...book, faceOut: false })),
-      settings,
-    );
+  // Keyed by the copy the packer is handed, never by id: two notes with one title and one ISBN share
+  // an id, and each has its own rating and dates.
+  const originals = new Map<LibraryBook, LibraryBook>(
+    abandoned.map((book) => [{ ...book, faceOut: false }, book]),
+  );
+  const spineOut = [...originals.keys()];
 
   let rows: ShelfRow[] = [];
   let kept = 0;
   while (kept < abandoned.length) {
-    const next = spineOut(abandoned.slice(0, kept + 1));
+    const next = toRows(spineOut.slice(0, kept + 1), settings);
     if (next.length > ABANDONED_ROWS) break;
     rows = next;
     kept += 1;
@@ -111,7 +111,7 @@ export function abandonedShelf(
     rows: rows.map((row) => ({
       books: row.books.map((entry) => ({
         ...entry,
-        book: originals.get(entry.book.id) ?? entry.book,
+        book: originals.get(entry.book) ?? entry.book,
       })),
     })),
     left: abandoned.length - kept,

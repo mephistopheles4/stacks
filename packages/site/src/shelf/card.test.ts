@@ -48,6 +48,22 @@ describe('the reading line', () => {
     );
   });
 
+  it('says when a book being read again was started, and never when it was last finished', () => {
+    const again = { status: 'reading', finished: '2020-01-01' } as const;
+    expect(cardModel(book({ ...again, started: '2024-05-01' })).reading).toBe(
+      'reading · started 2024-05-01',
+    );
+    expect(cardModel(book(again)).reading).toBe('reading');
+  });
+
+  it('dates an abandoned book without calling it finished', () => {
+    const left = { status: 'abandoned', started: '2024-01-01' } as const;
+    expect(cardModel(book({ ...left, finished: '2024-02-01', rating: 2 })).reading).toBe(
+      'abandoned · 2024-02-01 · ★★',
+    );
+    expect(cardModel(book(left)).reading).toBe('abandoned · started 2024-01-01');
+  });
+
   it('renders stars with no denominator — a segment nothing has ever drawn', () => {
     // `rating` is on 0 of 41 real books, so this is the one piece of the card
     // with no picture behind it. Pinned here rather than left unexercised.
@@ -103,6 +119,11 @@ describe('the object line', () => {
 
   it('shows the ISBN as a visible string in its own right', () => {
     expect(cardModel(book({ isbn: '9781603580557' })).object).toBe('9781603580557');
+  });
+
+  it('counts one page as a page', () => {
+    expect(cardModel(book({ pages: 1 })).object).toBe('1 page');
+    expect(cardModel(book({ pages: 2 })).object).toBe('2 pages');
   });
 
   it('never invents a binding for a book that declares none', () => {

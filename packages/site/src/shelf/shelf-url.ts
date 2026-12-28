@@ -59,7 +59,8 @@ import {
  */
 export function bookLimit(params: URLSearchParams): number | undefined {
   const raw = params.get('books');
-  if (raw === null) return undefined;
+  // `Number('')` is 0, so an empty value would read as `?books=0`.
+  if (raw === null || raw.trim() === '') return undefined;
 
   const requested = Number(raw);
   if (!Number.isInteger(requested) || requested < 0) return undefined;

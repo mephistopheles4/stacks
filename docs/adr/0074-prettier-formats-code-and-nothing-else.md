@@ -103,8 +103,8 @@ reformatting a note** — the fixture stops being a record of what a server said
 - **Prettier's defaults.** 348 files and **four gates red**, against 91 files and
   none. 3.5× the diff to break the things this configuration is shaped around.
 - **Excluding only `docs/` rather than all Markdown.** Also measured green, at
-  122 files. It reformats `.claude/skills/phase-gate/SKILL.md`, which no gate
-  reads as text.
+  122 files. It reformatted a skill's page (since deleted), which no gate
+  read as text.
 - **`prettier-plugin-astro`.** It closes the one hole this configuration leaves
   and it **arms a trap in the same move**: formatting `.astro` splits a
   three-element bootstrap guard across five lines, and G7 (`astro-no-logic`)

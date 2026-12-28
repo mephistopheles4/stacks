@@ -4,7 +4,7 @@ Ten one-shot URL probes, built to bisect the crash above, are now controls you
 move while looking at the shelf — plus every light, tone mapping and exposure,
 bloom, the materials and the room. Charted as a wayfinder map with eight
 tickets; all eight closed. Three of them were research and their answers are in
-[`docs/research/`](../research/), which is new.
+[`docs/research/`](https://github.com/mephistopheles4/stacks/tree/70eaff7141dab9f8eef50a2a7268bf145f0adde0/docs/research/), which is new.
 
 **The panel's entire contract is that a control must not lie**, which is this
 file's oldest rule about instruments applied to a slider. Every row carries a

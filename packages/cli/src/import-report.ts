@@ -24,6 +24,15 @@ export function importSummary(result: ImportResult, options: { dryRun?: boolean 
   return lines;
 }
 
+/** How many books an export holds, and how many of its records name no title and are left out. */
+export function foundLines(data: unknown, books: number): string[] {
+  const leftOut = Array.isArray(data) ? data.length - books : 0;
+  return [
+    `${books} book(s) in the export`,
+    ...(leftOut > 0 ? [`${leftOut} record(s) left out: no title`] : []),
+  ];
+}
+
 export function outcomeLines(outcome: ImportOutcome): string[] {
   switch (outcome.kind) {
     case 'added':
