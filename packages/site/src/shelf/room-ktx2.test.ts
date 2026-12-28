@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KTX2_WASM_URL, KTX2_WORKER_URL } from './room-codec.ts';
 import {
   ktx2Options,
+  ktx2Textures,
   KTX2_STALL_MS,
   ownWorkerTextures,
   type Ktx2Members,
@@ -94,6 +96,67 @@ describe('the room’s own wiring', () => {
     expect(options.wasmUrl).toBe(KTX2_WASM_URL);
     expect(started).toEqual([KTX2_WORKER_URL]);
     expect(started[0]).not.toMatch(/^blob:/);
+  });
+});
+
+describe('the loader a room is given', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('starts our worker on the transcoder’s bytes, and answers with the GPU’s own formats', async () => {
+    const wasm = new Uint8Array([0, 97, 115, 109]);
+    const fetched: string[] = [];
+    vi.stubGlobal('fetch', (request: Request | string) => {
+      fetched.push(new URL(typeof request === 'string' ? request : request.url).pathname);
+      return Promise.resolve(new Response(wasm));
+    });
+    vi.stubGlobal('ProgressEvent', class {});
+    // Node's `Request` takes no path without a host, as a page's does.
+    const Native = Request;
+    vi.stubGlobal(
+      'Request',
+      class extends Native {
+        constructor(url: string, init?: RequestInit) {
+          super(new URL(url, 'http://shelf.test'), init);
+        }
+      },
+    );
+    const started: FakeWorker[] = [];
+    vi.stubGlobal(
+      'Worker',
+      class extends FakeWorker {
+        constructor(url: string) {
+          super(url);
+          started.push(this);
+        }
+      },
+    );
+    const init = vi.spyOn(KTX2Loader.prototype, 'loadAsync').mockImplementation(async function (
+      this: KTX2Loader,
+    ) {
+      const loader = this as unknown as Ktx2Members & {
+        workerPool: { postMessage(message: unknown, transfer: Transferable[]): Promise<unknown> };
+      };
+      await loader.init();
+      void loader.workerPool.postMessage({ type: 'transcode' }, []);
+      return {} as THREE.CompressedTexture;
+    });
+    const renderer = {
+      extensions: { has: (name: string) => name === 'WEBGL_compressed_texture_etc' },
+    } as unknown as THREE.WebGLRenderer;
+
+    await ktx2Textures(new THREE.LoadingManager(), renderer).load('wall.ktx2');
+    init.mockRestore();
+
+    expect(fetched).toEqual([KTX2_WASM_URL]);
+    expect(started.map((worker) => worker.url)).toEqual([KTX2_WORKER_URL]);
+    const first = started[0]?.posted[0]?.message as {
+      config: Record<string, boolean>;
+      transcoderBinary: ArrayBuffer;
+    };
+    expect(first.config).toMatchObject({ etc2Supported: true, astcSupported: false });
+    expect([...new Uint8Array(first.transcoderBinary)]).toEqual([...wasm]);
   });
 });
 
@@ -218,6 +281,20 @@ describe('a failure rejects the load and never leaves it pending', () => {
         () => (state = 'rejected'),
       );
       await vi.advanceTimersByTimeAsync(KTX2_STALL_MS * 4);
+      expect(state).toBe('pending');
+    });
+
+    it('is not asked of a later worker: once one has answered, KTX2 is kept', async () => {
+      vi.useFakeTimers();
+      const h = harness();
+      await h.loader.init();
+      (h.startWorker() as FakeWorker).emit('message');
+      h.startWorker(); // busy with a large texture, and silent
+
+      h.loadAsync.mockReturnValue(new Promise(() => undefined));
+      let state = 'pending';
+      h.textures.load('large.ktx2').catch(() => (state = 'rejected'));
+      await vi.advanceTimersByTimeAsync(KTX2_STALL_MS * 2);
       expect(state).toBe('pending');
     });
 

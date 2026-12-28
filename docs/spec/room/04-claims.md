@@ -18,7 +18,7 @@ What must stay true of the default page's room and bookcase, each with the test 
 
 ## Loading and failing
 
-**C7.** The loading screen lifts when the last texture asked for is reported settled. Test: [`packages/site/src/shelf/room-loading.test.ts`](../../../packages/site/src/shelf/room-loading.test.ts), "lifts only once the last texture is applied, never on a fetch". That a texture is reported when it is applied or has failed, and not when it is fetched, is held by no test.
+**C7.** The loading screen lifts when the last texture asked for is reported settled. Test: [`packages/site/src/shelf/room-loading.test.ts`](../../../packages/site/src/shelf/room-loading.test.ts), "lifts only once the last texture is applied, never on a fetch". A texture is reported when it is applied or has failed, and not when it is fetched. Test: [`packages/site/src/shelf/room-assets.test.ts`](../../../packages/site/src/shelf/room-assets.test.ts), "waits for the last texture to be on its piece", "does not wait for a texture that failed in both sets, and names it".
 
 **C8.** A GLB that fails to fetch or parse, or a load that has not settled after 60 seconds, leaves the plain shelf and exactly one warning. Test: [`packages/site/src/shelf/room-load.test.ts`](../../../packages/site/src/shelf/room-load.test.ts), "draws the plain shelf, with one warning, when the GLB fails to fetch or parse", "counts a load that never settled as failed after 60 seconds, however far it got".
 
