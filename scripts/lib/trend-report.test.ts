@@ -414,11 +414,11 @@ describe('the refusal', () => {
     expect(text).toContain('no sample at all in the 12 newest record(s) read');
   });
 
-  it('says the bootstrap expired, and that it expired on a date', () => {
-    const text = renderRefusal({ kind: 'never', days: 4 }, NOW, { kind: 'unreachable' }, 0);
+  it('says no record has arrived, rather than calling an empty store stale', () => {
+    const text = renderRefusal({ kind: 'never' }, NOW, { kind: 'unreachable' }, 0);
 
-    expect(text).toContain('no metrics record has arrived, 4 days after');
-    expect(text).toContain('dead pipe');
+    expect(text).toContain('no metrics record has arrived');
+    expect(text).not.toContain('the trend record is stale');
   });
 
   it('states which flags clear it, which is none that publish', () => {
