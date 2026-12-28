@@ -59,9 +59,9 @@ it is expected to hold. That is an inference, not a measurement.
 
 **Nothing counts the readers on a rendered page.**
 [`shadow-receivers.test.ts`](../../packages/site/src/shelf/shadow-receivers.test.ts)
-checks the shield on a built hardback, and
-[`gates.md`](../gates.md#g61--the-configuration-that-survived-not-survival)
-keeps how the retired counter, G61, worked.
+checks the shield on a built hardback. The counter that read a rendered page,
+G61, is retired, and how it worked is in
+[the checks guide as it stood at `a4c7d011`](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/gates.md#g61--the-configuration-that-survived-not-survival).
 
 ## Context
 

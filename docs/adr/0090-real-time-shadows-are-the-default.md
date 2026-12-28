@@ -207,6 +207,6 @@ the same level. The default page drops one texture and one draw a shelf: 69 →
 - **2026-12-28** — Accepted, and brought up to date (STACKS-67). It had said
   "proposed" while every visitor ran it. ADR-0016, which painted every shadow, is
   deleted: how the painted shading works, why the map is not drawn every frame
-  and the owner's rule from August moved here. The section on G61 went with the
-  gate, and `docs/gates.md` keeps how it worked. The README's picture has been
+  and the owner's rule from August moved here. The section on G61 went with the gate;
+  ADR-0088 links how it worked. The README's picture has been
   made again since.
