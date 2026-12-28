@@ -76,6 +76,68 @@ const GUARDED = [
   'cat <<EOF\nx\nEOF\npnpm test',
 ];
 
+// More of C1: a run is still seen when something else on the call has to be
+// read past first. The text before it is what each group is about.
+const SEEN_AFTER: Readonly<Record<string, readonly string[]>> = {
+  'a quoted word': [
+    "echo 'done'; pnpm test",
+    'git commit -m "a # b" && pnpm test',
+    '"pnpm" test',
+    "git commit -m '\nbody\n'\npnpm test",
+  ],
+  'another command': [
+    'git status\nls\npnpm test',
+    'pnpm --version && pnpm test',
+    'echo 1 | node; pnpm test',
+    'sort < in.txt\npnpm test',
+    'npm view x@2\npnpm test',
+    "# don't watch\npnpm test",
+  ],
+  'a setting or an option': [
+    'FOO=1; pnpm test',
+    'CI=true vitest run',
+    'timeout 10m pnpm test',
+    'pnpm --loglevel error test',
+    'pnpm --workspace-concurrency 1 test',
+  ],
+  'a shell word that opens a command': [
+    'for i in 1 2 3; do pnpm test; done',
+    'if pnpm test; then echo ok; fi',
+    'if true; then pnpm test; elif pnpm lint; then echo; else pnpm build; fi',
+    'if a; then b; elif pnpm test; then c; fi',
+    'if a; then b; else pnpm test; fi',
+    'while ! pnpm test; do sleep 1; done',
+    'until pnpm vitest run x; do sleep 1; done',
+    '! pnpm test',
+  ],
+  'other white space': ['if ($true) {\n\tpnpm test\n}', 'pnpm test\r\n', 'if ($true) { pnpm test}'],
+};
+
+const SEEN_AFTER_IN_BASH = [
+  'git commit -m "use \\`x\\`" && pnpm test',
+  'echo "today: `date`"; pnpm test',
+  'echo "cost: \\$"; pnpm test',
+  'echo "C:\\\\"; pnpm test',
+  "echo it\\'s; pnpm test",
+  'echo 5\\"; pnpm test',
+  'grep x <<< "$a"\npnpm test',
+  'echo "5\\" wide"; pnpm test',
+  "cat <<EOF\nit's\nEOF\npnpm test",
+  "cat << EOF\nit's\nEOF\npnpm test",
+  "cat <<'EOF' > f\nit's\nEOF\npnpm test",
+  'cat <<"EOF" > f\nit\'s\nEOF\npnpm test',
+  "cat <<-EOF\n\t\tit's\n\t\tEOF\npnpm test",
+  "cat <<EOF\r\nit's\r\nEOF\r\npnpm test",
+];
+
+const SEEN_AFTER_IN_POWERSHELL = [
+  'Write-Host "5`" wide"; pnpm test',
+  "git commit -m @'\nit's done\n'@; pnpm test",
+  'git commit -m @"\n5" wide\n"@; pnpm test',
+  "npm view x@'^1.0'\npnpm test",
+  '<# a note #> pnpm test',
+];
+
 // C4: never refused, and the probe never runs for them.
 const PASSES = [
   'athanor run',
@@ -117,6 +179,8 @@ const PASSES = [
   'pnpm test:e2e',
   'git commit -m "pnpm test"',
   "git commit -m 'pnpm build'",
+  'git commit -m "if so, do pnpm test"',
+  "athanor run -- bash -lc 'pnpm test'",
   'git commit -m "say \\"hi\\" then pnpm test"',
   "git commit -F - <<'EOF'\npnpm test\nEOF",
   "gh issue comment 1 --body @'\npnpm test\n'@",
@@ -154,9 +218,14 @@ const FULL_MUTATION = [
   'node_modules/.bin/stryker run',
   'pnpm mutation:run # --host-fallback=athanor exited 125',
   'npx @stryker-mutator/core run',
+  'npx @stryker-mutator/core@9.6.1 run',
+  'CI=true stryker run',
   'pnpm dlx @stryker-mutator/core run',
   'node node_modules/@stryker-mutator/core/bin/stryker.js run',
   'athanor run -- pnpm mutation:run',
+  "athanor run -- bash -c 'pnpm mutation:run'",
+  "athanor run -- bash -lc 'pnpm mutation:run'",
+  'for i in 1 2; do pnpm mutation:run; done',
   'athanor run --untracked -- npx stryker run',
   "athanor run -- sh -c 'pnpm exec stryker run >&2 && cat artifacts/stryker/current/mutation.json'",
   'athanor run -- pnpm exec stryker run --incremental',
@@ -180,6 +249,25 @@ describe('C1: a guarded host run is refused while athanor works', () => {
       });
     }
   }
+
+  for (const tool of ['Bash', 'PowerShell'] as const) {
+    for (const [what, commands] of Object.entries(SEEN_AFTER)) {
+      it(`${tool}: sees a run after ${what}`, async () => {
+        for (const command of commands) {
+          expect(await ask(command, { tool }), command).toEqual({ reason: REFUSAL });
+        }
+      });
+    }
+  }
+
+  it('sees a run after a here-document, a here-string or a comment block', async () => {
+    for (const command of SEEN_AFTER_IN_BASH) {
+      expect(await ask(command), command).toEqual({ reason: REFUSAL });
+    }
+    for (const command of SEEN_AFTER_IN_POWERSHELL) {
+      expect(await ask(command, { tool: 'PowerShell' }), command).toEqual({ reason: REFUSAL });
+    }
+  });
 
   it('joins a line continuation in the shell that has one', async () => {
     expect(await ask('pnpm \\\ntest')).toEqual({ reason: REFUSAL });
@@ -218,6 +306,7 @@ describe('C3: the fallback comment', () => {
       'pnpm test # --host-fallback=   ',
       'pnpm test # --host-fallback=""',
       "pnpm test # --host-fallback=' '",
+      "pnpm test # --host-fallback='  '",
     ]) {
       expect(await ask(command), command).toEqual({ reason: REFUSAL });
     }
@@ -225,6 +314,9 @@ describe('C3: the fallback comment', () => {
 
   it('does not reach a run on another line', async () => {
     expect(await ask('echo x # --host-fallback=y\npnpm test')).toEqual({ reason: REFUSAL });
+    expect(await ask('echo x # --host-fallback=y\npnpm test # a note')).toEqual({
+      reason: REFUSAL,
+    });
   });
 
   it('counts only inside a comment', async () => {

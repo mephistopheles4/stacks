@@ -161,8 +161,8 @@ function importedTip(cwd: string): string | undefined {
  * to tell them apart
  * ([ADR-0060](../../docs/adr/0060-the-deploy-reads-the-mirror-and-the-probe-never-moves-it.md)).
  *
- * `undefined` when no sync has imported anything: the dated bootstrap has an answer
- * for that and a staleness bound does not.
+ * `undefined` when no sync has imported anything, which the deploy refuses as an
+ * empty record.
  */
 export function storedRecords(cwd: string = REPO_ROOT): FetchedRecord | undefined {
   const tip = importedTip(cwd);
