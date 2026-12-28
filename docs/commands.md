@@ -41,7 +41,7 @@ here**: every session has to know it, and a rule with two homes drifts
 - [`pnpm trend:sync` — the reading half, and surface D](#pnpm-trendsync--the-reading-half-and-surface-d)
   - [The page you actually read](#the-page-you-actually-read)
   - [Setup: Docker, and nothing else](#setup-docker-and-nothing-else)
-  - [What it refuses, and the one flag](#what-it-refuses-and-the-one-flag)
+  - [What stops it, and the one flag](#what-stops-it-and-the-one-flag)
   - [Surface D — the edge check between deploys](#surface-d--the-edge-check-between-deploys)
 - [`pnpm lint:md` and `pnpm lint:md:fix` — the Markdown gate, and why its fix is allowlisted](#pnpm-lintmd-and-pnpm-lintmdfix--the-markdown-gate-and-why-its-fix-is-allowlisted)
 - [`pnpm toc` — the tables of contents](#pnpm-toc--the-tables-of-contents)
@@ -418,13 +418,13 @@ bound, checked **per series**: one going quiet while the others stay healthy is
 the failure the record exists to expose, and an aggregate check cannot see it. A
 gated series with **no sample at all** refuses exactly as a stale one does.
 
-**Deploy reads the local store** — the `metrics` branch as `pnpm trend:sync` last
-fetched it, never a fresh fetch — which is what makes the sync the route past the
-refusal. A stale store has two causes wearing one face, so the refusal spends
-**one anonymous fetch of the branch tip** and says which it is: *newer rows on the
-branch* means run `trend:sync`, *a branch no fresher* means the nightly has
-stopped, with the Actions link. That fetch writes its own ref and never moves the
-mirror, or a second `deploy:site` would clear the refusal by being run twice —
+**Deploy judges what the last good sync imported**, named by the main checkout's
+`.trend/state.json`, so the sync is the route past the refusal. A stale store has two
+causes wearing one face, so the refusal spends **one anonymous fetch of the branch
+tip** and says which it is: *newer rows on the branch* means the sync has stopped, so
+run `trend:sync`; *a branch no fresher* means the nightly has stopped, with the
+Actions link. No fetch changes what was imported, so running `deploy:site` twice
+never clears the refusal —
 [ADR-0060](adr/0060-the-deploy-reads-the-mirror-and-the-probe-never-moves-it.md).
 
 **No flag clears it**, and `--check-only` reports instead of refusing: it uploads
@@ -585,13 +585,13 @@ a refusal says the login may lack a Workers Observability scope.
   a sampled outcome count prints with `, sampled` and does not refuse. A refused day
   writes nothing, prints its status only, and is read again by the next run.
 - **`--record`** also writes each day to `.trend/local/<day>-ask.prom`, which
-  `pnpm trend:sync` imports, and the Ask page in Grafana draws. It refuses from a linked
+  the next sync imports, and the Ask page in Grafana draws. It refuses from a linked
   worktree, since that checkout's `.trend/` goes with it, and never rewrites a day.
   ⚠️ **Pass it only after the owner's first check has passed**: one day's Neurons are
   within 5% of the `stacks-ask` gateway's own cost for that day and not above it, and one
   stored log line, read in full, holds nothing a visitor sent. No run of that check is
   recorded yet. The shape is Cloudflare's documented one, corrected by the first deployed
-  day's replies. **To undo a record**, delete its file and run `pnpm trend:sync --rebuild`;
+  day's replies. **To undo a record**, delete its file, and the next sync drops it;
   it can be written again only while its logs are kept.
 - **`--day YYYY-MM-DD`** reads that one day alone, and refuses one that has not ended an
   hour ago or is no longer whole. Use it with `--record` to leave out a day the logs hold
@@ -1089,7 +1089,7 @@ point holds the four whole-tree counts at each commit's landing time, and
 nothing else from jscpd's report, so no commit message reaches the file. Run it
 by hand, on the host. It takes about a minute, and a rerun at the same jscpd
 writes the same bytes. The file is committed and reviewed as a diff, and
-`pnpm trend:sync` puts it on the trend page. See
+the sync puts it on the trend page once it is on `main`. See
 [ADR-0126](adr/0126-the-duplication-backfill-is-a-committed-file.md).
 
 ### Suppression blocks
@@ -1158,72 +1158,60 @@ cost only grows.
 
 ## `pnpm trend:sync` — the reading half, and surface D
 
-**One command, run by hand, when you want to look.** It fetches the `metrics`
-branch, imports every record this machine has not seen into a local Prometheus,
-asks the live origin what it is serving, and restarts the store. Run it twice and
-the second run imports nothing **from the branch** — the store records what it
-holds by filename, so a merge and a nightly landing in the same second both
-survive. The probe is deliberately not idempotent: each run asks the origin
-again, so the only record a second run adds is surface D's own.
+**The trend page syncs by itself.** A small container, `stacks-sync`, fetches the
+`metrics` and `survivors` branches every 15 minutes, rebuilds the local Prometheus
+from them and goes back to sleep. It starts whenever Docker does. Nobody types a
+command to see last night's numbers.
 
-**It also imports the renovation markers**, which are the orange vertical lines
-on the page. They are rendered from `renovations.json` in the repository rather
-than read off the branch — a renovation is a repository fact, so CI emits none —
-and the store remembers them **by a digest of the document** rather than by
-filename, because that one document is rewritten where a record is immutable.
-So an unchanged file re-imports nothing, and an appended entry re-imports the
-whole set once. ⚠️ **An entry appended on a day no nightly ran still syncs**: it
-is the one thing that can make an otherwise empty import worth doing, and taking
-the *nothing new* path would leave the page with no line at the moment the
-counting rule changed. `--rebuild` re-imports them with everything else.
+**Run `pnpm trend:sync` by hand to set it up or to repair it**, from the main
+checkout. It creates the three containers or replaces one that differs, asks the live
+site what it is serving, asks the sync for a round now and says how that went. Running
+it again is safe.
 
-**It also renders the duplication backfill** from the committed
-`jscpd.history.json` into `.trend/local/1787677348-history.prom`, under series
-names of its own (`stacks_backfill_duplication_tree_*`) that no ratchet reader
-matches ([ADR-0126](adr/0126-the-duplication-backfill-is-a-committed-file.md)).
-The record is imported once by name, like any local row.
+**Two tiles at the top of the page say whether to believe the rest:**
 
-- **A missing or unreadable file only warns.** The sync carries on with the
-  branch's records, because a broken data file must not keep the nightly off
-  the page.
-- ⚠️ **It refuses when the file changed after the store imported it**, because
-  a changed value at the same timestamp cannot be undone by adding blocks.
-  `--rebuild` is the way back.
-- ⚠️ **It refuses when `.trend/local/` holds a history record under any other
-  name.** Delete the stray one, then `--rebuild`.
-- ⚠️ **A revert does not reach a store that already holds it.** The full
-  rollback is a revert, then deleting `.trend/local/1787677348-history.prom`,
-  then `pnpm trend:sync --rebuild`.
+| Tile | What it says |
+| --- | --- |
+| *Last good sync* | how long ago everything on the page was brought in. Red past one hour. The page works this out itself, so it goes on growing when the sync has died |
+| *Sync problem* | *None*; *The last sync failed*, where the old numbers stay up; or which branch was rewritten, where the sync has stopped until you answer |
 
-See
-[ADR-0085](adr/0085-a-renovation-is-declared-and-the-window-may-survive.md).
+With no internet, a round changes nothing and only the age grows.
+`docker logs stacks-sync` has the reason for anything else.
 
-**It also asks the ratchet's tightening question**, so a tightenable bound
-reaches you on a day with no deploy. The answer is the same `askTightenings`
-call the `deploy:site` print makes, over the same reads, written as a local
-`-ratchet.prom` row and drawn as the last panel on the page. A row is written
-only when the asks change — the store remembers a digest of them — so a sync
-with nothing new still imports nothing. Each row says *every* ask at that sync,
-an empty one included, so a bound you have tightened drops off the page at the
-next sync. It asks only: it refuses, files and edits nothing
-([ADR-0111](adr/0111-the-ratchet-asks-to-tighten-in-a-print.md)).
+**Every round rebuilds the whole store**, in about a second, from:
 
-**No laptop cron and no daemon.** A second scheduled thing that can silently stop
-is the failure class this design spends its budget containing, and this one would
-leave no Actions history to inspect afterwards. The cost is stated rather than
-hidden: nothing arrives until you ask.
+- every record on the `metrics` branch, and the newest nights on `survivors`
+- `.trend/local/`, the rows only this machine has: surface D's, and
+  `pnpm ask:status --record`'s
+- the renovation markers in `renovations.json`, the orange vertical lines
+  ([ADR-0085](adr/0085-a-renovation-is-declared-and-the-window-may-survive.md))
+- the duplication backfill in `jscpd.history.json`, under series names of its own that
+  no ratchet reader matches
+  ([ADR-0126](adr/0126-the-duplication-backfill-is-a-committed-file.md))
+- the ratchet's tightening question, so a bound you could tighten reaches you on a day
+  with no deploy ([ADR-0111](adr/0111-the-ratchet-asks-to-tighten-in-a-print.md))
+
+So a changed or reverted file shows its new form at the next round, and nothing has to
+be remembered or cleared. ⚠️ **A part that can't be read fails the whole round**: the
+old numbers stay and the tile says so, because leaving the part out would take its line
+off the page with nothing said.
+
+**The container runs the code on `main`**, from a clone of its own, so a merged change
+to the sync or to a page arrives by itself. It holds no secret, publishes no port, and
+sees `.trend/` and nothing else of the computer. ⚠️ **It has no `node_modules`**, so
+nothing `scripts/trend-sync.ts` loads may come from a package; G36 (`trend-layer`)
+checks that. A change to the loop or the image itself needs `pnpm trend:sync` once.
 
 **Replay is the point.** A hosted Prometheus rejects samples more than two hours
-behind the newest for that series; a git record has no such window, so a sync
-after two weeks away replays all fourteen days. *No history when the machine is
-off* is a weakness of the **store**, never of the **record**.
+behind the newest for that series. A git record has no such window, so a computer that
+was off for two weeks shows all fourteen days at its first round.
 
 ### The page you actually read
 
-**<http://localhost:3000/d/stacks-trend-layer>**, and the sync brings it up. It is
-a second pinned container, `stacks-grafana`, provisioned **read-only from
-[`grafana/`](../grafana) in this repository** — one datasource, one dashboard,
-`allowUiUpdates: false`, nothing mounted for it to write to.
+**<http://localhost:3000/d/stacks-trend-layer>**. It is a pinned container,
+`stacks-grafana`, provisioned **read-only from [`grafana/`](../grafana) on `main`**,
+through the sync's clone, with `allowUiUpdates: false` and nothing mounted for it to
+write to.
 
 **Read panel 1 before panel 2, and the page says so at the top.** Panel 1 asks
 *is this real*: the per-scope delta since the previous run, the **PR window**, and
@@ -1234,7 +1222,7 @@ against its own history, never against a target line. There is **no confidence
 figure** anywhere on it, and the refusal is written on the page rather than only
 in the record. See [ADR-0062](adr/0062-the-dashboard-is-provisioned-from-the-repo.md).
 
-**Editing the page means editing `grafana/dashboards/trend-layer.json`.** A layout
+**Editing the page means merging a change to `grafana/dashboards/trend-layer.json`.** A layout
 dragged around in the browser reverts on the next provisioning reload, by design:
 the panel order is a design rule, and a rule that can be dragged is a rule nothing
 holds.
@@ -1246,50 +1234,46 @@ break. Give a new chart the same value: with `false`, runs a day apart draw as
 dots. The duplication backfill alone joins every gap, because a gap there means
 no commit landed.
 
-**Grafana's own analytics, update checks and news feed are switched off**, because
+**Everything Grafana would ask of the internet by itself is switched off**, because
 the whole layer rests on nothing derived from your reading leaving the machine.
 
 ### Setup: Docker, and nothing else
 
-The store is a container this command creates on first run — `stacks-prometheus`,
-serving <http://localhost:9090>, with its data and the sync's state under
-`.trend/` (gitignored). The dashboard is the second, and both sit on a
-`stacks-trend` network so Grafana can reach the store by name. **Both bind to
-`127.0.0.1`**, because *nobody else can see it* is one of the two honest costs
-this design accepts for a localhost store — a property to keep rather than a
-phrase. **The backfill tool and the server come from the same pinned image
-deliberately**: `promtool` writes TSDB blocks and Prometheus reads
-them, and a version disagreement between the two surfaces as *the sync worked and
-the dashboard is empty*. A `promtool` on your PATH is deliberately not used. See
+The first run creates all three containers: `stacks-prometheus`, the store, at
+<http://localhost:9090>; `stacks-sync`; and `stacks-grafana`, the page. They share a
+network and a Docker volume, both named `stacks-trend`. **Both ports bind to
+`127.0.0.1`**, because the page has no login. The volume holds the store and the
+sync's clone, and losing it costs one round. The checkout's `.trend/` (gitignored)
+holds what a round can't fetch again: `local/`, and `state.json`, which says what was
+imported.
+
+**The backfill tool and the server come from the same pinned image.** `promtool`
+writes blocks and Prometheus reads them, and a version disagreement surfaces as *the
+sync worked and the dashboard is empty*. See
 [ADR-0058](adr/0058-the-trend-store-is-a-container.md).
 
-⚠️ **A container is reused only when its image *and* its mount match.** A
-`stacks-prometheus` left by another checkout of this repo keeps that checkout's
-`.trend/`, so the sync would write blocks here and Prometheus would serve there.
-`pnpm worktree` makes two checkouts on one machine the ordinary case, and the
-container name is global to the Docker daemon. A mismatch recreates the container
-and says which path it was serving.
+⚠️ **A container is reused only when everything it was created with matches**: image,
+mounts, ports, settings, arguments and restart rule. `docker start` applies none of
+those, so one made by an older version would go on as it was. A mismatch recreates it
+and says why.
 
-If Docker is not answering, the command says so and imports nothing. The next run
-imports those records instead: the store's state advances only after a backfill
-succeeds.
+**A linked worktree is refused.** The page belongs to the main checkout, whose
+`.trend/` outlives a worktree.
 
-### What it refuses, and the one flag
+### What stops it, and the one flag
 
-**A rewritten `metrics` branch.** The sync remembers the tip it last imported and
-refuses when that tip is no longer an ancestor of the branch. It is
-tamper-**evident** and not tamper-proof — nothing can stop a force-push to an
-unprotected branch — and what it buys is that the store never silently mirrors a
-history that changed underneath it. `pnpm trend:sync --rebuild` is the deliberate
-answer once you know what happened: it drops the local blocks and replays the
-branch as it now stands, plus every surface-D row, which only this machine has.
+**A rewritten branch.** The sync remembers the tips it last imported and imports
+nothing when one is no longer an ancestor of its branch. Nothing can stop a force-push
+to an unprotected branch; this makes it show. The old numbers stay up meanwhile. Find
+out what happened first. `pnpm trend:sync --rebuild` then forgets both tips and accepts
+the branches as they stand. A damaged `.trend/state.json` stops the sync the same way.
 See [ADR-0059](adr/0059-the-sync-refuses-a-rewritten-record.md).
 
 ### Surface D — the edge check between deploys
 
 `deploy:site` asks the origin what it is serving **at** a deploy; D asks the same
-question **between** deploys, and it is folded in here rather than scheduled in
-CI. That is a fact rather than a preference: the expected build stamp is
+question **between** deploys, each time you run `pnpm trend:sync` by hand. Neither CI
+nor the sync container can ask it. That is a fact rather than a preference: the expected build stamp is
 `sha256(index.html + library.json)` and `library.json` is built from the real
 vault, which is not in the repo, **so CI can never compute it.** It could only be
 told, which costs a token and breaks the property that no secret exists anywhere
@@ -1733,7 +1717,7 @@ Facts about the machines and services this repository runs on. What is open or i
 | **A Stryker run that crashes leaves its sandbox behind** | ℹ️ `cleanTempDir: true` cleans after a run that *completes*; a failed one leaves a 3 MB `.stryker-tmp/sandbox-*`. Gitignored, so nothing notices: delete it by hand. It cannot pollute `pnpm test`: `vitest.config.ts`'s includes are anchored at `packages/` and `gates/` |
 | **`promtool` rejects a naive concatenation of two `.prom` files, and the whole file dies** | ⚠️ `# EOF` terminates an OpenMetrics document, so a second document after it is *"unexpected data after # EOF"* and **no block is written**. Strip `# EOF` from all but the last file and the blocks ingest with timestamps intact; that is the join `trend:sync` does ([#158](https://github.com/mephistopheles4/stacks/issues/158)) |
 | **CRLF anywhere in a `.prom` file is a parse error** | ⚠️ *"invalid metric type \"gauge\r\""*, met by concatenating records with PowerShell's `Set-Content`. The emitter writes a bare LF |
-| **`promtool` comes out of the Prometheus image, and needs `--entrypoint`** | ℹ️ the image's entrypoint is `prometheus`, so the backfill is `docker run --rm --entrypoint promtool prom/prometheus:<tag> tsdb create-blocks-from openmetrics …`. `pnpm trend:sync` takes both halves from one pinned tag on purpose ([ADR-0058](./adr/0058-the-trend-store-is-a-container.md)): a `promtool` that disagrees with the server about block format fails as *the sync worked and the dashboard is empty*. ⚠️ Set `--storage.tsdb.retention.time` too: the default is 15 days and would delete a fourteen-day replay hours after it landed |
+| **`promtool` comes out of the Prometheus image, and needs `--entrypoint`** | ℹ️ the image's entrypoint is `prometheus`, so by hand it is `docker run --rm --entrypoint promtool prom/prometheus:<tag> tsdb create-blocks-from openmetrics …`. The sync's image copies `promtool` out of the same pinned tag on purpose ([ADR-0058](./adr/0058-the-trend-store-is-a-container.md)): a `promtool` that disagrees with the server about block format fails as *the sync worked and the dashboard is empty*. ⚠️ Set `--storage.tsdb.retention.time` too: the default is 15 days and would delete a fourteen-day replay hours after it landed |
 | **Actions minutes are free here** | ℹ️ `mephistopheles4/stacks` is public, and Actions on standard runners in a public repository has no minute quota. ⚠️ That is a property of the repository's visibility: made private, the nightly costs ~750 min/month against the 3,000 allowance on Pro, and the cadence becomes a real decision. `mutation-run-runtime` is the series that would price it |
 | **A GitHub Actions `schedule:` only fires from the default branch** | ℹ️ `.github/workflows/metrics.yml`'s nightly, and `workflow_dispatch` on it, cannot be observed from a pull-request branch: the file has to be on `main` first. The emitter half is testable locally; the workflow half is observed after merge, by dispatch |
 | **A check that only executes on `main` is a check no pull request can prove** | ⚠️ G17 (`deploy-branch`)'s real-checkout arm has a pull-request twin through a designed stop, and what stays `main`-only is the one decision `--any-branch` skips. The mechanism and what to do on a red `main` are on G17's row in [`gates.md`](gates.md) |

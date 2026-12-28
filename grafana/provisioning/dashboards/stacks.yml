@@ -16,5 +16,6 @@ providers:
     allowUiUpdates: false
     updateIntervalSeconds: 30
     options:
-      path: /etc/grafana/dashboards
+      # The sync's own clone of `main`, so a merged change to a page arrives by itself.
+      path: /stacks/repo/grafana/dashboards
       foldersFromFilesStructure: false

@@ -42,6 +42,8 @@
  * See docs/gates.md, row G36 (trend-layer).
  */
 
+import { stripTypeScriptTypes } from 'node:module';
+import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   METRIC_PREFIXES,
@@ -338,5 +340,41 @@ describe('G36 — the record says whether the run that wrote it worked', () => {
       .filter((line) => !/ 1755600000$/.test(line));
 
     expect(undated, `samples carrying no timestamp: ${undated.join('; ')}`).toEqual([]);
+  });
+});
+
+/**
+ * What one file loads when it runs, read off the code Node is left with once it has
+ * stripped the types. Stripping throws on an enum or a parameter property, which need
+ * a compiler the sync's container does not have.
+ */
+function loadedBy(path: string): string[] {
+  const code = stripTypeScriptTypes(readRepoFile(path));
+  const statement = /^\s*(?:import|export)\b(?:[^'";]*?\bfrom)?\s*(['"])(.+?)\1/gm;
+  const call = /\bimport\(\s*(['"])(.+?)\1/g;
+  return [...code.matchAll(statement), ...code.matchAll(call)].map((match) => match[2] ?? '');
+}
+
+describe('G36 — the sync runs in a clone with no install', () => {
+  it('sees a package behind each way of loading one', () => {
+    // Without this, a pattern that stopped matching would report no packages.
+    expect(loadedBy('gates/trend-layer.test.ts')).toContain('vitest');
+    expect(loadedBy('packages/core/src/covers/sharp.ts')).toContain('sharp');
+  });
+
+  const files = ['scripts/trend-sync.ts'];
+  const packages: string[] = [];
+  for (const file of files) {
+    for (const target of loadedBy(file)) {
+      if (target.startsWith('.')) {
+        const path = posix.join(posix.dirname(file), target);
+        if (!files.includes(path)) files.push(path);
+      } else if (!target.startsWith('node:')) packages.push(`${file} loads ${target}`);
+    }
+  }
+
+  it('loads nothing but Node and files of this repository', () => {
+    expectFound(files, 'files the sync loads', 15);
+    expect(packages, 'the sync container has no node_modules').toEqual([]);
   });
 });

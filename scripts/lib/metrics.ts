@@ -36,6 +36,7 @@ import type { Counts } from './complexity.ts';
 import type { AllCounts, DuplicationCounts } from './duplication.ts';
 import type { History, HistoryPoint } from './duplication-history.ts';
 import type { EdgeAnswer } from './edge-probe.ts';
+import { SYNC_PROBLEMS, type StoreState } from './trend-state.ts';
 import type { Ask } from './floors.ts';
 import type { Renovation } from './renovations.ts';
 
@@ -76,6 +77,8 @@ export const METRIC_PREFIXES = {
   backfill: 'stacks_backfill_',
   /** `pnpm ask:status --record`'s daily totals: local only, never on the branch. */
   ask: 'stacks_ask_',
+  /** When the dashboard last synced, and what stopped it: local only, one sample a round. */
+  sync: 'stacks_sync_',
 } as const;
 
 /** The series, and the whole of what this record carries as a trend. */
@@ -1106,12 +1109,10 @@ export function renderAskDay(totals: DayTotals, at: number): string {
  * The tightening clause as a series, for the trend page (#463). Written by
  * `pnpm trend:sync` on this machine only, like surface D, and never by CI.
  *
- * **Every sample's value is the moment of the sync that wrote it**, and the
- * marker carries the same value whether anything is asked or not. The page
- * keeps the asks whose value equals the newest marker's, so an ask that stopped
- * — the owner tightened it — drops off at the next sync rather than lingering,
- * since a backfilled sample is never taken back. It asks, and refuses nothing,
- * as ADR-0111 sets for the print.
+ * **Every sample's value is the moment of the sync that judged it**, and the
+ * marker carries the same value whether anything is asked or not, so the page can
+ * tell *nothing to tighten* from *nobody asked*. It asks, and refuses nothing, as
+ * ADR-0111 sets for the print.
  */
 export function renderAsks(asks: readonly Ask[], at: number): string {
   const families: Family[] = [
@@ -1138,6 +1139,34 @@ export function renderAsks(asks: readonly Ask[], at: number): string {
   ];
   const lines = families.flatMap((family) => render(family, at));
   return `${lines.join('\n')}\n# EOF\n`;
+}
+
+/**
+ * How the last round of the sync went, for the two tiles on top of the trend page.
+ *
+ * ⚠️ **It carries when the last good sync was, never how long ago.** The page works
+ * the age out itself, so it goes on growing when the sync is what has stopped. A bad
+ * round repeats the old time; before the first good one there is no time to give.
+ */
+export function renderSyncStatus(state: StoreState, at: number): string {
+  const families: Family[] = [
+    {
+      metric: `${METRIC_PREFIXES.sync}problem`,
+      help: 'One for the reason the last round imported no data, zero for every other reason.',
+      samples: SYNC_PROBLEMS.map((problem) => ({
+        labels: { problem },
+        value: state.problem === problem ? 1 : 0,
+      })),
+    },
+  ];
+  if (state.syncedAt !== undefined) {
+    families.push({
+      metric: `${METRIC_PREFIXES.sync}good_timestamp`,
+      help: 'When the last good sync was, in unix seconds.',
+      samples: [{ labels: {}, value: state.syncedAt }],
+    });
+  }
+  return `${families.flatMap((family) => render(family, at)).join('\n')}\n# EOF\n`;
 }
 
 /**

@@ -1,58 +1,59 @@
 /**
- * The pulling half of the trend layer. One command, run by hand, when you want
- * to look.
+ * The trend page's sync, in its two halves.
  *
- *     pnpm trend:sync [--rebuild]
+ *     pnpm trend:sync [--rebuild]        on the computer, by hand
+ *     trend-sync.ts --in-container       one round, every 15 minutes, by itself
  *
- * CI writes a durable record; this pulls it. It fetches the orphan `metrics`
- * branch, imports the records this machine has not seen into a local
- * Prometheus, asks the live origin what it is serving, writes the ratchet's
- * tightening asks when they change (#463), and restarts the store.
- * See docs/commands.md, "`pnpm trend:sync`", and
- * [ADR-0055](../docs/adr/0055-ci-writes-a-durable-record.md).
+ * CI writes a durable record on the orphan `metrics` and `survivors` branches.
+ * The `stacks-sync` container fetches them, rebuilds the local Prometheus store
+ * from them and goes back to sleep. It starts whenever the page's other two
+ * containers start, so nobody types a command to see last night's numbers. See
+ * docs/commands.md, "`pnpm trend:sync`".
  *
- * **Why a command and not a schedule.** No laptop cron, no daemon: a second
- * scheduled thing that can silently stop is the exact failure class this design
- * spends its budget containing, and this one would have no Actions history to
- * inspect afterwards. The cost is that nothing arrives until you ask.
+ * **What syncs has to show when it last worked, on the page itself.** A scheduled
+ * thing can stop with nobody noticing
+ * ([ADR-0055](../docs/adr/0055-ci-writes-a-durable-record.md)). So every round
+ * writes the time of the last good sync into the store and the page works out its
+ * age, which goes on growing when the loop is what has stopped.
  *
- * **What the record buys, and this is the whole reason for the shape.** Hosted
- * Prometheus rejects samples more than two hours behind the newest for that
- * series, so a machine that was off has lost that history for good. A git
- * record has no ingest window: a sync after two weeks away replays all fourteen
- * days. *"No history when the machine is off"* is a weakness of the **store**,
- * never of the **record**.
+ * **Every round rebuilds the whole store.** It takes about a second, and nothing
+ * has to be remembered about what was imported before: an edited marker or a
+ * changed backfill simply shows its new form. The one thing a round refuses is a
+ * branch whose history was replaced
+ * ([ADR-0059](../docs/adr/0059-the-sync-refuses-a-rewritten-record.md)).
  *
- * ⚠️ **Surface D is folded in here and writes to the local store only.** D is
- * the edge check between deploys — B, asked when no deploy just happened. It
- * cannot live in CI: the expected build stamp is `sha256(index.html +
- * library.json)` and `library.json` is built from the real vault, which is not
- * in the repo, **so CI can never compute it.** It could only be *told*, which
- * costs a token and breaks the design's strongest property — no secret exists
- * anywhere in it ([ADR-0055](../docs/adr/0055-ci-writes-a-durable-record.md)).
- * The cost, stated rather than discovered: **D's history lives on one machine**,
- * and D is no longer continuous.
+ * **The command by hand sets the containers up or repairs them**, and asks the live
+ * site which build it is serving (surface D). That question stays here because CI
+ * and the container can't answer it: the expected build stamp is
+ * `sha256(index.html + library.json)`, and `library.json` is built from the real
+ * vault. D's rows live in `.trend/local/` on this machine only.
  *
- * ⚠️ **Two containers, and the second one is the page you actually read.** The
- * store answers PromQL; Grafana renders the fixed panel order — *is this real*
- * above *is this bad* — from `grafana/` in this repository, provisioned
- * read-only. The layout is therefore a diff somebody can review rather than a
- * state on one machine, and Grafana's own outbound reporting is switched off
- * because the no-outbound-flow principle covers the dashboard's container too.
- * See [ADR-0062](../docs/adr/0062-the-dashboard-is-provisioned-from-the-repo.md).
+ * ⚠️ **The sync container sees `.trend/` and nothing else of the computer**: no
+ * checkout, no `.env`, no vault. It runs the code on `main` from a clone of its own,
+ * so it holds no secret and needs none. **Nothing this file loads at run time may
+ * come from `node_modules`**: that clone has no install. `gates/trend-layer.test.ts`
+ * holds it.
  *
- * ⚠️ **The store is a pinned container this command owns, and that is a
- * correctness property rather than a convenience.** `promtool` writes TSDB
- * blocks and Prometheus reads them, and the two disagreeing about block format
- * is a class of failure that surfaces as *the sync worked and the dashboard is
- * empty*. Taking both from one pinned image makes that unrepresentable. The
- * cost is that Docker is required; see `docs/commands.md`.
+ * ⚠️ **`promtool` and Prometheus come from one pinned image.** One writes the blocks
+ * and the other reads them, and two versions disagreeing surfaces as *the sync
+ * worked and the dashboard is empty*
+ * ([ADR-0058](../docs/adr/0058-the-trend-store-is-a-container.md)).
  */
 
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
+import { checkoutIsLinked } from './lib/ask-status.ts';
 import { dockerOutput } from './lib/docker.ts';
 import {
   coverPaths,
@@ -63,106 +64,398 @@ import {
   type CoverAnswer,
   type EdgeAnswer,
 } from './lib/edge-probe.ts';
-import {
-  askTightenings,
-  asksOf,
-  localDay,
-  readFloors,
-  runRowsFrom,
-  type Ask,
-} from './lib/floors.ts';
-import { HISTORY_FILE, committedFrom, historyAction } from './lib/duplication-history.ts';
+import { askTightenings, asksOf, localDay, readFloors, runRowsFrom } from './lib/floors.ts';
+import { HISTORY_FILE, committedFrom } from './lib/duplication-history.ts';
+import { gitOutput } from './lib/git.ts';
 import {
   joinRecords,
   renderAsks,
   renderEdgeCheck,
   renderHistory,
   renderRenovations,
+  renderSyncStatus,
 } from './lib/metrics.ts';
-import { readDeclarations } from './lib/mutation-score.ts';
+import { parseRecord, runInfoOf, scoresOf } from './lib/metrics-read.ts';
 import {
-  lastMutationRun,
-  mutantsPerScope,
-  windowRecords,
-  windowStamps,
-} from './lib/ratchet-inputs.ts';
-import { readRenovations } from './lib/renovations.ts';
-import { parseState, serializeState, type StoreState } from './lib/trend-state.ts';
-import {
-  METRICS_BRANCH,
+  STATE_FILE,
+  SURVIVORS_REF,
+  descends,
   fetchRecords,
-  isFastForward,
+  fetchSurvivors,
+  holdsCommit,
   readRecord,
-  selectNewRecords,
-  storedRecords,
+  recordsInOrder,
+  trendDir,
+  type FetchedRecord,
 } from './lib/metrics-record.ts';
+import { readDeclarations } from './lib/mutation-score.ts';
+import { windowRecords, windowStamps } from './lib/ratchet-inputs.ts';
+import { readRenovations } from './lib/renovations.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runExe } from './lib/run.ts';
+import { parseRecord as parseNight, recordsNewestFirst } from './lib/survivor-record.ts';
+import {
+  MUTANT_NIGHTS,
+  blocksToDelete,
+  isBlockName,
+  mutantsOfNight,
+  parseState,
+  rewrittenBranch,
+  serializeState,
+  stateAfter,
+  withoutTips,
+  type ScoredRun,
+  type StoreState,
+  type SyncProblem,
+} from './lib/trend-state.ts';
 
-loadEnv();
+const inContainer = process.argv.includes('--in-container');
+const rebuild = process.argv.includes('--rebuild');
 
-/** The local store. Gitignored: it is rebuildable from the branch, and D's rows. */
-const STORE = join(REPO_ROOT, '.trend');
-const TSDB = join(STORE, 'tsdb');
-/** Surface D's rows. **Never on the branch** — that is what keeps both ends credential-free. */
-const LOCAL = join(STORE, 'local');
-const INCOMING = join(STORE, 'incoming.prom');
-const STATE = join(STORE, 'state.json');
-const CONFIG = join(STORE, 'prometheus.yml');
+// Only the command by hand reads `.env`, for `SITE_URL`.
+if (!inContainer) loadEnv();
 
 /**
- * Pinned, and both halves come from it. A store that changes under you is not a
- * record of anything, and the parser and the server have to agree about blocks.
+ * Settings for a trial beside the real thing, which must not touch it: other names
+ * and ports, a scratch remote, a throwaway folder. Nobody sets these otherwise.
  */
-const IMAGE = 'prom/prometheus:v2.55.1';
-const CONTAINER = 'stacks-prometheus';
-const PORT = 9090;
+const PREFIX = process.env['STACKS_TREND_NAME'] ?? 'stacks';
+const PORT = process.env['STACKS_TREND_STORE_PORT'] ?? '9090';
+const GRAFANA_PORT = process.env['STACKS_TREND_PAGE_PORT'] ?? '3000';
+const REMOTE = process.env['STACKS_TREND_REMOTE'] ?? 'https://github.com/mephistopheles4/stacks';
+const OWN_STORE = process.env['STACKS_TREND_DIR'];
+
+function fail(message: string): never {
+  console.error(`\nFAILED: ${message}`);
+  process.exit(1);
+}
+
+/** `.trend/` of the main checkout, or `/trend` inside the container. Gitignored. */
+const STORE = OWN_STORE ?? trendDir() ?? fail('git could not say where the main checkout is');
+/** Rows only this machine has: surface D's, and `ask:status --record`'s. */
+const LOCAL = join(STORE, 'local');
+const STATE = join(STORE, STATE_FILE);
+
+/** What the store says it holds, or `undefined` when the file is damaged. */
+function readState(): StoreState | undefined {
+  return existsSync(STATE) ? parseState(readFileSync(STATE, 'utf8')) : { blocks: [] };
+}
+
+/** Written whole and renamed into place, so a reader never meets half a file. */
+function writeState(state: StoreState): void {
+  const next = `${STATE}.next`;
+  writeFileSync(next, serializeState(state), 'utf8');
+  renameSync(next, STATE);
+}
+
+const now = (): number => Math.floor(Date.now() / 1000);
+
+// ── One round, inside the container ─────────────────────────────────────────
+
+/** The volume Prometheus reads, and the round's workbench beside it. */
+const VOLUME = '/prometheus';
+const TSDB = join(VOLUME, 'tsdb');
+const NEXT = join(VOLUME, 'next');
 
 /**
- * The page you actually read, and it is provisioned from this repository rather
- * than clicked together once. See `grafana/` and
- * [ADR-0062](../docs/adr/0062-the-dashboard-is-provisioned-from-the-repo.md).
+ * The tightening clause for the trend page (#463): the same asks the deploy print
+ * makes, from `askTightenings`. It refuses, files and edits nothing (ADR-0111).
  *
- * Pinned for the same reason the store is: a dashboard that changes under you is
- * not a reading of anything, and the calibration window the ratchet's floors
- * depend on covers ten distinct trees, which is about eighteen days here.
+ * ⚠️ **Judged on the records this round fetched, passed in.** `storedRecords()` reads
+ * what the last round imported, and on a first round that is nothing, which would
+ * draw as *nothing to tighten*.
+ */
+function asksDocument(fetched: FetchedRecord, at: number): string {
+  const floors = readFloors();
+  const stamps = windowStamps(floors, readRenovations());
+  const today = localDay(new Date(at * 1000));
+  const { asked } = askTightenings({
+    rows: runRowsFrom(windowRecords(fetched, stamps)),
+    floors,
+    names: readDeclarations().scopes.map((scope) => scope.name),
+    mutants: mutantsOfNight(newestNights(), scoredRuns(fetched)),
+    stamps,
+    today,
+  });
+  return renderAsks(asksOf(asked, today), at);
+}
+
+/** The headers of the newest `survivors` records. */
+function newestNights(): { commit: string; runUrl: string; counts: StoredCounts }[] {
+  const listing = gitOutput(['ls-tree', '-r', '--name-only', SURVIVORS_REF], REPO_ROOT) ?? '';
+  return recordsNewestFirst(listing)
+    .slice(0, MUTANT_NIGHTS)
+    .map((path) => {
+      const text = gitOutput(['cat-file', 'blob', `${SURVIVORS_REF}:${path}`], REPO_ROOT);
+      if (text === undefined) throw new Error(`could not read ${path} on the survivors branch`);
+      return parseNight(text).header;
+    });
+}
+
+type StoredCounts = ReturnType<typeof parseNight>['header']['counts'];
+
+/** The newest runs on `metrics` that scored, as far back as `newestNights` can need. */
+function scoredRuns(fetched: FetchedRecord): ScoredRun[] {
+  const runs: ScoredRun[] = [];
+  for (const name of recordsInOrder(fetched.names).reverse()) {
+    if (runs.length >= MUTANT_NIGHTS) break;
+    const record = parseRecord(recordText(fetched, name));
+    const info = runInfoOf(record);
+    const scores = scoresOf(record);
+    if (info === undefined || scores.size === 0) continue;
+    runs.push({ commit: info['commit'] ?? '', runUrl: info['run_url'] ?? '', scores });
+  }
+  return runs;
+}
+
+function recordText(fetched: FetchedRecord, name: string): string {
+  const text = readRecord(fetched.tip, name);
+  if (text === undefined) throw new Error(`could not read the record ${name}`);
+  return text;
+}
+
+/** The duplication backfill, from the committed `jscpd.history.json` (#454, ADR-0126). */
+function historyDocument(): string {
+  const path = join(REPO_ROOT, HISTORY_FILE);
+  const committed = committedFrom(
+    existsSync(path) ? readFileSync(path, 'utf8') : undefined,
+    renderHistory,
+  );
+  if (committed.state === 'ok') return committed.rendered;
+  throw new Error(
+    `${HISTORY_FILE} is ${committed.state}${committed.state === 'malformed' ? `: ${committed.reason}` : ''}`,
+  );
+}
+
+/**
+ * Everything the page draws, as one document.
+ *
+ * ⚠️ **A part that can't be rendered fails the round.** The store is rebuilt whole, so
+ * leaving a part out would take its line off the page with nothing said.
+ */
+function dataDocument(fetched: FetchedRecord, at: number): string {
+  // Rows an older sync left behind: the backfill and the asks are rendered fresh now.
+  const local = existsSync(LOCAL)
+    ? readdirSync(LOCAL).filter((name) => !/-(history|ratchet)\.prom$/.test(name))
+    : [];
+  const onBranch = new Set(fetched.names);
+  const records = recordsInOrder([...fetched.names, ...local]).map((name) =>
+    onBranch.has(name) ? recordText(fetched, name) : readFileSync(join(LOCAL, name), 'utf8'),
+  );
+  return joinRecords([
+    ...records,
+    renderRenovations(readRenovations()),
+    historyDocument(),
+    asksDocument(fetched, at),
+  ]);
+}
+
+/** Builds blocks from one document, in a folder of their own, and names them. */
+function buildBlocks(folder: string, document: string): { folder: string; blocks: string[] } {
+  mkdirSync(folder, { recursive: true });
+  const source = `${folder}.prom`;
+  writeFileSync(source, document, 'utf8');
+  // Blocks of 30 days: the two-hour ones promtool writes by default are hundreds of
+  // folders, and most of the time a rebuild takes.
+  runExe(
+    'promtool',
+    [
+      'tsdb',
+      'create-blocks-from',
+      'openmetrics',
+      '--quiet',
+      '--max-block-duration=720h',
+      source,
+      folder,
+    ],
+    REPO_ROOT,
+  );
+  const blocks = readdirSync(folder).filter(isBlockName);
+  if (blocks.length === 0) throw new Error('promtool reported success and wrote no block');
+  return { folder, blocks };
+}
+
+function moveIn(built: { folder: string; blocks: string[] }): void {
+  for (const block of built.blocks) renameSync(join(built.folder, block), join(TSDB, block));
+}
+
+/**
+ * Fetch, judge, import, swap.
+ *
+ * ⚠️ **The order of the last three steps is what makes a stop in the middle safe**: the
+ * new blocks move in, `state.json` names them, and only then do the old ones go. The
+ * store never holds less than it did, and the next round clears what is left over.
+ */
+function round(): number {
+  const fetched = fetchRecords(REPO_ROOT, ['--no-filter']);
+  const survivorsTip = fetchSurvivors();
+  if (fetched === undefined || survivorsTip === undefined) {
+    console.warn('! could not fetch the branches: nothing changed, and the age on the page grows');
+    return 1;
+  }
+
+  const at = now();
+  const state = readState();
+  mkdirSync(TSDB, { recursive: true });
+  rmSync(NEXT, { recursive: true, force: true });
+
+  let problem: SyncProblem | undefined;
+  let data: { folder: string; blocks: string[] } | undefined;
+  if (state === undefined) {
+    problem = 'failed';
+    console.error(
+      `! ${STATE_FILE} is damaged, so nobody can say whether a history was rewritten.\n` +
+        '  Nothing was imported. `pnpm trend:sync --rebuild` accepts the branches as they stand.',
+    );
+  } else {
+    problem = rewrittenBranch(
+      state,
+      { metrics: fetched.tip, survivors: survivorsTip },
+      { holds: holdsCommit, descends },
+    );
+    if (problem !== undefined) console.error(`! nothing was imported: ${describe(problem)}`);
+  }
+  if (problem === undefined) {
+    try {
+      data = buildBlocks(join(NEXT, 'data'), dataDocument(fetched, at));
+    } catch (error) {
+      problem = 'failed';
+      console.error('! the import failed, so the store keeps what it had:', error);
+    }
+  }
+
+  const after =
+    data === undefined
+      ? stateAfter(state ?? { blocks: [] }, at, { kind: 'bad', problem: problem ?? 'failed' })
+      : stateAfter(state ?? { blocks: [] }, at, {
+          kind: 'good',
+          tip: fetched.tip,
+          survivorsTip,
+          blocks: data.blocks,
+        });
+  // Blocks of its own, so a round that imports no data can still say so on the page.
+  const status = buildBlocks(join(NEXT, 'status'), renderSyncStatus(after, at));
+
+  const before = readdirSync(TSDB);
+  if (data !== undefined) moveIn(data);
+  moveIn(status);
+  if (state === undefined) return 1; // Whose blocks are whose is not known, so none goes.
+  writeState(after);
+  for (const block of blocksToDelete(before, after.blocks)) {
+    rmSync(join(TSDB, block), { recursive: true, force: true });
+  }
+  rmSync(NEXT, { recursive: true, force: true });
+  if (data === undefined) return 1;
+  console.log(
+    `synced: ${String(fetched.names.length)} record(s) through ${fetched.tip.slice(0, 12)}`,
+  );
+  return 0;
+}
+
+function describe(problem: SyncProblem): string {
+  if (problem === 'failed') {
+    return 'the last sync failed, and the page still shows what the one before it imported.';
+  }
+  const branch = problem === 'metrics-rewritten' ? 'metrics' : 'survivors';
+  return (
+    `the \`${branch}\` branch was rewritten.\n` +
+    '  The tip the last sync imported is no longer part of it. Append-only is a\n' +
+    '  convention nothing enforces, so this is what noticing looks like. Find out what\n' +
+    '  happened first; `pnpm trend:sync --rebuild` then accepts the branches as they stand.'
+  );
+}
+
+// ── The containers ──────────────────────────────────────────────────────────
+
+/** Pinned, and both halves come from it: the server, and the `promtool` in the sync's image. */
+const IMAGE = 'prom/prometheus:v2.55.1';
+const CONTAINER = `${PREFIX}-prometheus`;
+
+/**
+ * The page. Pinned for the store's reason: a dashboard that changes under you is not
+ * a reading of anything.
  */
 const GRAFANA_IMAGE = 'grafana/grafana:11.6.6';
-const GRAFANA_CONTAINER = 'stacks-grafana';
-const GRAFANA_PORT = 3000;
+const GRAFANA_CONTAINER = `${PREFIX}-grafana`;
 
-/**
- * A network of their own, because Grafana reaches the store by container name.
- * `localhost` inside the Grafana container is the Grafana container, and
- * `host.docker.internal` exists on Docker Desktop and not on plain Linux.
- */
-const NETWORK = 'stacks-trend';
+const SYNC_CONTAINER = `${PREFIX}-sync`;
 
-/**
- * Both containers publish here and nowhere else. Named once because
- * `refuseReuse` compares what a container publishes against what is wanted, and
- * the two disagreeing by a typo would recreate a healthy container every run.
- */
+/** A network of their own, because Grafana reaches the store by container name. */
+const NETWORK = `${PREFIX}-trend`;
+
+/** The store and the sync's clone: `tsdb/` and `repo/`. Rebuildable from the branches. */
+const VOLUME_NAME = `${PREFIX}-trend`;
+
+/** Every published port binds here and nowhere else: the page has no login. */
 const LOOPBACK = '127.0.0.1';
 
-/** Provisioning, mounted read-only: this repository is the artifact, not the UI. */
-const PROVISIONING = join(REPO_ROOT, 'grafana', 'provisioning').replace(/\\/g, '/');
-const DASHBOARDS = join(REPO_ROOT, 'grafana', 'dashboards').replace(/\\/g, '/');
+/** Docker takes a forward-slashed path on every platform; Windows does not give one. */
+const mounted = STORE.replace(/\\/g, '/');
 
 /**
- * Grafana's outbound traffic, switched off — and this is the acceptance
- * criterion rather than hygiene.
+ * One round as the loop runs it: a clone when there is none, then `main`'s newest
+ * code. A round cut off in git leaves its lock file behind, which would stop every
+ * later one, and nothing else ever uses this clone.
+ */
+const ROUND = [
+  'set -e',
+  `cd ${VOLUME}`,
+  'if [ ! -d repo/.git ]; then',
+  '  rm -rf repo clone',
+  '  git clone -q --filter=blob:none --no-tags --single-branch --branch main "$REMOTE" clone',
+  '  mv clone repo',
+  'fi',
+  'cd repo',
+  "find .git -name '*.lock' -delete",
+  'git remote set-url origin "$REMOTE"',
+  'git fetch -q --no-tags origin +refs/heads/main:refs/remotes/origin/main',
+  'git checkout -q -f --detach refs/remotes/origin/main',
+  'node scripts/trend-sync.ts --in-container',
+].join('\n');
+
+/** Every 15 minutes, starting now. A round that hangs is ended, so the next one comes. */
+const LOOP =
+  'while :; do timeout 600 sh -c "$0" || echo "this round did not sync"; sleep 900; done';
+
+/**
+ * The sync's image: Node, git and the store's own `promtool`. The user is the one
+ * the Prometheus image runs as, since the two share a volume.
+ */
+const SYNC_DOCKERFILE = [
+  `FROM ${IMAGE} AS prometheus`,
+  'FROM node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f',
+  'COPY --from=prometheus /bin/promtool /bin/promtool',
+  'USER 65534:65534',
+  'ENV HOME=/tmp',
+  `CMD ${JSON.stringify(['sh', '-c', LOOP, ROUND])}`,
+  '',
+].join('\n');
+
+/** Named after its content, so a changed loop is a changed image and the container is replaced. */
+const SYNC_IMAGE = `stacks-sync:${createHash('sha256').update(SYNC_DOCKERFILE).digest('hex').slice(0, 12)}`;
+
+const STORE_ARGS = [
+  // Nothing to scrape: every sample arrives as a block the sync built.
+  '--config.file=/dev/null',
+  `--storage.tsdb.path=${TSDB.replace(/\\/g, '/')}`,
+  // Ten years. The default is 15 days, which would delete the history hours later.
+  '--storage.tsdb.retention.time=10y',
+  // Prometheus must never merge blocks here: a merged one has a new name, and a round
+  // whose import fails keeps the old blocks by name. The two durations stop it merging
+  // neighbours, and the last flag stops it merging blocks that share a moment, which the
+  // data and the status always do.
+  '--storage.tsdb.min-block-duration=2h',
+  '--storage.tsdb.max-block-duration=2h',
+  '--no-storage.tsdb.allow-overlapping-compaction',
+];
+
+/**
+ * Grafana, provisioned from the sync's clone, with nothing leaving the machine.
  *
- * The whole layer rests on nothing derived from the owner's reading leaving the
- * machine, and a stock Grafana phones home twice by default: usage analytics,
- * and a version check that carries the instance id. The news feed and the
- * plugin-update check are the same shape. **A localhost store whose dashboard
- * reports on itself is not a localhost store.**
- *
- * Anonymous access with no login form is the other half. There is no user
- * database worth protecting on a container that holds nothing but provisioned
- * files, and a login screen on a single-maintainer localhost page is a password
- * to lose rather than a control.
+ * A stock Grafana reports usage, checks for updates, reads a news feed and downloads
+ * plugins when it starts. The page carries the owner's reading, so all of it is off.
+ * Anonymous access with no login is the other half: a localhost page over provisioned
+ * files has nothing a password would protect.
  */
 const GRAFANA_ENV = [
   'GF_ANALYTICS_ENABLED=false',
@@ -171,70 +464,62 @@ const GRAFANA_ENV = [
   'GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false',
   'GF_ANALYTICS_FEEDBACK_LINKS_ENABLED=false',
   'GF_NEWS_NEWS_FEED_ENABLED=false',
+  'GF_PLUGINS_PREINSTALL_DISABLED=true',
+  'GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED=true',
+  'GF_SECURITY_DISABLE_GRAVATAR=true',
+  // One daily request to grafana.com has no switch of its own, so its address goes nowhere.
+  'GF_GRAFANA_COM_URL=http://127.0.0.1:9',
+  'GF_GRAFANA_COM_API_URL=http://127.0.0.1:9/api',
   'GF_AUTH_ANONYMOUS_ENABLED=true',
   'GF_AUTH_ANONYMOUS_ORG_ROLE=Admin',
   'GF_AUTH_DISABLE_LOGIN_FORM=true',
   'GF_AUTH_BASIC_ENABLED=false',
   'GF_USERS_ALLOW_SIGN_UP=false',
-] as const;
+  'GF_PATHS_PROVISIONING=/stacks/repo/grafana/provisioning',
+];
 
-/**
- * Ten years. Prometheus's default retention is 15 days, which would delete the
- * replay this command exists to perform — and silently, some hours later, so
- * the sync that imported two weeks would look like it worked.
- */
-const RETENTION = '10y';
-
-/** Docker takes a forward-slashed path on every platform; Windows does not give one. */
-const mounted = STORE.replace(/\\/g, '/');
-
-const rebuild = process.argv.includes('--rebuild');
-
-/**
- * D's probe, and it is deliberately shorter than a deploy's.
- *
- * `deploy:site` waits out edge propagation because an upload just happened.
- * Nothing just happened here, so there is nothing to catch up with — the
- * retries exist only so a **single** refusal is never reported as a standing
- * one, which is a different question and needs far less time.
- */
-const PROBE = { attempts: 3, waitMs: 5_000 };
-
-/**
- * What the store says it holds, or a refusal.
- *
- * ⚠️ **An unreadable state file is not treated as an empty one.** Re-importing
- * every record over an existing TSDB writes blocks that overlap the ones
- * already there, and whether that resolves cleanly is not something this
- * session measured — it is exactly the silent-store failure the pinned image
- * exists to avoid, arriving by another door. `--rebuild` is the measured
- * recovery: it drops the blocks first, so there is nothing to overlap.
- */
-function readState(): StoreState | undefined {
-  // A **missing** state file beside blocks is the same trap as an unreadable
-  // one, and it is reachable two ways: somebody deleted it, or a run died
-  // between the backfill and the write. "The store holds nothing" would then
-  // replay every record over blocks that are already there.
-  if (!existsSync(STATE)) {
-    return existsSync(TSDB) && readdirSync(TSDB).length > 0 ? undefined : { imported: [] };
-  }
-  try {
-    return parseState(readFileSync(STATE, 'utf8'));
-  } catch {
-    return undefined;
-  }
+/** One container, as it is created and as an existing one is compared with. */
+interface Wanted {
+  name: string;
+  image: string;
+  /** Destination to a volume's name or a folder. */
+  mounts: Readonly<Record<string, { source: string; readOnly?: boolean }>>;
+  /** `3000/tcp` to the one binding wanted. */
+  ports: Readonly<Record<string, string>>;
+  env: readonly string[];
+  args: readonly string[];
+  /** What the others call it on the network, when that is not its own name. */
+  alias?: string;
 }
 
-function writeState(state: StoreState): void {
-  writeFileSync(STATE, serializeState(state), 'utf8');
-}
+const PROMETHEUS: Wanted = {
+  name: CONTAINER,
+  image: IMAGE,
+  mounts: { [VOLUME]: { source: VOLUME_NAME } },
+  ports: { '9090/tcp': `${LOOPBACK}:${PORT}` },
+  env: [],
+  args: STORE_ARGS,
+  // The datasource file names it, whatever a trial calls the container.
+  alias: 'stacks-prometheus',
+};
 
-function fail(message: string): never {
-  console.error(`\nFAILED: ${message}`);
-  process.exit(1);
-}
+const SYNC: Wanted = {
+  name: SYNC_CONTAINER,
+  image: SYNC_IMAGE,
+  mounts: { [VOLUME]: { source: VOLUME_NAME }, '/trend': { source: mounted } },
+  ports: {},
+  env: [`REMOTE=${REMOTE}`, 'STACKS_TREND_DIR=/trend'],
+  args: [],
+};
 
-// ── The store, which is a container ─────────────────────────────────────────
+const GRAFANA: Wanted = {
+  name: GRAFANA_CONTAINER,
+  image: GRAFANA_IMAGE,
+  mounts: { '/stacks': { source: VOLUME_NAME, readOnly: true } },
+  ports: { '3000/tcp': `${LOOPBACK}:${GRAFANA_PORT}` },
+  env: GRAFANA_ENV,
+  args: [],
+};
 
 function docker(args: readonly string[]): string | undefined {
   return dockerOutput(args, REPO_ROOT);
@@ -248,289 +533,139 @@ function containerStateOf(name: string): string | undefined {
 
 function requireDocker(): void {
   if (docker(['version', '--format', '{{.Server.Version}}']) !== undefined) return;
-
   fail(
-    'Docker is not answering, and the trend store is a container.\n' +
-      `  The backfill and the server both come from ${IMAGE}, pinned, so the\n` +
-      '  parser that writes blocks and the server that reads them cannot disagree.\n' +
+    'Docker is not answering, and the trend page is three containers.\n' +
       '  Start Docker Desktop and run this again. See docs/commands.md.',
   );
 }
 
-/** The config Prometheus insists on having, even with nothing to scrape. */
-function writeConfigIfAbsent(): void {
-  if (existsSync(CONFIG)) return;
-
-  writeFileSync(
-    CONFIG,
-    [
-      '# Written by `pnpm trend:sync`. Prometheus requires a config file; this one',
-      '# scrapes nothing, because every sample here arrives by backfill from the',
-      '# orphan `metrics` branch. See ADR-0055.',
-      'global:',
-      '  scrape_interval: 1m',
-      '',
-    ].join('\n'),
-    'utf8',
-  );
-}
-
-function backfill(): void {
-  runExe(
-    'docker',
-    [
-      'run',
-      '--rm',
-      '-v',
-      `${mounted}:/trend`,
-      '--entrypoint',
-      'promtool',
-      IMAGE,
-      'tsdb',
-      'create-blocks-from',
-      'openmetrics',
-      '/trend/incoming.prom',
-      '/trend/tsdb',
-    ],
-    REPO_ROOT,
-  );
-}
-
-function stopStore(): void {
-  if (containerStateOf(CONTAINER) === 'running') docker(['stop', CONTAINER]);
-}
-
-/**
- * The network both containers sit on, created once and idempotently.
- *
- * `network create` on a network that exists exits non-zero, which `dockerOutput`
- * turns into `undefined` — the same shape as *there is no such container*, and
- * the same non-answer. Nothing here needs to tell the two apart: the only thing
- * that matters is that the network exists afterwards.
- */
 function ensureNetwork(): void {
   if (docker(['network', 'inspect', '--format', '{{.Name}}', NETWORK]) === NETWORK) return;
-  docker(['network', 'create', NETWORK]);
+  runExe('docker', ['network', 'create', NETWORK], REPO_ROOT);
+}
+
+/** `docker inspect`'s fields that `docker start` would silently keep. */
+interface Inspected {
+  Config: { Image: string; Env: string[] | null; Cmd: string[] | null };
+  HostConfig: {
+    PortBindings: Record<string, { HostIp: string; HostPort: string }[] | null> | null;
+    RestartPolicy: { Name: string };
+  };
+  Mounts: { Type: string; Name?: string; Source: string; Destination: string; RW: boolean }[];
 }
 
 /**
- * Put an existing container on the network, whatever it was created with.
+ * Why a container that is already there can't be reused, or `undefined` when it can.
  *
- * ⚠️ **A container keeps the flags it was created with**, so a `stacks-prometheus`
- * from before the dashboard existed is on no network at all and would be
- * unreachable by name — on the one machine that has been running this the
- * longest. `network connect` on a container already attached exits non-zero and
- * is the no-op it looks like.
+ * ⚠️ **A container keeps everything it was created with**, and `docker start` applies
+ * nothing new. So one made by an older version of this file, or by another checkout,
+ * can look right and serve another folder, publish the page to the network or go on
+ * phoning home. Every property this file sets is compared, extra mounts included.
  */
-function attachToNetwork(container: string): void {
-  docker(['network', 'connect', NETWORK, container]);
-}
+function refuseReuse(want: Wanted): string | undefined {
+  const text = docker(['container', 'inspect', '--format', '{{json .}}', want.name]);
+  if (text === undefined) return 'docker could not describe it';
+  const { Config, HostConfig, Mounts } = JSON.parse(text) as Inspected;
 
-/** What an existing container has to match before this command will reuse it. */
-interface Reuse {
-  name: string;
-  image: string;
-  /** Every mount it must carry, destination to source. */
-  mounts: Readonly<Record<string, string>>;
-  /** Every port it must publish, `3000/tcp` to the one binding wanted. */
-  ports: Readonly<Record<string, string>>;
-  /** Environment entries that must all be present. Absent means nothing to check. */
-  env?: readonly string[];
-}
+  if (Config.Image !== want.image) return `it runs ${Config.Image}, want ${want.image}`;
 
-/**
- * Why a container that is already there cannot be reused, or `undefined` when it
- * can. Four questions, and each was a real failure before it was a check.
- *
- * ⚠️ **What makes all four necessary is that `docker start` applies none of the
- * arguments below.** A container keeps the image, the mounts, the published
- * ports and the environment it was **created** with — so every one of these is a
- * way for a container made by an older version of this script, or by another
- * checkout, to look right and behave wrongly with nothing to see.
- *
- * ⚠️ **The image**, because reusing by name alone would defeat the pin: after
- * `IMAGE` moves, a `promtool` from the new image would write blocks for an old
- * server to read — the disagreement this file's header claims is
- * unrepresentable. A changed `RETENTION` would be ignored the same way, silently.
- *
- * ⚠️ **The mounts, all of them.** `pnpm worktree` is a documented command here,
- * so two checkouts on one machine is the ordinary case — and a container name is
- * global to the Docker daemon. A container created by the other checkout keeps
- * *its* bind mounts, so this sync writes blocks into this `.trend/` while
- * Prometheus serves that one. **Measured: `imported 11 record(s)` against a store
- * answering for nine**, every number real and belonging to another tree. Grafana's
- * two are separate answers: the dashboards directory is the page, and the
- * provisioning directory is the datasource that makes the page anything but empty.
- *
- * ⚠️ **The published ports**, which is why binding to loopback needed a check and
- * not just an edit. On a machine whose container already exists, `docker start`
- * republishes what it was created with — so an anonymous page would stay on every
- * interface while the code claimed otherwise.
- *
- * ⚠️ **The environment**, which is the dashboard's acceptance criterion rather
- * than tidiness. A container made before an outbound switch was added keeps
- * reporting — and that failure is silent at both ends: nothing on the page
- * changes, and the traffic is what nobody watches. Every entry is compared rather
- * than a version marker, so adding one to `GRAFANA_ENV` is the whole change.
- */
-function refuseReuse(spec: Reuse): string | undefined {
-  const image = docker(['inspect', '--format', '{{.Config.Image}}', spec.name]);
-  if (image !== spec.image) return `it runs ${image ?? 'an unknown image'}, want ${spec.image}`;
-
-  const found = new Map(
-    (
-      JSON.parse(docker(['inspect', '--format', '{{json .Mounts}}', spec.name]) ?? '[]') as {
-        Destination: string;
-        Source: string;
-      }[]
-    ).map((mount) => [mount.Destination, mount.Source]),
-  );
-  for (const [destination, source] of Object.entries(spec.mounts)) {
+  const found = new Map(Mounts.map((mount) => [mount.Destination, mount]));
+  for (const [destination, { source, readOnly }] of Object.entries(want.mounts)) {
     const at = found.get(destination);
-    if (at !== source) return `it has ${at ?? 'nothing'} at ${destination}, want ${source}`;
+    const from = at?.Type === 'volume' ? at.Name : at?.Source;
+    if (from !== source) return `it has ${from ?? 'nothing'} at ${destination}, want ${source}`;
+    if (at?.RW === (readOnly === true)) return `${destination} is mounted with the wrong access`;
+    found.delete(destination);
+  }
+  const extra = [...found.keys()];
+  if (extra.length > 0) return `it also mounts ${extra.join(', ')}`;
+
+  const published = HostConfig.PortBindings ?? {};
+  const ports = Object.entries(published).flatMap(([port, bindings]) =>
+    (bindings ?? []).map((one) => `${port} on ${one.HostIp}:${one.HostPort}`),
+  );
+  const wantedPorts = Object.entries(want.ports).map(([port, at]) => `${port} on ${at}`);
+  if (ports.join() !== wantedPorts.join()) {
+    return `it publishes ${ports.join(', ') || 'nothing'}, want ${wantedPorts.join(', ') || 'nothing'}`;
   }
 
-  const published = JSON.parse(
-    docker(['inspect', '--format', '{{json .HostConfig.PortBindings}}', spec.name]) ?? '{}',
-  ) as Record<string, { HostIp: string; HostPort: string }[] | null>;
-  for (const [port, want] of Object.entries(spec.ports)) {
-    // Exactly one binding, rather than *one of them matches*: a second binding
-    // on `0.0.0.0` publishes the page every bit as widely as a wrong first one.
-    const shown = (published[port] ?? []).map((one) => `${one.HostIp}:${one.HostPort}`);
-    if (shown.length !== 1 || shown[0] !== want) {
-      return `it publishes ${port} on ${shown.length === 0 ? 'nothing' : shown.join(', ')}, want ${want}`;
-    }
+  if (!want.env.every((pair) => (Config.Env ?? []).includes(pair))) {
+    return 'it was created with other settings';
   }
-
-  const declared = JSON.parse(
-    docker(['inspect', '--format', '{{json .Config.Env}}', spec.name]) ?? '[]',
-  ) as string[];
-  if (!(spec.env ?? []).every((pair) => declared.includes(pair))) {
-    return 'it was created without every switch this repo now sets';
+  if (want.args.length > 0 && (Config.Cmd ?? []).join('\n') !== want.args.join('\n')) {
+    return 'it was created with other arguments';
   }
+  if (HostConfig.RestartPolicy.Name !== 'unless-stopped') return 'it does not start with Docker';
   return undefined;
 }
 
-/**
- * Start the store, creating it the first time.
- *
- * Created here rather than being a precondition somebody has to remember: a
- * command that needs a container a human made once stops working the day
- * somebody prunes it, and that failure looks like a dead pipe rather than like
- * a missing container.
- */
-function startStore(): void {
-  ensureNetwork();
-
-  if (containerStateOf(CONTAINER) !== undefined) {
-    const refusal = refuseReuse({
-      name: CONTAINER,
-      image: IMAGE,
-      mounts: { '/trend': mounted },
-      ports: { '9090/tcp': `${LOOPBACK}:${String(PORT)}` },
-    });
+/** Brings one container up, creating or replacing it when needed. */
+function start(want: Wanted): void {
+  if (containerStateOf(want.name) !== undefined) {
+    const refusal = refuseReuse(want);
     if (refusal === undefined) {
-      docker(['start', CONTAINER]);
-      attachToNetwork(CONTAINER);
+      runExe('docker', ['start', want.name], REPO_ROOT);
       return;
     }
-    console.log(`store: recreating ${CONTAINER} — ${refusal}`);
-    docker(['rm', '-f', CONTAINER]);
+    console.log(`recreating ${want.name}: ${refusal}`);
+    runExe('docker', ['rm', '-f', want.name], REPO_ROOT);
   }
-
   runExe(
     'docker',
     [
       'run',
       '-d',
+      '--init',
+      '--restart',
+      'unless-stopped',
       '--name',
-      CONTAINER,
+      want.name,
       '--network',
       NETWORK,
-      '-p',
-      `${LOOPBACK}:${String(PORT)}:9090`,
-      '-v',
-      `${mounted}:/trend`,
-      IMAGE,
-      '--config.file=/trend/prometheus.yml',
-      '--storage.tsdb.path=/trend/tsdb',
-      `--storage.tsdb.retention.time=${RETENTION}`,
+      ...(want.alias === undefined ? [] : ['--network-alias', want.alias]),
+      ...Object.entries(want.ports).flatMap(([port, at]) => ['-p', `${at}:${port}`]),
+      ...Object.entries(want.mounts).flatMap(([at, { source, readOnly }]) => [
+        '-v',
+        `${source}:${at}${readOnly === true ? ':ro' : ''}`,
+      ]),
+      ...want.env.flatMap((pair) => ['-e', pair]),
+      want.image,
+      ...want.args,
     ],
     REPO_ROOT,
   );
 }
 
-/**
- * The page, brought up beside the store.
- *
- * **Nothing is mounted for Grafana to write to, and that is the design.** Every
- * dashboard and the one datasource are provisioned from `grafana/` in this
- * repository, read-only; the container's own layer holds the sqlite file
- * Grafana insists on and there is nothing in it worth keeping. A container
- * anybody can delete and recreate with no loss is what makes the repository the
- * artifact rather than a machine's state.
- *
- * ⚠️ **Bound to `127.0.0.1`, not to every interface.** It runs anonymous with no
- * login form, and *"nobody else can see it"* is one of the two honest costs the
- * spec accepts for a localhost store — which makes it a property to keep rather
- * than a phrase. On a laptop that joins networks it does not own, `-p 3000:3000`
- * would quietly publish the owner's reading to the coffee shop.
- */
-function startDashboard(): void {
-  ensureNetwork();
-
-  const state = containerStateOf(GRAFANA_CONTAINER);
-  if (state !== undefined) {
-    const refusal = refuseReuse({
-      name: GRAFANA_CONTAINER,
-      image: GRAFANA_IMAGE,
-      mounts: {
-        '/etc/grafana/dashboards': DASHBOARDS,
-        '/etc/grafana/provisioning': PROVISIONING,
-      },
-      ports: { '3000/tcp': `${LOOPBACK}:${String(GRAFANA_PORT)}` },
-      env: GRAFANA_ENV,
-    });
-    if (refusal === undefined) {
-      if (state !== 'running') docker(['start', GRAFANA_CONTAINER]);
-      attachToNetwork(GRAFANA_CONTAINER);
-      return;
-    }
-    console.log(`dashboard: recreating ${GRAFANA_CONTAINER} — ${refusal}`);
-    docker(['rm', '-f', GRAFANA_CONTAINER]);
-  }
-
-  runExe(
-    'docker',
-    [
-      'run',
-      '-d',
-      '--name',
-      GRAFANA_CONTAINER,
-      '--network',
-      NETWORK,
-      '-p',
-      `${LOOPBACK}:${String(GRAFANA_PORT)}:3000`,
-      '-v',
-      `${PROVISIONING}:/etc/grafana/provisioning:ro`,
-      '-v',
-      `${DASHBOARDS}:/etc/grafana/dashboards:ro`,
-      ...GRAFANA_ENV.flatMap((pair) => ['-e', pair]),
-      GRAFANA_IMAGE,
-    ],
-    REPO_ROOT,
-  );
+/** Builds the sync's image unless this exact one is there. No context, so no file is sent. */
+function buildSyncImage(): void {
+  if (docker(['image', 'inspect', '--format', '{{.Id}}', SYNC_IMAGE]) !== undefined) return;
+  console.log(`building ${SYNC_IMAGE}`);
+  const built = spawnSync('docker', ['build', '--quiet', '--tag', SYNC_IMAGE, '-'], {
+    input: SYNC_DOCKERFILE,
+    stdio: ['pipe', 'inherit', 'inherit'],
+  });
+  if (built.status !== 0) fail('the sync image could not be built');
 }
 
 /** Where to look, printed the same way whichever path got here. */
 function sayWhereToLook(): void {
   console.log(
-    `dashboard: http://localhost:${String(GRAFANA_PORT)}/d/stacks-trend-layer\n` +
-      `store:     http://localhost:${String(PORT)}`,
+    `dashboard: http://localhost:${GRAFANA_PORT}/d/stacks-trend-layer\n` +
+      `store:     http://localhost:${PORT}`,
   );
 }
 
 // ── Surface D ───────────────────────────────────────────────────────────────
+
+/**
+ * D's probe, and it is deliberately shorter than a deploy's.
+ *
+ * `deploy:site` waits out edge propagation because an upload just happened.
+ * Nothing just happened here, so there is nothing to catch up with — the
+ * retries exist only so a **single** refusal is never reported as a standing
+ * one, which is a different question and needs far less time.
+ */
+const PROBE = { attempts: 3, waitMs: 5_000 };
 
 const DIST = join(REPO_ROOT, 'packages', 'site', 'dist');
 
@@ -547,7 +682,7 @@ function builtCovers(): Map<string, Uint8Array> {
 
   // `books` is optional here and not in the builder's own shape: a `dist/` can
   // be anything on disk, and a missing key would throw out of surface D and
-  // take the whole sync — import and all — down with it.
+  // take the whole command down with it.
   const parsed = JSON.parse(readFileSync(library, 'utf8')) as { books?: ShippedBook[] };
   for (const cover of coverPaths(parsed.books ?? [])) {
     const path = join(DIST, cover);
@@ -682,265 +817,90 @@ async function probeOrigin(): Promise<void> {
   );
 }
 
-/**
- * The tightening clause for the trend page (#463): the same asks the deploy
- * print makes, from `askTightenings` over the same reads, written as a local
- * row only when they changed. It refuses, files and edits nothing (ADR-0111).
- *
- * Read from `METRICS_REF` after the fetch, so it judges the records this sync
- * is importing rather than the store as it stood before.
- *
- * ⚠️ **A read that fails costs the row, never the sync.** The floors file and
- * the declarations are bare `JSON.parse`s, and a question that asks must not
- * stop the import it rides on; the held digest is returned unchanged, so the
- * next sync asks again.
- */
-function writeAsks(held: string | undefined): string | undefined {
-  let asks: Ask[];
-  try {
-    const floors = readFloors();
-    const stamps = windowStamps(floors, readRenovations());
-    const today = localDay(new Date());
-    const { asked } = askTightenings({
-      rows: runRowsFrom(windowRecords(storedRecords(), stamps)),
-      floors,
-      names: readDeclarations().scopes.map((scope) => scope.name),
-      mutants: mutantsPerScope(lastMutationRun()),
-      stamps,
-      today,
-    });
-    asks = asksOf(asked, today);
-  } catch (error) {
-    console.warn(
-      `! the ratchet's asks could not be judged, so the trend page keeps its last answer — ${error instanceof Error ? error.message : String(error)}`,
-    );
-    return held;
-  }
-  const digest = createHash('sha256').update(JSON.stringify(asks)).digest('hex');
-  if (digest === held) return digest;
+// ── The command by hand ─────────────────────────────────────────────────────
 
-  const timestamp = Math.floor(Date.now() / 1000);
-  writeFileSync(
-    join(LOCAL, `${String(timestamp)}-ratchet.prom`),
-    renderAsks(asks, timestamp),
-    'utf8',
-  );
-  console.log(
-    asks.length === 0
-      ? '\nratchet: the asks changed — nothing to tighten now'
-      : `\nratchet: the asks changed — ${String(asks.length)} ask(s), see the trend page`,
-  );
-  return digest;
+/** How long the command waits for the round it asked for. A first one also clones. */
+const ROUND_WAIT_MS = 120_000;
+
+/** The state once a round has ended after `previous`, or `undefined` when none did in time. */
+async function nextRound(previous: number | undefined): Promise<StoreState | undefined> {
+  const deadline = Date.now() + ROUND_WAIT_MS;
+  while (Date.now() < deadline) {
+    const state = readState();
+    if (state?.attemptedAt !== undefined && state.attemptedAt !== previous) return state;
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+  return undefined;
 }
 
 /**
- * The duplication backfill, rendered from the committed `jscpd.history.json`
- * into `LOCAL` so the import below takes it like any local row (#454).
- *
- * It is a repository fact, like `renovations.json`, so CI never emits it and no
- * `.prom` on the branch carries it — which is also why no reader of the branch
- * can see it. What to do with the copy is `historyAction`'s; this only reads
- * the disk and acts. A file that cannot be read costs the backfill and nothing
- * else, and the warning never quotes it.
+ * The store before the sync moved into its own volume. Everything in it came from the
+ * branches and from `.trend/local/`, so once a round has imported those it is a copy.
  */
-function writeHistory(imported: readonly string[]): void {
-  const path = join(REPO_ROOT, HISTORY_FILE);
-  const committed = committedFrom(
-    existsSync(path) ? readFileSync(path, 'utf8') : undefined,
-    renderHistory,
-  );
-
-  const existing = new Map(
-    readdirSync(LOCAL)
-      .filter((name) => name.endsWith('-history.prom'))
-      .map((name) => [name, readFileSync(join(LOCAL, name), 'utf8')]),
-  );
-  const action = historyAction({ committed, existing, imported });
-
-  if (action.kind === 'refuse') fail(action.message);
-  if (action.kind === 'warn') console.warn(action.message);
-  if (action.kind === 'write') {
-    writeFileSync(join(LOCAL, action.name), action.bytes, 'utf8');
-    console.log(`\nbackfill: ${action.name} written from ${HISTORY_FILE}`);
+function removeOldStore(): void {
+  for (const name of ['tsdb', 'incoming.prom', 'prometheus.yml']) {
+    rmSync(join(STORE, name), { recursive: true, force: true });
   }
 }
-
-// ── The sync ────────────────────────────────────────────────────────────────
 
 async function main(): Promise<number> {
-  mkdirSync(TSDB, { recursive: true });
+  if (OWN_STORE === undefined) {
+    const linked = checkoutIsLinked(
+      (flag) => gitOutput(['rev-parse', '--path-format=absolute', flag], REPO_ROOT) ?? '',
+    );
+    if (linked === undefined) fail('git could not say which checkout this is');
+    if (linked) {
+      fail(
+        'this is a linked worktree, and the trend page belongs to the main checkout.\n' +
+          `  Run it there: ${join(STORE, '..')}`,
+      );
+    }
+  }
+  if (!rebuild && readState() === undefined) {
+    fail(
+      `${STATE} is damaged, so nobody can say whether a history was rewritten.\n` +
+        '  `pnpm trend:sync --rebuild` accepts the branches as they stand and starts again.',
+    );
+  }
+  requireDocker();
   mkdirSync(LOCAL, { recursive: true });
 
-  const state = rebuild ? { imported: [] } : readState();
-  if (state === undefined) {
-    fail(
-      `${STATE} cannot be read or is missing beside blocks that are already there,\n` +
-        '  so the store cannot say what it holds.\n' +
-        '  `pnpm trend:sync --rebuild` is the way back: it drops the local blocks and\n' +
-        '  replays the branch plus every surface-D row, which only this machine has.',
-    );
-  }
-
-  const fetched = fetchRecords();
-
-  if (fetched === undefined) {
-    console.warn(
-      `! could not fetch the \`${METRICS_BRANCH}\` branch — offline, or nothing has written one yet.\n` +
-        '  Carrying on with whatever is already in the store.',
-    );
-  } else if (state.tip !== undefined && !isFastForward(state.tip, fetched.tip)) {
-    // Tamper-evident, not tamper-proof: nothing can stop a force-push to an
-    // unprotected branch. What this buys is that the next sync notices, rather
-    // than importing across a rewrite and leaving a store nobody can reconcile
-    // with the branch it claims to mirror. Once a floor is armed, that history
-    // *is* its calibration evidence. See ADR-0059.
-    fail(
-      `the \`${METRICS_BRANCH}\` branch was rewritten.\n` +
-        `  imported through ${state.tip.slice(0, 12)}, which is not an ancestor of ${fetched.tip.slice(0, 12)}.\n` +
-        '  Append-only is a convention here and nothing enforces it, so this is what\n' +
-        '  noticing looks like. The local store still holds everything imported before\n' +
-        '  the rewrite; the branch may not.\n' +
-        '    - Establish what happened first. A rewritten record is not a sync problem.\n' +
-        '    - `pnpm trend:sync --rebuild` then rebuilds the store from the branch as it\n' +
-        '      now stands, plus every local surface-D row, which only this machine has.',
-    );
-  }
-
   await probeOrigin();
-  const asksDigest = writeAsks(state.asksDigest);
-  writeHistory(state.imported);
 
-  const onBranch = fetched?.names ?? [];
-  const inStore = readdirSync(LOCAL).filter((name) => name.endsWith('.prom'));
-  const wanted = selectNewRecords([...onBranch, ...inStore], state.imported);
+  ensureNetwork();
+  buildSyncImage();
+  // First, so the volume belongs to the user both containers run as.
+  start(PROMETHEUS);
 
-  // The markers, and which of them this store has not seen. Read from the
-  // committed file rather than from any record: a renovation is a repository
-  // fact, so CI never emits one and no `.prom` on the branch carries it.
-  const renovations = readRenovations();
-  const renovationDigests = renovations.map((entry) =>
-    createHash('sha256').update(JSON.stringify(entry)).digest('hex'),
-  );
-  const heldRenovations = state.renovations ?? [];
-
-  // A prefix means the file was appended to, which is the only shape that can be
-  // imported incrementally. Anything else rewrote history, and no amount of
-  // adding blocks repairs it — see `StoreState.renovations`.
-  if (!heldRenovations.every((digest, index) => renovationDigests[index] === digest)) {
-    fail(
-      'a renovation already in the store was edited or removed.\n' +
-        `  the store holds ${String(heldRenovations.length)} marker(s); renovations.json now carries ${String(renovationDigests.length)}.\n` +
-        '  An edited entry is a NEW series, because `reason` is one of its labels — so the old\n' +
-        '  one stays and the trend page draws both, at the same date, with different tooltips.\n' +
-        '  A deleted entry leaves its series behind with nothing to supersede it. `backfill()`\n' +
-        '  only adds blocks, so neither is something the next sync can undo.\n' +
-        '    - `pnpm trend:sync --rebuild` drops the local blocks and rebuilds from the branch\n' +
-        '      plus every local surface-D row, which is the measured recovery.\n' +
-        '    - renovations.json is append-only by convention. Correcting the newest entry before\n' +
-        '      it has ever synced is fine; correcting one the store already holds costs a rebuild.',
-    );
+  // Stopped before anything is read, so a round under way can't write in between.
+  if (containerStateOf(SYNC_CONTAINER) !== undefined) {
+    runExe('docker', ['stop', SYNC_CONTAINER], REPO_ROOT);
   }
-
-  const freshRenovations = renovations.slice(heldRenovations.length);
-  const renovationsChanged = freshRenovations.length > 0;
-
-  // Reachable when D skipped — when D probed, the row it just wrote is itself
-  // something to import, which is the point of D: the import is idempotent and
-  // the probe is not.
-  //
-  // ⚠️ **The marker document has to be able to reopen this path.** A renovation
-  // appended on a day no nightly ran leaves `wanted` empty, and taking the early
-  // return would leave the trend page with no line at the moment the counting
-  // rule changed — which is the one thing #227 exists to put there.
-  if (wanted.length === 0 && !renovationsChanged) {
-    console.log(
-      `\nnothing new to import — the store already holds all ${String(state.imported.length)} record(s)`,
-    );
-    // Still bring the store up. A sync that imported nothing on a machine that
-    // rebooted would otherwise report success and leave no dashboard running,
-    // which reads as "there is no data" rather than as "nothing is serving it".
-    if (docker(['version', '--format', '{{.Server.Version}}']) === undefined) {
-      console.warn(
-        '! Docker is not answering, so the dashboard is not running. See docs/commands.md',
-      );
-      return 0;
-    }
-    writeConfigIfAbsent();
-    startStore();
-    startDashboard();
-    sayWhereToLook();
-    return 0;
-  }
-
-  const documents = wanted.map((name) => {
-    const local = join(LOCAL, name);
-    const bytes = existsSync(local)
-      ? readFileSync(local, 'utf8')
-      : fetched === undefined
-        ? undefined
-        : readRecord(fetched.tip, name);
-    if (bytes === undefined) fail(`could not read the record ${name}`);
-    return bytes;
-  });
-
-  writeFileSync(
-    INCOMING,
-    joinRecords(
-      renovationsChanged ? [...documents, renderRenovations(freshRenovations)] : documents,
-    ),
-    'utf8',
-  );
-  console.log(
-    `\nimporting ${String(wanted.length)} record(s): ${wanted[0] ?? ''} … ${wanted.at(-1) ?? ''}`,
-  );
-  if (renovationsChanged) {
-    console.log(`importing ${String(freshRenovations.length)} new renovation marker(s)`);
-  }
-
-  requireDocker();
-  writeConfigIfAbsent();
-
-  // Prometheus holds a lock on its data directory, so the backfill happens with
-  // the store down. That is what "restarts Prometheus" means here, and it is
-  // also what makes the new blocks visible without waiting for a reload.
-  stopStore();
-  if (rebuild) rmSync(TSDB, { recursive: true, force: true });
-  mkdirSync(TSDB, { recursive: true });
-
-  try {
-    backfill();
-  } catch (error) {
-    // Nothing was imported, so the state is still true. Bring the store back
-    // up regardless — it was stopped by this command, and leaving it down is a
-    // second fault on top of the one being reported.
-    startStore();
-    throw error;
-  }
-
-  // ⚠️ **Before the store is started, not after.** `startStore` throws on a
-  // bound port or a failed pull, and the blocks are already on disk by then —
-  // so a state written afterwards would never be written, and the next sync
-  // would import the same records again over the blocks that hold them. A
-  // dashboard that failed to start is a nuisance; a store that holds records it
-  // does not admit to is the overlap hazard this file refuses elsewhere.
-  writeState({
-    tip: fetched?.tip ?? state.tip,
-    imported: [...state.imported, ...wanted],
-    // Written only when the new entries actually went in. Digests recorded for
-    // markers that were never ingested would leave the store missing lines
-    // nothing would ever import again.
-    renovations: renovationsChanged ? renovationDigests : state.renovations,
-    asksDigest,
-  });
-  rmSync(INCOMING, { force: true });
-  startStore();
-  startDashboard();
-
-  console.log(
-    `\nimported ${String(wanted.length)} record(s) — the store now holds ${String(state.imported.length + wanted.length)}`,
-  );
+  const state = readState();
+  if (rebuild) writeState(withoutTips(state ?? { blocks: [] }));
+  start(SYNC);
+  const after = await nextRound(state?.attemptedAt);
+  start(GRAFANA);
   sayWhereToLook();
+
+  if (after === undefined) {
+    console.error(
+      '\n! no round ended within two minutes. The sync goes on trying every 15 minutes, and\n' +
+        `  the page shows when it last worked. \`docker logs ${SYNC_CONTAINER}\` says why;\n` +
+        '  no internet is the usual cause.',
+    );
+    return 1;
+  }
+  if (after.problem !== undefined) {
+    console.error(`\n! ${describe(after.problem)}`);
+    if (after.problem === 'failed') console.error(`  \`docker logs ${SYNC_CONTAINER}\` says why.`);
+    return 1;
+  }
+  removeOldStore();
+  console.log(
+    '\nsynced. The page shows it within a minute, and from now on it syncs every 15 minutes.',
+  );
   return 0;
 }
 
-process.exitCode = await main();
+process.exitCode = inContainer ? round() : await main();

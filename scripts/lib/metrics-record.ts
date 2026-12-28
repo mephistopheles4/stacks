@@ -14,14 +14,15 @@
  *
  * ⚠️ **The fetch is anonymous and writes a remote-tracking ref**, rather than
  * being read out of `FETCH_HEAD`. The repo is public, so no credential is
- * involved at this end — and a real ref is what keeps the objects of the tip a
- * previous sync imported from being pruned, which is what
- * `isFastForward` needs to be able to answer at all. `commit-metrics.ts`'s
- * shallow fetch is the other end and has no such need: it appends and pushes.
+ * involved at this end. `commit-metrics.ts`'s shallow fetch is the other end: it
+ * appends and pushes.
  */
 
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { gitOutput, gitStatus } from './git.ts';
 import { REPO_ROOT } from './repo-root.ts';
+import { parseState } from './trend-state.ts';
 
 /** The orphan branch CI commits one `.prom` file per run to. */
 export const METRICS_BRANCH = 'metrics';
@@ -32,17 +33,14 @@ export const RECORD_DIR = 'metrics';
 /** Where a fetched branch is kept locally. */
 export const METRICS_REF = `refs/remotes/origin/${METRICS_BRANCH}`;
 
+/** The orphan branch holding one night's surviving mutants per file, and its local ref. */
+export const SURVIVORS_BRANCH = 'survivors';
+export const SURVIVORS_REF = `refs/remotes/origin/${SURVIVORS_BRANCH}`;
+
 /**
- * Where the deploy's **disambiguating** fetch puts the tip it just asked for.
- *
- * ⚠️ **A second ref, and the reason is the whole point of the refusal.** The
- * staleness check reads `METRICS_REF` — the branch as this machine last synced
- * it — so a probe that fetched into that ref would leave the *next* deploy
- * seeing rows the local Prometheus never ingested. The refusal would clear
- * itself by being hit twice, which is the *"the first thing the machinery
- * teaches you is how to get past it"* failure the dated bootstrap exists to
- * avoid, arriving through a different door. `pnpm trend:sync` moves
- * `METRICS_REF`; nothing else does.
+ * Where the deploy puts a tip it fetches itself: to read the commit the last sync
+ * imported when this checkout lacks it, and to ask whether the branch has moved on.
+ * A ref of its own, so a probe leaves `METRICS_REF` as the checkout had it.
  */
 export const PROBE_REF = `refs/remotes/origin/${METRICS_BRANCH}-probe`;
 
@@ -73,28 +71,15 @@ export function parseRecordName(name: string): RecordName | undefined {
 }
 
 /**
- * The records to import, oldest first.
- *
- * **By name and not by watermark.** *"Newer than what is stored"* is not
- * something a timestamp alone can spell: two runs can share a second but
- * not a second *and* a commit, so a merge and a nightly landing together would
- * cost the second one permanently. The imported set is small — one entry per CI
- * run — and it makes the second run of a sync a no-op by construction rather
- * than by arithmetic.
+ * Every name that is a record, oldest first; anything else is left out.
  *
  * Sorted because promtool appends as it parses: a document whose samples run
  * backwards is a rejected file, not a re-ordered one.
  */
-export function selectNewRecords(
-  available: readonly string[],
-  imported: readonly string[],
-): string[] {
-  const seen = new Set(imported);
-
-  return available
+export function recordsInOrder(names: readonly string[]): string[] {
+  return names
     .map((name) => parseRecordName(name))
     .filter((record): record is RecordName => record !== undefined)
-    .filter((record) => !seen.has(record.name))
     .sort((one, other) => one.timestamp - other.timestamp || one.name.localeCompare(other.name))
     .map((record) => record.name);
 }
@@ -113,52 +98,82 @@ export interface FetchedRecord {
  * all three leave the caller with the same move, which is to carry on with
  * whatever is already in the store and say what happened.
  */
-export function fetchRecords(cwd: string = REPO_ROOT): FetchedRecord | undefined {
-  return fetchInto(METRICS_REF, cwd);
+export function fetchRecords(
+  cwd: string = REPO_ROOT,
+  options: readonly string[] = [],
+): FetchedRecord | undefined {
+  return fetchInto(METRICS_REF, cwd, options);
 }
 
 /**
- * The branch tip as it stands **now**, without touching what the store mirrors.
- *
- * The deploy's one request when the staleness refusal fires. Same fetch, same
- * anonymity, different ref — see `PROBE_REF` for why that separation is load
- * bearing rather than tidy.
+ * The branch tip as it stands **now**, in a ref of its own (`PROBE_REF`): the
+ * deploy's one request, never the sync's.
  */
 export function probeRecords(cwd: string = REPO_ROOT): FetchedRecord | undefined {
   return fetchInto(PROBE_REF, cwd);
 }
 
-function fetchInto(ref: string, cwd: string): FetchedRecord | undefined {
-  // ⚠️ **`--refmap=` is what makes the probe's separate ref mean anything.**
-  // An explicit refspec does not stop git *opportunistically* updating the
-  // remote-tracking branch a fetched ref would normally land on — so a probe
-  // into `metrics-probe` was also fast-forwarding `origin/metrics`, the mirror
-  // the staleness check reads, and the refusal cleared itself on the second
-  // run. An empty refmap disables that. Found by running the refusal by hand
-  // and reading git's own two-line output; every test passed either way, and
-  // the second deploy is the one that would have published.
-  const fetched = gitStatus(
-    ['fetch', '--no-tags', '--refmap=', 'origin', `+refs/heads/${METRICS_BRANCH}:${ref}`],
-    cwd,
-  );
-  if (fetched !== 0) return undefined;
+/** Fetch `survivors` and answer its tip. Its files are read one at a time, when asked for. */
+export function fetchSurvivors(cwd: string = REPO_ROOT): string | undefined {
+  if (!fetchBranch(SURVIVORS_BRANCH, SURVIVORS_REF, cwd)) return undefined;
+  return gitOutput(['rev-parse', SURVIVORS_REF], cwd);
+}
 
-  return recordsAt(ref, cwd);
+function fetchInto(
+  ref: string,
+  cwd: string,
+  options: readonly string[] = [],
+): FetchedRecord | undefined {
+  return fetchBranch(METRICS_BRANCH, ref, cwd, options) ? recordsAt(ref, cwd) : undefined;
+}
+
+function fetchBranch(
+  branch: string,
+  ref: string,
+  cwd: string,
+  options: readonly string[] = [],
+): boolean {
+  // `--refmap=` keeps the probe to its own ref. Without it git also moves the
+  // remote-tracking branch a fetched ref would normally land on.
+  const refspec = `+refs/heads/${branch}:${ref}`;
+  return gitStatus(['fetch', '--no-tags', '--refmap=', ...options, 'origin', refspec], cwd) === 0;
 }
 
 /**
- * What the last sync mirrored, read off the local ref and asking nothing.
+ * `.trend/` of the main checkout, asked of git in `cwd`: it sits beside the `.git`
+ * every linked worktree shares, so a deploy from any of them reads one store.
+ */
+export function trendDir(cwd: string = REPO_ROOT): string | undefined {
+  const common = gitOutput(['rev-parse', '--path-format=absolute', '--git-common-dir'], cwd);
+  return common === undefined ? undefined : join(dirname(common), '.trend');
+}
+
+/** Where the sync writes what it imported, inside `.trend/`. */
+export const STATE_FILE = 'state.json';
+
+/** The `metrics` tip the last good sync imported, or `undefined` when none did. */
+function importedTip(cwd: string): string | undefined {
+  const dir = trendDir(cwd);
+  if (dir === undefined) return undefined;
+  const path = join(dir, STATE_FILE);
+  return existsSync(path) ? parseState(readFileSync(path, 'utf8'))?.tip : undefined;
+}
+
+/**
+ * What the store holds: the records at the tip the last good sync **imported**.
  *
- * **This is what "deploy reads the local store" means.** The staleness refusal
- * fires on what this machine already has — which is exactly why *"you have not
- * synced"* and *"CI stopped writing"* wear one face here, and why one probe is
- * then needed to tell them apart.
+ * ⚠️ **Never a remote-tracking ref.** A fetch moves those with nothing imported, so
+ * the check would judge records the dashboard has never shown. `state.json` moves
+ * only after a good import ([ADR-0060](../../docs/adr/0060-the-deploy-reads-the-mirror-and-the-probe-never-moves-it.md)).
  *
- * `undefined` when no sync has ever run: nothing has arrived, which the dated
- * bootstrap has an answer for and a staleness bound does not.
+ * The sync fetches in a clone of its own, so this checkout may lack that commit;
+ * then one anonymous fetch gets it. `undefined` when no sync has ever imported.
  */
 export function storedRecords(cwd: string = REPO_ROOT): FetchedRecord | undefined {
-  return recordsAt(METRICS_REF, cwd);
+  const tip = importedTip(cwd);
+  if (tip === undefined) return undefined;
+  if (!holdsCommit(tip, cwd)) probeRecords(cwd);
+  return recordsAt(tip, cwd);
 }
 
 /** The `.prom` filenames at one ref or commit, with the tip they came from. */
@@ -188,24 +203,12 @@ export function readRecord(tip: string, name: string, cwd: string = REPO_ROOT): 
   return gitOutput(['cat-file', 'blob', `${tip}:${RECORD_DIR}/${name}`], cwd);
 }
 
-/**
- * Whether the branch has only grown since the tip a sync last imported.
- *
- * ⚠️ **Tamper-evident, and deliberately not tamper-proof.** Nothing can stop a
- * force-push to an unprotected branch; what this buys is that the next sync
- * *notices*, rather than importing across a rewrite and leaving a store nobody
- * can reconcile with the branch. Adopted in ADR-0059,
- * because once a floor is armed the branch's history **is** its
- * calibration evidence, and a rewrite that goes unnoticed is worse than an
- * unarmed floor — it is indistinguishable from a good one.
- *
- * `true` when the stored tip is unknown to git at all, which is the honest
- * answer for a store whose objects were pruned: this cannot see a rewrite there
- * and must not claim to.
- */
-export function isFastForward(from: string, to: string, cwd: string = REPO_ROOT): boolean {
-  if (from === to) return true;
-  if (gitOutput(['cat-file', '-e', `${from}^{commit}`], cwd) === undefined) return true;
+/** Whether git has this commit here. */
+export function holdsCommit(commit: string, cwd: string = REPO_ROOT): boolean {
+  return gitOutput(['cat-file', '-e', `${commit}^{commit}`], cwd) !== undefined;
+}
 
+/** Whether `to` contains `from`. A commit git does not have is never contained. */
+export function descends(from: string, to: string, cwd: string = REPO_ROOT): boolean {
   return gitStatus(['merge-base', '--is-ancestor', from, to], cwd) === 0;
 }

@@ -1,17 +1,15 @@
 /**
- * Which records a sync has not seen yet.
+ * Which names are records, and in which order a sync imports them.
  *
  * An ordinary unit test, not a gate. The half of `metrics-record.ts` that
- * drives git is out of reach in-process — it wants a remote — so what is
- * asserted here is the selection, which is the half that decides whether
- * running the same sync twice does anything the second time.
+ * drives git is reached by G39 (`metrics-freshness`), over scratch repositories.
  *
  * ⚠️ **Nothing here may touch the filesystem**, for the reason in
  * `metrics.test.ts`: Stryker's sandbox is not the repository.
  */
 
 import { describe, expect, it } from 'vitest';
-import { parseRecordName, selectNewRecords } from './metrics-record.ts';
+import { parseRecordName, recordsInOrder } from './metrics-record.ts';
 
 const FIRST = '1787145048-f8bd379803f2.prom';
 const SECOND = '1787146512-f8bd379803f2.prom';
@@ -40,37 +38,20 @@ describe('parseRecordName', () => {
   });
 });
 
-describe('selectNewRecords', () => {
-  it('takes everything when nothing has been imported', () => {
-    expect(selectNewRecords([SECOND, FIRST], [])).toEqual([FIRST, SECOND]);
-  });
-
+describe('recordsInOrder', () => {
   it('orders by time, not by the order the listing arrived in', () => {
     // promtool appends as it parses, so a document whose samples run backwards
     // is a rejected file rather than a re-ordered one.
-    expect(selectNewRecords([THIRD, FIRST, SECOND], [])).toEqual([FIRST, SECOND, THIRD]);
+    expect(recordsInOrder([THIRD, LOCAL, FIRST, SECOND])).toEqual([FIRST, SECOND, THIRD, LOCAL]);
   });
 
-  it('takes nothing on a second run, which is what makes a sync idempotent', () => {
-    expect(selectNewRecords([FIRST, SECOND], [FIRST, SECOND])).toEqual([]);
+  it('leaves out a name it cannot date', () => {
+    expect(recordsInOrder(['notes.md', FIRST])).toEqual([FIRST]);
   });
 
-  it('takes only what arrived since', () => {
-    expect(selectNewRecords([FIRST, SECOND, THIRD], [FIRST])).toEqual([SECOND, THIRD]);
-  });
-
-  it('keeps a record it cannot date out of the import rather than dropping it silently', () => {
-    // Reported by the caller; what matters here is that it is neither imported
-    // nor able to make the sort meaningless.
-    expect(selectNewRecords(['notes.md', FIRST], [])).toEqual([FIRST]);
-  });
-
-  it('separates two records written in the same second by their commit', () => {
-    // The filename is `<timestamp>-<sha>` precisely because two runs can share
-    // a second but not a second *and* a commit. Importing by a watermark alone
-    // would drop the second one for good.
+  it('keeps two records written in the same second, in one fixed order', () => {
     const sameSecond = '1787145048-9ceada9fafb4.prom';
-
-    expect(selectNewRecords([FIRST, sameSecond], [FIRST])).toEqual([sameSecond]);
+    expect(recordsInOrder([FIRST, sameSecond])).toEqual([sameSecond, FIRST]);
+    expect(recordsInOrder([sameSecond, FIRST])).toEqual([sameSecond, FIRST]);
   });
 });

@@ -3,9 +3,9 @@
 **Neither push nor pull — both, split at a durable record.**
 [`.github/workflows/metrics.yml`](../../.github/workflows/metrics.yml) commits one
 `metrics/<timestamp>-<sha>.prom` per run to an **orphan `metrics` branch**, in the
-OpenMetrics text `promtool` ingests. `pnpm trend:sync` fetches that branch,
-backfills a local Prometheus, and restarts it — **run by hand, when you want to
-look.** The reading half landed with
+OpenMetrics text `promtool` ingests. On the maintainer's computer a small
+container fetches that branch **every 15 minutes** and rebuilds a local Prometheus
+from it; `pnpm trend:sync` sets that container up. The reading half landed with
 [#158](https://github.com/mephistopheles4/stacks/issues/158); the two decisions
 it made that this record does not cover are
 [ADR-0058](./0058-the-trend-store-is-a-container.md) and
@@ -89,9 +89,11 @@ different commit is reporting about code that is not there.**
   code is decided, and `run_ok` is **derived** from what the run declared it would
   compute rather than passed in, so nothing can report health after computing
   nothing.
-- **No laptop cron, no daemon.** A second scheduled thing that can silently stop
-  is the exact failure class this design spends its budget containing — **and this
-  one would have no Actions history to inspect afterwards.**
+- **The sync is a second scheduled thing, so it has to show when it last worked.**
+  A loop that stops leaves no Actions history to inspect, and a page of old numbers
+  looks like a page of new ones. So the first tile on the page is the age of the last
+  good sync. Each round stores the time and the page works out the age, which is why
+  it goes on growing, and turns red past an hour, when the loop itself has died.
 - **Fork pull requests contribute nothing before merge and everything after.** A
   committing job needs `contents: write`, which a fork PR structurally cannot
   have; the workflow is never `pull_request_target`. `workflow_run` was
@@ -105,3 +107,10 @@ different commit is reporting about code that is not there.**
 - **Reversibility**: while every scope is still `unarmed`, deleting the `metrics`
   branch costs only the history. **After arming there is no evidence-preserving
   deletion of it.**
+
+## How this was decided
+
+**Edited in place on 2026-12-28, for [STACKS-66](https://linear.app/mephistopheles4/issue/STACKS-66)**, when the
+sync began to run by itself. Until then it ran only by hand, and this record refused
+a scheduled one because it could stop with nobody noticing. The age on the page
+answers that.

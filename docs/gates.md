@@ -129,7 +129,7 @@ means the two have drifted.
 | **G33** | `enrich-idempotence` | running `enrich` twice changes nothing the second time | the only gate that reaches the `## About` body insert, since a body section is not a `FILLABLE` key and the absent-only gate cannot see it | `gates/enrich-idempotence.test.ts` | ✅ |
 | **G34** | `enrich-convergence` | a book a provider failed on is filled by the next run | the pacing answer for iTunes' ~20/min is "run it twice", and it rests entirely on an `http.ts` property nothing checked: a success is cached forever, a failure is never cached at all | `gates/enrich-convergence.test.ts` | ✅ |
 | **G35** | `enhanced-card` | picking a book up, as a real device does it | A real tap on a book on a real Pixel, a real iPhone and Windows Chrome reaches the held state with that book's title and **`location.href` unchanged**, and 60 seconds held on the Pixel, and ten on the other two, lose no WebGL context ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)). **The room each address asks for must be the one drawn**, the default on all three and the scriptorium too on the phones: a room that fails to load turns into the plain shelf, whose books can still be picked up. **On the second visit, to the scriptorium, a finger first drags the globe**, which must turn while the room stands still (STACKS-63). On the phones' first visit a finger then scrolls the open page of the book with the longest Thoughts, 100 px or more, with the book still open and the context kept. ⚠️ **That is the whole row since #618, the room since STACKS-40, and the scroll since STACKS-4.** The smoke gate's cells for it left with the gate and are held by nothing in CI now: the closed arrival and its angle, turning the closed book, the close controls, the open spread's layout, the page layer beyond that one scroll, the notices over a held book, the Ask drawer's tables over one, a lost context with a book held, the floor stacks (#603) and the abandoned bookcase (#604). The pure decisions behind them are still unit-specced in `packages/site/src/shelf/`. ⚠️ **No status above ⬜ yet**: the gate is written and has not been observed red on a real device, and *a gate never observed failing is not yet a gate* | `scripts/check-devices.ts` over `scripts/lib/device-check.ts`'s `judgeVisit`, run after merge by `.github/workflows/devices.yml`; the key rules in `scripts/lib/key-job.test.ts` and `scripts/lib/browserstack-local.test.ts` | ⬜ |
-| **G36** | `trend-layer` | the series CI writes ↔ the `## Trends` table | a number nobody was told to read, a row promising a line that will never be drawn, or a trend named after a gate slug — which G19 structurally cannot see, because `slugByRow()` reads three hardcoded tables and the Trends table is a fourth | `gates/trend-layer.test.ts` — asserted against the rendered OpenMetrics text, not against the declaration list | ✅ |
+| **G36** | `trend-layer` | the series CI writes ↔ the `## Trends` table | a number nobody was told to read, a row promising a line that will never be drawn, or a trend named after a gate slug — which G19 structurally cannot see, because `slugByRow()` reads three hardcoded tables and the Trends table is a fourth | `gates/trend-layer.test.ts` — asserted against the rendered OpenMetrics text, not against the declaration list. It also holds the sync to loading no package, since its container has no `node_modules` | ✅ |
 | **G37** | `agents-import` | the rules ↔ the file Claude Code opens by name | `AGENTS.md` carries the rules and Claude Code reads only `CLAUDE.md`, so the stub's `@AGENTS.md` import is the whole mechanism — and a rule pasted into the stub is the second constitution [ADR-0026](adr/0026-constitution-is-gated-not-duplicated.md) refused, per [ADR-0056](adr/0056-the-constitution-is-agents-md.md) | `gates/agents-import.test.ts` — the import line is also the control the absences rest on | ✅ |
 | **G38** | `mutation-scope` | the declared mutation scopes ↔ the tree they claim to score | excluding a directory takes it out of numerator and denominator together, so the score does not move — it stops covering that code, and the change is invisible in the instrument built to catch changes. `git mv packages/core/src/covers packages/core/src/cover` resets a floor and reads as a refactor in review | `gates/mutation-scope.test.ts` — **and `scripts/deploy.ts`; this row runs on two surfaces**, see below | ✅ |
 | **G40** | `action-pins` | `gates.yml`'s pinning argument ↔ every `uses:` line under `.github/` | a tag or a branch where a SHA is claimed, or a SHA whose version comment was deleted to satisfy the pin — and the file argues the case carefully while nothing holds it to its own argument. ⚠️ **It proves the shape of the reference, never the truth of the comment**: a hand-edit swapping in a different valid SHA under `# v7.0.1` passes cleanly, because that fact lives at GitHub and G21 forbids the suite from asking — `cover_source`'s failure verbatim, and there is no offline route because actions have no lockfile | `gates/action-pins.test.ts` — sweeping `.github/**/*.yml\|yaml`, not `.github/workflows/`, because a composite action is the cheap way past a narrow glob. It also holds the required check to every other job in `gates.yml`: each must be in the aggregator's `needs:` and compared against `success`, a list derived from the file rather than written down | ✅ |
@@ -1016,21 +1016,24 @@ agrees with that judgement **today** — a wiring assertion that cannot expire,
 where an assertion of *does not refuse* would quietly become false once the
 record aged past 3 days.
 
+**What it judges is what was imported**, the commit named by `.trend/state.json`, and
+never a remote-tracking ref: any `git fetch` moves one of those with nothing imported.
+Two rows hold that, one after a plain fetch and one refusing twice in a row.
+
 Observed red is recorded in [`docs/log/2026-08-20-gate-register.md`](log/2026-08-20-gate-register.md), the
 G39 entry.
 
 ⚠️ **A test whose sentinel lies past a dated check inherits that check's
 calendar.** G17 (`deploy-branch`) sat one check *before* the sentinel both files
 share, so a scratch repository with no record at all went red on the day the
-dated bootstrap expired. Its `repoOn` plants a fresh four-series nightly at
-`refs/remotes/origin/metrics`, so a run that crosses the branch guard reaches the
+dated bootstrap expired. Its `repoOn` plants a fresh four-series nightly and a
+`.trend/state.json` that names it, so a run that crosses the branch guard reaches the
 vault refusal and not the freshness one. Every fixture on the path has to satisfy
 the checks it does not mean to test.
 
 ⚠️ **The real-checkout row cannot plant a record.** It reads the **real**
 checkout, the only evidence the guard is wired to anything, and no
-`actions/checkout` carries the mirrored `refs/remotes/origin/metrics` that G39's
-check reads. On `main` it would refuse on the record and never reach the vault,
+`actions/checkout` carries the `.trend/state.json` that G39's check reads. On `main` it would refuse on the record and never reach the vault,
 and no pull request can catch that, because CI on `pull_request` is never on
 `main`. The sentinel therefore sits *upstream* of every environment-dependent
 check, at the step-0b line printed unconditionally once the guard has allowed the
@@ -1699,8 +1702,8 @@ the mechanism until then.
 
 **Where the numbers come from.** `.github/workflows/metrics.yml` writes one
 `metrics/<timestamp>-<sha>.prom` per run to the orphan `metrics` branch, in the
-OpenMetrics text `promtool` ingests. `pnpm trend:sync` pulls it into a local
-Prometheus, by hand, when you want to look. No secret exists anywhere in that
+OpenMetrics text `promtool` ingests. A container on the maintainer's computer pulls it
+into a local Prometheus every 15 minutes. No secret exists anywhere in that
 design — the mechanism is stated once, in
 [ADR-0055](adr/0055-ci-writes-a-durable-record.md), rather than again here.
 

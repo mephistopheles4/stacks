@@ -251,7 +251,7 @@ pnpm mutation:score      # that run's report, scored per declared scope   (--mar
 pnpm mutation:stamp      # re-derive `stryker.floors.json`'s configHash — G56's remedy   (--check)
 pnpm metrics:emit        # one run's trend series, as the OpenMetrics text CI commits
 pnpm metrics:commit      # put that record on the orphan `metrics` branch
-pnpm trend:sync          # pull that record into the local store, put the page up, and ask the live site what it serves
+pnpm trend:sync          # set up or repair the trend page, which then syncs by itself, and ask the live site what it serves   (--rebuild)
 ```
 
 `pnpm deploy:site` runs the three gates **first** and builds from the real vault
@@ -291,11 +291,12 @@ the tool can rewrite, or when the tree holds a finding whose fix nobody has
 watched. Every rule turned off carries its measured reason in
 `.markdownlint.jsonc`.
 
-`pnpm trend:sync` needs **Docker** and nothing else, and is run by hand, never
-on a schedule. It brings up **two** containers: the store, and the page you read
-at <http://localhost:3000/d/stacks-trend-layer> — provisioned read-only from
-[`grafana/`](grafana), so the panel order is a diff somebody can review rather
-than a state on one machine. **Read panel 1 before panel 2**, which is what the
+`pnpm trend:sync` needs **Docker** and nothing else, and is run by hand once, from
+the main checkout. It sets up **three** containers: the store, a sync that fetches
+CI's record every 15 minutes, and the page you read at
+<http://localhost:3000/d/stacks-trend-layer>, provisioned read-only from
+[`grafana/`](grafana) on `main`, so the panel order is a diff somebody can review.
+**The first tile is the age of the last good sync**; red means the numbers are old. **Read panel 1 before panel 2**, which is what the
 page says at the top; there is no confidence figure on it and there will not be
 one ([ADR-0062](docs/adr/0062-the-dashboard-is-provisioned-from-the-repo.md)).
 

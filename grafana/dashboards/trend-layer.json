@@ -8,7 +8,7 @@
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
-  "refresh": "",
+  "refresh": "5m",
   "time": { "from": "now-90d", "to": "now" },
   "annotations": {
     "list": [
@@ -29,10 +29,170 @@
   "templating": { "list": [] },
   "panels": [
     {
+      "id": 14,
+      "type": "stat",
+      "title": "Last good sync",
+      "description": "How long ago the page last took in everything the nightly wrote. It syncs by itself every 15 minutes, and the page works this age out, so it goes on growing when the sync has stopped. Red past one hour. It does not cover what the live site serves: only `pnpm trend:sync` and a deploy ask that.",
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stacks-trend"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "stacks-trend"
+          },
+          "editorMode": "code",
+          "expr": "time() - max(last_over_time(stacks_sync_good_timestamp[3650d]))",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0,
+          "mappings": [],
+          "noValue": "never",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 3600
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Sync problem",
+      "description": "What stopped the last sync, if anything did. While a problem stands, the charts below show what the last good sync brought. A rewritten branch stays stopped until `pnpm trend:sync --rebuild`: find out what happened first. No internet is not shown here; the age beside this grows instead.",
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "stacks-trend"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "stacks-trend"
+          },
+          "editorMode": "code",
+          "expr": "max(last_over_time(stacks_sync_problem{problem=\"failed\"}[3650d]) or 2 * last_over_time(stacks_sync_problem{problem=\"metrics-rewritten\"}[3650d]) or 3 * last_over_time(stacks_sync_problem{problem=\"survivors-rewritten\"}[3650d]))",
+          "format": "time_series",
+          "instant": true,
+          "range": false,
+          "legendFormat": ""
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "None",
+                  "index": 0
+                },
+                "1": {
+                  "text": "The last sync failed",
+                  "index": 1
+                },
+                "2": {
+                  "text": "The metrics record was rewritten: stopped",
+                  "index": 2
+                },
+                "3": {
+                  "text": "The survivors record was rewritten: stopped",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "noValue": "never synced",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
       "id": 1,
       "type": "text",
       "title": "How to read this page",
-      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 0 },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 4 },
       "options": {
         "mode": "markdown",
         "code": { "language": "plaintext", "showLineNumbers": false, "showMiniMap": false },
@@ -44,7 +204,7 @@
       "type": "table",
       "title": "Panel 1 · Each CI run: when, which commit, and what merged into it",
       "description": "Formerly titled “Panel 1 — is this real: the run, and what merged into it”. A score never appears without its run. The window is every pull request that merged between the previous record and this one; `[]` is an empty window and `unknown` is no answer at all.",
-      "gridPos": { "h": 11, "w": 15, "x": 0, "y": 9 },
+      "gridPos": { "h": 11, "w": 15, "x": 0, "y": 13 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -125,7 +285,7 @@
       "type": "table",
       "title": "Panel 1 · Change in mutation score since the previous run, per scope (up is better)",
       "description": "Formerly titled “Panel 1 — is this real: delta since the previous run, per scope”. Last score minus the one before it, per declared scope, however far apart the two runs were. Read this against the window on the left before reading panel 2 at all.",
-      "gridPos": { "h": 11, "w": 9, "x": 15, "y": 9 },
+      "gridPos": { "h": 11, "w": 9, "x": 15, "y": 13 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -178,7 +338,7 @@
       "type": "timeseries",
       "title": "Panel 2 · Mutation score: % of mutants the tests kill, per scope (higher is better)",
       "description": "Formerly titled “Panel 2 — is this bad: each scope against its own history”. Read only after panel 1 says the movement is real. Never against a target line: there is no floor drawn here, and the axis is whatever the data spans. ⚠️ Where the range is wide enough that one plotted point covers several runs, that point is the LOWEST score among them. The store keeps every sample and a chart has one pixel column, so the only question is which run gets shown — and a reducer that could hide a drop behind a good neighbour in the same bin is the flattering-number failure this page exists to refuse. Panel 1 is the per-run truth.",
-      "gridPos": { "h": 11, "w": 24, "x": 0, "y": 20 },
+      "gridPos": { "h": 11, "w": 24, "x": 0, "y": 24 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -234,7 +394,7 @@
       "type": "timeseries",
       "title": "Functions counted, per scope (grows with the code, no better direction)",
       "description": "Formerly titled “complexity-functions — the denominator the other three are read against”. Functions counted in the scope: Oxlint's `complexity` rule over the scope glob minus tests. Read against the mutation score directly above. ⚠️ Where the range is wide enough that one plotted point covers several runs, that point is the HIGHEST value among them — the opposite of panel 2's reducer, and for the same reason. There, low was the unflattering direction; here it is high, and a reducer that could hide a rise behind a quiet neighbour in the same bin is the same flattering-number failure this page exists to refuse. No target line and no threshold: this count grows with the codebase legitimately. A rise here beside a matching rise in total complexity is dilution, not new complexity.",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 31 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 35 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -290,7 +450,7 @@
       "type": "timeseries",
       "title": "Total complexity, per scope (lower is better, read against functions counted)",
       "description": "Formerly titled “complexity-mass — Σ cyclomatic complexity over those functions”. Read beside functions, which is the whole reason both are carried. Mass and functions rising by the same amount is dilution — thirty trivial functions appended beside a bad one — while mass flat with functions up is a split. Neither game moves a ratio, which is why this page shows counts and derives no share. ⚠️ Where one plotted point covers several runs it shows the HIGHEST among them, because for this count the unflattering direction is up. No target line and no threshold: mass grows with the codebase legitimately.",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 31 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 35 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -346,7 +506,7 @@
       "type": "timeseries",
       "title": "Complexity in functions scoring over 10, per scope (lower is better)",
       "description": "Formerly titled “complexity-mass-over-10 — Σ complexity in functions above McCabe's cut”. Σ complexity over the functions whose own complexity exceeds 10. ⚠️ The cut is McCabe's 1976 upper bound for a module. It is a sourced constant inside this measure's definition and NOT a threshold — nothing goes red when a function crosses it, and no line is drawn for it here. ⚠️ Where one plotted point covers several runs it shows the HIGHEST among them, because for this count the unflattering direction is up. Read against total complexity: this rising while total complexity holds means the same branches concentrated into fewer, larger functions.",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 39 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 43 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -402,7 +562,7 @@
       "type": "timeseries",
       "title": "Most complex single function, per scope (lower is better)",
       "description": "Formerly titled “complexity-max — the largest single function”. The highest complexity of any one function in the scope. ⚠️ A fall here while total complexity held is a split, not a simplification: the branches moved into new functions rather than going away. The prototype measured exactly that — a mechanical three-way split of this repo's worst function dropped the most complex function by 10 while total complexity ROSE by 5. That is the reading this panel exists for, and it is why this panel is never read alone. ⚠️ Where one plotted point covers several runs it shows the HIGHEST among them. No target line: read against the scope's own history.",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 39 },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 43 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -458,7 +618,7 @@
       "type": "timeseries",
       "title": "Duplicated lines, % of all TypeScript in the repo (lower is better)",
       "description": "Duplicated lines over lines scanned, whole-tree TypeScript, at jscpd's 50 tokens / 5 lines / mild. The share is derived here and never recorded: a ratio falls when the tree grows and nothing else happens, so the record carries counts. Two series. `nightly` is what CI measures on every run since #262 (2026-08-25). `backfill` was measured once, from git history, for every first-parent commit before that (#454): it is under series names of its own and no ratchet reader ever sees it. ⚠️ The two lines meet on 2026-08-25 at about the same height, 0.86%, with no orange line beside them, because the first nightlies predate any declared jscpd bump. The first two nightly runs read 0.73% and 0.72%, and the line is back at 0.86% within the hour. The dip shows whenever a plotted point covers less than about half an hour, which is a month's range or less. The default 90 days hides it, because there each point is the highest run in its bin. About 0.10 points of the dip is the counter (5.4.1 for the backfill, 5.0.16 for those runs; 5.4.1 reads 0.83% at that same commit) and about 0.03 is the code #262 added. ⚠️ The backfill bridges every gap, because a gap there means no commit landed; the nightly keeps the three-day break, because a gap there is a run that went missing. ⚠️ Where one plotted point covers several runs it shows the HIGHEST among them, the complexity panels' rule. No target line.",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 47 },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 51 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -536,7 +696,7 @@
       "type": "timeseries",
       "title": "Time to run the test suite and a mutation run (lower is better)",
       "description": "Formerly titled “The instrument: what the suite and a mutation run cost”. Mutation cost scales with suite runtime, and `mutation-run-runtime` is the series that says when running this on every merge becomes affordable. Neither is a verdict on the code. ⚠️ Where one plotted point covers several runs it is the SLOWEST of them — the non-flattering direction for a cost, which is why this panel reduces the opposite way to panel 2. `gate-suite-runtime` is written on every push to main, so this one bins more often than the nightly does.",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 55 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 59 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -599,7 +759,7 @@
       "type": "stat",
       "title": "Mutation exclusions still in force",
       "description": "Formerly titled “live-exclusions — displayed, never thresholded”. Declared exclusions that produced at least one executed mutant. Healthy value 0. No threshold sits on this number, deliberately: \"exclusion entry N is now false\" would be a verdict, and trends carry no verdicts.",
-      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 55 },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 59 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -639,7 +799,7 @@
       "type": "stat",
       "title": "Mutation exclusions declared",
       "description": "Formerly titled “of this many declared”. The denominator the count on the left is read against: exclusion entries declared in stryker.scopes.json. Run context, not a series — a count of declarations is a property of a file and not a measurement.",
-      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 55 },
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 59 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -678,8 +838,8 @@
       "id": 12,
       "type": "table",
       "title": "Bounds the ratchet says could be tightened (a prompt, never applied)",
-      "description": "Formerly titled “The ratchet asks — bounds the window says could be tighter”. The tightening clause the deploy print carries, from the same call, as `pnpm trend:sync` on this machine last wrote it (#463). A sync writes a row only when the asks change, so the panel reads the newest row however old it is, whatever the time range above. It asks only: nothing here refuses, files or edits anything (ADR-0111). Tightening a bound is a hand edit to stryker.floors.json and a human judgement. `since` is the day the bound became tightenable; `at least` means the window cannot see further back. An `unjudged` floor had no mutant count — `pnpm mutation:run` judges it.",
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 63 },
+      "description": "Formerly titled “The ratchet asks — bounds the window says could be tighter”. The tightening clause the deploy print carries, from the same call, as the last good sync judged it (#463), whatever the time range above. It asks only: nothing here refuses, files or edits anything (ADR-0111). Tightening a bound is a hand edit to stryker.floors.json and a human judgement. `since` is the day the bound became tightenable; `at least` means the window cannot see further back. An `unjudged` floor had no mutant count: its scope scores 1, or the newest night is not on both branches yet.",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 67 },
       "datasource": { "type": "prometheus", "uid": "stacks-trend" },
       "targets": [
         {
@@ -725,7 +885,7 @@
         "defaults": {
           "custom": { "align": "auto", "cellOptions": { "type": "auto" }, "filterable": false },
           "mappings": [],
-          "noValue": "nothing to tighten as of the newest row — or no `pnpm trend:sync` has written one yet",
+          "noValue": "nothing to tighten as of the last good sync",
           "thresholds": { "mode": "absolute", "steps": [{ "color": "text", "value": null }] }
         },
         "overrides": []

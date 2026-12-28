@@ -1,9 +1,10 @@
 # The dashboard is provisioned from the repo, and the panel order is the artifact
 
-`pnpm trend:sync` brings up a second pinned container — `grafana/grafana:11.6.6`
+`pnpm trend:sync` brings up a pinned Grafana container — `grafana/grafana:11.6.6`
 as `stacks-grafana` — beside the store, and provisions it **read-only from
-[`grafana/`](../../grafana) in this repository**: one datasource, one dashboard,
-`allowUiUpdates: false`. Nothing is mounted for Grafana to write to.
+[`grafana/`](../../grafana) on `main`**, with `allowUiUpdates: false`. It reads the
+clone the sync keeps, so a merged change to a page shows up by itself after the next
+round. Nothing is mounted for Grafana to write to.
 
 **The panel order is why.** *"Is this real"* is answered before *"is this
 bad"* — [`docs/spec/trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §2 makes that a
@@ -18,12 +19,13 @@ ever sees and no second machine reproduces.
 
 - **Grafana's outbound reporting is switched off, and that is an acceptance
   criterion rather than hygiene.** A stock Grafana phones home: usage analytics,
-  a version check, a plugin-update check, a news feed. The whole trend layer
+  a version check, a plugin-update check, a news feed, plugins it installs at startup,
+  and a daily request to grafana.com with no switch, whose address is set to nowhere.
+  The whole trend layer
   rests on nothing derived from the owner's reading leaving the machine —
   `docs/spec/trend-layer.md` §5's *"the strongest argument on this effort for the
   dashboard being localhost"* — and **a localhost store whose dashboard reports
-  on itself is not a localhost store.** The four switches are in
-  `scripts/trend-sync.ts`.
+  on itself is not a localhost store.** The settings are in `scripts/trend-sync.ts`.
 - **Anonymous, with no login form — and bound to `127.0.0.1`.** There is no user
   database worth protecting on a container holding nothing but provisioned files,
   and a password on a single-maintainer localhost page is a thing to lose rather
@@ -35,11 +37,14 @@ ever sees and no second machine reproduces.
 - **A user-defined network, `stacks-trend`.** Grafana reaches the store by
   container name: `localhost` inside the Grafana container is the Grafana
   container, and `host.docker.internal` exists on Docker Desktop and not on plain
-  Linux. Existing containers are attached idempotently, because the store
-  predates the dashboard on the one machine that has been running this longest.
+  Linux.
 - **No volume for Grafana.** Everything it serves comes from the repository, so a
   container anybody can delete and recreate loses nothing — which is what keeps
   the repository the artifact rather than the machine.
+
+- **Two tiles stand above panel 1: *Last good sync* and *Sync problem*.** They come
+  before *"is this real"*, because no panel below means anything when the sync has
+  stopped. The first is red past an hour. Neither says anything about a score.
 
 ## What is deliberately not here
 
@@ -51,7 +56,8 @@ sandbox, where the checkout is a copy — so asserting it means a `gates/` file,
 which G19 requires to be scored. What holds the order instead is
 `allowUiUpdates: false` plus the fact that changing it is a diff.
 
-**No composite figure, no target line, no threshold**, per §3's four arguments —
+**No composite figure, no target line, no threshold on a trend**, per §3's four
+arguments —
 and the refusal is **written on the page**, as the first panel, rather than
 recorded only here. Grafana's stock threshold step at 80 is stripped from every
 panel's field config; `live-exclusions` is a bare count with `colorMode: none`,
@@ -64,8 +70,7 @@ fifth region unasked is the kind of drift a fixed panel order exists to prevent.
 
 ## What it costs
 
-- **A second container, and a second pinned image.** ~600 MB, and it moves the
-  Docker requirement from *the store needs it* to *the reading needs it*.
+- **One more container, and one more pinned image**, of about 600 MB.
 - **A Grafana dashboard JSON is a poor diff.** It is reviewable in the sense that
   matters — panel order, queries, thresholds, and the text of the refusal are all
   plainly there — and unreviewable in the sense that most of its bytes are field
@@ -97,3 +102,8 @@ Implementing [#159](https://github.com/mephistopheles4/stacks/issues/159). The
 spec's *"What lands where"* table names no dashboard artifact; the ticket says so
 in as many words and goes past it deliberately, which is what makes this a
 decision worth a record rather than an application of one.
+
+**Edited in place on 2026-12-28, for [STACKS-66](https://linear.app/mephistopheles4/issue/STACKS-66)**, when the
+sync began to run by itself: the page is read from the sync's clone instead of the
+checkout, the two tiles arrived, and the last of Grafana's own requests were closed
+off.

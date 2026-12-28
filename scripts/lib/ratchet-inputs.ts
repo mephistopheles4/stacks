@@ -1,10 +1,10 @@
 /**
- * What the ratchet's two readers both need before they can ask anything: the
- * window's records, and the mutants per scope from the last local run.
+ * What the ratchet's readers need before they can ask anything: the window's
+ * records, and for the deploy print the mutants per scope from the last local run.
  *
- * Moved out of `scripts/deploy.ts` for #463, so `pnpm trend:sync` asks the
- * tightening question from the same rows by the same reads the deploy print
- * does, rather than a second copy of them.
+ * The trend page's sync asks the tightening question from the same rows by the same
+ * reads (#463). Its mutant counts come from the newest night instead
+ * (`mutantsOfNight` in `trend-state.ts`): its container has no local run.
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';

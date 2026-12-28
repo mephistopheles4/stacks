@@ -18,7 +18,7 @@
  *
  * **Pure where it can be, with git and the subprocess at the edge**, which is
  * the split every counter here takes: `pointsFrom`, `parseHistory`,
- * `serialiseHistory` and `historyAction` touch nothing, and `measureHistory`
+ * `serialiseHistory` and `committedFrom` touch nothing, and `measureHistory`
  * is the only function that runs anything.
  */
 
@@ -40,9 +40,6 @@ import { REPO_ROOT } from './repo-root.ts';
  */
 export const BACKFILL_TIP = 'aecb7cf8ca3af6cefd99e16205fa00d99fd89ded';
 
-/** `BACKFILL_TIP`'s committer time, which also names the rendered record. */
-const BACKFILL_TIP_AT = 1_787_677_348;
-
 /**
  * #262's committer time. No backfilled point may sit at or after it, because
  * from that second on the nightly series is the measurement.
@@ -51,16 +48,6 @@ export const NIGHTLY_START_AT = 1_787_678_208;
 
 /** The committed file, at the repository root beside `jscpd.floors.json`. */
 export const HISTORY_FILE = 'jscpd.history.json';
-
-/**
- * The rendered record's name in `.trend/local/`.
- *
- * ⚠️ **A constant, so no edit to the data can rename it.** Named after its
- * first point, a file whose first point moved would arrive under a name the
- * store had never imported, and slip past the refusal for an edited copy while
- * the stale one stayed beside it.
- */
-export const HISTORY_RECORD = `${String(BACKFILL_TIP_AT)}-history.prom`;
 
 /** One commit's four counts, and nothing else from jscpd's point. */
 export interface HistoryPoint {
@@ -296,66 +283,6 @@ export function committedFrom(
   } catch (error) {
     return { state: 'malformed', reason: error instanceof Error ? error.message : 'unknown' };
   }
-}
-
-/** What the sync does with the rendered copy. */
-export type HistoryAction =
-  | { kind: 'write'; name: string; bytes: string }
-  | { kind: 'none' }
-  | { kind: 'refuse'; message: string }
-  | { kind: 'warn'; message: string };
-
-/**
- * The rendered copy's fate, given the committed file and what the store holds.
- *
- * **A file that cannot be read costs only the backfill.** It warns and the sync
- * carries on, as `writeAsks` does when it cannot judge: a broken data file must
- * not stop the nightly records reaching the page.
- *
- * ⚠️ **A copy the store has already imported is never rewritten.** A changed
- * value at the same timestamp cannot be undone by adding blocks, so the sync
- * refuses and names `--rebuild` — `renovations.json`'s rule for an edited
- * entry. A history record under any other name is refused the same way, so a
- * stale copy never sits beside the current one.
- */
-export function historyAction(input: {
-  committed: Committed;
-  existing: ReadonlyMap<string, string>;
-  imported: readonly string[];
-}): HistoryAction {
-  const stray = [...input.existing.keys()].filter((name) => name !== HISTORY_RECORD);
-  if (stray.length > 0) {
-    return {
-      kind: 'refuse',
-      message:
-        `.trend/local/ holds a history record under another name: ${stray.join(', ')}.\n` +
-        `  Only ${HISTORY_RECORD} is the backfill. Delete each one listed, then run\n` +
-        '  `pnpm trend:sync --rebuild` so the store drops what it imported from it.',
-    };
-  }
-
-  if (input.committed.state !== 'ok') {
-    return {
-      kind: 'warn',
-      message:
-        input.committed.state === 'missing'
-          ? `! ${HISTORY_FILE} is missing, so the backfill was not refreshed; a copy the store already holds is still drawn`
-          : `! ${HISTORY_FILE} cannot be read (${input.committed.reason}), so the backfill was not refreshed; a copy the store already holds is still drawn`,
-    };
-  }
-
-  const held = input.existing.get(HISTORY_RECORD);
-  if (held === input.committed.rendered) return { kind: 'none' };
-  if (held !== undefined && input.imported.includes(HISTORY_RECORD)) {
-    return {
-      kind: 'refuse',
-      message:
-        `${HISTORY_FILE} changed after the store imported it.\n` +
-        '  A changed value at the same timestamp cannot be undone by adding blocks.\n' +
-        '  `pnpm trend:sync --rebuild` drops the local blocks and imports it again.',
-    };
-  }
-  return { kind: 'write', name: HISTORY_RECORD, bytes: input.committed.rendered };
 }
 
 // ── the measurement ──────────────────────────────────────────────────────────

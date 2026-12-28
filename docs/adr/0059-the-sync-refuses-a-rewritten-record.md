@@ -1,14 +1,14 @@
 # `trend:sync` refuses a rewritten record
 
-The sync stores the `metrics` branch tip it last imported, and **refuses to
-import when that tip is no longer an ancestor of the branch**. `--rebuild` is the
-deliberate way past it: drop the local blocks and replay the branch as it now
-stands, plus every surface-D row, which only this machine holds.
+The sync stores the tips of the `metrics` and `survivors` branches it last imported,
+and **imports nothing when either one is no longer an ancestor of its branch**. The
+page says so in its *Sync problem* tile, naming the branch, and goes on showing what
+the last good sync brought. It stays that way until `pnpm trend:sync --rebuild`, which
+forgets both tips and accepts the branches as they now stand.
 
 **Tamper-evident, and explicitly not tamper-proof.** Nothing here can prevent a
 force-push to an unprotected branch. What this buys is that the **next sync
-notices**, rather than importing across a rewrite and leaving a store nobody can
-reconcile with the branch it claims to mirror.
+notices**, within 15 minutes, while the store still holds what was there before.
 
 ## Why it is worth a refusal
 
@@ -29,10 +29,12 @@ being broken.
 - **A legitimate rewrite now needs a flag.** Deliberate: `--rebuild` reads in
   shell history as what it is, and the message says to establish what happened
   before running it. A rewritten record is not a sync problem.
-- **It cannot see a rewrite it has no objects for.** If the stored tip's commit
-  has been pruned locally, the check answers *fast-forward* rather than guessing
-  — the honest reading for a store that cannot know, and the one case this
-  guarantee does not cover. Stated here so it is not read as stronger than it is.
+- **A tip the sync's clone does not have counts as rewritten.** The clone fetches
+  both branches whole, so the commit can only be missing because the branch no longer
+  leads to it. A deleted clone or volume does not get around the check either: the
+  tips are kept in `.trend/state.json`, outside both.
+- **A damaged `.trend/state.json` stops the sync too**, because without it nobody can
+  say whether a history was replaced. `--rebuild` is the way past that as well.
 - **It says nothing about a record edited in place before it was ever fetched.**
   This compares two tips; it does not verify content.
 
@@ -44,8 +46,11 @@ left the choice to the implementation session in as many words: *"adopting it is
 the implementation session's call, not this spec's."*
 
 Adopted while building [#158](https://github.com/mephistopheles4/stacks/issues/158),
-on cost: the sync already persists per-record state to make a second run a no-op,
-so the tip is one more field and the check is one `merge-base --is-ancestor`. The
+on cost: the tip is one field to keep and the check is one `merge-base --is-ancestor`. The
 argument against — that a detection which cannot prevent anything is theatre —
 loses to the calibration-evidence point above: the whole design is a record that
 survives things, and *noticing* is the only move available to the reading end.
+
+**Edited in place on 2026-12-28, for [STACKS-66](https://linear.app/mephistopheles4/issue/STACKS-66)**, when the
+sync began to run by itself: the refusal moved onto the page, `survivors` joined
+`metrics`, and a missing commit became a rewrite instead of a pass.

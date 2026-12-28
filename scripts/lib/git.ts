@@ -29,7 +29,13 @@ import { spawnSync } from 'node:child_process';
  * caller wants the same thing from all three — carry on without an answer.
  */
 export function gitOutput(args: readonly string[], cwd: string): string | undefined {
-  const result = spawnSync('git', [...args], { cwd, encoding: 'utf8' });
+  // One night of the `survivors` branch is over Node's default of 1 MB, and an
+  // answer cut off there would read as no answer.
+  const result = spawnSync('git', [...args], {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
   return result.status === 0 ? result.stdout.trim() : undefined;
 }
 

@@ -6,17 +6,14 @@ import type { HistoryReportPoint } from './duplication.ts';
 import {
   BACKFILL_TIP,
   HISTORY_FILE,
-  HISTORY_RECORD,
   NIGHTLY_START_AT,
   committedFrom,
-  historyAction,
   parseHistory,
   pointsFrom,
   serialiseHistory,
   type History,
   type HistoryPoint,
 } from './duplication-history.ts';
-import { parseRecordName } from './metrics-record.ts';
 import { REPO_ROOT } from './repo-root.ts';
 
 const sha = (digit: string): string => digit.repeat(40);
@@ -226,11 +223,6 @@ describe('the committed file', () => {
     const text = committedText();
     expect(serialiseHistory(parseHistory(JSON.parse(text) as unknown))).toBe(text);
   });
-
-  it('renders under a fixed record name the store reads as a local row', () => {
-    expect(HISTORY_RECORD).toBe('1787677348-history.prom');
-    expect(parseRecordName(HISTORY_RECORD)?.timestamp).toBe(1_787_677_348);
-  });
 });
 
 describe('committedFrom — the file as the sync reads it', () => {
@@ -273,74 +265,4 @@ describe('serialiseHistory — the committed bytes', () => {
       ['at', 'clones', 'commit', 'duplicatedLines', 'ignoredLines', 'totalLines'].sort(),
     );
   });
-});
-
-describe('historyAction — the rendered copy in the local store', () => {
-  const ok = { state: 'ok', rendered: 'RENDERED' } as const;
-
-  it('writes the record when the store has none', () => {
-    expect(historyAction({ committed: ok, existing: new Map(), imported: [] })).toEqual({
-      kind: 'write',
-      name: HISTORY_RECORD,
-      bytes: 'RENDERED',
-    });
-  });
-
-  it('does nothing when the copy already holds the same bytes', () => {
-    const existing = new Map([[HISTORY_RECORD, 'RENDERED']]);
-    expect(historyAction({ committed: ok, existing, imported: [HISTORY_RECORD] })).toEqual({
-      kind: 'none',
-    });
-  });
-
-  it('writes the record again when the store imported it but the local copy is gone', () => {
-    expect(
-      historyAction({ committed: ok, existing: new Map(), imported: [HISTORY_RECORD] }).kind,
-    ).toBe('write');
-  });
-
-  it('rewrites a copy that changed before it was ever imported', () => {
-    const existing = new Map([[HISTORY_RECORD, 'OLD']]);
-    expect(historyAction({ committed: ok, existing, imported: [] }).kind).toBe('write');
-  });
-
-  it('refuses, naming --rebuild, when a copy the store already holds has changed', () => {
-    const existing = new Map([[HISTORY_RECORD, 'OLD']]);
-    const action = historyAction({ committed: ok, existing, imported: [HISTORY_RECORD] });
-
-    expect(action.kind).toBe('refuse');
-    expect(action.kind === 'refuse' && action.message).toMatch(/--rebuild/);
-  });
-
-  it('refuses when a history record sits there under any other name, imported or not', () => {
-    const existing = new Map([
-      ['1-history.prom', 'STALE'],
-      ['2-history.prom', 'STALE'],
-    ]);
-    for (const imported of [['1-history.prom'], []]) {
-      const action = historyAction({ committed: ok, existing, imported });
-
-      expect(action.kind).toBe('refuse');
-      expect(action.kind === 'refuse' && action.message).toMatch(
-        /1-history\.prom, 2-history\.prom[\s\S]*Delete each one listed[\s\S]*--rebuild/,
-      );
-    }
-  });
-
-  it.each([
-    ['missing', { state: 'missing' }, /jscpd\.history\.json is missing/],
-    [
-      'malformed',
-      { state: 'malformed', reason: 'point 3 has no clones' },
-      /jscpd\.history\.json cannot be read \(point 3 has no clones\)/,
-    ],
-  ] as const)(
-    'only warns when the committed file is %s, so the nightly records still import',
-    (_, committed, message) => {
-      const action = historyAction({ committed, existing: new Map(), imported: [] });
-
-      expect(action.kind).toBe('warn');
-      expect(action.kind === 'warn' && action.message).toMatch(message);
-    },
-  );
 });

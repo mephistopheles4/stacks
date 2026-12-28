@@ -19,6 +19,7 @@ import type { DuplicationCounts } from './duplication.ts';
 import {
   COMPLEXITY_SERIES,
   METRIC_PREFIXES,
+  renderSyncStatus,
   TREND_SERIES,
   complexityFactsOf,
   DUPLICATION_SERIES,
@@ -199,6 +200,36 @@ describe('renderEdgeCheck — surface D, with nothing invented', () => {
     });
 
     expect(document).toContain('origin="https://example.invalid/?a=\\"b\\"\\\\c"');
+  });
+});
+
+describe('renderSyncStatus — the two tiles on top of the trend page', () => {
+  const problems = (document: string): string[] =>
+    document.split('\n').filter((line) => line.startsWith('stacks_sync_problem{'));
+
+  it('gives the last good sync and a zero for every problem', () => {
+    const document = renderSyncStatus({ blocks: [], syncedAt: AT }, AT);
+    expect(document).toContain(`\nstacks_sync_good_timestamp ${String(AT)} ${String(AT)}\n`);
+    expect(problems(document)).toEqual([
+      `stacks_sync_problem{problem="failed"} 0 ${String(AT)}`,
+      `stacks_sync_problem{problem="metrics-rewritten"} 0 ${String(AT)}`,
+      `stacks_sync_problem{problem="survivors-rewritten"} 0 ${String(AT)}`,
+    ]);
+    expect(document.endsWith('\n# EOF\n')).toBe(true);
+  });
+
+  it('repeats the old time after a bad round, and marks the one problem', () => {
+    const later = AT + 900;
+    const state = { blocks: [], syncedAt: AT, problem: 'metrics-rewritten' } as const;
+    const document = renderSyncStatus({ ...state, blocks: [] }, later);
+    expect(document).toContain(`\nstacks_sync_good_timestamp ${String(AT)} ${String(later)}\n`);
+    expect(problems(document).filter((line) => line.includes('} 1 '))).toEqual([
+      `stacks_sync_problem{problem="metrics-rewritten"} 1 ${String(later)}`,
+    ]);
+  });
+
+  it('gives no time before the first good sync', () => {
+    expect(renderSyncStatus({ blocks: [] }, AT)).not.toContain('good_timestamp');
   });
 });
 

@@ -250,15 +250,15 @@ const ALLOWED = [
   // that entry's *"it writes nothing"* is still true, and this is the file the
   // write moved into rather than a second one growing beside it.
   'scripts/stamp-floors.ts',
-  // Imports the `.prom` records CI wrote into the local trend store, and writes
-  // surface D's own row and the ratchet's asks beside them. The only
-  // vault-derived thing it opens is
-  // the *published* `dist/` — `index.html` for its build stamp and
-  // `library.json` for what each cover weighs — which is the artifact, never the
-  // vault. It does not know what a book is.
+  // Builds the local trend store out of the `.prom` records CI wrote, and writes
+  // surface D's own row. The only vault-derived thing it opens is the *published*
+  // `dist/`: `index.html` for its build stamp and `library.json` for its covers.
   'scripts/trend-sync.ts',
-  // Asks whether the local Stryker report exists before reading it, for the
-  // ratchet's two readers — deploy and trend-sync. A test artifact, not a note.
+  // Reads `.trend/state.json` for the tip the last sync imported, which the deploy
+  // check judges. The sync's own bookkeeping, not a note.
+  'scripts/lib/metrics-record.ts',
+  // Asks whether the local Stryker report exists before reading it, for the deploy's
+  // ratchet print. A test artifact, not a note.
   'scripts/lib/ratchet-inputs.ts',
   // Was here once and left: its filesystem access moved into
   // `lib/mutation-score.ts` with the arithmetic, and the rot-catcher below went
