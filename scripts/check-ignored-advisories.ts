@@ -4,8 +4,8 @@
  * For each id in `auditConfig.ignoreGhsas`, reads the advisory from GitHub and
  * its packages' versions from npm, and exits 1 when a fix is published or when
  * any lookup cannot be trusted. Every decision is in `scripts/lib/ignore-ghsas.ts`;
- * this file is only the I/O around it, and is verified by planting, not by a
- * unit test — see docs/log/2026-08-20-gate-register.md, G63.
+ * this file is only the I/O around it, tested with that I/O replaced in
+ * `check-ignored-advisories.test.ts`.
  *
  * Run as `pnpm exec tsx scripts/check-ignored-advisories.ts`. `GITHUB_TOKEN`
  * lifts GitHub's advisory API from 60 requests an hour per runner IP; the
