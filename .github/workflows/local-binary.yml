@@ -1,5 +1,5 @@
-# Shows, on a pull request that touches the check, that BrowserStack's real Local binary still
-# passes it: `devices.yml` runs after merge only, so a mistake there is first seen on `main`.
+# Shows, on a pull request that touches the check, that BrowserStack's real Local binaries still
+# pass it, the Linux one and the Windows one: `devices.yml` runs after merge only, so a mistake there is first seen on `main`.
 #
 # It holds no secret, installs no package and never runs the binary. It is no required check: it
 # needs BrowserStack's download host, and `gates` must not.
@@ -20,7 +20,11 @@ permissions:
 jobs:
   signature:
     name: BrowserStack signed for the binary
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

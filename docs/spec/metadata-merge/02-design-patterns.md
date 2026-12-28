@@ -184,14 +184,15 @@ so a change to the merge can fill a gap and cannot change a value the parser
 reads. A wrong value stays until it is corrected by hand
 ([ADR-0046](../../adr/0046-absent-only-holds-unconditionally.md)).
 
-⚠️ **The code falls short of that in two places, and no test covers either.**
+A value the parser cannot read counts as there. A note keeps `pages: about 240`,
+a mistyped provider id or `spine_color: teal`, and the command names the key it
+left alone. `covers --backfill` and `order --renumber` do the same. A
+`cover_source` with no cover stays too, and then no cover is filled, because the
+old source would describe the new picture. An empty value is a gap and is filled
+([ADR-0278](../../adr/0278-a-value-the-parser-cannot-read-is-still-the-owners.md)).
 
-- **A value the parser cannot read counts as absent, and is replaced.** A note
-  with `pages: about 240`, a mistyped provider id or `spine_color: teal` loses
-  that text when a provider has a value. `covers --backfill` does the same to a
-  `cover_source` it does not recognise.
-- **`cover_source` is written with any cover that is filled**, over a value that
-  is already there.
+A note that is not UTF-8 is never written. The run goes on and names it at the
+end.
 
 `enrich` looks a book up by its ISBN, or by title and author when it has none.
 Without an ISBN, an answer that is not probably the same book is refused and

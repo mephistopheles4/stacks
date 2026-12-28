@@ -9,8 +9,8 @@
  *     --out <dir>       where the seven screenshots go: pixel.png, iphone.png, desktop.png, and
  *                       -scriptorium.png and -scriptorium-clickables.png for each phone
  *     --binary <path>   the BrowserStack Local binary; `scripts/check-local-binary.ts --out <path>`
- *                       fetches the Linux one and checks who signed for it
- *     --key-file        read the user and key from ~/.config/browserstack.env, for your own runs;
+ *                       fetches this system's and checks who signed for it
+ *     --key-file        read the user and key from ~/.config/browserstack.env, for a run by hand;
  *                       without it they come from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY
  *     --port <number>   the one port the tunnel carries (8766)
  *
@@ -36,18 +36,13 @@
  * A page's text is never printed: a verdict line is this tool's sentence with a count in it.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import {
-  createDriver,
-  parseCredentials,
-  scrub,
-  type Driver,
-  type Point,
-} from './lib/browserstack-driver.ts';
+import { createDriver, scrub, type Driver, type Point } from './lib/browserstack-driver.ts';
 import {
   binaryArgs,
   readKey,
+  readKeyFile,
   scrubLogFile,
   startBinary,
   tunnelIsUp,
@@ -107,7 +102,6 @@ import {
 } from './lib/ios-swipe.ts';
 import { serveDist } from './lib/serve-dist.ts';
 
-const CREDENTIAL_FILE = join(homedir(), '.config', 'browserstack.env');
 const REQUEST_TIMEOUT_MS = 120_000;
 const TUNNEL_CEILING_MS = 60_000;
 const DRAG_MS = 700;
@@ -168,22 +162,9 @@ function fail(message: string): never {
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** The key, from this step's environment or, for the owner's own run, from the credential file. */
+/** The key, from this step's environment or, with `--key-file`, from the credential file. */
 function loadKey(fromFile: boolean): Key {
-  let env: Readonly<Record<string, string | undefined>> = process.env;
-  if (fromFile) {
-    if (!existsSync(CREDENTIAL_FILE)) {
-      return fail('no credential file at ~/.config/browserstack.env');
-    }
-    const parsed = parseCredentials(readFileSync(CREDENTIAL_FILE, 'utf8'));
-    if (parsed === undefined) {
-      return fail(
-        '~/.config/browserstack.env must set BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY',
-      );
-    }
-    env = { BROWSERSTACK_USERNAME: parsed.user, BROWSERSTACK_ACCESS_KEY: parsed.key };
-  }
-  const key = readKey(env);
+  const key = fromFile ? readKeyFile() : readKey(process.env);
   return typeof key === 'string' ? fail(key) : key;
 }
 

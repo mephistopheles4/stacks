@@ -610,6 +610,15 @@ describe('the strip', () => {
     ]);
   });
 
+  it('keeps a caret that is no block id', () => {
+    expect(shipped(note('## Thoughts', '', 'It grows as n ^2.'))).toEqual(['It grows as n ^2.']);
+  });
+
+  it('withholds when a byte-order mark moves the parse off the text', () => {
+    const source = '---\ntype: book\ntitle: A\n---\n\uFEFF\n## Thoughts\n\nMine.\n';
+    expect(extractThoughts(source).kind).toBe('withheld');
+  });
+
   it('splits paragraphs on blank lines and keeps single line breaks', () => {
     const source = note('## Thoughts', '', 'One line,', 'and the next.', '', '   ', 'Second.');
     expect(shipped(source)).toEqual(['One line,\nand the next.', 'Second.']);
@@ -659,6 +668,10 @@ describe('a provider description beside the Thoughts', () => {
 
   it('escapes a heading indented four spaces too, which is code only outside a list (D14)', () => {
     expect(disarmBodyText('    ## indented')).toBe('    \\## indented');
+  });
+
+  it('disarms a link definition behind a marker with more than one space', () => {
+    expect(disarmBodyText('-  [mine]: x')).toBe('-  &#91;mine]: x');
   });
 
   it('treats every line ending as a newline before it disarms', () => {

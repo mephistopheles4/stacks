@@ -1,7 +1,7 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObsidianAdapter } from '../packages/core/src/adapters/obsidian-adapter.ts';
 import { isHost } from '../packages/core/src/test-support.ts';
 import { enrichBook, missingFields } from '../packages/core/src/enrich.ts';
@@ -117,6 +117,7 @@ describe('G32 — absent-only, over the whole of FILLABLE', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     await rm(dir, { recursive: true, force: true });
   });
 
@@ -162,5 +163,64 @@ describe('G32 — absent-only, over the whole of FILLABLE', () => {
       'this fixture no longer leaves exactly one unfillable gap, so the assertion above ' +
         'is either short-circuiting before the network or testing a legitimate write',
     ).toEqual(['oreillyOurn']);
+  });
+
+  /** The same answers under the book's own title, so a lookup by title accepts them. */
+  const agreesOnTheTitle: HttpGet = async (url) => {
+    const answer = await disagreesAboutEverything(url);
+    return JSON.parse(
+      JSON.stringify(answer ?? null).replaceAll('A DIFFERENT TITLE', 'Thinking in Systems'),
+    ) as unknown;
+  };
+
+  // No `oreilly_ourn`: the one gap nothing can fill, which sends the pass to the lookup.
+  const UNREADABLE = [
+    'author: {first: Donella}',
+    'pages: about 300',
+    'cover: [a, b]',
+    'cover_source: my own scan',
+    'spine_color: teal',
+    'publisher: [One Press, Two Press]',
+    'published: {first: 2008}',
+    'subjects: [systems, ecology]',
+    'google_volume_id: not an id!',
+    'apple_track_id: ask later',
+    'openlibrary_olid: unknown edition',
+  ];
+
+  it.each([
+    // Only a lookup by ISBN offers an Open Library id, and only one by title an ISBN.
+    { by: 'title', isbn: 'isbn: [to, check]', kept: UNREADABLE.length + 1 },
+    { by: 'ISBN', isbn: 'isbn: "9781603580557"', kept: UNREADABLE.length },
+  ])('leaves a value the parser cannot read, for every key, found by $by', async (row) => {
+    const before = `---\ntype: book\ntitle: Thinking in Systems\n${row.isbn}\n${UNREADABLE.join('\n')}\n---\n\n## About\n\nMine.\n`;
+    const path = join(dir, 'Library', 'A.md');
+    await mkdir(join(dir, 'Library'));
+    await writeFile(path, before);
+    const [book] = await vault.listBooks();
+
+    const outcome = await enrichBook(book!, vault, agreesOnTheTitle);
+
+    expect(outcome.kind, 'a refused or unmatched book never reaches the fills').toBe('unfilled');
+    expect(outcome.kept, 'a value here is readable, or its key is not checked').toHaveLength(
+      row.kept,
+    );
+    expect(await readFile(path, 'utf8')).toBe(before);
+  });
+
+  it('writes nothing, the description included, when the keys are refused', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    // Its properties parse, and a new line under the braces would not.
+    const before =
+      '---\n{type: book, title: Thinking in Systems, cover: covers/x.jpg, spine_color: teal}\n---\n\n## Notes\n';
+    const path = join(dir, 'Library', 'A.md');
+    await mkdir(join(dir, 'Library'));
+    await writeFile(path, before);
+    const [book] = await vault.listBooks();
+
+    const outcome = await enrichBook(book!, vault, agreesOnTheTitle);
+
+    expect(outcome.kind).toBe('refused');
+    expect(await readFile(path, 'utf8')).toBe(before);
   });
 });

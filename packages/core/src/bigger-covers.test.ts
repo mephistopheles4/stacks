@@ -287,6 +287,8 @@ describe('bigger covers', () => {
     it.each<{ what: string; ask: ReviewOptions['ask'] }>([
       { what: 'a no', ask: async () => 'n' },
       { what: 'an empty answer', ask: async () => '' },
+      { what: 'a word that starts like a yes', ask: async () => 'yikes' },
+      { what: 'a sentence that ends in a yes', ask: async () => 'not a yes' },
       { what: 'the end of input', ask: async () => undefined },
       { what: 'a dry run, which asks nothing', ask: undefined },
     ])('after $what', async ({ ask }) => {
@@ -339,6 +341,21 @@ describe('bigger covers', () => {
 
       expect(output).toContain('not swapped');
       expect((await readFile(join(dir, COVER))).equals(mine)).toBe(true);
+    });
+
+    it('leaves a note alone when it was given another cover after the page was made', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      let before = {};
+
+      const output = await review(replies({ apple: apple(), google: NOTHING }), async () => {
+        await vault.updateBook(NOTE, { cover: 'covers/mine.jpg' });
+        before = await vaultFiles();
+        return 'y';
+      });
+
+      expect(output).toContain('not swapped');
+      expect(await vaultFiles()).toEqual(before);
     });
 
     it('skips a cover file two notes share', async () => {
@@ -493,9 +510,10 @@ describe('bigger covers', () => {
       await book();
       serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
       const update = vault.updateBook.bind(vault);
-      vi.spyOn(vault, 'updateBook')
-        .mockImplementationOnce(update)
-        .mockRejectedValueOnce(new Error('disk full'));
+      vi.spyOn(vault, 'updateBook').mockImplementation(async (path, changes, options) => {
+        if (changes['cover_source'] === 'apple-books') throw new Error('disk full');
+        return update(path, changes, options);
+      });
 
       const output = await review(replies({ apple: apple(), google: NOTHING }));
 
@@ -528,6 +546,35 @@ describe('bigger covers', () => {
       expect(asked[0]).not.toContain('\u2028');
       expect(await undoSwap(vault, 'tidal')).not.toContain('\u001b');
       expect(await review(replies({ apple: NOTHING, google: NOTHING }))).not.toContain('\u001b');
+    });
+
+    it('changes nothing for a title it swapped no cover of, or a note given another cover', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      await review(replies({ apple: apple(), google: NOTHING }));
+      const swapped = await vaultFiles();
+
+      await expect(undoSwap(vault, 'Another Book')).rejects.toThrow(/no swapped cover/);
+      expect(await vaultFiles()).toEqual(swapped);
+
+      await vault.updateBook(NOTE, { cover: 'covers/mine.jpg' });
+      const moved = await vaultFiles();
+      await expect(undoSwap(vault, 'tidal')).rejects.toThrow(/changed/);
+      expect(await vaultFiles()).toEqual(moved);
+    });
+
+    it('names no provider for a cover while an undo is cut off', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      await review(replies({ apple: apple(), google: NOTHING }));
+      const update = vault.updateBook.bind(vault);
+      vi.spyOn(vault, 'updateBook').mockImplementation(async (path, changes, options) => {
+        if (changes['cover_source'] !== 'unknown') throw new Error('disk full');
+        return update(path, changes, options);
+      });
+
+      await expect(undoSwap(vault, 'tidal')).rejects.toThrow('disk full');
+      expect((await vault.listBooks())[0]?.coverSource).toBe('unknown');
     });
 
     it('refuses an empty title', async () => {
@@ -609,6 +656,76 @@ describe('bigger covers', () => {
       expect(await review(replies({ apple: NOTHING, google: NOTHING }))).not.toContain(
         'not fully checked',
       );
+    });
+  });
+
+  describe('a note a swap would damage', () => {
+    it('is not offered when its cover_source holds a value that cannot be read', async () => {
+      await book('cover_source: my own scan\n');
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      const before = await vaultFiles();
+
+      const output = await review(replies({ apple: apple(), google: NOTHING }));
+
+      expect(output).toContain('skipped, its cover_source holds a value that cannot be read');
+      expect(await vaultFiles()).toEqual(before);
+    });
+
+    it('is not swapped when it stops being UTF-8 after the page was made', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      let before: Record<string, string> = {};
+
+      const output = await review(replies({ apple: apple(), google: NOTHING }), async () => {
+        const note = await readFile(join(dir, NOTE), 'utf8');
+        await writeFile(join(dir, NOTE), Buffer.from(note.replace('Mine', 'Caf\u00e9'), 'latin1'));
+        before = await vaultFiles();
+        return 'y';
+      });
+
+      expect(output).toContain('not swapped: its note cannot be edited safely');
+      expect(await vaultFiles()).toEqual(before);
+    });
+
+    it('is not offered when its colour is shared with another key', async () => {
+      await book();
+      const colour = (await spineColour(join(dir, COVER))) ?? '';
+      await book(`cover_source: open-library\nspine_color: &c "${colour}"\naccent: *c\n`);
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      const before = await vaultFiles();
+
+      const output = await review(replies({ apple: apple(), google: NOTHING }));
+
+      expect(output).toContain('skipped, its note cannot be edited safely');
+      expect(await vaultFiles()).toEqual(before);
+    });
+
+    it('keeps a source typed after the swap when asked to undo it', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      await review(replies({ apple: apple(), google: NOTHING }));
+      const note = await readFile(join(dir, NOTE), 'utf8');
+      const typed = note.replace(/cover_source: .*/, 'cover_source: my own scan');
+      expect(typed).not.toBe(note);
+      await writeFile(join(dir, NOTE), typed);
+      const before = await vaultFiles();
+
+      await expect(undoSwap(vault, 'tidal')).rejects.toThrow('cover_source holds a value');
+
+      expect(await vaultFiles()).toEqual(before);
+    });
+
+    it('keeps the bigger cover and the record when an undo cannot write the note', async () => {
+      await book();
+      serve({ [APPLE_ART]: await art(800, 1200, '#7a4b2f') });
+      await review(replies({ apple: apple(), google: NOTHING }));
+      const note = await readFile(join(dir, NOTE), 'utf8');
+      await writeFile(join(dir, NOTE), Buffer.from(note.replace('Mine', 'Caf\u00e9'), 'latin1'));
+      const before = await vaultFiles();
+
+      await expect(undoSwap(vault, 'tidal')).rejects.toThrow('cannot be edited safely');
+
+      expect(await vaultFiles()).toEqual(before);
     });
   });
 });

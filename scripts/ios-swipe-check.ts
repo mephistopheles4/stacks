@@ -17,8 +17,8 @@
  *     --url <address>    the page to load (the live site)
  *     --premise          the premise check: clone the open book's right page into a flat layer
  *                        in the page and swipe the clone
- *     --local            load http://bs-local.com:<port> through BrowserStack Local, which the
- *                        owner starts and stops; checks the served build first, always
+ *     --local            load http://bs-local.com:<port> through BrowserStack Local, which
+ *                        `browserstack-local.ts` starts; checks the served build first, always
  *     --check-served     read http://127.0.0.1:<port>/library.json and refuse unless every title
  *                        is one the fixture generator writes; opens no session
  *     --serve            serve packages/site/dist on 127.0.0.1:<port> after judging its library.json

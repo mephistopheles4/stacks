@@ -8,8 +8,8 @@
  *
  * Two rules keep it safe to point at a vault you care about:
  *
- *   - it only ever writes a key that is **absent**, exactly like `stacks
- *     enrich`. A `cover_source` recorded at fetch time is an observation and
+ *   - it only ever writes a key that is **absent or empty**, exactly like
+ *     `stacks enrich`. A `cover_source` recorded at fetch time is an observation and
  *     always beats this guess;
  *   - it writes `unknown` when the shape is not diagnostic, because that is the
  *     true answer — somebody looked and could not tell — and it leaves the note
@@ -32,6 +32,10 @@ export interface BackfillOptions {
 export type BackfillOutcome =
   | { readonly kind: 'recorded'; readonly title: string; readonly source: CoverSource }
   | { readonly kind: 'already-known'; readonly title: string; readonly source: CoverSource }
+  /** `cover_source` holds a value that cannot be read, so it stays. */
+  | { readonly kind: 'kept'; readonly title: string }
+  /** The note cannot be edited safely, so nothing was written. */
+  | { readonly kind: 'refused'; readonly title: string }
   | { readonly kind: 'no-cover'; readonly title: string }
   | { readonly kind: 'unreadable'; readonly title: string };
 
@@ -60,6 +64,12 @@ export async function backfillCoverSources(
       continue;
     }
 
+    const held = await vault.keysWithValues(book.sourcePath);
+    if (held === undefined || held.has('cover_source')) {
+      outcomes.push({ kind: held === undefined ? 'refused' : 'kept', title: book.title });
+      continue;
+    }
+
     const path = resolveCoverPath(vault.coverDir(), book.cover);
     const shape = path === undefined ? undefined : await options.measure(path);
     if (shape === undefined) {
@@ -74,7 +84,10 @@ export async function backfillCoverSources(
 
     if (options.dryRun !== true) {
       const changes: FrontmatterChanges = { cover_source: source };
-      await vault.updateBook(book.sourcePath, changes);
+      if (!(await vault.updateBook(book.sourcePath, changes))) {
+        outcomes.push({ kind: 'refused', title: book.title });
+        continue;
+      }
     }
 
     outcomes.push({ kind: 'recorded', title: book.title, source });

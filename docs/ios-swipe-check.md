@@ -59,22 +59,15 @@ redirect. `--local` runs the same check first, always, and opens nothing when it
 refuses. **Both read one file at one moment**: do not build into
 `packages/site/dist` while the tunnel is up, and stop the tunnel after each run.
 
-**The tunnel is the owner's to start and stop.** BrowserStack Local is a download
-and a long-running process that opens the machine to a device cloud, so it is not
-started from a session: the owner starts it with `--only localhost,<port>,0` (the
-one port, and the check's own `--port` is that port) and `--force-local` off, and
-stops it after each run, from a folder outside this repository. `--local` loads
-`http://bs-local.com:<port>/` and no other address.
+**The tunnel is `scripts/browserstack-local.ts`**, which a session may start itself and stops after
+each run ([ADR-0283](adr/0283-a-session-starts-the-browserstack-bridge.md); the commands are in
+[`commands.md`](commands.md#pnpm-previewfixture-and-scriptsbrowserstack-localts--the-room-on-a-real-device)).
+It builds, judges and serves the fixture build itself on the same port, so `--serve` and the four
+build steps above are not needed with it. `--local` loads `http://bs-local.com:<port>/` and no other
+address.
 
-⚠️ **The key must not be typed into a shell.** BrowserStack's flag reference
-documents the key only as `--key <access key>`, and does not say the binary reads
-it from an environment variable, so this page does not claim it does (not
-confirmed, 2026-11). Typing the key, in a command or in `$env:` assignments, can
-leave it in the shell's history file. Start the binary from a small script of
-your own that reads `~/.config/browserstack.env` and passes the key, so the value
-is never typed or saved in history (the binary's own command line still holds
-it while it runs, visible to this machine's other processes), and check the
-current Local docs for the flags before the first run.
+⚠️ **The key must not be typed into a shell**, which can keep it in its history file. The bridge's
+`--key-file` reads `~/.config/browserstack.env` itself.
 
 **Chrome on iOS needs no run of its own**: every browser on iOS is WebKit, so the
 Safari result stands for it.

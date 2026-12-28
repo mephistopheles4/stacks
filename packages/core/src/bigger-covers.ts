@@ -3,7 +3,7 @@ import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:
 import { createHash } from 'node:crypto';
 import { extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { VaultAdapter } from './adapters/vault-adapter.ts';
+import type { FrontmatterChanges, VaultAdapter } from './adapters/vault-adapter.ts';
 import { comparisonPage } from './bigger-covers-page.ts';
 import { download, isBlank, MAX_COVER_ASPECT } from './covers/cache-cover.ts';
 import { MAX_COVER_EDGE, measureCover, type CoverSize } from './covers/cover-budget.ts';
@@ -103,6 +103,12 @@ export async function findBiggerCovers(
     // A second swap would record `unknown` as the old source, and undo would restore that.
     if (unfinished.has(book.sourcePath)) {
       skip(`an earlier swap was cut off. Put its old cover back with: ${UNDO}`);
+      continue;
+    }
+
+    const blocked = await whyNotEditable(vault, book);
+    if (blocked !== undefined) {
+      skip(blocked);
       continue;
     }
 
@@ -228,6 +234,35 @@ async function usableCover(
   return { bytes: written, size: { width, height } };
 }
 
+/** Why a swap would lose something in this note, or `undefined` when it would not. */
+async function whyNotEditable(vault: VaultAdapter, book: BookRecord): Promise<string | undefined> {
+  const held = await vault.keysWithValues(book.sourcePath);
+  if (held === undefined) return 'its note cannot be edited safely';
+  // Neither a swap nor an undo could bring back a source it cannot read.
+  if (book.coverSource === undefined && held.has('cover_source')) {
+    return 'its cover_source holds a value that cannot be read';
+  }
+  // Tried before a cover moves: one of these keys may share its value with another.
+  const changes = {
+    cover_source: 'unknown',
+    ...(book.spineColor === undefined ? {} : { spine_color: 'unknown' }),
+  };
+  return (await vault.updateBook(book.sourcePath, changes, { preview: true }))
+    ? undefined
+    : 'its note cannot be edited safely';
+}
+
+/** Throws on a refusal: the steps after it depend on the note saying what it was told to. */
+async function setKeys(
+  vault: VaultAdapter,
+  sourcePath: string,
+  changes: FrontmatterChanges,
+): Promise<void> {
+  if (!(await vault.updateBook(sourcePath, changes))) {
+    throw new Error('the note cannot be edited safely');
+  }
+}
+
 /** What is needed to put one old cover back, written before anything is replaced. */
 interface SwapRecord {
   readonly note: string;
@@ -262,6 +297,9 @@ export async function* swapSteps(
     throw new Error('the note or its cover changed after the page was made');
   }
 
+  const blocked = await whyNotEditable(vault, book);
+  if (blocked !== undefined) throw new Error(blocked);
+
   const replaced = join(vault.coverDir(), REPLACED_DIR);
   await mkdir(replaced, { recursive: true });
   const kept = `${now.toISOString().replace(/[:.]/g, '-')}-${offer.cover}`;
@@ -291,13 +329,13 @@ export async function* swapSteps(
   await writeFile(join(replaced, `${kept}.json`), `${JSON.stringify(record, null, 2)}\n`);
   yield; // 2: the old cover and its record are kept, so undo works from here on
 
-  await vault.updateBook(offer.sourcePath, { cover_source: 'unknown' });
+  await setKeys(vault, offer.sourcePath, { cover_source: 'unknown' });
   yield; // 3: the source reads unknown
 
   await rename(incoming, path);
   yield; // 4: the cover is replaced
 
-  await vault.updateBook(offer.sourcePath, {
+  await setKeys(vault, offer.sourcePath, {
     cover_source: offer.source,
     ...(newSpine === undefined ? {} : { spine_color: newSpine }),
   });
@@ -414,6 +452,11 @@ export async function undoSwap(vault: VaultAdapter, title: string): Promise<stri
     );
   }
 
+  const blocked = await whyNotEditable(vault, book);
+  if (blocked !== undefined) {
+    throw new Error(`the cover of "${printable(book.title)}" is left alone: ${blocked}`);
+  }
+
   const replaced = join(vault.coverDir(), REPLACED_DIR);
   const old = await readFile(join(replaced, record.kept));
   if (hashOf(old) !== record.oldHash) {
@@ -422,12 +465,12 @@ export async function undoSwap(vault: VaultAdapter, title: string): Promise<stri
 
   // The swap's own order, for the same reason: never the wrong provider's name.
   if (hash !== record.oldHash) {
-    await vault.updateBook(book.sourcePath, { cover_source: 'unknown' });
+    await setKeys(vault, book.sourcePath, { cover_source: 'unknown' });
     const incoming = join(replaced, `${record.kept}.new`);
     await writeFile(incoming, old);
     await rename(incoming, join(vault.coverDir(), record.cover));
   }
-  await vault.updateBook(book.sourcePath, {
+  await setKeys(vault, book.sourcePath, {
     // `undefined` removes the key, on purpose: the note had none before the swap.
     cover_source: record.oldSource,
     // Only over the colour the swap wrote; one set by hand since then stays.

@@ -1,7 +1,8 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { spyOnWarn } from '../test-support.ts';
 import { ObsidianAdapter } from './obsidian-adapter.ts';
 
 /**
@@ -50,6 +51,7 @@ describe('insertBodySection', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     await rm(dir, { recursive: true, force: true });
   });
 
@@ -125,5 +127,29 @@ describe('insertBodySection', () => {
     await vault.insertBodySection('Library/a.md', '## About', '   ');
 
     expect(await read('a.md')).toBe(NOTE);
+  });
+
+  it('refuses a note that is not UTF-8, names it and writes nothing', async () => {
+    const warn = spyOnWarn();
+    const bytes = Buffer.from(NOTE.replace('thoughts', 'caf\u00e9 thoughts'), 'latin1');
+    await note('a.md', '');
+    await writeFile(join(dir, 'Library', 'a.md'), bytes);
+
+    expect(await vault.insertBodySection('Library/a.md', '## About', 'A blurb.')).toBe(false);
+
+    expect(await readFile(join(dir, 'Library', 'a.md'))).toEqual(bytes);
+    expect(warn.lines.join('\n')).toMatch(/Library\/a\.md.*not UTF-8/);
+  });
+
+  it.each([
+    ['spaces and blank lines', 'Mine.  \n\n\n', ''],
+    ['no line ending', 'Mine.  ', '\n\n'],
+  ])('keeps the end of a note that ends with %s', async (_name, ending, gap) => {
+    const before = `---\ntype: book\ntitle: A Book\n---\n\n${ending}`;
+    await note('a.md', before);
+
+    await vault.insertBodySection('Library/a.md', '## About', 'A blurb.');
+
+    expect(await read('a.md')).toBe(`${before}${gap}## About\n\n> A blurb.\n`);
   });
 });

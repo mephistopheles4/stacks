@@ -65,7 +65,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C22.** `add` refuses a title search whose answer is neither probably the same book nor holds at least 70% of the words typed, and `--force` writes it anyway. Test: [`add-book.test.ts`](../../../packages/core/src/add-book.test.ts), "refuses a near miss instead of writing it" · "--force writes it anyway".
 
-**C23.** `enrich` never changes a key whose value the parser can read, whatever the providers say. `cover_source` is the exception: it is written with any cover that is filled. Test: [`gates/absent-only.test.ts`](../../../gates/absent-only.test.ts), "leaves a fully-answered note byte-identical, whatever the providers say". The exception, and what happens to a value the parser cannot read, are held by no test.
+**C23.** `enrich` never changes a key that holds a value, whatever the providers say and whether or not the parser can read it. It names each key it left alone for that reason. An empty value is filled. Test: [`gates/absent-only.test.ts`](../../../gates/absent-only.test.ts), "leaves a fully-answered note byte-identical, whatever the providers say" · "leaves a value the parser cannot read, for every key, found by $by"; [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "fills an empty value and keeps the comment beside it".
 
 **C24.** For a note with no ISBN, `enrich` writes nothing when the answer is not probably the same book. Test: [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "refuses metadata from a book that merely shares words with this one".
 
@@ -91,7 +91,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C34.** `cover_source` names the provider of the URL that was kept. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "records the provider of the URL that won, not the one asked first".
 
-**C35.** `covers --backfill` never replaces a recorded source the parser recognises, and writes `unknown` when the picture's size does not settle it. Test: [`backfill-covers.test.ts`](../../../packages/core/src/backfill-covers.test.ts), "never overwrites a source that was recorded at fetch time" · "writes unknown when the shape is not diagnostic". An unrecognised value counts as absent and is replaced, which no test covers.
+**C35.** `covers --backfill` never replaces a recorded source, recognised or not, and writes `unknown` when the picture's size does not settle it. Test: [`backfill-covers.test.ts`](../../../packages/core/src/backfill-covers.test.ts), "never overwrites a source that was recorded at fetch time" · "writes unknown when the shape is not diagnostic". "leaves a source it cannot read, and a note it cannot edit, and records the rest" covers a value it does not recognise.
 
 ## Staging a cover
 
