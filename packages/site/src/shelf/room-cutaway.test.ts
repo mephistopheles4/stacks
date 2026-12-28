@@ -265,12 +265,15 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
       ['x', 10, 1],
       ['z', -10, 1],
     ];
+    /** The stones as one mesh, in small units of its own under a scale and an offset, as a packed room has it. */
     const joined = (walls: unknown, ...stones: number[][]): THREE.Group => {
       const root = new THREE.Group();
-      const holder = under(
-        'room_stone',
-        new THREE.Mesh(geometryOf(...stones), new THREE.MeshBasicMaterial()),
-      );
+      const mesh = new THREE.Mesh(geometryOf(...stones), new THREE.MeshBasicMaterial());
+      const holder = under('room_stone', mesh);
+      holder.position.set(-8, 0, -16);
+      holder.scale.setScalar(32);
+      holder.updateMatrix();
+      mesh.geometry.applyMatrix4(holder.matrix.clone().invert());
       holder.userData.on_walls = walls;
       root.add(holder);
       return root;
@@ -288,8 +291,11 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
         if (mesh.isMesh !== true || !mesh.visible) return;
         const position = mesh.geometry.getAttribute('position');
         const { index } = mesh.geometry;
-        for (let i = 0; i < (index?.count ?? position.count); i += 3)
-          out.push(Math.floor(position.getY(index?.getX(i) ?? i)));
+        const at = new THREE.Vector3();
+        for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+          at.fromBufferAttribute(position, index?.getX(i) ?? i).applyMatrix4(mesh.matrixWorld);
+          out.push(Math.floor(at.y + 1e-3));
+        }
       });
       return out.sort((a, b) => a - b);
     };
@@ -357,6 +363,7 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
 
       // the page does both after the split: the picture on the whole mesh, the switches on every material
       own.map = new THREE.Texture();
+      own.customProgramCacheKey = toned!.customProgramCacheKey = () => 'switches';
       toned!.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <map_fragment>',
@@ -376,6 +383,8 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
       toned!.onBeforeCompile(shader as never, undefined as never);
       expect(toned!.map).toBe(own.map);
       expect(toned!.version).toBe(version); // a second draw compiles nothing
+      // with the whole mesh's key, or another place's, three would draw it with that one's program
+      expect(toned!.customProgramCacheKey()).toMatch(/^switches.*0\.25000, 0\.75000/);
       expect(shader.fragmentShader).toMatch(/vec2\(0\.25000, 0\.75000\)[^]*SWITCHES/);
       expect(shader.fragmentShader.match(/SWITCHES/g)).toHaveLength(1);
     });
@@ -394,26 +403,21 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
   };
 
   it('the scriptorium names its walls for the stonework, the vault, the door and the tapestries', () => {
-    const room = (reach: number, ...more: string[]): unknown[] => [
-      ['z', -0.4, reach, ...more],
-      ['x', -10.26, reach, ...more],
-      ['x', 7.78, reach, ...more],
-      ['z', 20.53, reach, ...more],
-    ];
-    expect(namedIn('scriptorium/room.glb')).toEqual({
-      room_cloth: [
-        ['z', -0.4, 0.25],
-        ['x', 7.78, 0.25],
-      ],
-      room_front: [['z', 20.53, 0.84]],
-      flame_7: [['z', 20.53]],
-      room_stone_0: room(0.7, 'faces'),
-      room_stone_1: room(0.7),
+    const data = JSON.parse(
+      readFileSync(new URL('../../rooms/scriptorium/room-data.json', import.meta.url), 'utf8'),
+    ) as Record<'on_walls' | 'unlit_tone', Record<string, unknown[]>>;
+    expect(namedIn('scriptorium/room.glb')).toEqual(data.on_walls);
+    expect(namedIn('scriptorium/room.glb', 'unlit_tone')).toEqual(data.unlit_tone);
+
+    const walls = Object.entries(data.on_walls).map(([name, on]) => [name, on.length]);
+    expect(Object.fromEntries(walls)).toEqual({
+      room_cloth: 2,
+      room_front: 1,
+      flame_7: 1,
+      room_stone_0: 4,
+      room_stone_1: 4,
     });
-    expect(Object.keys(namedIn('scriptorium/room.glb', 'unlit_tone'))).toEqual([
-      'room_stone_0',
-      'room_stone_1',
-    ]);
+    expect(Object.keys(data.unlit_tone)).toEqual(['room_stone_0', 'room_stone_1']);
   });
 
   it('the reading corner names a wall for everything that hangs on one', () => {
