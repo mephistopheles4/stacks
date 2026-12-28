@@ -255,18 +255,125 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
     expect([door.visible, chair.visible]).toEqual([false, true]);
   });
 
-  it('the reading corner names a wall for everything that hangs on one', () => {
-    const file = readFileSync(
-      new URL('../../public/rooms/reading-corner/room-audition.glb', import.meta.url),
-    );
+  describe('a mesh whose walls name a reach (STACKS-81)', () => {
+    /** Two triangles that share an edge's places and no vertex, from `from` to `to` along x, at height `y`. */
+    const stone = (from: number, to: number, y: number, z = 0): number[] => [
+      ...[from, y, z, to, y, z, from, y + 1, z],
+      ...[to, y, z, to, y + 1, z, from, y + 1, z],
+    ];
+    const REACHING = [
+      ['x', 10, 1],
+      ['z', -10, 1],
+    ];
+    const joined = (walls: unknown, ...stones: number[][]): THREE.Group => {
+      const root = new THREE.Group();
+      const holder = under(
+        'room_stone',
+        new THREE.Mesh(geometryOf(...stones), new THREE.MeshBasicMaterial()),
+      );
+      holder.userData.on_walls = walls;
+      root.add(holder);
+      return root;
+    };
+    /** The heights of the triangles drawn from `camera`: each stone here has its own, twice. */
+    const heights = (
+      root: THREE.Group,
+      pieces: ReturnType<typeof wallPieces>['pieces'],
+      camera: THREE.Vector3,
+    ): number[] => {
+      hideWithWall(pieces, camera);
+      const out: number[] = [];
+      root.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.isMesh !== true || !mesh.visible) return;
+        const position = mesh.geometry.getAttribute('position');
+        const { index } = mesh.geometry;
+        for (let i = 0; i < (index?.count ?? position.count); i += 3)
+          out.push(Math.floor(position.getY(index?.getX(i) ?? i)));
+      });
+      return out.sort((a, b) => a - b);
+    };
+    const inside = new THREE.Vector3(0, 5, 0);
+
+    it('a loose part within reach goes whole with its wall, and one that runs out of reach stays whole', () => {
+      // the stone at height 3 is two that meet at 9.2: the outer one alone would be within reach
+      const root = joined(REACHING, stone(9.2, 10.2, 1), stone(8, 9.2, 3), stone(9.2, 9.9, 3));
+      const { pieces } = wallPieces(root, box);
+
+      expect(heights(root, pieces, cameraOutside.right)).toEqual([3, 3, 3, 3]);
+      expect(heights(root, pieces, cameraOutside.left)).toEqual([1, 1, 3, 3, 3, 3]);
+      expect(heights(root, pieces, inside)).toEqual([1, 1, 3, 3, 3, 3]);
+    });
+
+    it('a part in a corner is gone from outside either wall and from past the corner', () => {
+      const root = joined(REACHING, stone(9.2, 10, 1, -9.5), stone(0, 1, 3));
+      const { pieces } = wallPieces(root, box);
+
+      for (const camera of [
+        cameraOutside.right,
+        new THREE.Vector3(10.1, 5, -10.1),
+        cameraOutside.back,
+      ])
+        expect(heights(root, pieces, camera)).toEqual([3, 3]);
+    });
+
+    it('counted face by face, a sheet loses the faces within reach and keeps the rest', () => {
+      const faces = REACHING.map((wall) => [...wall, 'faces']);
+      // one sheet: the second stone starts where the first one ends
+      const root = joined(faces, stone(8, 9.2, 1), stone(9.2, 10, 1));
+      const { pieces } = wallPieces(root, box);
+
+      expect(heights(root, pieces, cameraOutside.right)).toHaveLength(2);
+      expect(heights(root, pieces, inside)).toHaveLength(4);
+    });
+
+    it('from inside, the mesh drawn is the one the room came with, untouched and at no more draws', () => {
+      const root = joined(REACHING, stone(9.2, 10.2, 1), stone(0, 1, 3));
+      const [whole] = root.children[0]!.children as THREE.Mesh[];
+      const { geometry } = whole!;
+
+      const { pieces, added } = wallPieces(root, box);
+      hideWithWall(pieces, inside);
+
+      expect(added).toBe(0);
+      expect(whole!.geometry).toBe(geometry);
+      expect(pieces.filter(({ mesh }) => mesh.visible).map(({ mesh }) => mesh)).toEqual([whole]);
+    });
+  });
+
+  /** The walls each node of a room's committed file names. */
+  const namedIn = (path: string): Record<string, unknown> => {
+    const file = readFileSync(new URL(`../../public/rooms/${path}`, import.meta.url));
     const { nodes } = JSON.parse(
       file.subarray(20, 20 + file.readUInt32LE(12)).toString('utf8'),
     ) as { nodes: { name?: string; extras?: { on_walls?: unknown } }[] };
-    const named = nodes.flatMap(({ name, extras }) =>
-      extras?.on_walls === undefined ? [] : [[name, extras.on_walls]],
-    );
+    const named: Record<string, unknown> = {};
+    for (const { name, extras } of nodes)
+      if (name !== undefined && extras?.on_walls !== undefined) named[name] = extras.on_walls;
+    return named;
+  };
 
-    expect(Object.fromEntries(named)).toEqual({
+  it('the scriptorium names its walls for the stonework, the vault, the door and the tapestries', () => {
+    const room = (reach: number, ...more: string[]): unknown[] => [
+      ['z', -0.4, reach, ...more],
+      ['x', -10.26, reach, ...more],
+      ['x', 7.78, reach, ...more],
+      ['z', 20.53, reach, ...more],
+    ];
+    expect(namedIn('scriptorium/room.glb')).toEqual({
+      room_cloth: [
+        ['z', -0.4, 0.25],
+        ['x', 7.78, 0.25],
+      ],
+      room_front: [['z', 20.53, 0.84]],
+      flame_7: [['z', 20.53]],
+      room_stone_0: room(0.7, 'faces'),
+      room_stone_1: room(0.7),
+    });
+  });
+
+  it('the reading corner names a wall for everything that hangs on one', () => {
+    expect(namedIn('reading-corner/room-audition.glb')).toEqual({
       room_shell: [
         ['z', -0.5],
         ['z', 13],
