@@ -16,7 +16,7 @@ import {
  * The room's light is baked into its sheets, so a light that goes out has to take its own part off
  * them. Each sheet has a small picture of every switch's share of its light, and one of the rest,
  * which cannot be switched off (`light_shares.mjs`). The page draws the committed sheet times
- * (shares still lit) / (all the shares). **The pictures load on the first use of a switch**: until
+ * (shares still lit) / (all the shares), each at most 1. **The pictures load on the first use of a switch**: until
  * then the shares are one white texel and a black one, and the shader skips them.
  */
 
@@ -81,7 +81,8 @@ if (uAnyOut > 0.0) {
   vec3 share;
 ${each((i) => `  share = texture2D(uShare${i}, ${uv}).rgb; whole += share; left += share * (1.0 - uOut[${i}]);`)}
   left += texture2D(uNightShare, ${uv}).rgb * uNightScale * uNight;
-  diffuseColor.rgb *= left / max(whole, vec3(0.001));
+  // where a sheet was clipped, more light fell than it can hold, and the shares add up to more than 1
+  diffuseColor.rgb *= min(left, 1.0) / clamp(whole, 0.001, 1.0);
 }
 #endif`,
   };

@@ -15,12 +15,15 @@ function nodesOf(room: keyof typeof ROOMS): string[] {
 }
 
 describe('ROOM_SWITCHES', () => {
-  it('gives every flame of the scriptorium exactly one switch', () => {
-    const flames = nodesOf('scriptorium').filter((name) => name.startsWith('flame_'));
-    expect(flames.length).toBeGreaterThan(0);
-    const switched = ROOM_SWITCHES.scriptorium.flatMap((s) => s.flames);
-    expect([...switched].sort()).toEqual([...flames].sort());
-  });
+  it.each(['reading-corner', 'scriptorium'] as const)(
+    'gives every flame of the %s exactly one switch',
+    (room) => {
+      const flames = nodesOf(room).filter((name) => name.startsWith('flame_'));
+      expect(flames.length).toBeGreaterThan(0);
+      const switched = ROOM_SWITCHES[room].flatMap((s) => s.flames);
+      expect([...switched].sort()).toEqual([...flames].sort());
+    },
+  );
 });
 
 describe('nearestSwitch', () => {

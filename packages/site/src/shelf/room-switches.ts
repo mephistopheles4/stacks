@@ -43,7 +43,35 @@ export interface RoomSwitch {
 
 /** A room's switches, in the order the keyboard reaches them. An empty list is a room with none. */
 export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwitch[]>> = {
-  'reading-corner': [],
+  // the shares in `keeps` are provisional, until this room's own bake measures them (STACKS-62)
+  'reading-corner': [
+    {
+      id: 'lamp',
+      label: 'Reading lamp',
+      flames: [],
+      spots: [{ foot: [5.31, 4.4, 2.28], tip: [5.31, 5.4, 2.28], radius: 36, depth: 0.9 }],
+      keeps: { key: 0.75, ambient: 0.75, lamp: 0 },
+    },
+    { id: 'candle0', label: 'Tall candle', flames: ['flame_0'], reach: 1 },
+    { id: 'candle1', label: 'Short candle', flames: ['flame_1'], reach: 0.6 },
+    { id: 'candle2', label: 'Thick candle', flames: ['flame_2'], reach: 0.3 },
+    {
+      id: 'desk',
+      label: 'Desk lamp',
+      flames: [],
+      spots: [{ foot: [-7.34, 2.5, 4.91], tip: [-7.23, 3.4, 5.02], radius: 36, depth: 0.8 }],
+    },
+    {
+      id: 'chandelier',
+      label: 'Chandelier',
+      flames: [],
+      spots: [
+        { foot: [-1.9, 7.5, 4.5], tip: [0.3, 7.5, 4.5], radius: 40, depth: 1.6 },
+        { foot: [-0.8, 7.5, 3.4], tip: [-0.8, 7.5, 5.6], radius: 40, depth: 1.6 },
+      ],
+      keeps: { key: 0.4, ambient: 0.4 },
+    },
+  ],
   scriptorium: [
     { id: 'desk', label: 'Desk candle', flames: ['flame_4'], reach: 1.1 },
     {
@@ -57,7 +85,9 @@ export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwi
 };
 
 /** The rooms that have a night light. In a room with none, what cannot be switched off is all that is left. */
-export const ROOM_NIGHTS: Partial<Readonly<Record<keyof typeof ROOMS, RoomNight>>> = {};
+export const ROOM_NIGHTS: Partial<Readonly<Record<keyof typeof ROOMS, RoomNight>>> = {
+  'reading-corner': { colour: 0xb4c4ea, intensity: 0.4 },
+};
 
 type Point = readonly [number, number];
 
