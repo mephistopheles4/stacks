@@ -13,6 +13,7 @@ import {
   startingRoom,
 } from './room-mode.ts';
 import { mountRoomPicker } from './room-picker.ts';
+import { reloadUnlessFinished } from './page-return.ts';
 import {
   createPickup,
   type HeldControls,
@@ -182,11 +183,21 @@ export async function boot(
 ): Promise<ShelfHandle | undefined> {
   const params = new URLSearchParams(window.location.search);
   const limit = bookLimit(params);
+  // The list of books first, then the room.
+  let finished = (): boolean => false;
+  reloadUnlessFinished(
+    window,
+    () => finished(),
+    () => {
+      window.location.reload();
+    },
+  );
   const all = await loadLibrary((message) => {
     if (message === undefined) clearNotice(canvas);
     else showNotice(canvas, message);
   });
   if (all === undefined) return undefined;
+  finished = () => true;
   const books = limit === undefined ? all : all.slice(0, limit);
   const debug = params.has('debug');
   const retired = retiredTuneHint(params);
@@ -239,6 +250,10 @@ export async function boot(
   let handle: ShelfHandle | undefined;
   /** Made once, after the first shelf comes up, and moved onto every later one. */
   const held: { pickup?: Pickup } = {};
+  let roomFailed = false;
+  // A book in the hand is worth more than another try at the room.
+  finished = () =>
+    held.pickup?.held() !== undefined || (!roomFailed && handle?.room.state !== 'loading');
   /** Set once the panel's chunk has loaded, and only behind `?debug`. */
   let showPanel: ((current: ShelfHandle) => void) | undefined;
   /**
@@ -289,6 +304,7 @@ export async function boot(
           // failing load has finished with its own mount. No record is written: a room that would
           // not load says nothing about this GPU, so the next visit tries the room again.
           onFailed: () => {
+            roomFailed = true;
             roomWanted = undefined;
             queueMicrotask(() => {
               // A rebuild that does not come up leaves a blank canvas: say so, as the recovery does.
