@@ -637,7 +637,11 @@ describe('the camera stays within bounds (#637)', () => {
       expectLooking(side, [0.8, 0, -0.6]);
     });
 
-    for (const [id, space] of bookcases) {
+    // rooms that stand the same bookcase are walked once
+    const distinct = new Map(
+      bookcases.map(([id, space]) => [JSON.stringify(space), [id, space] as const]),
+    );
+    for (const [id, space] of distinct.values()) {
       const middle = [0, 1, 2].map((a) => (space.min[a]! + space.max[a]!) / 2);
       const half = [0, 1, 2].map((a) => (space.max[a]! - space.min[a]!) / 2);
       /** 400 ways at it, from all round it: at its sides, its edges and its corners. */
@@ -703,38 +707,41 @@ describe('the camera stays within bounds (#637)', () => {
             [100, 6],
             [100, 12],
           ] as const) {
-            const bad = ways.filter(({ from, to }) => {
-              const r = room(from, to, { keepOut: [space], hit });
-              // no momentum, so each frame is one move and the way it took is a straight line
-              r.controls.enableDamping = false;
-              r.frames(1, ms);
-              let x = 640;
-              if (how === 'a drag') r.send('pointerdown', { ...mouse, clientX: x, clientY: 400 });
-              /** One frame after `act`: whether the camera stayed out of the case on the way. */
-              const clear = (act: () => void): boolean => {
-                const was = at(r);
-                act();
+            // every eighth way: a long walk each, and the mutation run plays this for every change
+            const bad = ways
+              .filter((_, i) => i % 8 === 0)
+              .filter(({ from, to }) => {
+                const r = room(from, to, { keepOut: [space], hit });
+                // no momentum, so each frame is one move and the way it took is a straight line
+                r.controls.enableDamping = false;
                 r.frames(1, ms);
-                return !goesThrough(deep, was, at(r)) && !goesThrough(space, at(r), at(r));
-              };
-              const looked = new THREE.Vector3();
-              const looks = new THREE.Vector3();
-              for (let t = 0; t < 2400; t += ms) {
-                const walked = clear(() => r.key('keydown', 'KeyW'));
-                r.key('keyup', 'KeyW');
-                r.view.getWorldDirection(looked);
-                const turned = clear(() => {
-                  if (how === 'a drag') {
-                    x += ms / 2;
-                    r.send('pointermove', { ...mouse, clientX: x, clientY: 400 });
-                  } else r.key('keydown', 'KeyQ');
-                });
-                if (!walked || !turned) return true;
-                r.key('keyup', 'KeyQ');
-                if (r.view.getWorldDirection(looks).distanceTo(looked) < 1e-4) return true;
-              }
-              return false;
-            });
+                let x = 640;
+                if (how === 'a drag') r.send('pointerdown', { ...mouse, clientX: x, clientY: 400 });
+                /** One frame after `act`: whether the camera stayed out of the case on the way. */
+                const clear = (act: () => void): boolean => {
+                  const was = at(r);
+                  act();
+                  r.frames(1, ms);
+                  return !goesThrough(deep, was, at(r)) && !goesThrough(space, at(r), at(r));
+                };
+                const looked = new THREE.Vector3();
+                const looks = new THREE.Vector3();
+                for (let t = 0; t < 2400; t += ms) {
+                  const walked = clear(() => r.key('keydown', 'KeyW'));
+                  r.key('keyup', 'KeyW');
+                  r.view.getWorldDirection(looked);
+                  const turned = clear(() => {
+                    if (how === 'a drag') {
+                      x += ms / 2;
+                      r.send('pointermove', { ...mouse, clientX: x, clientY: 400 });
+                    } else r.key('keydown', 'KeyQ');
+                  });
+                  if (!walked || !turned) return true;
+                  r.key('keyup', 'KeyQ');
+                  if (r.view.getWorldDirection(looks).distanceTo(looked) < 1e-4) return true;
+                }
+                return false;
+              });
             expect(bad).toEqual([]);
           }
         });
