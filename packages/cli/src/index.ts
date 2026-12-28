@@ -7,6 +7,7 @@ import { terminalAsker } from './ask-line.ts';
 import { backfillReport } from './backfill-report.ts';
 import { loadEnv } from './env.ts';
 import { enrichReport, enrichSummary, reportEntry, type EnrichEntry } from './enrich-report.ts';
+import { finishedIn } from './finished-in.ts';
 import { writeOptions } from './import-options.ts';
 import { foundLines, importSummary, outcomeLines } from './import-report.ts';
 import { metadataOptionsFromEnv } from './metadata-options.ts';
@@ -194,7 +195,7 @@ program
     const books = await vault.listBooks();
     const year = String(new Date().getFullYear());
 
-    const finishedThisYear = books.filter((b) => b.finished?.startsWith(year) === true).length;
+    const finishedThisYear = finishedIn(books, year);
     const reading = books.filter((b) => b.status === 'reading').length;
     const missingCovers = books.filter((b) => b.cover === undefined).length;
 
