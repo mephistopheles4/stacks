@@ -32,6 +32,13 @@ import { createRoomOrbit } from './room-orbit.ts';
 import { BOOKCASE_STANDOFF } from './room-walk.ts';
 import { roomAssets, type LoadedRoom } from './room-assets.ts';
 import { type Clickables, mountClickables } from './room-clickables.ts';
+import {
+  type RoomGlobe,
+  ROOM_GLOBES,
+  globeFolder,
+  loadGlobe,
+  mountRoomGlobe,
+} from './room-globe.ts';
 import { type RoomLights, type SharesIndex, mountRoomLights, sharesFolder } from './room-switch.ts';
 import { ROOM_NIGHTS, ROOM_SWITCHES } from './room-switches.ts';
 import {
@@ -407,6 +414,8 @@ export interface ShelfHandle {
   readonly roomView: RoomView | undefined;
   /** Where the room stands, and what it cost: for the black box. */
   readonly room: {
+    /** Radians the room's globe has turned, once it is there to turn. */
+    readonly globe: number | undefined;
     /** The room this shelf was asked to draw, or `undefined` when it was asked for none. */
     readonly id: string | undefined;
     readonly state: RoomState;
@@ -819,6 +828,7 @@ function assembleShelf(
   /** What a visitor can click in the room besides the books, and its lights (STACKS-59). */
   let clickables: Clickables | undefined;
   let roomLights: RoomLights | undefined;
+  let globe: RoomGlobe | undefined;
 
   const roomBox = new THREE.Box3();
   const renderLoop = (): void => {
@@ -1112,6 +1122,7 @@ function assembleShelf(
     const id = request?.id;
     if (id === undefined) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const free = (): boolean => hooks?.holdsCamera() !== true;
     const list = mountClickables({
       canvas,
       project: (p) => new THREE.Vector3(...p).project(camera).toArray(),
@@ -1120,7 +1131,7 @@ function assembleShelf(
       lookAt: (p) => {
         controls.target.set(...p);
       },
-      free: () => hooks?.holdsCamera() !== true,
+      free,
       still: () => reducedMotion.matches,
     });
     const folder = sharesFolder(id);
@@ -1150,6 +1161,20 @@ function assembleShelf(
       },
     });
     roomLights.clickables.forEach(list.add);
+    const sheet = ROOM_GLOBES[id];
+    if (sheet !== undefined) {
+      loadGlobe(globeFolder(id))
+        .then((found) => {
+          if (clickables !== list) return; // the room was let go of while the pictures came
+          const { group } = loaded;
+          const still = (): boolean => reducedMotion.matches;
+          globe = mountRoomGlobe({ group, scene, sheet, camera, canvas, free, still }, found);
+          list.add(globe);
+        })
+        .catch((error: unknown) => {
+          console.warn(`room: the globe does not turn (${String(error)})`);
+        });
+    }
     picker.first = list.tap;
     clickables = list;
   };
@@ -1159,6 +1184,7 @@ function assembleShelf(
     roomLights?.dispose();
     clickables = undefined;
     roomLights = undefined;
+    globe = undefined;
   };
 
   // ---- the room (#602): an upgrade over the plain shelf, never a condition of it -------------------
@@ -1283,6 +1309,7 @@ function assembleShelf(
 
     get room() {
       return {
+        globe: globe?.angle(),
         id: request?.id,
         state: roomState,
         draws: room?.draws ?? 0,
