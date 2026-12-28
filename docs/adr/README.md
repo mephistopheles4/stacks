@@ -23,8 +23,9 @@ in a commit message, or in [`gates.md`](../gates.md) if it is about a gate.
      whatever still holds, such as a reason, a control or an accepted risk.
   3. Have someone who didn't write the change compare the old page with its new
      home.
-  4. Point every link to it at the new home. In a dated log, change only the
-     address, to the page on GitHub at a commit that has it.
+  4. Point every link to it at the new home. In a dated log or a dated
+     research note, change only the address, to the page on GitHub at a commit
+     that has it.
   5. Delete the page and its row in the table, and add its line to the
      [Deleted list](#deleted).
 
