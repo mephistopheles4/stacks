@@ -1121,7 +1121,7 @@ leaves its held copy on every earlier deployment**; the steps are in
 
 | Surface | Rule |
 | --- | --- |
-| The repo | **Never.** `fixtures/` is wholly invented; see `fixtures/README.md`. |
+| The repo | **Never.** The covers in `fixtures/` are generated; see `fixtures/README.md`. |
 | A public build | **Every cover the build has**, whatever its source, re-hosted knowingly; a takedown request is honoured. |
 
 The decision, its reasons and the alternative that would satisfy Apple's terms are
@@ -1227,19 +1227,20 @@ are the same artifact.
 
 ⚠️ **The cognitive four are published *beside* the cyclomatic four and never
 instead of them.** The two measures agree broadly and diverge really, and
-`resolveSettings` scores cyclomatic 17 and cognitive **0**, because every `?.`
-link is a branch to one measure and nothing at all to the other. A replacement
-makes a 17-branch function invisible.
+`optionalChain` in `fixtures/complexity/inventory.ts` scores cyclomatic 4 and
+cognitive **0**, because every `?.` link is a branch to one measure and nothing at
+all to the other. A replacement makes such a function invisible, however long the
+chain.
 [ADR-0073](adr/0073-cognitive-complexity-is-published-beside-cyclomatic.md).
 
 ⚠️ **`cognitive-functions` is a different denominator, not a copy of
 `complexity-functions`, and that has to be said or two implementations
-produce different numbers.** **The gap of nine is the invariant, not either
-total** — the totals grow with the tree. It has two causes, both
-silences, and they are not the same silence. The rule hooks the `:function`
-selector, so it **never visits** a `PropertyDefinition` or a `StaticBlock` —
-nine such nodes, all in `packages/site/src/shelf`, carrying cyclomatic mass and
-no cognitive mass, and **not in the population at all**. And it reports only
+produce different numbers.** Two silences set them apart, and they are not the
+same silence. The rule hooks the `:function`
+selector, so it **never visits** a `PropertyDefinition` or a `StaticBlock`:
+those carry cyclomatic mass and no cognitive mass, and are **not in the
+population at all**. They are the whole gap between the two totals, so it grows
+with the class fields in the tree. And it reports only
 above its threshold, so at `0` a function scoring zero is **silently absent** —
 those *are* in the population, and **absent at zero counts as zero**.
 
@@ -1263,7 +1264,7 @@ a code constraint rather than a caution.** `countedIn` filters to rows where
 it makes it return nothing at all. **What that breaks is the *reading*, not the
 window.** `capCalibration` takes its window from `streakOf`, which filters on
 `row.ok` and the fixture hash and **never reads `row.counts`** — the window is
-roster-independent. What collapses is downstream: `scripts/deploy.ts` derives
+roster-independent. What collapses is downstream: `askTightenings` takes
 `newestCount` from `countedIn`, so **every cap line prints `null`**, and
 `countedRun` — the sole input to the counting-rule refusal — is spread in only
 when `newestCount` is defined, so **that refusal silently disarms itself**. The
