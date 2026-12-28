@@ -16,14 +16,17 @@ import type { RoomEntry, RoomId } from './room-mode.ts';
 const ktx = vi.hoisted(() => ({
   asked: [] as string[],
   disposed: 0,
+  /** The loading manager the page gave the KTX2 loader, whose files it fetches through. */
+  manager: undefined as unknown,
   /** What a KTX2 file answers with. */
   answer: undefined as ((url: string) => Promise<unknown>) | undefined,
 }));
 
 vi.mock('./room-ktx2.ts', () => ({
-  ktx2Textures: () => ({
+  ktx2Textures: (manager: unknown) => ({
     load: (url: string) => {
       ktx.asked.push(url);
+      ktx.manager = manager;
       return ktx.answer?.(url);
     },
     dispose: () => (ktx.disposed += 1),
@@ -191,7 +194,7 @@ interface Loading {
   readonly reports: Partial<LoadState>[];
 }
 
-function load(search = ''): Loading {
+function load(search = '', over = new AbortController().signal): Loading {
   const warnings: string[] = [];
   const reports: Partial<LoadState>[] = [];
   const room = roomAssets({
@@ -200,7 +203,7 @@ function load(search = ''): Loading {
     renderer: {} as THREE.WebGLRenderer,
     search,
     warn: (message) => warnings.push(message),
-  }).prepare((state) => reports.push(state));
+  }).prepare((state) => reports.push(state), over);
   return { room, warnings, reports };
 }
 
@@ -470,5 +473,58 @@ describe('a room the page lets go of', () => {
     expect(new Set(freed)).toEqual(new Set(Object.keys(parts)));
     expect(room.group.parent).toBeNull();
     expect(ktx.disposed).toBe(1);
+  });
+
+  it('fetches nothing more and warns of nothing, though every KTX2 file still coming then fails', async () => {
+    const drop: ((error: Error) => void)[] = [];
+    ktx.answer = () => new Promise((_resolve, reject) => drop.push(reject));
+    const { room: loading, warnings } = load();
+    const room = await loading;
+
+    room.dispose();
+    for (const reject of drop) reject(new Error('the KTX2 loader was disposed'));
+    await room.settled;
+
+    expect(drop).toHaveLength(6);
+    expect(webp.asked).toEqual([]);
+    expect(warnings).toEqual([]);
+    await expect(room.picture('/room-shares/test-room/', 'lamp.webp')).rejects.toThrow('let go of');
+    expect(ktx.asked).toHaveLength(6);
+  });
+
+  it('cancels the picture files already asked for', async () => {
+    const signals: AbortSignal[] = [];
+    const room = await load().room;
+    vi.stubGlobal('fetch', (request: Request) => {
+      signals.push(request.signal);
+      return new Promise(() => undefined);
+    });
+    // As the KTX2 loader does: three's own file loader, on the manager the page gave it.
+    const files = new THREE.FileLoader(ktx.manager as THREE.LoadingManager);
+    void files.loadAsync('http://shelf.test/wall.ktx2');
+    expect(signals.map((signal) => signal.aborted)).toEqual([false]);
+
+    room.dispose();
+    expect(signals.map((signal) => signal.aborted)).toEqual([true]);
+  });
+
+  it('asks for no picture when the load ended before its GLB was read', async () => {
+    const over = new AbortController();
+    const { room } = load('', over.signal);
+    over.abort();
+    await expect(room).rejects.toThrow();
+    expect(ktx.asked).toEqual([]);
+  });
+
+  it('stops the GLB’s own download when the load ends', async () => {
+    const over = new AbortController();
+    let given: AbortSignal | null | undefined;
+    vi.stubGlobal('fetch', (_url: string, init?: RequestInit) => {
+      given = init?.signal;
+      return new Promise(() => undefined);
+    });
+    void load('', over.signal);
+    over.abort();
+    expect(given?.aborted).toBe(true);
   });
 });
