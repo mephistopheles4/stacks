@@ -3,7 +3,7 @@
 `--skip-gates` is **deleted**. `pnpm deploy:site` reads four flags — `--dry-run`,
 `--check-only`, `--stop-after-record`, `--any-branch` — and none of them clears
 the three gates (`pnpm test`, `typecheck`, `gate:public`) on any path that
-publishes.
+publishes. **Any other argument is refused before anything runs.**
 
 The roster is no longer a fact about the source. `gates/deploy-flags.test.ts`
 (**G45**, `deploy-flags`) holds every flag
@@ -100,10 +100,10 @@ line in that file's *Not gated, deliberately* table.
 refusals outside every flag's reach on the merits, so it does not depend on this
 decision.
 
-⚠️ **`pnpm deploy:site --skip-gates` is now inert rather than an error.** The
-script does not reject unknown arguments, so the flag typed from shell history
-runs a normal deploy: gates first, upload last. That is the safe direction, and
-rejecting unknown flags outright is a separate change nobody has asked for.
+**`pnpm deploy:site --skip-gates` is refused, like every argument the script does
+not know** (`scripts/lib/deploy-options.ts`). Ignoring it was once called the safe
+direction here. That holds for a flag that skipped a check and not for one that
+holds the upload back: a mistyped `--dry-run`, ignored, is a real deploy.
 
 ⚠️ **G45 pins the roster, never a flag's reach.** That `--dry-run` runs all three
 gates while `--check-only` never reaches them is not gated and cannot easily be:

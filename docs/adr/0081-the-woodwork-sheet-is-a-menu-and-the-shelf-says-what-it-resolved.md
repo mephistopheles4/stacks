@@ -146,7 +146,7 @@ the gate asserting on them needs no WebGL context.
 ## Consequences
 
 - **Two gate rows land with this.** **G53** (`one-sheet`) holds a default page to
-  exactly one woodwork sheet; ⚠️ **it would have asserted nothing before the menu
+  exactly one woodwork sheet, in `woodwork.test.ts` and G52 (`sheet-size`); ⚠️ **it would have asserted nothing before the menu
   existed**, because one hard-coded sheet made the guarantee a tautology.
   **G54** (`woodwork-readback`) holds the report to the configuration, and closes
   the vacuous green a pure function nothing calls would have by reading
