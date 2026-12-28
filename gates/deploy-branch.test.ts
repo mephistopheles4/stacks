@@ -37,16 +37,9 @@ import { readRepoFile, REPO_ROOT } from './repo.ts';
  * A nightly record written a minute ago — every gated series, so G39
  * (`metrics-freshness`) has nothing to refuse on.
  *
- * ⚠️ **This gate expired once without it.** The freshness check runs *before*
- * the vault refusal this file uses as its sentinel, and for three days after
- * the spine landed it let an empty store through as the dated bootstrap. On
- * day three every scratch repository here — which held no record at all —
- * became a stale one, and four rows went red on a calendar rather than a diff:
- * on `main`, on every pull request, and on the nightly whose record would have
- * cleared it, which runs this suite first and so could not write one. G39's
- * own header had named the trap — *a green that quietly becomes false three
- * days after the spine landed* — for its own assertions, and this file was the
- * one it did not reach.
+ * ⚠️ **This gate went red on a calendar once without it.** The freshness check
+ * runs *before* the vault refusal this file uses as its sentinel, and it refuses
+ * an empty store, which is what every scratch repository here would hold.
  */
 function freshNightly(): { name: string; document: string } {
   const timestamp = Math.floor(Date.now() / 1000) - 60;
@@ -466,8 +459,8 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     // so a cost that grows is now red before a merge rather than after one.
     //
     // ⚠️ **#270 blamed the trend record growing from 8 series to 20, and on CI
-    // that cannot be the cost.** A CI checkout has no imported record — so it prints `no record yet` and
-    // renders no series at all. What the budget covers is the spawn itself on
+    // that cannot be the cost.** A CI checkout has no imported record, so it
+    // prints `no record in the local store` and renders no series at all. What the budget covers is the spawn itself on
     // a loaded runner.
     //
     // This test had 30s of its own, set against the whole file's worst observed

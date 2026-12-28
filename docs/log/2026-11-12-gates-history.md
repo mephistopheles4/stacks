@@ -258,7 +258,7 @@ wrong two and swallows whatever sits between them, which would be a false green
 of exactly the kind this row exists to prevent. Measured across the tracked
 corpus by extracting with and without the pass and diffing: **the only links it
 hides are the `x.md` syntax examples in this file and in
-[`docs/research/splitting-the-long-docs.md`](../research/splitting-the-long-docs.md)** —
+[`docs/research/splitting-the-long-docs.md`](https://github.com/mephistopheles4/stacks/blob/70eaff7141dab9f8eef50a2a7268bf145f0adde0/docs/research/splitting-the-long-docs.md)** —
 prose about the gate, in inline code, which is what the pass is for. No real
 link is hidden.
 

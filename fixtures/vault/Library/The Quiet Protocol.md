@@ -26,5 +26,5 @@ proves the parser means it. Its one extra, a cover large enough for a held
 copy, is there because a wishlist book that is not private ships one, as any
 published book does.
 
-Whether wishlist books render ghosted on the shelf or are excluded entirely is
-still an open taste call (see docs/plan.md §10).
+A wishlist book stays off the bookcase and lies on the room's floor stacks
+instead (ADR-0170).
