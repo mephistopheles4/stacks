@@ -2,8 +2,7 @@
 
 **Date:** 2026-11-16
 **Status:** accepted, built in [#605](https://github.com/mephistopheles4/stacks/issues/605)
-**Issue:** [#605](https://github.com/mephistopheles4/stacks/issues/605), ticket T6 of the room spec ([#593](https://github.com/mephistopheles4/stacks/issues/593), revision 3, S13 and S6.7)
-**Spec:** [revision 3](https://github.com/mephistopheles4/stacks/issues/593#issuecomment-6904699109)
+**Issue:** [#605](https://github.com/mephistopheles4/stacks/issues/605), a ticket of the room spec ([#593](https://github.com/mephistopheles4/stacks/issues/593)); how the room works now is in [`docs/spec/room`](../spec/room/02-design-patterns.md)
 
 ## Decision
 
@@ -13,23 +12,26 @@
    does not list the fixture's marker book (`FIXTURE_MARKER_ID`, the long-Thoughts book that only
    `scripts/make-50-book-fixture.ts` writes) or holds a title the generator could not have written.
    They serve or upload that folder alone, never the dev server or `packages/site/dist`.
-2. **The preview is a Pages preview branch, a constant.** `PREVIEW_BRANCH` is `preview-fixture`; the
-   command takes no branch argument and refuses `main` and the production branch in any spelling.
-   A preview is a public address, so it is read and then deleted (`--delete`, which removes only
-   preview-environment deployments of that branch, and nothing when the list is of a shape nobody
-   expected).
+2. **The preview is one named preview of the site Worker, a constant.** `PREVIEW_BRANCH` is
+   `preview-fixture`; the command takes no name as an argument and refuses `main` and the production
+   branch in any spelling. A preview is a public address, so it is read and then deleted
+   (`--delete`, which removes that one name and nothing else). The version the upload made keeps its
+   own address, still serving the fixture, until preview URLs are turned off
+   ([ADR-0235](./0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md)).
 3. **The confinement probe is a scratch-only file at the worker's path** (`--probe`). The worker's
    `_headers` block is keyed on that exact path, so the probe has to be served there to be read
    under it; it is written into the scratch copy after G20 has passed on it, never into `public/`.
    `--probe --control` loosens the block so the worker can fetch, and the probe must come back red.
    The page carries the real page's own policy, so a browser that applied the page's policy to the
-   worker shows as eval blocked (S6.10).
-4. **The key lives in the launcher's own environment.** It is read from `process.env` only, goes to
-   the binary through a temp `--config-file`, owner-only and deleted on every exit, and is never in
+   worker shows as eval blocked.
+4. **The key lives in the launcher's own environment, or in a file outside the repository.** It is
+   read from `process.env`, or with `--key-file` from the owner's credential file, goes to
+   the binary through a temp `--config-file`, owner-only and deleted on exit, and is never in
    a URL, a command line, the binary's environment or a printed line. `deploy:site`, `deploy:ask`,
-   `preview:fixture` and the launcher refuse to run while a root `.env` or `.env.local` names a
-   `BROWSERSTACK_` variable (names only), and `uploadEnv` drops every such variable from what
-   wrangler is given, because wrangler reads the root `.env` itself.
+   `preview:fixture`, `turnstile`, `ask:status`, `evals:ask` and the launcher refuse to run while a
+   root `.env` or `.env.local` names a `BROWSERSTACK_` variable (names only), because the deploys
+   load the root `.env` into their own environment, and `uploadEnv` drops every such variable from
+   what `cf` is given.
 
 ## Why
 
@@ -38,9 +40,14 @@ the only content either may carry is invented. Checking the build, and not the o
 what makes a mistake a refusal. The key is the one credential here that no gate can see leave, so the
 rules keep it out of the places a process other than the launcher reads.
 
-## Not decided
+## A key in the shell
 
-- The config file's key name (`key`) is unconfirmed: BrowserStack's page for `--config-file` names no
-  YAML keys. The first real run settles it, and the launcher's docs say so.
-- A key in the shell of a deploy is dropped from wrangler's environment, not refused: the shell is
-  the owner's, and the spec's refusal is of the files wrangler reads on its own.
+A key in the shell of a deploy is dropped from `cf`'s environment, not refused: the shell is the
+owner's, and the refusal is of the repository's own env files.
+
+## How this was decided
+
+- **2026-12-28** — Brought up to date (STACKS-67): the preview is a named preview of the site Worker,
+  not a Pages branch; the key may come from a file outside the repository
+  ([ADR-0283](./0283-a-session-starts-the-browserstack-bridge.md)); and the config file's key name, `key`, is
+  confirmed, since the device check brings its tunnel up with it.

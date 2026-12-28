@@ -1,7 +1,9 @@
 # The placement arithmetic imports the case, rather than being handed one
 
-`placeShelf(rows)` takes the rows and nothing else. The bookcase's dimensions
-live in [`packages/site/src/shelf/bookcase.ts`](../../packages/site/src/shelf/bookcase.ts)
+`placeShelf(rows)` takes no bookcase geometry. Its one other argument, an optional
+`rowCount`, sets only how high each row stands, for a bookcase whose height is not
+the library's own: the main one in a room, and the abandoned one of two rows. The bookcase's dimensions live in
+[`packages/site/src/shelf/bookcase.ts`](../../packages/site/src/shelf/bookcase.ts)
 and both halves of the shelf — the arithmetic in `placement.ts` and the scene
 graph in `scene.ts` — import the same `SHELF`.
 
@@ -19,40 +21,24 @@ interesting properties.
 
 For importing: an injected case is a case that can silently stop being the one
 that ships. The numbers here are load-bearing to a degree that is easy to
-underestimate — G16's tolerance is 0.005 and the residual it measures is 0.0012,
-which is not slop but exactly `SKIN`, the hair by which a printed cover floats
-above its board. A test carrying its own `width` and `padding` would keep passing
-on the day production's changed, and would report green about a shelf nobody can
+underestimate — `SHELF.endReserve` is 0.12 against a worst swing of 0.1175. A test
+carrying its own `width` and `endReserve` would keep passing on the day production's changed, and would report green about a shelf nobody can
 see.
 
-That is not a hypothetical risk in this file. Three different answers to "how
-wide is a shelf" were already live when the lift happened:
+That is not a hypothetical risk in this file. When the arithmetic was lifted out
+of the scene, several answers to "how wide is a shelf" were live at once and
+nothing compared them. There is one now, `USABLE_WIDTH`
+([ADR-0031](./0031-one-usable-width.md)). Injection would have added another, the
+test's, in the one place that is supposed to be watching.
 
-| where | what it treats as usable |
-| --- | --- |
-| `toRows` (via `scene.ts`) | `SHELF.width - padding * 2 - LEAN_ALLOWANCE` |
-| the placement cursor | `SHELF.width`, flush against the upright, no padding at all |
-| `leanThatFits` | `SHELF.width`, full |
+## What the unit tests cannot see
 
-They disagree, deliberately or otherwise, and nothing compares them. Injection
-would have made a fourth disagreement — the test's — invisible, in the one place
-that is supposed to be watching. Filed separately; reconciling them is a
-behaviour change and this was not one.
+The tests on `placement.ts` assert what the placements **claim**. Nothing in CI
+measures the rendered scene since G16 was retired
+([ADR-0171](./0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
 
-## What this does not change
-
-**G16 is untouched, and this does not weaken it.** `caseOverflow` is still
-`Box3.setFromObject` walked over the rendered scene, still measured by
-`pnpm smoke:render`, still the only thing that can catch the defect it exists
-for: the cursor advances by a book's *thickness*, and a book rotated about its
-centre is wider than that, so re-checking the arithmetic only repeats its
-assumption. The new unit tests assert what the placements **claim**. Only the
-render confirms the scene agrees.
-
-**`ShelfHandle` sheds nothing.** An architecture review suggested `bookCount`,
-`caseOverflow` and `projectBook` could retire once placement had an interface.
-Two of them cannot: `caseOverflow` *is* G16's measurement and `projectBook` needs
-the camera. `bookCount` could have, and deliberately did not — see below.
+`ShelfHandle` still carries `bookCount` and `projectBook`, which the device check
+reads, and `bookcaseOverflow`, which no script reads.
 
 ## How this was decided
 
@@ -81,9 +67,9 @@ the camera. `bookCount` could have, and deliberately did not — see below.
   handing the shadow pass the `ShelfBook` and re-doing the same case split, which
   is the same interface in a worse place; carrying it puts the one contact-shadow
   defect this project has actually shipped inside a unit test's reach.
-  `contact.x` equals `position.x` for every book today. It is kept anyway,
-  because "equal today" is precisely the class of assumption G16 exists because
-  somebody made.
+  `contact.x` equalled `position.x` for every book that day and was kept anyway.
+  It has not since books began to lean across a year gap: a leaning book's foot
+  is not under its middle ([ADR-0039](./0039-a-book-after-a-year-gap-props-against-its-neighbour.md)).
 
 - **2026-08-03** — **The lift was proved inert against the scene graph, not
   against a re-reading of the code.** A throwaway probe dumped every book's real
@@ -94,20 +80,4 @@ the camera. `bookCount` could have, and deliberately did not — see below.
   copy of the same misreading. Recorded because the probe is deleted and the
   method is the part worth keeping.
 
-- **2026-08-03** — **The screenshot cannot be compared byte for byte, and this
-  was measured rather than assumed.** Three runs of *identical* code produced
-  three different PNG hashes. Decoded to pixels, runs agree exactly or differ by
-  20–41 pixels out of 1,296,000, always at channel delta 1 — driver-level
-  antialiasing jitter, present with the code reverted. So the noise floor is
-  ~40 pixels at delta 1, and the lift's 23 sits inside it. Anything that actually
-  moved a book would move thousands of pixels by much more. Worth writing down
-  because "the screenshot is unchanged" is the obvious way to check a change like
-  this and it does not work here.
-
-- **2026-08-03** — **`buildBooks`, because `buildShelf` was taken.** The
-  scene-graph half was going to be `buildShelf` until the compiler pointed out
-  that name already belongs to the function building the case's planks and
-  uprights. `buildBooks` sits beside the `buildBook` it calls and needed no
-  renaming elsewhere; renaming the existing one to `buildCase` would have been
-  more accurate and was rejected as churn inside a commit whose whole claim is
-  that nothing changed.
+- **2026-12-28** — **The support for the decision is today's**: one usable width, G16 retired, and `rowCount` named. The entries on screenshot noise and on a function's name went (STACKS-67).

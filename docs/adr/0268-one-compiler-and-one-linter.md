@@ -1,15 +1,21 @@
 # ADR-0268 — One compiler and one linter: TypeScript 7.1 and Oxlint
 
 **Date:** 2026-12-24
-**Status:** accepted. Supersedes [ADR-0066](0066-typescript-6-until-7-1.md) and [ADR-0077](0077-astro-check-is-the-checker-for-astro-files.md); updates [ADR-0067](0067-the-counters-inputs-are-pinned-exact.md) and [ADR-0076](0076-the-linter-is-type-aware-and-pinned.md).
+**Status:** accepted.
 **Issue:** STACKS-49
 
 ## Decision
 
-- `typescript` is 7.1.2, pinned exact. TypeScript 7.1 is the version ADR-0066 named as its condition for leaving 6.0.3.
+- `typescript` is 7.1.2, pinned exact, and only the root manifest declares it. The verdicts of `pnpm typecheck` and of the `.astro` check move with it, so an upgrade has to arrive as a diff somebody chose.
 - `pnpm lint` is Oxlint with its type-aware rules on. The rules, the tuned options and their reasons came over from the ESLint config into `.oxlintrc.json`. `eslint`, `@eslint/js`, `typescript-eslint` and `@typescript-eslint/parser` are gone from this repository's own dependencies.
-- `.astro` files are checked by TypeScript itself, through the content mapper `@astrojs/ts-content-mapper`. `@astrojs/check` is gone.
+- `.astro` files are checked by TypeScript itself, through the content mapper `@astrojs/ts-content-mapper`. The check sits in `packages/site`'s `build` script, before `astro build` (G50, `astro-types`). `@astrojs/check` is gone.
 - Both complexity counters run Oxlint, each with a config of its own.
+
+## Why the `.astro` check sits in the build, and comes first
+
+After the build, a type error would still leave a `dist/` holding the bad value, and on the deploy path that folder is a candidate for upload. Checked first, a red writes no `dist/` at all.
+
+It sits inside `pnpm build` and not in CI's `style` job, because a type verdict belongs where the build is. It needs no root script of its own, since nobody runs it by hand.
 
 ## TypeScript runs a package's code during the check
 
@@ -34,15 +40,15 @@ Oxlint also scores a signature with no body, which ESLint never counted. `comple
 
 `eslint-plugin-sonarjs` stays, for the cognitive count alone, because Oxlint has no such rule. It brings ESLint and TypeScript 6 into the lockfile as its own dependencies, where nothing else uses them. It runs through Oxlint's JS plugin support, which is in alpha.
 
-ADR-0067's rule stands: exact pins, and options read back from the tool rather than copied. The inputs are now `oxlint` and `eslint-plugin-sonarjs`, and the options come from `oxlint --print-config`.
+Both tools are pinned exact, and the rule options are read back from `oxlint --print-config` rather than copied ([ADR-0067](0067-the-counters-inputs-are-pinned-exact.md)).
 
 ## The lint verdict still moves with the compiler
 
-ADR-0076 accepted that, and it holds here with one change: the compiler is the one inside `oxlint-tsgolint`, not the `typescript` package. The two are at the same version and Dependabot raises them in one group. Four rules did not come over. Oxlint still calls `no-undef` and `no-useless-assignment` unfinished, and the compiler reports an undefined name anyway. `no-dupe-args` and `no-octal` are errors in strict mode without a linter.
+[ADR-0076](0076-the-linter-is-type-aware-and-pinned.md) accepts that. The compiler in question is the one inside `oxlint-tsgolint`, not the `typescript` package. The two are at the same version and Dependabot raises them in one group. Four rules did not come over. Oxlint still calls `no-undef` and `no-useless-assignment` unfinished, and the compiler reports an undefined name anyway. `no-dupe-args` and `no-octal` are errors in strict mode without a linter.
 
 ## Stryker
 
-`stryker.config.mjs` names a tsconfig that does not exist. Stryker rewrites the one it finds through a function that `typescript` 7 does not export, and every mutation run would stop there. This is the workaround ADR-0066 took out, back for the same reason.
+`stryker.config.mjs` names a tsconfig that does not exist. Stryker rewrites the one it finds through a function that `typescript` 7 does not export, and every mutation run would stop there.
 
 ## Checked by planting
 
@@ -53,3 +59,8 @@ ADR-0076 accepted that, and it holds here with one change: the compiler is the o
 
 - The mapper is at 0.2, and Oxlint's JS plugins are in alpha. An upgrade of either may break the build or the cognitive count, and G50, the inventories and the counters' refusals are what would say so.
 - TypeScript 7 has no in-process parser on its main entry. `gates/test-hygiene.test.ts` parses through `typescript/sync`, which starts a TypeScript process of its own.
+
+## How this was decided
+
+- **2026-12-24**: the repository had stayed on TypeScript 6.0.3 since August 2026 because ESLint, and with it the complexity counter, could not install beside TypeScript 7. The condition for leaving was a 7.1 release, and it shipped.
+- **2026-12-28**: the reasons for the exact pin and for the place of the `.astro` check moved here from the deleted ADR-0066 and ADR-0077 (STACKS-67).

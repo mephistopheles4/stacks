@@ -24,11 +24,9 @@ new file's blob goes in by `hash-object --no-filters` and `update-index` under i
 full path, and the commit is made with `commit-tree`. It writes one file into the
 worktree.
 
-This **replaces ADR-0055's `git pull --rebase` retry** for both branches: a
-rejected push now fetches again, reads the new tip into the index, adds the one
-file and commits again, up to three times. One file per run still reduces the
-race to a ref update, which is the premise ADR-0055 rests on; its text is not
-edited.
+**A rejected push is retried by rebuilding the commit**, on both branches: fetch
+again, read the new tip into the index, add the one file and commit again, up to
+three times. One file per run is what reduces the race to a ref update.
 
 ## Why
 
@@ -119,3 +117,6 @@ rest and [the spec](https://github.com/mephistopheles4/stacks/blob/2681f61886d67
 and what changing it would move. During the build the owner was asked whether to
 push a scratch branch to measure the blob filter against GitHub, and answered to
 skip it and keep the depth-1 fetch.
+
+- **2026-12-28** — The retry is stated as the rule. It was written as a change to
+  ADR-0055's `git pull --rebase`, which nothing runs any more (STACKS-67).

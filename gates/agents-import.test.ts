@@ -2,8 +2,8 @@
  * G37 — the rules live in one file, and `CLAUDE.md` only points at it.
  *
  * `AGENTS.md` carries the invariants, the contracts and the commands. Claude
- * Code reads `CLAUDE.md` and not `AGENTS.md`, so `CLAUDE.md` is a stub carrying
- * `@AGENTS.md` on a line of its own — a launch-time import the harness expands
+ * Code reads `CLAUDE.md` and not `AGENTS.md`, so `CLAUDE.md` carries
+ * `@AGENTS.md` on a line of its own, beside a few notes for Claude Code — a launch-time import the harness expands
  * before the session starts, not an instruction the model is asked to obey.
  *
  * **A line of its own, not the first line.** Imports are expanded wherever they
