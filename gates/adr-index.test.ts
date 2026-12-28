@@ -125,16 +125,6 @@ const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
   // Lane 5: checks, hooks, CI, the device check
   '0057': 'edit',
   '0108': 'delete',
-  // Lane 6: compiler, linter, records, specs
-  '0003': 'edit',
-  '0040': 'delete',
-  '0066': 'delete',
-  '0077': 'delete',
-  '0078': 'delete',
-  '0145': 'delete',
-  '0198': 'delete',
-  '0215': 'delete',
-  '0247': 'delete',
   // Lane 7: mutation, coverage, floors
   '0085': 'edit',
   // Lane 8: book data, shelf layout
