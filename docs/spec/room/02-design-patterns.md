@@ -45,6 +45,8 @@ The shelf mounts first and the room loads behind a loading screen. It lifts when
 
 The plain shelf must be rebuilt in that case and not only uncovered. The main bookcase is laid out without the abandoned books as soon as a room is asked for, so the shelf that is left when the room fails would be missing them.
 
+A visitor can also leave while the list or the room is loading. Safari ends the downloads as soon as the next page starts to load, and shows the kept page again on Back, with a load that failed. A kept page that never finished loading is therefore loaded again, once, by [`page-return.ts`](../../../packages/site/src/shelf/page-return.ts). It asks when the page is shown and not when it is left, because on an iPhone the load has failed before `pagehide` fires. A list or a room that failed for its own reasons gets another try the same way. The address is kept, and with it the room and its settings. A page with a book in the hand is left alone, and so is one with a conversation or an unsent question in Ask the library, because only the page holds them. A page whose graphics failed is left alone too: the reload would walk it back into the room.
+
 [ADR-0164](../../adr/0164-the-room-is-the-default-page-and-the-glb-carries-its-camera-and-lights.md) · [ADR-0091](../../adr/0091-a-lost-context-falls-back-to-painted-shadows.md)
 
 ## The GLB carries the room's data
