@@ -46,11 +46,6 @@ export interface ClickableStage {
   readonly lookAt: (target: Vec3) => void;
   /** False while a book is in the hand: a tap is the book's then, and the buttons are off. */
   readonly free: () => boolean;
-  /**
-   * The page's own button that turns the room to the next light: on an upright phone most of them are
-   * outside the opening view. Shown while there is a switch to find and no book in the hand.
-   */
-  readonly finder?: HTMLButtonElement | undefined;
   /** The visitor asked for less motion. */
   readonly still: () => boolean;
 }
@@ -70,7 +65,7 @@ const TURN_MS = 600;
 const BUTTON_PX = 44;
 
 export function mountClickables(stage: ClickableStage): Clickables {
-  const { canvas, project, eye, target, lookAt, free, still, finder } = stage;
+  const { canvas, project, eye, target, lookAt, free, still } = stage;
   const things: { thing: Clickable; button: HTMLButtonElement; placed: string }[] = [];
   /** A turn under way. `began` is set by the first frame that draws it. */
   let turn: { from: Vec3; to: Vec3; began: number | undefined } | undefined;
@@ -92,25 +87,11 @@ export function mountClickables(stage: ClickableStage): Clickables {
       .sort((a, b) => a.far - b.far)[0]?.thing;
   };
 
-  const turnTowards = (thing: Clickable): void => {
-    if (free()) turn = { from: target(), to: thing.at(), began: undefined };
-  };
   const turnTo = (id: string): void => {
     const thing = things.find((entry) => entry.thing.id === id)?.thing;
-    if (thing !== undefined && needsTurn(project(thing.at()))) turnTowards(thing);
+    if (thing !== undefined && free() && needsTurn(project(thing.at())))
+      turn = { from: target(), to: thing.at(), began: undefined };
   };
-
-  let shown = -1;
-  /** One light after another, round and round. It turns to one already in view too, or the press would do nothing. */
-  const findNext = (): void => {
-    const switches = things.filter(({ thing }) => thing.pressed !== undefined);
-    if (switches.length === 0) return;
-    shown = (shown + 1) % switches.length;
-    const { thing } = switches[shown]!;
-    thing.near?.();
-    turnTowards(thing);
-  };
-  finder?.addEventListener('click', findNext);
 
   const point = (thing: Clickable | undefined): void => {
     const next = thing === undefined ? '' : (thing.cursor ?? 'pointer');
@@ -175,8 +156,6 @@ export function mountClickables(stage: ClickableStage): Clickables {
         lookAt(aimAt(eye(), turn.from, turn.to, t * t * (3 - 2 * t)));
         if (t === 1) turn = undefined;
       }
-      if (finder !== undefined)
-        finder.hidden = !active || !things.some(({ thing }) => thing.pressed !== undefined);
       const { clientWidth: width, clientHeight: height } = canvas;
       for (const entry of things) {
         const { thing, button } = entry;
@@ -195,8 +174,6 @@ export function mountClickables(stage: ClickableStage): Clickables {
       }
     },
     dispose: () => {
-      finder?.removeEventListener('click', findNext);
-      if (finder !== undefined) finder.hidden = true;
       point(undefined);
       page.removeEventListener('pointerdown', onDown, true);
       page.removeEventListener('pointerup', onUp, true);

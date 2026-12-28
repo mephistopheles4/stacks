@@ -57,12 +57,11 @@ export const UNARMED = 'unarmed';
  * counting rule. `cognitive-mass-over-15` may never join: nothing may refuse on
  * a cut nobody derived.
  *
- * ⚠️ **The six duplication caps are not here and must never be added.** They
- * live in `jscpd.floors.json`, calibrated under `duplicationHash` — see
- * `DUPLICATION_CAPPED` in `duplication.ts`. A duplication name here would be
- * calibrated under the wrong hash, and loosening `parseCaps` to admit one would
- * remove the typo guard for every complexity cap too. The second mechanism
- * exists so this one does not have to weaken.
+ * ⚠️ **No duplication series is here, and none may be added.** Duplication is
+ * counted and has no cap (ADR-0072). Its numbers are produced under
+ * `duplicationHash`, so a name here would be calibrated under the wrong hash,
+ * and loosening `parseCaps` to admit one would remove the typo guard for every
+ * complexity cap too.
  *
  * ⚠️ **A name joins only once the records carry its samples.** `countedIn`
  * requires every member here, so a name no record carries empties it — and
@@ -232,14 +231,8 @@ function parseCaps(name: string, caps: unknown): Map<CappedSeries, ScopeCap> {
   return parsed;
 }
 
-/**
- * One cap entry, or a throw naming it.
- *
- * Exported for `jscpd.floors.json`'s cap mechanism, which shares this entry
- * shape and none of this file's roster — `parseCaps` above stays the only
- * reader that decides which names `stryker.floors.json` may carry.
- */
-export function parseCap(what: string, entry: unknown): ScopeCap {
+/** One cap entry, or a throw naming it. */
+function parseCap(what: string, entry: unknown): ScopeCap {
   if (typeof entry !== 'object' || entry === null) {
     throw new Error(`the cap for ${what} is not an object`);
   }

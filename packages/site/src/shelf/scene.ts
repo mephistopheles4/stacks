@@ -1148,7 +1148,6 @@ function assembleShelf(
         controls.target.set(...p);
       },
       free,
-      finder: document.querySelector<HTMLButtonElement>('#find-light') ?? undefined,
       still: () => reducedMotion.matches,
     });
     if (switches.length > 0) {

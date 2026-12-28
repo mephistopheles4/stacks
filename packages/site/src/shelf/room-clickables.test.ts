@@ -95,9 +95,8 @@ describe('a tap', () => {
 });
 
 describe('a thing somebody is about to use', () => {
-  it('hears of it from the mouse over it, the keyboard on it and the finder, and not from afar', () => {
-    const finder = document.createElement('button');
-    const list = mountClickables({ ...stage(), finder });
+  it('hears of it from the mouse over it and the keyboard on it, and not from afar', () => {
+    const list = mountClickables(stage());
     const near = vi.fn();
     list.add(
       thing('candle', {
@@ -114,8 +113,6 @@ describe('a thing somebody is about to use', () => {
     expect(near).toHaveBeenCalledTimes(1);
     document.querySelector<HTMLButtonElement>('.room-clickable')?.focus();
     expect(near).toHaveBeenCalledTimes(2);
-    finder.click();
-    expect(near).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -203,8 +200,9 @@ describe('the button', () => {
 describe('the room turns', () => {
   it('to a light off the screen when the keyboard reaches it, over some frames', () => {
     const list = mountClickables(stage());
+    list.add(thing('other', { at: () => [-5, 0, 0] }));
     list.add(thing('candle', { at: () => [5, 0, 0] }));
-    buttons()[0]?.focus();
+    buttons()[1]?.focus();
     list.step(1000);
     expect(looking[0]).toBeCloseTo(0);
     list.step(1300);
@@ -251,48 +249,6 @@ describe('the room turns', () => {
     canvas.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     list.step(600);
     expect(looking).toEqual(held);
-  });
-});
-
-describe('the finder', () => {
-  const mountWithFinder = () => {
-    const finder = document.createElement('button');
-    finder.hidden = true;
-    return { finder, list: mountClickables({ ...stage(), finder }) };
-  };
-
-  it('turns the room to each light in turn, and round again, past what is no light', () => {
-    isStill = true;
-    const { finder, list } = mountWithFinder();
-    const lit = { pressed: () => true };
-    list.add(thing('ahead', { ...lit, at: () => [1, 0, 5] }));
-    list.add(thing('globe', { at: () => [-5, 0, 0] }));
-    list.add(thing('side', { ...lit, at: () => [5, 0, 0] }));
-    const looks = [0, 1, 2].map((press) => {
-      finder.click();
-      list.step(press);
-      return yaw(looking).toFixed(3);
-    });
-    // the first is in view already, a little off the middle, and is still turned to
-    const [ahead, side] = [yaw([1, 0, 5]).toFixed(3), yaw([5, 0, 0]).toFixed(3)];
-    expect(looks).toEqual([ahead, side, ahead]);
-  });
-
-  it('is there only with a light to find and no book in the hand', () => {
-    const { finder, list } = mountWithFinder();
-    list.add(thing('globe'));
-    list.step(0);
-    expect(finder.hidden).toBe(true);
-    list.add(thing('candle', { pressed: () => true }));
-    list.step(16);
-    expect(finder.hidden).toBe(false);
-    isFree = false;
-    list.step(32);
-    expect(finder.hidden).toBe(true);
-    isFree = true;
-    list.step(48);
-    list.dispose();
-    expect(finder.hidden).toBe(true);
   });
 });
 

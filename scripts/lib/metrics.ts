@@ -451,11 +451,7 @@ export interface RunFacts {
    * same reason: a count never appears without the rule that produced it.**
    * [#232](https://github.com/mephistopheles4/stacks/issues/232) measured 12
    * clones at 50/5 and 82 at 20/3 over the identical tree, so a record carrying
-   * counts and no threshold stamp cannot be compared to any other record —
-   * including by the caps
-   * [#258](https://github.com/mephistopheles4/stacks/issues/258) will add, whose
-   * calibration window is **the records this commit starts writing**. Omitting
-   * it now would mean twenty records that no cap can be placed against.
+   * counts and no threshold stamp cannot be compared to any other record.
    *
    * **Optional, for `configHash`'s reason exactly.** A row written before this
    * existed is not a row with a wrong hash.

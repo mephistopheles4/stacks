@@ -90,8 +90,6 @@ const pageUrl = absoluteUrl('/', Astro.site);
         <h1>stacks</h1>
       </div>
       <p id="shelf-hint" class="plate">Drag to look around · click a book</p>
-      <!-- Shown by shelf/room-clickables.ts in a room whose lights can be put out. -->
-      <button id="find-light" class="plate" type="button" hidden>Find a light</button>
       <!--
         The held book's controls (#531), at the top right since #553. They live
         here and not on the pages: a book arrives closed with its pages hidden,
@@ -256,23 +254,6 @@ const pageUrl = absoluteUrl('/', Astro.site);
     white-space: pre-line;
     font-size: 0.875rem;
     color: var(--ink-dim);
-  }
-
-  /* The header lets the pointer through to the canvas, so this takes it back. */
-  #find-light {
-    min-height: 44px;
-    margin-top: 0.5rem;
-    padding: 0 1rem;
-    font: inherit;
-    font-size: 0.875rem;
-    color: var(--ink-dim);
-    cursor: pointer;
-    pointer-events: auto;
-  }
-
-  #find-light:focus-visible {
-    outline: 3px solid #ffd9a0;
-    outline-offset: 2px;
   }
 
   /*
