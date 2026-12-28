@@ -106,6 +106,9 @@ export const AGENTS_DOC = 'AGENTS.md';
  * key off a Markdown heading, and a renamed one must fail loudly rather than
  * hand back nothing and let every assertion above it pass over an empty set.
  * That is `expectFound`'s argument applied to the extraction step before it.
+ *
+ * The section must have another `## ` heading after it. One that is last in its
+ * file throws too, as if its heading were gone.
  */
 export function markdownSection(source: string, heading: string, where: string): string {
   const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
