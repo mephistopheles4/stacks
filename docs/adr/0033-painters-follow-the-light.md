@@ -34,8 +34,8 @@ no panel, and it is the same failure class as a probe that silently does nothing
 — which this project has already decided is worse than no probe.
 
 **Option 2 is correct but expensive for the wrong reason.** A rebuild makes every
-book again and uploads every cover again, about 24 MB on the owner's library
-when it was measured ([#41](https://github.com/mephistopheles4/stacks/issues/41)).
+book again and uploads every cover again
+([#41](https://github.com/mephistopheles4/stacks/issues/41)).
 Paying that to redraw a shadow is paying for the books because the lamp moved.
 
 **Option 1 is what the shading actually is.** The painters are 2D canvas fills
@@ -76,6 +76,7 @@ exact drift [ADR-0029](0029-placement-imports-the-case.md) and G25 exist to stop
 - The shadow camera's frustum is refitted in the same operation, for the same
   reason: `far` is measured from the light to its target, so moving the light
   left it sized for the old position.
+- Splitting the painters out moved no pixels.
 
 ## How this was decided
 

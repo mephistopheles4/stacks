@@ -116,10 +116,12 @@ a control that lied:
   instrument that survives a tab death.
 - `mountShelf` holds a mutable `settings` binding. Everything that reports on
   the shelf reads through it.
-- **A rebuild is not free.** It uploads every cover to the graphics card again,
-  about 24 MB on the owner's library when it was measured. It does not fetch or
-  decode them again: the covers' cache lives as long as the page (`COVERS` in
+- **A rebuild is not free.** It uploads every cover to the graphics card again. It
+  does not fetch or decode them again: the covers' cache lives as long as the page (`COVERS` in
   `scene.ts`).
+
+- Moving the values here moved no pixels: every default is the literal that used
+  to sit where it was used.
 
 ## How this was decided
 
