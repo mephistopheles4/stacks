@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from './sharp.ts';
 import { coverSourceFor, type CoverSource } from './cover-source.ts';
@@ -86,23 +86,45 @@ export async function cacheCover(
   if (winner === undefined) return undefined;
 
   const extension = /\.(jpe?g|png|webp)(?:$|\?)/i.exec(winner.url)?.[1]?.toLowerCase() ?? 'jpg';
-  const filename = `${slug(title)}.${extension}`;
   const dir = vault.coverDir();
-  const absolute = join(dir, filename);
+  let filename: string;
 
   try {
     await mkdir(dir, { recursive: true });
-    await writeFile(absolute, winner.bytes);
+    filename = await writeUnderFreeName(dir, slug(title), extension, winner.bytes);
   } catch {
     return undefined;
   }
 
-  const colour = await spineColour(absolute);
+  const colour = await spineColour(join(dir, filename));
   return {
     relativePath: `covers/${filename}`,
     ...(colour === undefined ? {} : { spineColor: colour }),
     source: coverSourceFor(winner.url),
   };
+}
+
+/**
+ * Writes a cover as `<stem>.<ext>`, or `<stem>-2.<ext>` and on when that name is another
+ * picture's: two books can share a title, and many titles have no letter a to z. A file that
+ * holds the same bytes is used as it is, so a repeated run adds no copy.
+ */
+async function writeUnderFreeName(
+  dir: string,
+  stem: string,
+  extension: string,
+  bytes: Buffer,
+): Promise<string> {
+  for (let n = 1; ; n += 1) {
+    const name = `${stem}${n === 1 ? '' : `-${String(n)}`}.${extension}`;
+    try {
+      await writeFile(join(dir, name), bytes, { flag: 'wx' });
+      return name;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      if (bytes.equals(await readFile(join(dir, name)))) return name;
+    }
+  }
 }
 
 /**
