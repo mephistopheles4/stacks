@@ -682,10 +682,10 @@ function assembleShelf(
     roomOrbit.forget();
     const framing =
       roomData === undefined
-        ? frameBookcase(rowCount, aspect)
+        ? { ...frameBookcase(rowCount, aspect), fov: FOV }
         : frameRoom(aspect, roomData.view, roomData.bounds);
     framedAt = framing.distance;
-    camera.fov = roomData?.view.fov ?? FOV;
+    camera.fov = framing.fov;
     camera.updateProjectionMatrix();
 
     const { position, target } = framing;
@@ -922,6 +922,10 @@ function assembleShelf(
     renderer.setSize(clientWidth, clientHeight, false);
     post?.setSize(clientWidth, clientHeight);
     camera.aspect = clientWidth / clientHeight;
+    // A phone turned on its side gets the wide window's lens, and stays where the visitor walked to.
+    if (roomData !== undefined) {
+      camera.fov = frameRoom(camera.aspect, roomData.view, roomData.bounds).fov;
+    }
     camera.updateProjectionMatrix();
 
     if (!framed) {

@@ -44,6 +44,8 @@ What must stay true of the default page's room and bookcase, each with the test 
 
 ## The room's camera
 
+**C61.** The reading corner opens with the whole bookcase and the armchair in the picture, on an upright phone, an upright tablet and a wide screen. A room that names no `narrow_fov` keeps its own lens on every window. Test: [`packages/site/src/shelf/room-data.test.ts`](../../../packages/site/src/shelf/room-data.test.ts), "shows the whole bookcase and the armchair on %s (ADR-0164)", "never opens it in a room that names none". That nothing stands in front of them, and that the lens follows a window that changes shape, are held by no test.
+
 **C15.** The anchor is placed on entering a room, when the camera is framed anew or given back by a held book, at the start of a pan, and at the first turn after a move. A turn alone never moves it. Test: [`packages/site/src/shelf/room-orbit.test.ts`](../../../packages/site/src/shelf/room-orbit.test.ts), "the anchor is placed at the times ADR-0192 gives and at no other".
 
 **C16.** The camera goes at most 50 units past any face of the room's box, and a turn at that limit slides along it. Test: [`packages/site/src/shelf/room-orbit.test.ts`](../../../packages/site/src/shelf/room-orbit.test.ts), "a pan toward the east and west faces stops 50 past them", "a pan up and down stops 50 past the ceiling and the floor", "a walk toward the ${name} face stops ${String(OUT)} units past it", "a turn that would leave the outer limit slides along it and is not pulled in toward the anchor".

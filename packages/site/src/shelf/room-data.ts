@@ -63,6 +63,8 @@ export interface RoomView {
   readonly aspect: number;
   /** The camera's vertical field of view in this room, in degrees: `FOV` unless the room names one. */
   readonly fov: number;
+  /** The widest that lens may open for a window too narrow for the span. Absent: it never opens. */
+  readonly narrowFov?: number;
 }
 
 /** One live light, as its empty says it. Its y is `ofHeight` times the bookcase's height, plus `position[1]`. */
@@ -166,8 +168,14 @@ export function readRoomData(empties: readonly Empty[]): RoomData {
     height: positive(open.userData.height, '"view_open"\'s height'),
     aspect: positive(open.userData.aspect, '"view_open"\'s aspect'),
     fov: open.userData.fov === undefined ? FOV : positive(open.userData.fov, '"view_open"\'s fov'),
+    ...(open.userData.narrow_fov === undefined
+      ? {}
+      : { narrowFov: positive(open.userData.narrow_fov, '"view_open"\'s narrow_fov') }),
   };
   if (view.fov >= 180) throw new RoomDataError('"view_open"\'s fov is no lens');
+  if (view.narrowFov !== undefined && (view.narrowFov < view.fov || view.narrowFov >= 180)) {
+    throw new RoomDataError('"view_open"\'s narrow_fov is no wider lens');
+  }
   if (between(view.position, view.target) === 0) {
     throw new RoomDataError('"view_open" stands on its target, so it has no line of sight');
   }
@@ -281,22 +289,41 @@ function between(a: Vec3, b: Vec3): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 
+/** A lens: half the height it shows one unit ahead, from its vertical angle in degrees. */
+const halfOf = (fov: number): number => Math.tan((fov / 2) * (Math.PI / 180));
+
 /**
- * Where the camera opens: along the owner's line of sight from `view_open`, as close as both the
- * span and the height allow, so a wide window comes in until the room fills its height and the
- * corner is not left small in dark floor. **No special portrait framing** (ADR-0164): a window
- * narrower than the one the view was framed in opens as that one does, and a stand that falls
- * outside the box is pulled in along the line of sight until it is inside (`pullIn`), a closer
- * view accepted.
+ * How far from its target the camera opens in a window, and through which lens (ADR-0164).
+ *
+ * As close as both the span and the height allow, so a wide window comes in until the room fills its
+ * height. A window too narrow for the span is one of two things. In a room that names `narrowFov` the
+ * camera stands at `view_open`, no farther, and the lens opens until the span fits or is that wide.
+ * In a room that names none, it opens as the window the view was framed in does, its sides cut off.
  */
-export function frameRoom(aspect: number, view: RoomView, bounds: Box): Framing {
+function opening(aspect: number, view: RoomView): { distance: number; fov: number } {
+  const half = halfOf(view.fov);
+  const fitted = view.narrowFov === undefined ? Math.max(aspect, view.aspect) : aspect;
+  const distance = Math.max(view.height / 2 / half, view.span / 2 / (half * fitted));
+  const base = between(view.position, view.target);
+  if (view.narrowFov === undefined || distance <= base) return { distance, fov: view.fov };
+  const opened = Math.min((half * distance) / base, halfOf(view.narrowFov));
+  return { distance: base, fov: 2 * Math.atan(opened) * (180 / Math.PI) };
+}
+
+/**
+ * Where the camera opens: along the owner's line of sight from `view_open`, at the distance and
+ * through the lens `opening` gives. A stand that falls outside the box is pulled in along the line of
+ * sight until it is inside (`pullIn`), a closer view accepted.
+ */
+export function frameRoom(
+  aspect: number,
+  view: RoomView,
+  bounds: Box,
+): Framing & { readonly fov: number } {
   const [px, py, pz] = view.position;
   const [tx, ty, tz] = view.target;
-  const half = Math.tan((view.fov / 2) * (Math.PI / 180));
-  const base = between(view.position, view.target);
-  const framedAspect = Math.max(aspect, view.aspect);
-  const distance = Math.max(view.height / 2 / half, view.span / 2 / (half * framedAspect));
-  const k = distance / base;
+  const { distance, fov } = opening(aspect, view);
+  const k = distance / between(view.position, view.target);
   const [x, y, z] = pullIn(bounds, view.target, [
     tx + (px - tx) * k,
     ty + (py - ty) * k,
@@ -313,6 +340,7 @@ export function frameRoom(aspect: number, view: RoomView, bounds: Box): Framing 
   }
   return {
     distance,
+    fov,
     position: { x, y, z },
     target: { x: tx, y: ty, z: tz },
     maxDistance: farthest,

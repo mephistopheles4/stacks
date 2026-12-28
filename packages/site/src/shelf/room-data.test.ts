@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   bookcaseBox,
@@ -66,7 +67,14 @@ const closed = { min: [-7.4, 0.5, -0.2] as Vec3, max: [9.4, 10.5, 12.452] as Vec
 
 /** The build's record of what the room's GLB carries. */
 interface RoomDataFile {
-  view_open: { position: Vec3; target: Vec3; span: number; height: number; aspect: number };
+  view_open: {
+    position: Vec3;
+    target: Vec3;
+    span: number;
+    height: number;
+    aspect: number;
+    narrow_fov?: number;
+  };
   bounds_min: Vec3;
   bounds_max: Vec3;
   lights: Record<string, { position?: Vec3; [value: string]: unknown }>;
@@ -89,7 +97,8 @@ describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
 
   it('opens at its own camera, in its own box, under its own lights and no other room’s', () => {
     const data = readRoomData(empties);
-    expect(data.view).toEqual({ fov: FOV, ...file.view_open });
+    const { narrow_fov: narrowFov, ...view } = file.view_open;
+    expect(data.view).toEqual({ fov: FOV, ...view, ...(narrowFov && { narrowFov }) });
     expect([data.bounds.min, data.bounds.max]).toEqual([file.bounds_min, file.bounds_max]);
     const live = empties.filter((e) => e.name.startsWith('live_'));
     expect(
@@ -121,7 +130,7 @@ describe('the committed room', () => {
   });
 
   it('carries its camera, its box and its live lights in the GLB', () => {
-    expect(data.view.position).toEqual([-3.904, 3.803, 12]);
+    expect(data.view.position).toEqual([-1.4, 8.8, 12.35]);
     expect(data.bounds.max[2]).toBe(12.452);
     // the back face is far enough behind the target for the 1.5 stand the pull-in keeps (#620)
     expect(data.bounds.min[2]).toBe(-0.2);
@@ -141,6 +150,36 @@ describe('the committed room', () => {
       e.name === 'view_open' ? { ...e, userData: { ...e.userData, fov: 47 } } : e,
     );
     expect(readRoomData(named).view.fov).toBe(47);
+  });
+
+  it.each([
+    ['an upright phone', 390 / 844],
+    ['an upright tablet', 820 / 1180],
+    ['a wide screen', 16 / 9],
+  ])('shows the whole bookcase and the armchair on %s (ADR-0164)', (_window, aspect) => {
+    const { position, target, fov } = frameRoom(aspect, data.view, data.bounds);
+    const camera = new PerspectiveCamera(fov, aspect, 0.1, 100);
+    camera.position.set(position.x, position.y, position.z);
+    camera.lookAt(target.x, target.y, target.z);
+    camera.updateMatrixWorld();
+    const half = SHELF.width / 2;
+    const top = ROOM_MIN_ROWS * SHELF.rowHeight;
+    // the armchair stands turned at (5.2, 2.4), 1.17 to each side and 3.4 high (layout.json)
+    const seen: Vec3[] = [
+      ...[-half, half].flatMap((x): Vec3[] => [
+        [x, 0, 0],
+        [x, top, 0],
+      ]),
+      ...[4.1, 6.3].flatMap((x): Vec3[] => [
+        [x, 0, 2.4],
+        [x, 3.4, 2.4],
+      ]),
+    ];
+    for (const point of seen) {
+      const { x, y } = new Vector3(...point).project(camera);
+      expect(Math.abs(x), `${String(point)} across`).toBeLessThan(1);
+      expect(Math.abs(y), `${String(point)} up`).toBeLessThan(1);
+    }
   });
 
   it('places the bookcase at its slot', () => {
@@ -235,6 +274,13 @@ describe('readRoomData refuses a room that is missing what the page needs', () =
       );
     }
   });
+
+  it.each([39, 180])(
+    'with a narrow_fov of %j degrees, no wider than its own lens',
+    (narrow_fov) => {
+      expect(() => readRoomData(changed('view_open', { narrow_fov }))).toThrow('narrow_fov');
+    },
+  );
 
   it.each([0, -40, 180, '47'])('with a lens of %j degrees, which no camera has', (fov) => {
     const bad = empties.map((e) =>
@@ -458,6 +504,31 @@ describe('frameRoom', () => {
       expect(x - tx).toBeCloseTo(dx * k, 9);
       expect(y - ty).toBeCloseTo(dy * k, 9);
     }
+  });
+
+  describe('in a room that names a narrow_fov', () => {
+    const opening: RoomView = { ...view, narrowFov: 90 };
+    const base = Math.hypot(5.267 + 2.334, 4.306 - 1.504, 14.331 - 1.335);
+
+    it('opens the lens on a narrow window until the span fits, and stands no farther than view_open', () => {
+      const phone = frameRoom(0.46, opening, box);
+      expect(phone.distance).toBeCloseTo(base, 9);
+      expect(phone.fov).toBeGreaterThan(FOV);
+      const shown = 2 * phone.distance * Math.tan((phone.fov / 2) * (Math.PI / 180)) * 0.46;
+      expect(shown).toBeCloseTo(opening.span, 9);
+    });
+
+    it('opens it no wider than narrow_fov, however narrow the window', () => {
+      expect(frameRoom(0.1, opening, box).fov).toBeCloseTo(90, 9);
+    });
+
+    it('leaves a window that has room for the span as it was', () => {
+      expect(frameRoom(16 / 9, opening, box)).toEqual(frameRoom(16 / 9, view, box));
+    });
+
+    it('never opens it in a room that names none', () => {
+      expect(frameRoom(0.46, view, box).fov).toBe(FOV);
+    });
   });
 
   it('lets zoom out as far as the farthest corner of the box', () => {
