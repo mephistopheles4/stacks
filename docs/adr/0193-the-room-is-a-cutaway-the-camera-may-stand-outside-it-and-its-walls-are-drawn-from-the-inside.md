@@ -19,9 +19,15 @@
    ([ADR-0262](0262-the-scriptorium-is-the-second-room.md)). The geometry it replaces is disposed.
 3. **What is on a wall goes with it.** A mesh that names its walls in the GLB (`on_walls`: frames, doors, the
    panelling) is hidden while the camera is outside that wall. One that names several is split by wall when
-   the room loads, one more draw for each extra wall.
-4. **Nothing else changes.** No material changes, and the room's
-   meshes still neither cast nor read shadows, so the main bookcase's woodwork stays the one program
+   the room loads, one more draw for each extra wall. **Part of the building goes the same way** when its
+   wall names a reach, how far into the room that wall's own pieces come: each loose part of the mesh that
+   lies within it goes whole, and one in a corner goes with either wall. A sheet that runs from wall to wall
+   is counted face by face (`faces`). From inside, the mesh is drawn whole, as the bake left it, so the split
+   costs no draw there. What belongs to no wall, such as a rib across the middle of a vault, stays.
+   The backs of the stones got no light in the bake, so from outside and from above the vault they take the
+   tone of one lit place in their own picture, which the room names (`unlit_tone`).
+4. **Nothing else changes.** No material changes but the copy that carries that tone, which is never drawn from
+   inside, and the room's meshes still neither cast nor read shadows, so the main bookcase's woodwork stays the one program
    reading the shadow map ([ADR-0088](0088-one-program-samples-the-shadow-map-in-two-draws.md)).
 5. **The fog and the far plane follow the camera out.** Each frame in a room, the fog's near and far are
    the panel's range plus the camera's distance outside the box, and the far plane is
@@ -56,3 +62,7 @@ cutaway as the default when asking for the spec.
 
 - **2026-12-28** — brought up to date (STACKS-67): the naming rule for one-sided stonework added.
 - **2026-12-28** — item 3 added (STACKS-80): frames and rails were left hanging in the air.
+- **2026-12-28** — item 3 takes in the building's own pieces (STACKS-81). Hiding the scriptorium's middle ribs
+  from outside too was tried and set aside: the vault behind them was baked black, and showed as black bands.
+  So the middle ribs stay, and their black backs take the tone of lit stone. It is one tone for each picture:
+  a tone for each face, from the nearest lit one, showed as a patchwork.

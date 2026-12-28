@@ -255,18 +255,188 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
     expect([door.visible, chair.visible]).toEqual([false, true]);
   });
 
-  it('the reading corner names a wall for everything that hangs on one', () => {
-    const file = readFileSync(
-      new URL('../../public/rooms/reading-corner/room-audition.glb', import.meta.url),
-    );
+  describe('a mesh whose walls name a reach (STACKS-81)', () => {
+    /** Two triangles that share an edge's places and no vertex, from `from` to `to` along x, at height `y`. */
+    const stone = (from: number, to: number, y: number, z = 0): number[] => [
+      ...[from, y, z, to, y, z, from, y + 1, z],
+      ...[to, y, z, to, y + 1, z, from, y + 1, z],
+    ];
+    const REACHING = [
+      ['x', 10, 1],
+      ['z', -10, 1],
+    ];
+    /** The stones as one mesh, in small units of its own under a scale and an offset, as a packed room has it. */
+    const joined = (walls: unknown, ...stones: number[][]): THREE.Group => {
+      const root = new THREE.Group();
+      const mesh = new THREE.Mesh(geometryOf(...stones), new THREE.MeshBasicMaterial());
+      const holder = under('room_stone', mesh);
+      holder.position.set(-8, 0, -16);
+      holder.scale.setScalar(32);
+      holder.updateMatrix();
+      mesh.geometry.applyMatrix4(holder.matrix.clone().invert());
+      holder.userData.on_walls = walls;
+      root.add(holder);
+      return root;
+    };
+    /** The heights of the triangles drawn from `camera`: each stone here has its own, twice. */
+    const heights = (
+      root: THREE.Group,
+      pieces: ReturnType<typeof wallPieces>['pieces'],
+      camera: THREE.Vector3,
+    ): number[] => {
+      hideWithWall(pieces, camera);
+      const out: number[] = [];
+      root.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.isMesh !== true || !mesh.visible) return;
+        const position = mesh.geometry.getAttribute('position');
+        const { index } = mesh.geometry;
+        const at = new THREE.Vector3();
+        for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+          at.fromBufferAttribute(position, index?.getX(i) ?? i).applyMatrix4(mesh.matrixWorld);
+          out.push(Math.floor(at.y + 1e-3));
+        }
+      });
+      return out.sort((a, b) => a - b);
+    };
+    const inside = new THREE.Vector3(0, 5, 0);
+
+    it('a loose part within reach goes whole with its wall, and one that runs out of reach stays whole', () => {
+      // the stone at height 3 is two that meet at 9.2: the outer one alone would be within reach
+      const root = joined(REACHING, stone(9.2, 10.2, 1), stone(8, 9.2, 3), stone(9.2, 9.9, 3));
+      const { pieces } = wallPieces(root, box);
+
+      expect(heights(root, pieces, cameraOutside.right)).toEqual([3, 3, 3, 3]);
+      expect(heights(root, pieces, cameraOutside.left)).toEqual([1, 1, 3, 3, 3, 3]);
+      expect(heights(root, pieces, inside)).toEqual([1, 1, 3, 3, 3, 3]);
+    });
+
+    it('a part in a corner is gone from outside either wall and from past the corner', () => {
+      const root = joined(REACHING, stone(9.2, 10, 1, -9.5), stone(0, 1, 3));
+      const { pieces } = wallPieces(root, box);
+
+      for (const camera of [
+        cameraOutside.right,
+        new THREE.Vector3(10.1, 5, -10.1),
+        cameraOutside.back,
+      ])
+        expect(heights(root, pieces, camera)).toEqual([3, 3]);
+    });
+
+    it('from above the stonework its parts stand in for it, and none of them is gone', () => {
+      // the room's box ends at 10; a door ends below it, and a vault at 12 above it
+      for (const [highest, top] of [
+        [3, 10],
+        [11, 12],
+      ] as const) {
+        const root = joined(REACHING, stone(9.2, 10.2, 1), stone(0, 1, highest));
+        const [whole] = root.children[0]!.children as THREE.Mesh[];
+        const { pieces } = wallPieces(root, box);
+        const drawn = [1, 1, highest, highest];
+
+        expect(heights(root, pieces, new THREE.Vector3(0, top + 0.1, 0))).toEqual(drawn);
+        expect(whole!.visible).toBe(false);
+        expect(heights(root, pieces, new THREE.Vector3(0, top - 0.1, 0))).toEqual(drawn);
+        expect(whole!.visible).toBe(true);
+      }
+    });
+
+    it('counted face by face, a sheet loses the faces within reach and keeps the rest', () => {
+      const faces = REACHING.map((wall) => [...wall, 'faces']);
+      // one sheet: the second stone starts where the first one ends
+      const root = joined(faces, stone(8, 9.2, 1), stone(9.2, 10, 1));
+      const { pieces } = wallPieces(root, box);
+
+      expect(heights(root, pieces, cameraOutside.right)).toHaveLength(2);
+      expect(heights(root, pieces, inside)).toHaveLength(4);
+    });
+
+    it('from inside, the mesh drawn is the one the room came with, untouched and at no more draws', () => {
+      const root = joined(REACHING, stone(9.2, 10.2, 1), stone(0, 1, 3));
+      const [whole] = root.children[0]!.children as THREE.Mesh[];
+      const { geometry } = whole!;
+
+      const { pieces, added } = wallPieces(root, box);
+      hideWithWall(pieces, inside);
+
+      expect(added).toBe(0);
+      expect(whole!.geometry).toBe(geometry);
+      expect(pieces.filter(({ mesh }) => mesh.visible).map(({ mesh }) => mesh)).toEqual([whole]);
+    });
+
+    it('the parts take the tone, over the light switches and with the late picture, and the whole mesh does not', () => {
+      const root = joined(REACHING, stone(9.2, 10.2, 1), stone(0, 1, 3));
+      root.children[0]!.userData.unlit_tone = [0.25, 0.75];
+      const [whole] = root.children[0]!.children as THREE.Mesh[];
+      const own = whole!.material as THREE.MeshBasicMaterial;
+      const { pieces } = wallPieces(root, box);
+      const parts = pieces.filter(({ standsInAt }) => standsInAt !== undefined);
+      expect(whole!.material).toBe(own);
+      expect(parts).toHaveLength(2);
+      for (const { mesh } of parts) expect(mesh.material).not.toBe(own);
+      const toned = parts[0]!.mesh.material as THREE.MeshBasicMaterial | undefined;
+
+      // the page does both after the split: the picture on the whole mesh, the switches on every material
+      own.map = new THREE.Texture();
+      own.customProgramCacheKey = toned!.customProgramCacheKey = () => 'switches';
+      toned!.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          '#include <map_fragment>\nSWITCHES',
+        );
+      };
+      const [stays] = pieces.filter(({ mesh }) => mesh.material === toned);
+      const draw = (): void => {
+        const none = undefined as never;
+        stays!.mesh.onBeforeRender(none, none, none, none, none, none);
+      };
+      draw();
+      const { version } = toned!;
+      draw();
+
+      const shader = { fragmentShader: '#include <map_fragment>' };
+      toned!.onBeforeCompile(shader as never, undefined as never);
+      expect(toned!.map).toBe(own.map);
+      expect(toned!.version).toBe(version); // a second draw compiles nothing
+      // with the whole mesh's key, or another place's, three would draw it with that one's program
+      expect(toned!.customProgramCacheKey()).toMatch(/^switches.*0\.25000, 0\.75000/);
+      expect(shader.fragmentShader).toMatch(/vec2\(0\.25000, 0\.75000\)[^]*SWITCHES/);
+      expect(shader.fragmentShader.match(/SWITCHES/g)).toHaveLength(1);
+    });
+  });
+
+  /** What each node of a room's committed file names under `key`: its walls, unless told otherwise. */
+  const namedIn = (path: string, key = 'on_walls'): Record<string, unknown> => {
+    const file = readFileSync(new URL(`../../public/rooms/${path}`, import.meta.url));
     const { nodes } = JSON.parse(
       file.subarray(20, 20 + file.readUInt32LE(12)).toString('utf8'),
-    ) as { nodes: { name?: string; extras?: { on_walls?: unknown } }[] };
-    const named = nodes.flatMap(({ name, extras }) =>
-      extras?.on_walls === undefined ? [] : [[name, extras.on_walls]],
-    );
+    ) as { nodes: { name?: string; extras?: Record<string, unknown> }[] };
+    const named: Record<string, unknown> = {};
+    for (const { name, extras } of nodes)
+      if (name !== undefined && extras?.[key] !== undefined) named[name] = extras[key];
+    return named;
+  };
 
-    expect(Object.fromEntries(named)).toEqual({
+  it('the scriptorium names its walls for the stonework, the vault, the door and the tapestries', () => {
+    const data = JSON.parse(
+      readFileSync(new URL('../../rooms/scriptorium/room-data.json', import.meta.url), 'utf8'),
+    ) as Record<'on_walls' | 'unlit_tone', Record<string, unknown[]>>;
+    expect(namedIn('scriptorium/room.glb')).toEqual(data.on_walls);
+    expect(namedIn('scriptorium/room.glb', 'unlit_tone')).toEqual(data.unlit_tone);
+
+    const walls = Object.entries(data.on_walls).map(([name, on]) => [name, on.length]);
+    expect(Object.fromEntries(walls)).toEqual({
+      room_cloth: 2,
+      room_front: 1,
+      flame_7: 1,
+      room_stone_0: 4,
+      room_stone_1: 4,
+    });
+    expect(Object.keys(data.unlit_tone)).toEqual(['room_stone_0', 'room_stone_1']);
+  });
+
+  it('the reading corner names a wall for everything that hangs on one', () => {
+    expect(namedIn('reading-corner/room-audition.glb')).toEqual({
       room_shell: [
         ['z', -0.5],
         ['z', 13],

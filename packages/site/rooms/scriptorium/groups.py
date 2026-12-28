@@ -27,7 +27,7 @@ GROUPS = {
 # outside sees in. Only flat pieces may carry those names: the rule would also take the near side of the
 # window's recess, the vault's steep feet, and the sides of the gaps in the paving, which would open to the
 # sky. The paving has no underside, so it needs no cut. `room_stone_<n>` is
-# for one-sided stonework, which the page leaves alone. Every other group is `room_<group>`.
+# for one-sided stonework, which the page does not cut. Every other group is `room_<group>`.
 NODES = {"walls": "room_walls", "floor": "room_ground", "vault": "room_stone_0", "stone": "room_stone_1"}
 
 # the share of its triangles a finely drawn piece keeps
