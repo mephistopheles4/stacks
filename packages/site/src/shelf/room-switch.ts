@@ -202,8 +202,8 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
     for (const { rest, shares, night } of sheets.values())
       for (const slot of [rest, ...shares, night]) slot.value.dispose();
   };
-  /** One sheet's pictures, all of them or none: with some of its shares it would draw a light that is not there. */
-  const loadSheet = async (sheet: Sheet, files: SheetFiles): Promise<void> => {
+  /** One sheet's pictures, all of them or none, and the names of those that did not load: with some of its shares it would draw a light that is not there. */
+  const loadSheet = async (sheet: Sheet, files: SheetFiles): Promise<string[]> => {
     const wanted: [string | undefined, Uniform<THREE.Texture>][] = [
       [files.rest, sheet.rest],
       ...switches.map(({ id }, i): [string | undefined, Uniform<THREE.Texture>] => [
@@ -213,15 +213,22 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
       [files.night?.picture, sheet.night],
     ];
     const jobs = wanted.flatMap(([file, slot]) =>
-      file === undefined ? [] : [loadPicture(file).then((texture) => ({ texture, slot }))],
+      file === undefined
+        ? []
+        : [
+            loadPicture(file).then(
+              (texture) => ({ texture, slot }),
+              () => file,
+            ),
+          ],
     );
-    const put = await Promise.allSettled(jobs);
-    const come = put.flatMap((p) => (p.status === 'fulfilled' ? [p.value] : []));
-    const failed = put.find((p) => p.status === 'rejected');
-    if (failed !== undefined || disposed) {
+    const put = await Promise.all(jobs);
+    const come = put.flatMap((p) => (typeof p === 'string' ? [] : [p]));
+    // named here: a browser's own error for a picture says nothing
+    const failed = put.filter((p) => typeof p === 'string');
+    if (failed.length > 0 || disposed) {
       for (const { texture } of come) texture.dispose();
-      if (failed !== undefined) throw failed.reason;
-      return;
+      return failed;
     }
     for (const { texture, slot } of come) {
       texture.colorSpace = THREE.SRGBColorSpace;
@@ -233,6 +240,7 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
     fade.to(1);
     if (anyOut.value === 0) fade.at(Infinity, 0); // nothing is out yet, so there is nothing to fade
     landed.push({ sheet, nightScale: files.night?.scale ?? 1, fade });
+    return [];
   };
   const loadShares = async (): Promise<void> => {
     const index = await loadIndex();
@@ -241,15 +249,10 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
       if (files === undefined) throw new Error(`no light shares for ${path}`);
       const unknown = Object.keys(files.shares).find((id) => !switches.some((s) => s.id === id));
       if (unknown !== undefined) throw new Error(`${path} has a share for no switch, "${unknown}"`);
-      return { path, sheet, files };
+      return { sheet, files };
     });
-    const failed: string[] = [];
-    await Promise.all(
-      jobs.map(({ path, sheet, files }) =>
-        loadSheet(sheet, files).catch((error: unknown) => failed.push(`${path}: ${String(error)}`)),
-      ),
-    );
-    if (failed.length > 0) throw new Error(failed.join('; '));
+    const failed = await Promise.all(jobs.map(({ sheet, files }) => loadSheet(sheet, files)));
+    if (failed.flat().length > 0) throw new Error(failed.flat().join(', '));
   };
   const fetchShares = (): void => {
     loading ??= loadShares()

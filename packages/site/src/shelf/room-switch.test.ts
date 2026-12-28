@@ -230,7 +230,7 @@ describe('a slow or missing picture', () => {
     vault.userData['baked'] = 'bake/vault.webp';
     group.add(vault);
     let come = (_texture: THREE.Texture): void => {};
-    let fail = (_error: Error): void => {};
+    let fail = (_error: unknown): void => {};
     const late = new Promise<THREE.Texture>((resolve, reject) => {
       come = resolve;
       fail = reject;
@@ -267,11 +267,11 @@ describe('a slow or missing picture', () => {
   it('leaves its own sheet as it was baked, says so once, and holds back no other', async () => {
     const { lights, desk, fail, here, warn } = twoSheets();
     desk.act();
-    fail(new Error('404'));
+    fail(new Event('error')); // what a browser gives for a picture, and it says nothing of its own
     await settle();
     run(lights, 0);
     expect(warn).toHaveBeenCalledOnce();
-    expect(warn.mock.calls[0]?.[0]).toContain('bake/vault.webp');
+    expect(warn.mock.calls[0]?.[0]).toContain('vault-rest');
     expect([here('rug'), here('vault')]).toEqual([1, 0]);
     expect(lamp.intensity).toBeCloseTo(2);
   });
