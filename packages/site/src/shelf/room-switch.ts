@@ -118,6 +118,8 @@ export interface Sheet {
 export interface SharePictures {
   readonly rest: THREE.Texture;
   readonly shares: Readonly<Record<string, THREE.Texture>>;
+  /** The night light, as `SheetFiles` has it. */
+  readonly night?: { readonly picture: THREE.Texture; readonly scale: number };
 }
 
 export interface RoomLights {
@@ -365,12 +367,12 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
     clickables,
     outs,
     anyOut,
-    dress: (material, slot, { rest, shares }) => {
+    dress: (material, slot, { rest, shares, night }) => {
       follow(material, slot, {
         rest: { value: rest },
         shares: switches.map(({ id }) => ({ value: shares[id] ?? black })),
-        night: { value: black },
-        nightScale: { value: 0 },
+        night: { value: night?.picture ?? black },
+        nightScale: { value: night?.scale ?? 0 },
         here: { value: 1 },
       });
     },
