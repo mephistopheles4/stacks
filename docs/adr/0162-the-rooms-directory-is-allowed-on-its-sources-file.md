@@ -23,7 +23,9 @@ directly in `rooms/`, outside any room folder, is red. `glb` and `ktx2` join the
   ([ADR-0163](0163-wasm-is-allowed-on-the-page-and-eval-is-confined-to-the-ktx2-worker.md)).
 
 These are G13's only third-party directories. Everywhere else it allows named files,
-and a third party's image only as CC0.
+and a third party's image only as CC0, with one exception: the pictures of a room's globe
+in `packages/site/public/room-globe/<room>/`. They are read out of that room's bake, so they
+stand on its licences, CC BY included, and a `SOURCES.md` beside them credits the author.
 
 ## Why
 
@@ -62,3 +64,5 @@ inside it, and every one of them is gitignored.
   never a directory, and CC0 alone. Both were accepted when it was merged.
 - **2026-12-28** — brought up to date (STACKS-67): the status, the light pictures and
   the second room.
+- **2026-12-28** — the globe pictures became an exception to CC0 alone (STACKS-73): the reading
+  corner's globe can turn now, and its model is CC BY 4.0.

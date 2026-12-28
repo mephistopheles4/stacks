@@ -17,6 +17,7 @@ const SIDE = 400;
 let canvas: HTMLCanvasElement;
 let camera: THREE.PerspectiveCamera;
 let group: THREE.Group;
+let scene: THREE.Scene;
 let rug: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 let lamp: THREE.PointLight;
 let still: boolean;
@@ -35,6 +36,8 @@ beforeEach(() => {
   camera.position.set(0, 0, 10);
   camera.updateMatrixWorld();
   group = new THREE.Group();
+  scene = new THREE.Scene();
+  scene.add(group);
   rug = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
   rug.position.y = -4;
   rug.userData['baked'] = 'bake/rug.webp';
@@ -51,6 +54,7 @@ function mount(over: Partial<Parameters<typeof mountRoomLights>[0]> = {}) {
   const lights = mountRoomLights({
     switches: SWITCHES,
     group,
+    scene,
     camera,
     canvas,
     live: { ambient: other, key: other, fill: other, lamp: { light: lamp, full: () => 8 } },
@@ -329,25 +333,34 @@ describe('a slow or missing picture', () => {
 
 describe('the night light', () => {
   const night = { colour: 0x8899ff, intensity: 0.5 };
-  const ambient = (): number =>
-    group.children.find((c) => c instanceof THREE.AmbientLight)?.intensity ?? NaN;
+  const switches: readonly RoomSwitch[] = [
+    { id: 'desk', label: 'Desk', flames: ['flame_0'], keeps: { ambient: 0.1 } },
+    { id: 'stand', label: 'Stand', flames: ['flame_1', 'flame_2'], keeps: { ambient: 0.98 } },
+  ];
+  const onBooks = () => scene.children.find((c) => c instanceof THREE.AmbientLight);
 
-  it('comes up only once every light is out', async () => {
-    const { lights, desk, stand } = mount({ night });
+  it('comes up on the books and the sheets alike as the big light fades', async () => {
+    const { lights, desk } = mount({ night, switches });
     const onSheets = compiled().uniforms['uNight'];
+    const share = () => [onBooks()!.intensity / night.intensity, onSheets?.value as number];
     desk.act();
     await settle();
-    run(lights, 0);
-    expect([ambient(), onSheets?.value]).toEqual([0, 0]);
-    stand.act();
+    lights.step(0);
+    expect(share()).toEqual([0, 0]);
+    lights.step(350);
+    for (const up of share()) expect(up).toBeCloseTo(0.5);
+    run(lights, 400);
+    expect(share()).toEqual([1, 1]);
+    desk.act();
     run(lights, 5000);
-    expect(ambient()).toBeCloseTo(0.5);
-    expect(onSheets?.value).toBe(1);
-    stand.act();
-    run(lights, 10000);
-    expect([ambient(), onSheets?.value]).toEqual([0, 0]);
+    expect(share()).toEqual([0, 0]);
     lights.dispose();
-    expect(ambient()).toBeNaN();
+    expect(onBooks()).toBeUndefined();
+  });
+
+  it('is on the layer a held book is drawn on, like the room’s other lights', () => {
+    mount({ night });
+    expect(onBooks()?.layers.isEnabled(1)).toBe(true);
   });
 
   it('takes its picture and its scale from the index', async () => {
@@ -366,7 +379,7 @@ describe('the night light', () => {
     lights.step(0);
     expect(uniforms['uNightShare']?.value).toBe(pictures.n);
     expect(uniforms['uRest']?.value).toBe(pictures.r);
-    expect(lights.sheet('bake/rug.webp')?.nightScale.value).toBe(3);
+    expect(uniforms['uNightScale']?.value).toBe(3);
   });
 });
 
@@ -420,9 +433,10 @@ describe('the shader', () => {
 
   it('gives a mesh of its own the same switches, with each share in the switch’s place', () => {
     const { lights } = mount();
-    const [rest, stand] = [new THREE.Texture(), new THREE.Texture()];
+    const [rest, stand, picture] = [new THREE.Texture(), new THREE.Texture(), new THREE.Texture()];
     const material = new THREE.MeshBasicMaterial();
-    lights.dress(material, 'lightMap', { rest, shares: { stand } });
+    const night = { picture, scale: 3 };
+    lights.dress(material, 'lightMap', { rest, shares: { stand }, night });
     const shader = {
       uniforms: {} as Record<string, { value: unknown }>,
       vertexShader: '',
@@ -434,6 +448,9 @@ describe('the shader', () => {
     expect(shader.uniforms['uAnyOut']).toBe(lights.anyOut);
     expect(shader.uniforms['uRest']?.value).toBe(rest);
     expect(shader.uniforms['uShare1']?.value).toBe(stand);
+    expect(shader.uniforms['uNightShare']?.value).toBe(picture);
+    expect(shader.uniforms['uNightScale']?.value).toBe(3);
+    expect(shader.uniforms['uHere']?.value).toBe(1); // its pictures are here from the start
     expect(shader.uniforms['uShare0']?.value).not.toBe(stand); // a switch with no picture gives nothing
     lights.dispose();
   });

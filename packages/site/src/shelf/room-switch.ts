@@ -48,6 +48,8 @@ const REACH = 0.4;
 export interface RoomSwitchOptions {
   readonly switches: readonly RoomSwitch[];
   readonly group: THREE.Group;
+  /** Where the live lights stand, for the night light to stand with them: a held book's pass dims those. */
+  readonly scene: THREE.Object3D;
   readonly camera: THREE.PerspectiveCamera;
   readonly canvas: HTMLCanvasElement;
   /** The live lights that fall on the books, and what each is set to with every light on. */
@@ -118,6 +120,8 @@ export interface Sheet {
 export interface SharePictures {
   readonly rest: THREE.Texture;
   readonly shares: Readonly<Record<string, THREE.Texture>>;
+  /** The night light, as `SheetFiles` has it. */
+  readonly night?: { readonly picture: THREE.Texture; readonly scale: number };
 }
 
 export interface RoomLights {
@@ -143,7 +147,8 @@ export interface RoomLights {
 }
 
 export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
-  const { switches, group, camera, canvas, live, loadIndex, loadPicture, still, warn } = options;
+  const { switches, group, scene, camera, canvas, live, loadIndex, loadPicture, still, warn } =
+    options;
   const white = texel(255);
   const black = texel(0);
   const outs = { value: switches.map(() => 0) };
@@ -151,7 +156,9 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
   const nightOut = { value: 0 };
   const sheets = new Map<string, Sheet>();
   const nightLight = options.night && new THREE.AmbientLight(options.night.colour, 0);
-  if (nightLight !== undefined) group.add(nightLight);
+  // on every layer, as the other lights are: the held book is drawn on one of its own
+  nightLight?.layers.enableAll();
+  if (nightLight !== undefined) scene.add(nightLight);
 
   const follow = (
     material: THREE.MeshBasicMaterial,
@@ -365,12 +372,12 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
     clickables,
     outs,
     anyOut,
-    dress: (material, slot, { rest, shares }) => {
+    dress: (material, slot, { rest, shares, night }) => {
       follow(material, slot, {
         rest: { value: rest },
         shares: switches.map(({ id }) => ({ value: shares[id] ?? black })),
-        night: { value: black },
-        nightScale: { value: 0 },
+        night: { value: night?.picture ?? black },
+        nightScale: { value: night?.scale ?? 0 },
         here: { value: 1 },
       });
     },
@@ -390,7 +397,7 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
         sheet.here.value = fade.at(at, EASE_MS);
         sheet.nightScale.value = nightScale * sheet.here.value;
       }
-      nightOut.value = nightShare(outs.value);
+      nightOut.value = nightShare(switches, outs.value);
       if (nightLight !== undefined)
         nightLight.intensity = options.night!.intensity * nightOut.value;
       for (const [name, { light, full }] of Object.entries(live)) {
