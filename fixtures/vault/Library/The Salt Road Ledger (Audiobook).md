@@ -20,5 +20,5 @@ identifier — so ISBN matching cannot catch this pair and normalised title+auth
 matching must.
 
 `narrator` and `duration` are extra keys outside the frontmatter contract, which
-the parser has to carry or ignore without complaint (invariant 5). Whether the
-shelf should show both editions or collapse them is a Phase 2 decision.
+the parser has to carry or ignore without complaint (invariant 5). The
+shelf shows both editions, as two spines (ADR-0009).

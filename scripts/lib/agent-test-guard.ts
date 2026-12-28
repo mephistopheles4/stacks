@@ -80,11 +80,12 @@ interface Parsed {
  * PowerShell here-string is skipped as data; a `#` that starts a token opens a
  * comment that runs to the end of its line (PowerShell's `<# … #>` is skipped
  * as data); and only then do `;`, `|`, `&&`, `||`, a lone `&`, a parenthesis,
- * a brace and a line break end a segment. A backslash is a path character,
- * not an escape, except before a double quote inside double quotes in Bash;
- * PowerShell escapes with a backtick, so a path ending in a backslash inside
- * double quotes closes there. A line continuation joins its two lines. An
- * unclosed quote runs to the end of the command.
+ * a brace and a line break end a segment. In Bash a backslash escapes a double
+ * quote, a backtick, a dollar sign or a backslash inside double quotes, and a
+ * quote outside them; anywhere else it is a path character. PowerShell escapes
+ * with a backtick, so a path ending in a backslash inside double quotes closes
+ * there. A line continuation joins its two lines. An unclosed quote runs to the
+ * end of the command.
  */
 function parse(raw: string, bash: boolean): Parsed {
   const command = raw.replace(bash ? /\\\r?\n/g : /`\r?\n/g, ' ');
@@ -120,8 +121,9 @@ function parse(raw: string, bash: boolean): Parsed {
       i++;
       while (i < n && command[i] !== '"') {
         const ch = command[i];
-        if ((ch === (bash ? '\\' : '`') || (bash && ch === '`')) && command[i + 1] === '"') {
-          current += '"';
+        const after = command.charAt(i + 1);
+        if (bash ? ch === '\\' && /["`$\\]/.test(after) : ch === '`' && after === '"') {
+          current += after;
           i += 2;
         } else {
           current += ch;
@@ -129,6 +131,10 @@ function parse(raw: string, bash: boolean): Parsed {
         }
       }
       i++;
+    } else if (bash && c === '\\' && (next === "'" || next === '"')) {
+      started = true;
+      current += next;
+      i += 2;
     } else if (
       c === '@' &&
       (next === "'" || next === '"') &&
@@ -150,7 +156,8 @@ function parse(raw: string, bash: boolean): Parsed {
       const line = lineAt(i);
       comments.set(line, `${comments.get(line) ?? ''} ${command.slice(i + 1, end)}`);
       i = end;
-    } else if (c === '<' && command.startsWith('<<', i) && !command.startsWith('<<<', i)) {
+    } else if (c === '<' && command.startsWith('<<', i)) {
+      // A here-string, `<<<`, names no word here, so it opens no body.
       let j = i + 2;
       const strip = command[j] === '-';
       if (strip) j++;
@@ -210,8 +217,8 @@ function parse(raw: string, bash: boolean): Parsed {
   return { segments, comments };
 }
 
-/** Words that only wrap the command that follows them. */
-const WRAPPERS = new Set(['&', 'env', 'time', 'call']);
+/** Words that only wrap or open the command that follows them. */
+const WRAPPERS = new Set('& env time call ! if then elif else while until do'.split(' '));
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 
 /** The root scripts that have an `athanor run` equivalent. */
@@ -351,7 +358,7 @@ function kindOf(tokens: readonly string[], inContainer = false): Kind {
  * What `athanor run -- <command>` runs. Never a guarded host run — it is the
  * container run the guard sends agents to — but a full mutation run inside it
  * is still one an agent must not start, so the command after `--` is read, and
- * a `sh -c '<script>'` is parsed as the Bash it is.
+ * a `sh -c '<script>'`, or `-lc`, is parsed as the Bash it is.
  */
 function inAthanor(args: readonly string[]): Kind {
   const dashes = args.indexOf('--');
@@ -360,7 +367,9 @@ function inAthanor(args: readonly string[]): Kind {
   const shell = programOf(inner[0] ?? '');
   const script = inner[2];
   const kinds =
-    (shell === 'sh' || shell === 'bash') && inner[1] === '-c' && script !== undefined
+    (shell === 'sh' || shell === 'bash') &&
+    /^-[a-z]*c$/.test(inner[1] ?? '') &&
+    script !== undefined
       ? parse(script, true).segments.map((s) => kindOf(s.tokens, true))
       : [kindOf(inner, true)];
   return kinds.includes('full-mutation') ? 'full-mutation' : 'other';
