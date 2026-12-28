@@ -66,7 +66,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { aggregatorResultTests, expectFound, jobsOf, readRepoFile, trackedFiles } from './repo.ts';
+import {
+  aggregatorResultTests,
+  expectFound,
+  jobsOf,
+  readRepoFile,
+  sectionsOf,
+  trackedFiles,
+} from './repo.ts';
 
 /**
  * The workflow that defines the required check.
@@ -277,6 +284,29 @@ describe('G40 — every third-party action is pinned, and says which version', (
   });
 });
 
+/**
+ * Whether `job` has a step that is the audit at its threshold, and whose failure
+ * fails the job.
+ *
+ * The command is the whole of a `run:` line, and the step carries nothing but
+ * that and a `name:`. Every other key a step can take is refused rather than
+ * judged one by one, so one that is needed some day is argued about here.
+ */
+function runsAudit(job: string): boolean {
+  if (/^ {4}continue-on-error:/m.test(job)) return false;
+
+  return sectionsOf(job, /^ {6}- /gm).some(({ body }) => {
+    const lines = body
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '' && !line.startsWith('#'));
+    return (
+      lines.includes('run: pnpm audit --audit-level=high') &&
+      lines.every((line) => /^(?:run|name):/.test(line))
+    );
+  });
+}
+
 describe('G42 — the `audit` job exists, runs, and is required', () => {
   // Called per test rather than once in the describe body. `jobsOf` throws by
   // design when the `jobs:` block is gone, and a throw during collection aborts
@@ -302,12 +332,37 @@ describe('G42 — the `audit` job exists, runs, and is required', () => {
     // command: lowering it to `moderate` is noise, raising it to `critical` is
     // a silent weakening, and neither shows up anywhere else.
     expect(
-      jobs().get('audit') ?? '',
-      `the \`audit\` job in ${GATES_WORKFLOW} no longer runs ` +
-        '`pnpm audit --audit-level=high`. The threshold is a judgement with a written ' +
+      runsAudit(jobs().get('audit') ?? ''),
+      `the \`audit\` job in ${GATES_WORKFLOW} has no step that is only ` +
+        '`pnpm audit --audit-level=high` and can fail the job. The threshold is a judgement with a written ' +
         'reason — a threshold inherited without its reason is a preference with good ' +
         'documentation',
-    ).toContain('pnpm audit --audit-level=high');
+    ).toBe(true);
+  });
+
+  it.each([
+    [
+      'a named step',
+      '      - name: pnpm audit\n        run: pnpm audit --audit-level=high\n',
+      true,
+    ],
+    ['a bare step', '      - run: pnpm audit --audit-level=high\n', true],
+    ['a comment', '      - run: pnpm install\n      # run: pnpm audit --audit-level=high\n', false],
+    ['another threshold', '      - run: pnpm audit --audit-level=critical\n', false],
+    ['a swallowed result', '      - run: pnpm audit --audit-level=high || true\n', false],
+    ['a condition', '      - if: false\n        run: pnpm audit --audit-level=high\n', false],
+    [
+      'a step allowed to fail',
+      '      - run: pnpm audit --audit-level=high\n        continue-on-error: true\n',
+      false,
+    ],
+    [
+      'a job allowed to fail',
+      '    continue-on-error: true\n    steps:\n      - run: pnpm audit --audit-level=high\n',
+      false,
+    ],
+  ])('reads %s for what it does', (_what, job, runs) => {
+    expect(runsAudit(job)).toBe(runs);
   });
 });
 

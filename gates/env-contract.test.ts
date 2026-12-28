@@ -116,6 +116,25 @@ describe('G9 — env contract', () => {
  * an entry that stopped calling them, so these read the entries' code.
  */
 describe('G9 — the BrowserStack key stays out of the root .env and out of cf', () => {
+  /**
+   * The scripts that may take the key: the launcher, and the device check CI runs.
+   * A third one is a decision, so it is added here by hand.
+   */
+  const KEY_READERS = ['scripts/browserstack-local.ts', 'scripts/check-devices.ts'];
+
+  /** Where the shared readers are defined. It is handed an environment and takes none itself. */
+  const SHARED_READER = 'scripts/lib/browserstack-local.ts';
+
+  /** Naming a `BROWSERSTACK_` variable on `process.env`, or calling a shared reader. */
+  const TAKES_KEY = [
+    /process\.env(?:\?\.)?\[\s*['"`]BROWSERSTACK_/,
+    /process\.env\??\.BROWSERSTACK_/,
+    /\{[^{}]*\bBROWSERSTACK_[^{}]*\}\s*=\s*process\.env\b/,
+    /\breadKey(?:File)?\s*\(/,
+  ];
+
+  const takesKey = (code: string): boolean => TAKES_KEY.some((form) => form.test(code));
+
   const entries = [
     'scripts/deploy.ts',
     'scripts/deploy-ask.ts',
@@ -138,19 +157,31 @@ describe('G9 — the BrowserStack key stays out of the root .env and out of cf',
     expect(codeOf('scripts/lib/upload.ts')).toContain('dropBrowserstack(shell)');
   });
 
-  it('reads the key from process.env in the launcher alone, and names its saved file in one reader', () => {
-    const launcher = codeOf('scripts/browserstack-local.ts');
-    expect(launcher).toContain("process.env['BROWSERSTACK_ACCESS_KEY']");
+  it('takes the key in the launcher and the device check alone, and names its saved file in one reader', () => {
     const scripts = filesUnder('scripts', ['.ts']).filter((path) => !path.endsWith('.test.ts'));
     // The saved file has one path, outside the repository, in the shared reader and the swipe check.
     expect(scripts.filter((path) => codeOf(path).includes("'browserstack.env'")).sort()).toEqual([
       'scripts/ios-swipe-check.ts',
       'scripts/lib/browserstack-local.ts',
     ]);
-    // No script but the launcher reads the key out of the environment.
-    const others = scripts
-      .filter((path) => path !== 'scripts/browserstack-local.ts')
-      .filter((path) => /process\.env\[['"]BROWSERSTACK_/.test(codeOf(path)));
-    expect(others).toEqual([]);
+    // Equal, not a subset: an entry that stopped taking the key leaves the list too.
+    const readers = scripts.filter((path) => path !== SHARED_READER && takesKey(codeOf(path)));
+    expect(readers.sort()).toEqual(KEY_READERS);
+  });
+
+  it.each([
+    "const key = process.env['BROWSERSTACK_ACCESS_KEY'];",
+    'const key = process.env["BROWSERSTACK_ACCESS_KEY"];',
+    'const key = process.env.BROWSERSTACK_ACCESS_KEY;',
+    'const { BROWSERSTACK_ACCESS_KEY } = process.env;',
+    'const key = readKey(process.env);',
+    'const key = readKeyFile();',
+  ])('counts `%s` as taking the key', (line) => {
+    expect(takesKey(line)).toBe(true);
+  });
+
+  it('does not count a script that drops the key or names it in a message', () => {
+    expect(takesKey('run({ env: dropBrowserstack(process.env) });')).toBe(false);
+    expect(takesKey("fail('BROWSERSTACK_ACCESS_KEY is not set');")).toBe(false);
   });
 });
