@@ -1,12 +1,31 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type RoomGlobe, loadGlobe, mountRoomGlobe, takeOut } from './room-globe.ts';
-import type { RoomLights } from './room-switch.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import {
+  ROOM_GLOBES,
+  type Ball,
+  type RoomGlobe,
+  globeFolder,
+  loadGlobe,
+  mountRoomGlobe,
+  takeOut,
+} from './room-globe.ts';
+import type { RoomLights, SharesIndex } from './room-switch.ts';
 
 const SIZE = 400;
 const MIDDLE = SIZE / 2;
-const SHARES = { rest: new THREE.Texture(), shares: { desk: new THREE.Texture() } };
+const SHARES = {
+  rest: new THREE.Texture(),
+  shares: { desk: new THREE.Texture() },
+  night: { picture: new THREE.Texture(), scale: 3 },
+};
+
+/** The sheet each room's ball gets its light from, as the room's light pictures name it. */
+const SHEET_FILES: Readonly<Record<string, string>> = {
+  'reading-corner': 'light/room-audition-globe.webp',
+  scriptorium: 'bake/scans.webp',
+};
 
 let canvas: HTMLCanvasElement;
 let room: THREE.Group;
@@ -114,8 +133,9 @@ describe('the light on the globe', () => {
     const freed: string[] = [];
     SHARES.rest.addEventListener('dispose', () => freed.push('rest'));
     SHARES.shares.desk.addEventListener('dispose', () => freed.push('desk'));
+    SHARES.night.picture.addEventListener('dispose', () => freed.push('night'));
     globe.dispose?.();
-    expect(freed).toEqual(['rest', 'desk']);
+    expect(freed).toEqual(['rest', 'desk', 'night']);
   });
 });
 
@@ -128,9 +148,30 @@ describe('a picture of the globe that does not load', () => {
       .mockImplementation((url) =>
         url.includes('light-tall') ? Promise.reject(nothing) : Promise.resolve(new THREE.Texture()),
       );
-    await expect(loadGlobe('/globe/', ['desk', 'tall'])).rejects.toThrow('light-tall.webp');
+    await expect(loadGlobe('/globe/', { shares: ['desk', 'tall'], night: false })).rejects.toThrow(
+      'light-tall.webp',
+    );
     load.mockRestore();
     vi.unstubAllGlobals();
+  });
+});
+
+describe.each(Object.entries(ROOM_GLOBES))('the globe of the %s', (room, entry) => {
+  const served = (path: string): string => `${import.meta.dirname}/../../public${path}`;
+  const json = (path: string): unknown => JSON.parse(readFileSync(served(path), 'utf8'));
+
+  it('has a picture for each light that falls on its sheet, and for no other', () => {
+    const { shares, night } = entry!;
+    const sheets = Object.entries(json(`/room-lights/${room}/index.json`) as SharesIndex);
+    const name = SHEET_FILES[room]!;
+    const files = sheets.find(([path]) => path === name)![1];
+    expect([...shares].sort()).toEqual(Object.keys(files.shares).sort());
+    expect(night).toBe(files.night !== undefined);
+    expect((json(`${globeFolder(room)}ball.json`) as Ball).night).toBe(files.night?.scale);
+    const pictures = ['colour', 'light', 'light-rest', ...shares.map((id) => `light-${id}`)];
+    if (night) pictures.push('light-night');
+    for (const picture of pictures)
+      expect(existsSync(served(`${globeFolder(room)}${picture}.webp`)), picture).toBe(true);
   });
 });
 

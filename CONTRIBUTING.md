@@ -187,7 +187,7 @@ replies beside it keep only facts about real books, such as titles and ISBNs —
 only, downloaded into a vault that is gitignored. This is the easiest rule to
 break by accident and the most expensive to undo, so it is also a gate: G13
 fails on any committed binary outside the generated fixture covers, the named
-brand and CC0 files, the scriptorium's own drawn shapes, the globe's two pictures, and the baked rooms in
+brand and CC0 files, the scriptorium's own drawn shapes, each room's globe pictures, and the baked rooms in
 `packages/site/public/rooms/` with their light pictures in `packages/site/public/room-lights/`, which
 are credited in each room's `SOURCES.md`
 ([ADR-0162](docs/adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)).

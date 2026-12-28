@@ -10,7 +10,8 @@ A real cover is somebody else's copyrighted image, and this is the easiest rule 
 
 - a baked room, on the `SOURCES.md` beside it ([ADR-0162](0162-the-rooms-directory-is-allowed-on-its-sources-file.md)), and the light pictures made from that room ([ADR-0293](0293-a-rooms-lights-go-out-by-shares-of-the-baked-light.md));
 - one Apache-2.0 `.wasm` file copied from three ([ADR-0163](0163-wasm-is-allowed-on-the-page-and-eval-is-confined-to-the-ktx2-worker.md));
-- the CC0 wood sheets and the CC0 globe's pictures, listed by filename in G13;
+- the CC0 wood sheets, listed by filename in G13;
+- the pictures of each room's globe, listed by filename in G13. They are read out of the room's bake, so they stand on the same licences as the room: the scriptorium's globe is CC0 and the reading corner's CC BY 4.0, credited in the `SOURCES.md` beside its pictures;
 - Google's "powered by Google" graphic, which its terms require the site to show ([ADR-0048](0048-google-attribution-is-a-vendored-page-element.md)). The other brand files are this project's own.
 
 **G13 (`no-third-party-material`) holds the binary half.** It goes by file extension, so it catches a cover and never reads prose: a blurb inside a JSON file passes it, which is why the blurbs have a test of their own.
