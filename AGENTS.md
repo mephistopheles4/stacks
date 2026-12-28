@@ -402,4 +402,4 @@ Where a new note belongs:
 | a fact about the environment it runs in | [`docs/commands.md`](docs/commands.md#environment-findings) |
 | none of those | a commit message |
 
-Records are append-only: a decision that turned out wrong earns a **new** record saying so, not an edit to the old one, and a new record can be three sentences. If your output contradicts an existing record, surface it (*"Contradicts ADR-0013 on re-hosting cover art, but worth reopening because…"*) rather than silently overriding it.
+A record says only what holds now: a change edits it in place, and a replaced one is deleted once what still holds has moved ([how](docs/adr/README.md#when-a-decision-changes)). A new record can be three sentences. If your output contradicts an existing record, surface it (*"Contradicts ADR-0013 on re-hosting cover art, but worth reopening because…"*) rather than silently overriding it.
