@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadThoughts, notesPath, parseNotes } from './notes.ts';
 
 describe('parseNotes', () => {
@@ -39,6 +39,17 @@ describe('notesPath', () => {
 
 describe('loadThoughts', () => {
   const book = { id: 'the-quiet-orchard-1k2j3h', thoughts: true as const };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('asks the site itself when it is handed no fetcher, as the page calls it', async () => {
+    const fetch = vi.fn(() => Promise.resolve(new Response('{"paragraphs":["One."]}')));
+    vi.stubGlobal('fetch', fetch);
+    expect(await loadThoughts(book)).toEqual(['One.']);
+    expect(fetch).toHaveBeenCalledWith('/notes/the-quiet-orchard-1k2j3h.json');
+  });
 
   it('fetches nothing for a book with no Thoughts', async () => {
     const fetch = vi.fn();
