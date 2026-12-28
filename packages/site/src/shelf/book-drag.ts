@@ -15,6 +15,8 @@ export interface BookDrag {
   listen(surface: DragSurface): void;
   /** Ends the drag in flight, as when the window loses focus. */
   end(): void;
+  /** Whether some other pointer than this one has hold of the book. */
+  isAnother(pointerId: number): boolean;
 }
 
 export function createBookDrag(book: {
@@ -75,5 +77,6 @@ export function createBookDrag(book: {
       on.addEventListener('pointercancel', onEnd);
     },
     end,
+    isAnother: (pointerId) => dragging !== undefined && dragging.id !== pointerId,
   };
 }
