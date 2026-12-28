@@ -50,8 +50,9 @@ Health Check matches the body `stacks-ask: up`.
 
 ## What the Worker reads, and what leaves it
 
-The Worker reads `/library.json` and `/notes/<id>.json` over HTTPS from the site
-it serves. It has no vault and no adapter, so it can only know what a public build
+The Worker reads `/library.json` and `/notes/<id>.json` from the site Worker, through
+a service binding named `SITE`. A plain `fetch` to the site's own hostname would skip
+the Worker routes and reach a placeholder with nothing behind it. It has no vault and no adapter, so it can only know what a public build
 published. A library that carries a `private` or a `sourcePath` key is not public
 output, and the Worker refuses all of it.
 
@@ -91,8 +92,9 @@ The first to fail ends the request, and none of them calls the model.
 
 A check that throws or answers in an unknown form counts as a refusal. When
 Turnstile's service or a counter fails, questions are turned away and none goes
-through unmetered. Only the Turnstile check has a timeout. A daily counter that never
-answers leaves the question waiting, with no model call made.
+through unmetered. The Turnstile check and each read of the library stop after five
+seconds. The two counters have no timeout, so one that never answers leaves the
+question waiting, with no model call made.
 
 Turnstile is the one check that does not key on an address, so it still works when
 the addresses are many. The Worker checks the success flag, the hostname and the
@@ -175,7 +177,7 @@ The input stays within 6,000 estimated tokens before every call. A result is cut
 to the room left: Thoughts go first, a whole book at a time, then the whole
 result. The rules, the counts and the remembered exchanges are never cut.
 
-[Two tools](../../adr/0132-the-model-searches-the-library-with-two-tools-and-the-catalogue-leaves-the-prompt.md) · [The input budget](../../adr/0131-the-input-budget-is-6000-and-memory-is-never-dropped.md)
+[Two tools, and the input budget](../../adr/0132-the-model-searches-the-library-with-two-tools-and-the-catalogue-leaves-the-prompt.md)
 
 ## One search serves the model and the plain results
 
@@ -293,9 +295,10 @@ It shows heavy use without naming anyone. Beside the token counts and the time, 
 can still link one visitor's lines within a day for somebody who already reads the
 logs. The visitor key itself is never logged.
 
-A cost field is left out when any call in the question did not report it, because
-a partial sum would read as a true, smaller one. On a timeout the figure is a lower
-bound.
+`neurons` and `tokensCached` are left out when any returned call in the question did
+not report them, because a partial sum would read as a true, smaller one. `tokensIn`
+and `tokensOut` add up the calls that did report them, so they can be partial. On a
+timeout every figure is a lower bound.
 
 ## The daily test asks its own question
 
