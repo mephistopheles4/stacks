@@ -41,122 +41,69 @@ export interface LoadingScreen {
   done(): void;
 }
 
-/** The site's theme (pages/index.astro): its ground, its ink, and the brand mark's colours. */
-const THEME = {
-  ground: '#1a1613',
-  ink: '#f2e8dc',
-  inkDim: '#a89684',
-  paper: '#EBDCC4',
-  red: '#B4472E',
-  amber: '#C98A2B',
-  sans: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
-  mono: "'IBM Plex Mono', ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', 'Roboto Mono', monospace",
-};
-
-/** The stacks mark (assets/stacks-mark-inverse.svg), drawn here: the site may not import the
- * file as markup into a module the root typecheck reads. */
-function mark(size: number): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 64 64');
-  svg.setAttribute('width', String(size));
-  svg.setAttribute('height', String(size));
-  svg.setAttribute('aria-hidden', 'true');
-  const bars: [number, number, number, string][] = [
-    [7, 12, 50, THEME.paper],
-    [7, 26.5, 34, THEME.red],
-    [45, 26.5, 12, THEME.amber],
-    [7, 41, 43, THEME.paper],
-  ];
-  for (const [x, y, w, fill] of bars) {
-    const r = document.createElementNS(ns, 'rect');
-    for (const [k, v] of Object.entries({ x, y, width: w, height: 11, rx: 5.5, fill })) {
-      r.setAttribute(k, String(v));
-    }
-    svg.append(r);
-  }
-  return svg;
+/** The page's one cover, from its first paint until a room's load takes it over. */
+export interface PageCover {
+  /** Hands the cover to a room's load. Each load after the first (a rebuild) gets a new one. */
+  show(): LoadingScreen;
+  /** Puts a sentence on the waiting cover in place of its own words, or puts those back. */
+  say(message: string | undefined): void;
+  /** Takes the cover away at once: no room is coming. Does nothing once a load has it. */
+  lift(): void;
 }
 
 /**
- * The cover, built here rather than in markup: it exists only while a room loads, so a page
- * drawn with `?shelf` or `?solo` never has one. Styled through the CSSOM, which the site's CSP
- * allows where an inline `style` attribute would not; dressed as the page's own header is.
+ * Drives the cover that `components/Loading.astro` puts first in the page. It is in the HTML so that
+ * it is painted before any script runs; built here, it came after the page's own logo. Styled through
+ * the CSSOM, which the site's CSP allows where an inline `style` attribute would not.
  */
-export function showLoadingScreen(): LoadingScreen {
-  const cover = document.createElement('div');
-  cover.setAttribute('role', 'status');
-  // How the gates tell this cover from the page's own status line: it must never outlive a load.
-  cover.setAttribute('data-loading-screen', '');
-  cover.setAttribute('aria-live', 'polite');
-  Object.assign(cover.style, {
-    position: 'fixed',
-    inset: '0',
-    zIndex: '50',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '1rem',
-    background: THEME.ground,
-    color: THEME.ink,
-    fontFamily: THEME.sans,
-  });
-  const brand = document.createElement('div');
-  Object.assign(brand.style, { display: 'flex', alignItems: 'center', gap: '0.4rem' });
-  const word = document.createElement('span');
-  word.textContent = 'stacks';
-  Object.assign(word.style, {
-    fontFamily: THEME.mono,
-    fontWeight: '500',
-    fontSize: '1.75rem',
-    letterSpacing: '-0.02em',
-  });
-  brand.append(mark(36), word);
-  const label = document.createElement('div');
-  label.textContent = 'Lighting the room…';
-  Object.assign(label.style, { fontSize: '0.875rem', color: THEME.inkDim });
-  const track = document.createElement('div');
-  Object.assign(track.style, {
-    width: 'min(220px, 60vw)',
-    height: '4px',
-    borderRadius: '2px',
-    background: 'rgba(168, 150, 132, 0.2)',
-    overflow: 'hidden',
-  });
-  const bar = document.createElement('div');
-  Object.assign(bar.style, {
-    width: '100%',
-    height: '100%',
-    borderRadius: '2px',
-    background: THEME.amber,
-    transform: 'scaleX(0)',
-    transformOrigin: 'left',
-    transition: 'transform 200ms linear',
-  });
-  track.append(bar);
-  const percent = document.createElement('div');
-  Object.assign(percent.style, {
-    fontFamily: THEME.mono,
-    fontSize: '0.75rem',
-    color: THEME.inkDim,
-    fontVariantNumeric: 'tabular-nums',
-  });
-  percent.textContent = '0%';
-  cover.append(brand, label, track, percent);
-  document.body.append(cover);
+export function pageCover(first: HTMLElement): PageCover {
+  // Copied before anything moves: a rebuilt shelf loads its room again, maybe while the last cover fades.
+  const blank = first.cloneNode(true) as HTMLElement;
+  const label = first.querySelector('[data-loading-label]');
+  const words = label?.textContent ?? '';
+  let taken = false;
+  const say = (message: string | undefined): void => {
+    if (taken) return;
+    if (label !== null) label.textContent = message ?? words;
+    first.style.animation = 'none';
+  };
+  return {
+    show() {
+      if (!taken) {
+        say(undefined);
+        taken = true;
+        return drive(first);
+      }
+      const again = blank.cloneNode(true) as HTMLElement;
+      document.body.append(again);
+      return drive(again);
+    },
+    say,
+    lift() {
+      if (!taken) first.remove();
+    },
+  };
+}
+
+function drive(cover: HTMLElement): LoadingScreen {
+  // The script has the page now, so the stylesheet's own time limit ends (Loading.astro).
+  cover.style.animation = 'none';
+  const bar = cover.querySelector<HTMLElement>('[data-loading-bar]');
+  const percent = cover.querySelector<HTMLElement>('[data-loading-percent]');
+  const draw = (fraction: number): void => {
+    if (bar !== null) bar.style.transform = `scaleX(${fraction.toFixed(3)})`;
+    if (percent !== null) percent.textContent = `${String(Math.round(fraction * 100))}%`;
+  };
 
   let shown = 0;
   return {
     update(state) {
       // never backwards: the textures' count is learnt late and could pull the bar back
       shown = Math.max(shown, loadFraction(state));
-      bar.style.transform = `scaleX(${shown.toFixed(3)})`;
-      percent.textContent = `${Math.round(shown * 100)}%`;
+      draw(shown);
     },
     done() {
-      bar.style.transform = 'scaleX(1)';
-      percent.textContent = '100%';
+      draw(1);
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduced) {
         cover.remove();

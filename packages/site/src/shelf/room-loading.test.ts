@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSettler, loadFraction, showLoadingScreen } from './room-loading.ts';
+import { createSettler, loadFraction, pageCover, type PageCover } from './room-loading.ts';
 
 const start = { glbLoaded: 0, glbTotal: 0, glbDone: false, texLoaded: 0, texTotal: 0 };
 
@@ -79,58 +80,146 @@ describe('createSettler', () => {
   });
 });
 
-describe('the screen under reduced motion', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.useRealTimers();
-  });
-
-  /** A DOM that holds only what the screen touches, counting the covers taken away. */
-  function stub(reduced: boolean): { removed: () => number; styles: Record<string, unknown>[] } {
-    let removed = 0;
-    const styles: Record<string, unknown>[] = [];
-    const make = (): Record<string, unknown> => {
-      const style: Record<string, unknown> = {};
-      styles.push(style);
-      return {
-        style,
-        textContent: '',
-        setAttribute: () => undefined,
-        append: () => undefined,
-        addEventListener: () => undefined,
-        remove: () => {
-          removed += 1;
-        },
-      };
-    };
-    vi.stubGlobal('document', {
-      createElement: make,
-      createElementNS: make,
-      body: { append: () => undefined },
-    });
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: reduced }) });
-    return { removed: () => removed, styles };
+/** An element that holds only what the cover touches. `on` is whether it is on the page. */
+class Stub {
+  style: Record<string, string> = {};
+  textContent = '';
+  on = true;
+  constructor(readonly parts: Record<string, Stub> = {}) {}
+  querySelector(selector: string): Stub | null {
+    return this.parts[selector] ?? null;
   }
-
-  const fades = (styles: Record<string, unknown>[]): boolean =>
-    styles.some(
-      (style) => typeof style.transition === 'string' && style.transition.includes('opacity'),
+  addEventListener(): void {}
+  remove(): void {
+    this.on = false;
+  }
+  cloneNode(): Stub {
+    const copy = new Stub(
+      Object.fromEntries(Object.entries(this.parts).map(([k, part]) => [k, part.cloneNode()])),
     );
+    copy.textContent = this.textContent;
+    copy.on = false;
+    return copy;
+  }
+}
 
+function page(reduced = false): { cover: Stub; later: Stub[]; screen: PageCover } {
+  const label = new Stub();
+  label.textContent = 'Lighting the room…';
+  const cover = new Stub({
+    '[data-loading-label]': label,
+    '[data-loading-bar]': new Stub(),
+    '[data-loading-percent]': new Stub(),
+  });
+  const later: Stub[] = [];
+  vi.stubGlobal('document', {
+    body: {
+      append: (el: Stub) => {
+        el.on = true;
+        later.push(el);
+      },
+    },
+  });
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: reduced }) });
+  return { cover, later, screen: pageCover(cover as unknown as HTMLElement) };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('the screen under reduced motion', () => {
   it('lifts at once, with no fade, and takes the cover away', () => {
-    const { removed, styles } = stub(true);
-    showLoadingScreen().done();
-    expect(removed()).toBe(1);
-    expect(fades(styles)).toBe(false);
+    const { cover, screen } = page(true);
+    screen.show().done();
+    expect(cover.on).toBe(false);
+    expect(cover.style.transition).toBeUndefined();
   });
 
   it('fades otherwise, and takes the cover away only after the fade', () => {
     vi.useFakeTimers();
-    const { removed, styles } = stub(false);
-    showLoadingScreen().done();
-    expect(removed()).toBe(0);
-    expect(fades(styles)).toBe(true);
-    vi.advanceTimersByTime(5000);
-    expect(removed()).toBe(1);
+    const { cover, screen } = page();
+    screen.show().done();
+    expect(cover.style.transition).toContain('opacity');
+    expect(cover.style.opacity).toBeUndefined();
+    vi.advanceTimersByTime(1500);
+    expect(cover.style.opacity).toBe('0');
+    expect(cover.on).toBe(true);
+    vi.advanceTimersByTime(3500);
+    expect(cover.on).toBe(false);
   });
+});
+
+describe('the page’s own cover', () => {
+  it('is handed to the first load, and not built beside it', () => {
+    const { cover, later, screen } = page();
+    screen.show().update({ ...start, glbLoaded: 50, glbTotal: 100 });
+    expect(cover.parts['[data-loading-percent]']?.textContent).toBe('25%');
+    expect(later).toEqual([]);
+  });
+
+  it('goes at once on a page that draws no room, and stays once a load has it', () => {
+    const none = page();
+    none.screen.lift();
+    expect(none.cover.on).toBe(false);
+
+    const loading = page();
+    loading.screen.show();
+    loading.screen.lift();
+    expect(loading.cover.on).toBe(true);
+  });
+
+  it('no longer gives way by itself once a load or a slow list of books has it', () => {
+    const loading = page();
+    expect(loading.cover.style.animation).toBeUndefined();
+    loading.screen.show();
+    expect(loading.cover.style.animation).toBe('none');
+
+    const slow = page();
+    slow.screen.say('The list of books is taking a while.');
+    expect(slow.cover.style.animation).toBe('none');
+  });
+
+  it('says that the list of books is slow, then has its own words back for the room', () => {
+    const { cover, screen } = page();
+    const label = cover.parts['[data-loading-label]'];
+    screen.say('The list of books is taking a while.');
+    expect(label?.textContent).toBe('The list of books is taking a while.');
+    screen.show();
+    expect(label?.textContent).toBe('Lighting the room…');
+  });
+
+  it('comes back whole for a later load, while the last one is still fading', () => {
+    vi.useFakeTimers();
+    const { later, screen } = page();
+    screen.show().done();
+    screen.show();
+    vi.advanceTimersByTime(5000);
+    expect(later.map((el) => el.on)).toEqual([true]);
+    expect(later[0]?.parts['[data-loading-percent]']?.textContent).toBe('');
+  });
+});
+
+describe('the markup', () => {
+  const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
+
+  it('is first in the page, so the logo and the attribution are never painted before it', () => {
+    expect(read('../pages/index.astro')).toMatch(/<body>\s*(?:<!--[^>]*-->\s*)?<Loading \/>/);
+  });
+
+  it('has every part the script looks for', () => {
+    const markup = read('../components/Loading.astro');
+    for (const part of ['screen', 'label', 'bar', 'percent']) {
+      expect(markup).toContain(`data-loading-${part}`);
+    }
+  });
+
+  it.each(['(scripting: none)', '(prefers-reduced-data: reduce)'])(
+    'is not drawn at all under %s',
+    (query) => {
+      const style = read('../components/Loading.astro').replace(/\s+/g, ' ');
+      expect(style).toContain(`@media ${query} { .loading { display: none; } }`);
+    },
+  );
 });
