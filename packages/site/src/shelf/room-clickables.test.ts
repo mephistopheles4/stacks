@@ -1,0 +1,169 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Clickable, type ClickableStage, mountClickables } from './room-clickables.ts';
+import type { Vec3 } from './room-data.ts';
+
+let canvas: HTMLCanvasElement;
+let looking: Vec3;
+let isFree: boolean;
+let isStill: boolean;
+
+/** A camera at the origin that looks along +z, and sees what is within 45 degrees of where it looks. */
+function stage(): ClickableStage {
+  const yaw = (p: Vec3): number => Math.atan2(p[0], p[2]);
+  return {
+    canvas,
+    project: (p) => {
+      const off = yaw(p) - yaw(looking);
+      return [off / (Math.PI / 4), 0, Math.abs(off) > Math.PI / 2 ? 2 : 0.5];
+    },
+    eye: () => [0, 0, 0],
+    target: () => looking,
+    lookAt: (t) => {
+      looking = t;
+    },
+    free: () => isFree,
+    still: () => isStill,
+  };
+}
+
+const thing = (id: string, over: Partial<Clickable> = {}): Clickable => ({
+  id,
+  label: id,
+  hit: () => undefined,
+  act: vi.fn(),
+  at: () => [0, 0, 5],
+  ...over,
+});
+
+const buttons = (): HTMLButtonElement[] => [...document.querySelectorAll('button')];
+
+beforeEach(() => {
+  document.body.replaceChildren();
+  canvas = document.createElement('canvas');
+  document.body.append(canvas);
+  looking = [0, 0, 5];
+  isFree = true;
+  isStill = false;
+});
+
+describe('a tap', () => {
+  it('goes to the nearest thing under it, and to no other', () => {
+    const far = thing('far', { hit: () => 9 });
+    const near = thing('near', { hit: () => 4 });
+    const list = mountClickables(stage());
+    [far, near].forEach(list.add);
+    expect(list.tap(1, 1)).toBe(true);
+    expect(near.act).toHaveBeenCalledOnce();
+    expect(far.act).not.toHaveBeenCalled();
+  });
+
+  it('is left to the books where there is nothing, and while a book is in the hand', () => {
+    const list = mountClickables(stage());
+    const candle = thing('candle', { hit: (x) => (x === 1 ? 4 : undefined) });
+    list.add(candle);
+    expect(list.tap(2, 1)).toBe(false);
+    isFree = false;
+    expect(list.tap(1, 1)).toBe(false);
+    expect(candle.act).not.toHaveBeenCalled();
+  });
+});
+
+describe('the button', () => {
+  it('is a switch that says on or off, or a plain button for a thing that is neither', () => {
+    let lit = true;
+    const list = mountClickables(stage());
+    list.add(thing('candle', { pressed: () => lit, act: () => (lit = !lit) }));
+    list.add(thing('globe'));
+    list.step(0);
+    const [candle, globe] = buttons();
+    expect(candle?.getAttribute('role')).toBe('switch');
+    expect(candle?.getAttribute('aria-checked')).toBe('true');
+    candle?.click();
+    list.step(16);
+    expect(candle?.getAttribute('aria-checked')).toBe('false');
+    expect(globe?.hasAttribute('role')).toBe(false);
+    expect(globe?.hasAttribute('aria-checked')).toBe(false);
+  });
+
+  it('is off while a book is in the hand', () => {
+    const list = mountClickables(stage());
+    list.add(thing('candle'));
+    isFree = false;
+    list.step(0);
+    expect(buttons()[0]?.disabled).toBe(true);
+    isFree = true;
+    list.step(16);
+    expect(buttons()[0]?.disabled).toBe(false);
+  });
+
+  it('carries its label as text', () => {
+    const list = mountClickables(stage());
+    list.add(thing('x', { label: '<b>Desk</b>' }));
+    expect(buttons()[0]?.getAttribute('aria-label')).toBe('<b>Desk</b>');
+    expect(document.querySelector('b')).toBeNull();
+  });
+});
+
+describe('the room turns', () => {
+  it('to a light off the screen when the keyboard reaches it, over some frames', () => {
+    const list = mountClickables(stage());
+    list.add(thing('candle', { at: () => [5, 0, 0] }));
+    buttons()[0]?.focus();
+    list.step(1000);
+    expect(looking[0]).toBeCloseTo(0);
+    list.step(1300);
+    expect(looking[0]).toBeGreaterThan(0.5);
+    expect(looking[2]).toBeGreaterThan(0.5);
+    list.step(1600);
+    expect(looking[0]).toBeCloseTo(5);
+    expect(looking[2]).toBeCloseTo(0);
+  });
+
+  it('at once for a visitor who asked for less motion', () => {
+    isStill = true;
+    const list = mountClickables(stage());
+    list.add(thing('candle', { at: () => [5, 0, 0] }));
+    list.turnTo('candle');
+    list.step(1000);
+    expect(looking[0]).toBeCloseTo(5);
+  });
+
+  it('not at all for a light already in view, nor with a book in the hand', () => {
+    const list = mountClickables(stage());
+    list.add(thing('seen', { at: () => [1, 0, 5] }));
+    list.add(thing('unseen', { at: () => [5, 0, 0] }));
+    list.turnTo('seen');
+    list.step(0);
+    list.step(9000);
+    isFree = false;
+    list.turnTo('unseen');
+    isFree = true;
+    list.step(9100);
+    list.step(20000);
+    expect(looking).toEqual([0, 0, 5]);
+  });
+
+  it('no further once the visitor takes hold of it', () => {
+    const list = mountClickables(stage());
+    list.add(thing('candle', { at: () => [5, 0, 0] }));
+    list.turnTo('candle');
+    list.step(0);
+    list.step(300);
+    const held = looking;
+    canvas.dispatchEvent(new Event('pointerdown'));
+    list.step(600);
+    expect(looking).toEqual(held);
+  });
+});
+
+describe('dispose', () => {
+  it('takes the buttons away and lets each thing go', () => {
+    const gone = vi.fn();
+    const list = mountClickables(stage());
+    list.add(thing('candle', { dispose: gone }));
+    list.dispose();
+    expect(buttons()).toEqual([]);
+    expect(gone).toHaveBeenCalledOnce();
+  });
+});
