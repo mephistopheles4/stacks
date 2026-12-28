@@ -12,10 +12,10 @@
  *
  * **An overlay** replaces the two paths a library lives at — `/library.json`
  * and `/covers/` — with another folder's, and serves everything else from the
- * build. That is how G59 (`large-library-lit`) puts a 300-book library under
- * the same bundle without a second `astro build`, and without staging a fixture
- * into `packages/site/public/`, which `pnpm deploy:site` assumes only the gates
- * write, in a fixed order.
+ * build, so another library can go under the same bundle without a second
+ * `astro build`, and without staging a fixture into `packages/site/public/`,
+ * which `pnpm deploy:site` assumes only the gates write, in a fixed order. G59
+ * (`large-library-lit`) used it until it retired (#618).
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';

@@ -23,7 +23,8 @@ export type { BookMetadata, MetadataSource } from './types.ts';
 export { DEFAULT_ORDER, FIELD_ORDER, MERGED_FIELDS, type MergedField } from './precedence.ts';
 
 /**
- * Open Library first, Google Books second (CLAUDE.md).
+ * Open Library first, Google Books second (AGENTS.md), and Apple Books asked
+ * about every book after them: see `askApple`.
  *
  * Every path degrades to `undefined` rather than throwing. A metadata lookup
  * failing is an ordinary outcome — the book still gets a note, just a thinner
