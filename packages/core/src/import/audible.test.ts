@@ -6,7 +6,7 @@ import { ObsidianAdapter } from '../adapters/obsidian-adapter.ts';
 import type { HttpGet } from '../metadata/http.ts';
 import { parseAudibleExport } from './audible.ts';
 import { importBooks } from './index.ts';
-import { readApiFixture, spyOnWarn, type WarnSpy } from '../test-support.ts';
+import { plantedCover, readApiFixture, spyOnWarn, type WarnSpy } from '../test-support.ts';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const real = await importOriginal<typeof import('node:fs/promises')>();
@@ -118,6 +118,42 @@ describe('importBooks', () => {
     expect(second.added).toBe(0);
     expect(second.duplicates).toBe(3);
     expect(await vault.listBooks()).toHaveLength(3);
+  });
+
+  it('knows a shelved book by its ISBN under another title, and no other book by it', async () => {
+    const vault = new ObsidianAdapter(dir);
+    await vault.writeBook({ title: 'The Salt Road Ledger', isbn: '9781000000016' });
+
+    const { outcomes } = await importBooks(
+      [
+        { input: { title: 'Ledgers of Salt', isbn: '978-1-00-000001-6' } },
+        { input: { title: 'Lantern Work', isbn: '9781000000023' } },
+      ],
+      vault,
+      { skipCovers: true },
+    );
+
+    expect(outcomes.map((o) => o.kind)).toEqual(['duplicate', 'added']);
+  });
+
+  it.each([
+    ['nobody is asked for a print cover', {}],
+    ['no provider has one', { get: async () => undefined }],
+  ])('records the export’s own cover when %s', async (_name, options) => {
+    const image = Uint8Array.from(await plantedCover(400, 600, { format: 'jpeg' }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(image, { headers: { 'content-type': 'image/jpeg' } })),
+    );
+    const vault = new ObsidianAdapter(dir);
+    await importBooks(
+      [{ input: { title: 'Lantern Work' }, coverUrl: 'https://example.invalid/cover.jpg' }],
+      vault,
+      options,
+    );
+    vi.unstubAllGlobals();
+
+    expect((await vault.listBooks())[0]?.cover).toBeDefined();
   });
 
   it('does not shelve an audiobook beside the print edition of the same book', async () => {
@@ -321,6 +357,12 @@ describe('importBooks', () => {
       expect(after['Lantern Work.md']).toContain('\nformats: [paperback, audiobook]\n');
       expect((await run({ addFormats: true })).format).toBeUndefined();
       expect(await files()).toEqual(after);
+    });
+
+    it('adds no binding to a list the owner already wrote', async () => {
+      await shelve('Lantern Work.md', 'binding: hardback', 'formats: [kindle]');
+      await run({ addFormats: true });
+      expect((await files())['Lantern Work.md']).toContain('\nformats: [kindle, audiobook]\n');
     });
 
     it('starts the list from a declared binding', async () => {
