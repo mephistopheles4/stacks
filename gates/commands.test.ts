@@ -16,7 +16,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { AGENTS_DOC, extractAll, expectFound, markdownSection, readRepoFile } from './repo.ts';
+import {
+  AGENTS_DOC,
+  codeOf,
+  extractAll,
+  expectFound,
+  markdownSection,
+  readRepoFile,
+} from './repo.ts';
 
 /**
  * `.command('add')` in the CLI's commander setup — **in either quote form**.
@@ -47,8 +54,45 @@ function documentedCommandsSection(): string {
   return markdownSection(readRepoFile(AGENTS_DOC), 'Commands', AGENTS_DOC);
 }
 
+/**
+ * The body of the section's one fenced block in `language`.
+ *
+ * The lists are read out of their fences, never out of the prose below them,
+ * which names most of these commands again.
+ */
+function commandList(language: 'sh' | 'text'): string {
+  const blocks = [
+    ...documentedCommandsSection().matchAll(
+      new RegExp(`^\`\`\`${language}\\n([\\s\\S]*?)^\`\`\`$`, 'gm'),
+    ),
+  ];
+  if (blocks.length !== 1) {
+    throw new Error(
+      `${String(blocks.length)} \`${language}\` blocks under Commands in ${AGENTS_DOC}, expected 1`,
+    );
+  }
+  return blocks[0]?.[1] ?? '';
+}
+
+/** `pnpm <name>` opening a line, the whole name: `lint:md` is not `lint`. */
+const LISTED_SCRIPT = /^[ \t]*pnpm (?:run )?(\S+)/m;
+
+/** The first word of an unindented line; a continuation line is indented. */
+const LISTED_SUBCOMMAND = /^(\S+)/m;
+
+/** The same, with the description a documented subcommand has. */
+const DESCRIBED_SUBCOMMAND = /^([a-z][a-z-]*)(?=\s{2,}\S)/m;
+
+function listedScripts(): string[] {
+  return extractAll(commandList('sh'), LISTED_SCRIPT);
+}
+
+function listedSubcommands(): string[] {
+  return extractAll(commandList('text'), LISTED_SUBCOMMAND);
+}
+
 function cliCommands(): string[] {
-  return extractAll(readRepoFile('packages/cli/src/index.ts'), CLI_COMMAND);
+  return extractAll(codeOf('packages/cli/src/index.ts'), CLI_COMMAND);
 }
 
 function packageScripts(): string[] {
@@ -60,23 +104,20 @@ function packageScripts(): string[] {
 
 describe('G14 — documented commands', () => {
   it('extracts a plausible number from each side', () => {
-    // Three regexes, any of which could stop matching after a reformat and
-    // turn every check below into a comparison against nothing.
+    // Any of these patterns could stop matching after a reformat and turn
+    // every check below into a comparison against nothing.
     expectFound(cliCommands(), 'CLI subcommands', 4);
     expectFound(packageScripts(), 'package.json scripts', 6);
-    expect(documentedCommandsSection().length).toBeGreaterThan(200);
+    expectFound(listedSubcommands(), `CLI subcommands listed in ${AGENTS_DOC}`, 4);
+    expectFound(listedScripts(), `pnpm scripts listed in ${AGENTS_DOC}`, 6);
   });
 
   it('documents every CLI subcommand', () => {
-    // Anchored to the start of a line, which is where the CLI block puts a
-    // command name. A bare `\bname\b` search over the whole section was the
-    // first attempt and it had a false negative immediately: adding a `covers`
-    // command passed undocumented, because `status`'s description happens to
-    // read "covers still missing". A gate that matches prose matches anything.
-    const documented = documentedCommandsSection();
-    const missing = cliCommands().filter(
-      (name) => !new RegExp(`^${name}\\s{2,}\\S`, 'm').test(documented),
-    );
+    // The name at the start of its line, never a bare `\bname\b` search: that
+    // passed an undocumented `covers`, because `status`'s description reads
+    // "covers still missing". A gate that matches prose matches anything.
+    const listed = new Set(extractAll(commandList('text'), DESCRIBED_SUBCOMMAND));
+    const missing = cliCommands().filter((name) => !listed.has(name));
 
     expect(
       missing,
@@ -85,10 +126,8 @@ describe('G14 — documented commands', () => {
   });
 
   it('documents every pnpm script', () => {
-    const documented = documentedCommandsSection();
-    const missing = packageScripts().filter(
-      (name) => !documented.includes(`pnpm ${name}`) && !documented.includes(`pnpm run ${name}`),
-    );
+    const listed = new Set(listedScripts());
+    const missing = packageScripts().filter((name) => !listed.has(name));
 
     expect(
       missing,
@@ -96,24 +135,52 @@ describe('G14 — documented commands', () => {
     ).toEqual([]);
   });
 
-  it('documents nothing that no longer exists', () => {
-    const real = new Set([...cliCommands(), ...packageScripts(), 'install', 'stacks']);
-    const claimed = extractAll(documentedCommandsSection(), /^\s*pnpm ([a-z][a-z0-9:-]*)/m);
+  it('documents no pnpm script that no longer exists', () => {
+    // `install` is pnpm's own command and the one entry with no script behind it.
+    const real = new Set([...packageScripts(), 'install']);
+    // The prose too: a line there that opens with a dead command misleads as well.
+    const opening = extractAll(documentedCommandsSection(), /^\s*pnpm ([a-z][a-z0-9:-]*)/m);
+    const ghosts = [...new Set([...listedScripts(), ...opening])].filter((name) => !real.has(name));
 
-    const ghosts = claimed.filter((name) => !real.has(name));
     expect(
       ghosts,
-      `documented in AGENTS.md but not a real script or command: ${ghosts.join(', ')}`,
+      `listed in AGENTS.md but not in package.json's scripts: ${ghosts.join(', ')}`,
     ).toEqual([]);
+  });
+
+  it('documents no CLI subcommand that no longer exists', () => {
+    const real = new Set(cliCommands());
+    const ghosts = listedSubcommands().filter((name) => !real.has(name));
+
+    expect(
+      ghosts,
+      `listed in AGENTS.md but not registered by the CLI: ${ghosts.join(', ')}`,
+    ).toEqual([]);
+  });
+
+  it('reads a subcommand in either quote form', () => {
+    expect(extractAll('.command(\'add\')\n.command("build")', CLI_COMMAND)).toEqual([
+      'add',
+      'build',
+    ]);
+  });
+
+  it('reads whole names, and only the one that opens a line', () => {
+    expect(
+      extractAll('pnpm lint:md   # after pnpm lint\n  pnpm odd_name\n', LISTED_SCRIPT),
+    ).toEqual(['lint:md', 'odd_name']);
+    expect(
+      extractAll('status    covers  missing\n          swap  them\n', LISTED_SUBCOMMAND),
+    ).toEqual(['status']);
   });
 
   it('keeps the three gate commands documented, by name', () => {
     // CONTRIBUTING.md calls these three "the contract". Named individually so
     // that dropping one from the docs cannot be masked by the set comparisons
     // above, which only ever check what still exists against what is written.
-    const documented = documentedCommandsSection();
-    for (const command of ['pnpm test', 'pnpm build', 'pnpm gate:public']) {
-      expect(documented, `${command} is the contract and must stay documented`).toContain(command);
+    const listed = listedScripts();
+    for (const name of ['test', 'build', 'gate:public']) {
+      expect(listed, `pnpm ${name} is the contract and must stay documented`).toContain(name);
     }
   });
 });
