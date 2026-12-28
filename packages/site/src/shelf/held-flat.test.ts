@@ -40,12 +40,15 @@ class Box {
 /** An element inside `parent` that counts how often it is focused. */
 class FocusBox extends Box {
   focused = 0;
+  /** What each focus asked for: without `preventScroll` the browser scrolls the shelf to the page. */
+  readonly asked: unknown[] = [];
   constructor(parent: Box) {
     super();
     this.parent = parent;
   }
-  focus(): void {
+  focus(options?: unknown): void {
     this.focused += 1;
+    this.asked.push(options);
   }
 }
 
@@ -157,6 +160,7 @@ describe('moveIn', () => {
     const link = new FocusBox(pages[1] as Box);
     expect(moveIn(asElement(layer), held, screen(), link as unknown as HTMLElement)).toBe(true);
     expect(link.focused).toBe(1);
+    expect(link.asked).toEqual([{ preventScroll: true }]);
     const elsewhere = new FocusBox(new Box());
     const idle = book();
     moveIn(asElement(idle.layer), idle.book, screen(), elsewhere as unknown as HTMLElement);

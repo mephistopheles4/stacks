@@ -415,6 +415,20 @@ describe('putting it back', () => {
   });
 });
 
+describe('with nothing in hand', () => {
+  it('takes no step back on Escape when the forward button has brought the pickup entry back', () => {
+    const h = harness();
+    h.state.select('a');
+    h.track('a').land();
+    h.pressBack();
+    h.track('a').returnHome();
+    h.pressForward();
+    h.state.putBack();
+
+    expect(h.backs()).toBe(0);
+  });
+});
+
 describe('another book', () => {
   it('puts the first back, then picks the second up, keeping one history entry', () => {
     const h = harness();
@@ -603,6 +617,41 @@ describe('opening the closed book (#531)', () => {
       open.state.clicked(undefined, false);
       expect(open.track('a').playing).toBe('reverse');
       expect(open.entries()).toEqual([null]);
+    });
+
+    it('takes a click on empty space for books that are records, as the shelf hands them over', () => {
+      // The harness's books are strings, which have an id even when there is none: a real book is an
+      // object, and reading the id of a missing one throws.
+      const put: string[] = [];
+      const track = {
+        play: () => undefined,
+        reverse: () => put.push('back'),
+      } as unknown as Track;
+      const state = createPickupState<{ readonly id: string }>(
+        {
+          track: () => track,
+          left: () => undefined,
+          pickedUp: () => undefined,
+          landed: () => undefined,
+          opening: () => undefined,
+          opened: () => undefined,
+          settled: () => undefined,
+          announce: () => undefined,
+          closing: () => undefined,
+          reduced: () => false,
+          returnSpeed: () => 1,
+          history: {
+            held: () => false,
+            push: () => undefined,
+            replace: () => undefined,
+            back: () => undefined,
+          },
+        },
+        (book) => book.id,
+      );
+      state.clicked({ id: 'a' }, false);
+      state.clicked(undefined, false);
+      expect(put).toEqual(['back']);
     });
 
     it('ignores a click the drawer took while a book is in hand, whatever it was on', () => {

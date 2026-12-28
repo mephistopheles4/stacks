@@ -95,6 +95,17 @@ describe('projectSlot', () => {
     expect(a).toBeGreaterThan(0);
   });
 
+  it('puts a page straight ahead in the middle of the screen, its left edge on the left', () => {
+    const slot = new THREE.Object3D();
+    slot.scale.setScalar(0.004);
+    slot.updateMatrixWorld(true);
+    const [topLeft, topRight, bottomRight, bottomLeft] = projectSlot(slot, camera, layer, BOX);
+    expect((topLeft.x + bottomRight.x) / 2).toBeCloseTo(400, 6);
+    expect((topLeft.y + bottomRight.y) / 2).toBeCloseTo(300, 6);
+    expect(topLeft.x).toBeLessThan(topRight.x);
+    expect(bottomLeft.x).toBeLessThan(bottomRight.x);
+  });
+
   it('puts the slot’s top at the screen’s top: world y runs up, screen y runs down', () => {
     const slot = new THREE.Object3D();
     slot.scale.setScalar(0.004);
