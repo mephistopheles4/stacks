@@ -76,7 +76,8 @@ import { REPO_ROOT } from './repo-root.ts';
  * too, but it has no cut in its name. **`cognitive-mass-over-15` is not, and
  * never will be**: it may never be capped, which is the whole condition on
  * accepting an underived cut. So the same assertion would be vacuous here.
- * `cognitive.test.ts` anchors on `TREND_SERIES` instead, which carries the name and which G36 holds to the `## Trends` table.
+ * `cognitive.test.ts` anchors on `TREND_SERIES` instead, which carries
+ * the name and which G36 holds to the `## Trends` table.
  */
 export const COGNITIVE_CUT = 15;
 

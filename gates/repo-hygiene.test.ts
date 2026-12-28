@@ -14,8 +14,8 @@
  * wholly invented. `fixtures/api/` is not: some of its recorded provider
  * answers are about real books. Real covers exist at runtime only, in a
  * gitignored vault. A contributor adding one real cover to "improve the
- * fixtures" would be the easiest possible way to create a legal problem, and nothing but this would
- * notice.
+ * fixtures" would be the easiest possible way to create a legal problem, and
+ * nothing but this would notice.
  *
  * See docs/gates.md, rows G5 (vault-is-truth) and G13 (no-third-party-material).
  */
