@@ -49,18 +49,20 @@
  * ## A record says only what holds now
  *
  * `docs/adr/README.md` has a changed record edited in place and a replaced one
- * deleted. Three clauses hold the part of that a check can see: no record says it
+ * deleted. The clauses hold the part of that a check can see: no record says it
  * was superseded, amended, replaced or reversed; no number is used twice, the
- * Deleted list included; and every ADR number a tracked text file names has a
- * record or a line in that list. A link to a missing record is G29's. The marks
- * are read as Grimoire's `tests/adr.test.mts` reads them, which came from the
- * pact, with the forms this repository also used: behind a quote mark, a warning
- * sign or an indent, "as the default by", and "by spec D20".
+ * Deleted list included, and every line of that list can be read; and every ADR
+ * number a tracked text file names has a record or a line there. A link to a
+ * missing record is G29's. The marks are read as Grimoire's `tests/adr.test.mts`
+ * reads them, which came from the pact, with the forms this repository also used:
+ * "changed by", "extended by", "as the default by", "by spec D20", and a mark
+ * behind a quote mark, a warning sign or an indent.
  *
  * ⚠️ **It cannot tell whether a record is true**, and most of what goes stale is a
  * plain false line with no mark on it. It also cannot see a record deleted with no
- * line in the list when nothing names its number, a mark in other words, or a
- * number cited without "ADR" or its path, such as "0050's reason".
+ * line in the list when nothing names its number, a mark in other words, a number
+ * cited without "ADR" or its path, such as "0050's reason", or a live page that
+ * still follows a deleted record it names without a link.
  *
  * ## The floors
  *
@@ -72,6 +74,8 @@
  * See docs/gates.md, row G58 (adr-index).
  */
 
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BINARY,
@@ -79,6 +83,7 @@ import {
   filesUnder,
   markdownSection,
   readRepoFile,
+  REPO_ROOT,
   tableCells,
   trackedFiles,
 } from './repo.ts';
@@ -101,13 +106,18 @@ const ROW_CELL = /^\[(\d{4})\]\(\.\/([^)]+)\)$/;
  * The records not yet brought to the rule, by number. `edit` carries a mark saying
  * a later decision changed it; `delete` was replaced and is due to go. Take an
  * entry off in the pull request that edits or deletes its page: an entry with
- * nothing left to do is red. The last pull request of STACKS-67 removes the list.
+ * nothing left to do is red. **It lists marks and pages that go, not every page
+ * that needs an edit.** The last pull request of STACKS-67 removes the list, with
+ * the `toDo` parameter, `finishedToDos`, their tests, and the sentences on it in
+ * `docs/adr/README.md` and G58's row.
  */
 const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
   // Lane 2: what goes public
   '0045': 'edit',
   '0101': 'edit',
   // Lane 4: Ask, page policy, notices, threat model
+  '0127': 'edit',
+  '0130': 'edit',
   '0131': 'delete',
   // Lane 5: checks, hooks, CI, the device check
   '0057': 'edit',
@@ -125,6 +135,7 @@ const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
   // Lane 7: mutation, coverage, floors
   '0085': 'edit',
   // Lane 8: book data, shelf layout
+  '0005': 'edit',
   '0017': 'delete',
   '0038': 'delete',
   // Lane 9: shadows, wood, motion, debug tools
@@ -220,9 +231,12 @@ const MARK = /(?<!["“`])\b(?:Superseded|Amended|Replaced|Reversed|No longer tr
 const MARK_LINE =
   /^[ \t]*(?:>[ \t]*)?(?:[-*][ \t]+)?(?:⚠️[ \t]*)?(?:\*\*)?(?:Superseded|Amended|Replaced|Reversed|No longer true)\b/m;
 
+/** A status that holds one of the words, whatever its case and with nothing named. */
+const MARK_STATUS = /^\*\*Status:\*\*.*\b(?:superseded|amended|replaced|reversed)\b/im;
+
 /** Anywhere but in the dated section: a mark inside a sentence, naming what replaced the record. */
 const MARK_BY =
-  /\b(?:superseded|amended|replaced|reversed)\s+(?:(?:in\s+part|as\s+the\s+default)\s+)?by\s+(?:\[|ADR\b|[A-Z]+-\d|#\d|(?:issue|spec)\s+[A-Z]?\d)/;
+  /\b(?:[Ss]uperseded|[Aa]mended|[Rr]eplaced|[Rr]eversed|[Cc]hanged|[Ee]xtended)[*`]*(?:,?\s+(?:in\s+(?:part|full)|as\s+the\s+default|on\s+\d{4}-\d\d-\d\d),?)?\s+by:?(?:\s+the)?[\s>*`]+(?:\[|ADR\b|[A-Z]+-\d|#\d|(?:issue|spec)\s+[A-Z]?\d)/;
 
 const DECIDED = /^## How this was decided\n[\s\S]*?(?=^## |(?![\s\S]))/m;
 
@@ -231,6 +245,7 @@ function isMarked(text: string): boolean {
   return (
     MARK.test(text.split(/^## /m)[0] ?? '') ||
     MARK_LINE.test(text) ||
+    MARK_STATUS.test(text) ||
     MARK_BY.test(text.replace(DECIDED, ''))
   );
 }
@@ -250,11 +265,11 @@ function citedIn(files: ReadonlyMap<string, string>): Map<string, Set<string>> {
   return cited;
 }
 
-/** The numbers in the index's Deleted list, and every bullet there in another shape. */
+/** The numbers in the index's Deleted list, and every list item or numbered line there in another shape. */
 function deletedIn(index: string): { numbers: string[]; strays: string[] } {
   const bullets = markdownSection(index, 'Deleted', INDEX)
     .split('\n')
-    .filter((line) => /^\s*[-*+] /.test(line));
+    .filter((line) => /^\s*(?:(?:[-*+]|\d+[.)])\s|\d{4}\b)/.test(line));
   const numbers = bullets.map((line) => /^- (\d{4}): \S/.exec(line)?.[1]);
 
   return {
@@ -414,7 +429,7 @@ describe('G58 — a record says only what holds now, against planted failures', 
       record(
         'The file is replaced by a rename. Pages used to say "Superseded by" at the top.\n\n' +
           '## Why\n\nIt was superseded by habit.\n\n' +
-          `## How this was decided\n\n- **2026-01-01.** Amended by ${cite('0003')}: the name.`,
+          `## How this was decided\n\n- **2026-01-01.** Amended by ${cite('0003')}: the name, replaced by ${cite('0003')}.`,
       ),
       indexWith(GONE),
       `${cite('0001')} and ${cite('0002')}`,
@@ -424,11 +439,18 @@ describe('G58 — a record says only what holds now, against planted failures', 
   });
 
   it.each([
-    ['a status line', '**Superseded in part by:** [a later one](0003-c.md)'],
-    ['the middle of the opening', '**Status:** accepted. Reversed on 2026-01-01.'],
+    ['a status line', '**Status:** accepted. Superseded, see the later one.'],
+    ['a bare status', '**Status:** superseded.'],
+    ['a line of its own', '**Amended in part by:** [a later one](0003-c.md)'],
+    ['the middle of the opening', 'One thing holds. Reversed on 2026-01-01.'],
     ['a sentence', '## Why\n\nPartly superseded by\n[a later one](0003-c.md) on that.'],
     ['a default', '**Status:** accepted, and superseded as the default by [it](0003-c.md)'],
-    ['a spec', '**Status:** accepted; amended by spec D20.'],
+    ['a spec', 'It is amended by spec D20.'],
+    ['an issue', '## Why\n\nOne. Replaced by #12 on that.'],
+    ['a ticket', '## Why\n\nOne, reversed on 2026-01-01 by STACKS-1.'],
+    ['a citation', `## Why\n\nOne, superseded in part by ${cite('0003')}.`],
+    ['a change', '## Why\n\n- One. **Changed by [a later one](0003-c.md): two.**'],
+    ['an extension', '**Status:** accepted, and **extended by [it](0003-c.md)**'],
     ['a line below a heading', '## Status\n\nReplaced on 2026-01-01.'],
     ['a warning', '## Why\n\n⚠️ **Superseded 2026-01-01.** Kept for the reasoning.'],
     ['an indented quote', '## Costs\n\n- One.\n\n  > ⚠️ **Superseded on 2026-01-01.**'],
@@ -462,11 +484,14 @@ describe('G58 — a record says only what holds now, against planted failures', 
     expect(found).toEqual({ ...CLEAN, reusedNumbers: ['0002 × 2'] });
   });
 
-  it('refuses a Deleted line it cannot read', () => {
-    const found = check(record('Clean.'), indexWith('- **0002** Old title.'));
+  it.each(['- **0002** Old title.', '1. 0002: Old title.', '0002: Old title.'])(
+    'refuses a Deleted line it cannot read: %s',
+    (line) => {
+      const found = check(record('Clean.'), indexWith(line));
 
-    expect(found).toEqual({ ...CLEAN, strayDeletions: ['- **0002** Old title.'] });
-  });
+      expect(found).toEqual({ ...CLEAN, strayDeletions: [line] });
+    },
+  );
 
   it.each([cite('0004'), cite('0004').replace('-', ' '), `docs/${'adr'}/0004-d.md`])(
     'refuses %s when no record and no Deleted line has the number',
@@ -484,7 +509,8 @@ describe('G58 — the tree', () => {
   const found = problems(names, readRepoFile(INDEX));
   const files = new Map(
     trackedFiles()
-      .filter((path) => !BINARY.test(path))
+      // A page just deleted stays tracked until the deletion is staged.
+      .filter((path) => !BINARY.test(path) && existsSync(join(REPO_ROOT, path)))
       .map((path) => [path, readRepoFile(path)]),
   );
   const stale = staleness(
