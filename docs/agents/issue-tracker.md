@@ -150,8 +150,8 @@ says, not from git habit. `gh stack <command> --help` is the last word.
 - **A stack:** `gh stack merge <top-pr> --yes --squash`. It merges that pull
   request and every one below it in one all-or-nothing step, each as its own
   squash commit on `main`. It checks only that each is open and not a draft;
-  GitHub then holds every layer to `main`'s protection — `gates` and CodeQL —
-  with no bypass
+  GitHub then holds every layer to `main`'s protection — the owner's approving
+  review, `gates` and CodeQL — with no bypass
   ([reference](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests)).
   It pins no head, so read each head (`gh stack view --json`) just before, and
   merge only when each is the one reviewed with `gates` green on it.
@@ -312,9 +312,9 @@ on it. For a sub-issue, read the parent and its documents too.
 ## What this repo expects of a change, whatever opened it
 
 `main` is protected by a ruleset with no bypass actors: a pull request is
-required, the `gates` check must pass, and CodeQL must find no new security
-alert at high or above. Those two are the contract, not any convention above
-them. Before proposing a change, run:
+required, with the owner's approving review, the `gates` check must pass, and
+CodeQL must find no new security alert at high or above. Those are the contract,
+not any convention above them. Before proposing a change, run:
 
 ```bash
 athanor run && athanor run build && pnpm gate:public

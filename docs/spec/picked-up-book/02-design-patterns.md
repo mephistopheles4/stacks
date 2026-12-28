@@ -213,14 +213,14 @@ a failed fetch leaves no rule over nothing.
 
 ## Only a section the owner wrote for readers ships
 
-Everything under `## Thoughts` ships and nothing else in the body does. That is an
-allowlist, and never "everything except `## Private`". With an allowlist a misspelled
+Only text under `## Thoughts` may ship, and nothing else in the body does. The next
+section says when even that is withheld. This is an allowlist, and never "everything except `## Private`". With an allowlist a misspelled
 heading publishes nothing, and the owner notices the gap. With a denylist one forgotten
 heading publishes the whole note, on an address that may already have been sent or crawled.
 [Invariant 2 splits](../../adr/0014-invariant-2-splits.md)
 
 The section being there is the only signal, so there is no draft state: text under the
-heading ships with the next public build. A book goes out without its Thoughts when the
+heading goes to the extractor at the next public build. A book goes out without its Thoughts when the
 note has no such section, which needs no key and no third value of `private`. Add a way to
 hold a draft back only if the lack of one causes trouble.
 

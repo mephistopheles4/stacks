@@ -39,8 +39,9 @@ gap. An Open Library primary is completed from Google and then Apple, and a
 Google primary from Apple alone. Asking only when something is missing would
 make the ids a note records depend on how full another provider's answer was.
 
-**This is more than some texts say.** Where one has Apple asked for cover art
-only, the code asks it about every book, for its id and the fields below as well.
+**This is more than older texts say.** ADR-0005, ADR-0147 and the provider line
+in `AGENTS.md` have Apple asked for cover art only. The code asks it about every
+book, for its id and the fields below as well.
 
 Google fills three fields of an Open Library primary: the cover, the page count
 and the author. It never lends an ISBN, and a primary's title is never replaced.

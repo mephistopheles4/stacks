@@ -79,7 +79,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C29.** The `enrich` report has one line for every book with a gap and counts it in one total. Test: [`gates/enrich-report.test.ts`](../../../gates/enrich-report.test.ts), "gives every book one line and one total".
 
-**C30.** `enrich --dry-run` leaves the note unchanged, saves no cover and writes no `## About`. It does fill `.cache/`. Held by no test: [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "keeps a value it cannot read and names the key (dry run: $dryRun)", makes a dry run, and reads back only the one value the parser cannot read.
+**C30.** `enrich --dry-run` leaves the note unchanged, saves no cover and writes no `## About`. Test: [`whole-note.test.ts`](../../../packages/core/src/whole-note.test.ts), "enrich writes nothing at all on a dry run". It does fill `.cache/`, which that test does not check.
 
 ## Choosing a cover
 

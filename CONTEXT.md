@@ -156,7 +156,7 @@ against it as the same picture at 6.7× the triangles. A paperback's is not
 The top edge of a book as it stands on a shelf, where the covering rolls over.
 The one edge that **cannot be faked**: a shelf is seen from above, so the head
 is a silhouette, and no normal map moves a silhouette. There is no *tail*
-treatment: on the plain shelf the camera's lowest angle is 3.6° above the horizon,
+treatment: on the plain shelf the camera's lowest angle is 3.6° below level,
 so no tail is in frame. In a room the camera can stand below the floor (polar
 limit 0.9π); whether a plank hides a tail from below is unchecked.
 *Avoid*: top, cap (the cap is the *geometry*; the head is the edge), spine top.

@@ -14,7 +14,7 @@ There is no account or hosted database. Delete this tool and you still have your
 
 - Logging a book takes under 30 seconds: one command with a title or an ISBN fetches the details and the cover.
 - Every book is a real Obsidian note, so backlinks, tags and the graph view work with no extra effort.
-- The shelf is generated from the notes. Adding a book to the vault is all it takes to put it there.
+- The shelf is generated from the notes. Add a book to the vault and the next build shows it.
 - What you share is a static site that friends can open on a phone.
 - The shelf feels like a place, not a chart.
 
