@@ -77,7 +77,8 @@ for (const sheet of sheets) {
     const name = `${sheet}-${id}.webp`;
     const file = path.join(to, name);
     await sharp(picture, { raw: { width: n, height: n, channels: 3 } })
-      .webp({ quality: 80 })
+      // the light that stays on is all there is to see with every switch out, so it keeps its colour
+      .webp(k === 0 ? { quality: 95, smartSubsample: true } : { quality: 80 })
       .toFile(file);
     total += fs.statSync(file).size;
     if (k === 0) names.rest = name;

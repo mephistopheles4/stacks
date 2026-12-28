@@ -44,6 +44,11 @@ const up4 = (n) => Math.ceil(n / 4) * 4;
 
 let webp = 0;
 let packed = 0;
+const ETC1S = ['--encode', 'basis-lz', '--clevel', '4', '--qlevel', '255'];
+// What is left of a sheet's light with every switch out is dim and is all the page draws then: ETC1S
+// stains it with colour near a candle, UASTC does not, at about three times the bytes (STACKS-59).
+const FINE = ['--encode', 'uastc', '--uastc-quality', '2', '--zstd', '18'];
+
 for (const dir of dirs) {
   for (const name of fs.readdirSync(path.join(src, dir)).filter((f) => f.endsWith('.webp'))) {
     const input = path.join(src, dir, name);
@@ -65,12 +70,7 @@ for (const dir of dirs) {
       '--height',
       String(up4(height)),
       '--generate-mipmap',
-      '--encode',
-      'basis-lz',
-      '--clevel',
-      '4',
-      '--qlevel',
-      '255',
+      ...(set && name.endsWith('-rest.webp') ? FINE : ETC1S),
       png,
       dst,
     ]);
@@ -81,5 +81,5 @@ for (const dir of dirs) {
 }
 fs.rmSync(tmp, { recursive: true });
 console.log(
-  `[room] KTX2: ${(webp / 1e6).toFixed(1)} MB of WebP -> ${(packed / 1e6).toFixed(1)} MB of ETC1S`,
+  `[room] KTX2: ${(webp / 1e6).toFixed(1)} MB of WebP -> ${(packed / 1e6).toFixed(1)} MB of KTX2`,
 );
