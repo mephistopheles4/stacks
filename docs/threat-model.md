@@ -309,11 +309,11 @@ so invariants 1, 2 and 4 hold by structure.
 
 ### Device-cloud checks
 
-**Crosses:** out, by the owner's hand and after merge from `devices.yml`: the
+**Crosses:** out, from a session or the owner on the owner's machine, and after merge from `devices.yml`: the
 BrowserStack key, in an `Authorization` header to the Automate hub and in the Local
 binary's temporary config file, and the fixture build, over Local's one-port tunnel,
 to a cloud phone. In: the hub's and the page's replies, and BrowserStack's Local
-binary with its signed checksum list.
+binary: on Linux with its signed checksum list, on Windows with its code signature.
 
 **Controls:**
 
@@ -322,8 +322,15 @@ binary with its signed checksum list.
   alone), read by one step that installs no package. A step before it, with no key,
   keeps the Local binary only when a checksum list signed by BrowserStack's
   pinned key names its hash (ADR-0243); the build is made in a job with no secret.
+- *Repo.* On Windows the Local program is kept only when Windows calls its code
+  signature valid and the signer is BrowserStack, Inc. (ADR-0283). That relies on
+  the certificate authorities Windows trusts; no key is pinned.
+- *Repo.* A session starts the bridge without asking (ADR-0283), so no person looks
+  first. What holds is in the launcher: it builds and judges the fixture build
+  itself and serves nothing else, reads the saved key without showing it, and ends
+  after an hour if nobody stops it.
 - *Repo.* Only fixture titles are served.
-- *Owner's hand.* The tunnel runs with `--only` one port and `--force-local` off.
+- *Repo.* The tunnel runs with `--only` one port and `--force-local` off.
 
 **Residual:** A device cloud runs the probe; Text steers a session.
 

@@ -4,10 +4,13 @@
  * `devices.yml` runs this in a step of its own, **before the step that holds the BrowserStack key**,
  * so `gpgv` never reads a downloaded file beside the key. `scripts/lib/key-job.test.ts` holds the
  * order's other half: the key step's import graph does not reach this module.
+ *
+ * That signed list names Linux builds only. The Windows build carries a code signature instead,
+ * and `downloadWindowsBinary` has Windows check it (ADR-0283).
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT } from './repo-root.ts';
 
@@ -144,4 +147,112 @@ export async function downloadBinary(
     path,
     line: `the Local binary is the one BrowserStack signed for on ${day}, SHA-256 ${listed}`,
   };
+}
+
+/** BrowserStack's Windows build, beside the Linux one, and the company its certificate must name. */
+export const WINDOWS_BINARY = {
+  url: `${LOCAL_BINARY.base}BrowserStackLocal.exe`,
+  organisation: 'BrowserStack, Inc.',
+  country: 'US',
+} as const;
+
+/** What Windows says of a file's signature. */
+export interface WindowsSignature {
+  /** `Valid` only when the file is unchanged since signing and the chain ends at a trusted root. */
+  readonly status: string;
+  /** `Authenticode` for a signature in the file itself. */
+  readonly kind: string;
+  /** The signer's distinguished name, as .NET writes it: a value with a comma is quoted. */
+  readonly subject: string;
+}
+
+/** Every value of `field` in a distinguished name; none when any part of the name does not parse. */
+function nameValues(subject: string, field: string): string[] {
+  const part = /([A-Za-z0-9.]+)=("(?:[^"]|"")*"|[^",]*)(?:, |$)/y;
+  const values: string[] = [];
+  while (part.lastIndex < subject.length) {
+    const match = part.exec(subject);
+    if (match === null) return [];
+    if (match[1] === field) values.push((match[2] ?? '').replace(/^"(.*)"$/, '$1'));
+  }
+  return values;
+}
+
+/**
+ * Asks Windows about `path`'s signature, or `undefined` when it gave no readable answer. The path
+ * travels in the environment, so nothing in it is read as script. `PSModulePath` is dropped because
+ * the one PowerShell 7 sets stops Windows PowerShell from loading the module this needs.
+ */
+export function askWindows(path: string): WindowsSignature | undefined {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !/^(PSModulePath$|BROWSERSTACK_)/i.test(name)),
+  );
+  const run = spawnSync(
+    join(
+      process.env['SystemRoot'] ?? 'C:\\Windows',
+      'System32',
+      'WindowsPowerShell',
+      'v1.0',
+      'powershell.exe',
+    ),
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      '$s = Get-AuthenticodeSignature -LiteralPath $env:CHECKED_FILE; ' +
+        '@{ status = "$($s.Status)"; kind = "$($s.SignatureType)"; ' +
+        'subject = "$($s.SignerCertificate.Subject)" } | ConvertTo-Json -Compress',
+    ],
+    { env: { ...env, CHECKED_FILE: path }, encoding: 'utf8', timeout: 60_000 },
+  );
+  if (run.error !== undefined || run.status !== 0) return undefined;
+  try {
+    const { status, kind, subject } = JSON.parse(run.stdout) as Record<string, unknown>;
+    if (typeof status !== 'string' || typeof kind !== 'string' || typeof subject !== 'string') {
+      return undefined;
+    }
+    return { status, kind, subject };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Downloads the Windows program and keeps it in `dir` **only when Windows calls its signature valid
+ * and the signer is BrowserStack**. Until then it has a name Windows does not run.
+ */
+export async function downloadWindowsBinary(
+  dir: string,
+  get: (url: string, init: RequestInit) => Promise<Response>,
+  ask: (path: string) => WindowsSignature | undefined = askWindows,
+): Promise<VerifiedBinary> {
+  const reply = await get(WINDOWS_BINARY.url, { redirect: 'error' });
+  if (!reply.ok) {
+    throw new Error(`the Local program answered HTTP ${String(reply.status)}; it is not run`);
+  }
+  const bytes = new Uint8Array(await reply.arrayBuffer());
+  const unchecked = join(dir, 'unchecked.download');
+  try {
+    writeFileSync(unchecked, bytes);
+    const signature = ask(unchecked);
+    if (signature?.status !== 'Valid' || signature.kind !== 'Authenticode') {
+      throw new Error('Windows finds no valid signature in the Local program; it is not run');
+    }
+    const only = (field: string, wanted: string): boolean => {
+      const values = nameValues(signature.subject, field);
+      return values.length === 1 && values[0] === wanted;
+    };
+    if (!only('O', WINDOWS_BINARY.organisation) || !only('C', WINDOWS_BINARY.country)) {
+      throw new Error('the Local program is not signed by BrowserStack; it is not run');
+    }
+    const path = join(dir, 'BrowserStackLocal.exe');
+    renameSync(unchecked, path);
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    return {
+      path,
+      line: `the Local program is signed by ${WINDOWS_BINARY.organisation}, which Windows calls valid, SHA-256 ${hash}`,
+    };
+  } finally {
+    rmSync(unchecked, { force: true });
+  }
 }

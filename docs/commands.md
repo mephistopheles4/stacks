@@ -720,8 +720,10 @@ the first run, and each fails closed.
 
 ## `pnpm preview:fixture` and `scripts/browserstack-local.ts` — the room on a real device
 
-[ADR-0165](adr/0165-the-fixture-preview-and-the-tunnel-launcher-carry-a-fixture-build-only.md). The
-owner's to start and stop; neither is a gate. **Both carry the fixture build and nothing else**: each
+[ADR-0165](adr/0165-the-fixture-preview-and-the-tunnel-launcher-carry-a-fixture-build-only.md). Neither
+is a gate. **A session starts the bridge itself, without asking, and stops it when done**
+([ADR-0283](adr/0283-a-session-starts-the-browserstack-bridge.md)); the preview, a public address, is the
+owner's to run. **Both carry the fixture build and nothing else**: each
 builds the 50-book vault into a scratch `dist/` under `artifacts/room-devices/`, runs G20's rules and
 the fixture-marker check on it, and serves or uploads that folder alone. ⚠️ They stage the fixture into
 `packages/site/public/` as `gate:public` does, so a real deploy builds after them, as `deploy:site` does.
@@ -730,7 +732,9 @@ the fixture-marker check on it, and serves or uploads that folder alone. ⚠️ 
 pnpm preview:fixture --dry-run           # build, judge, print the upload command
 pnpm preview:fixture [--probe [--control]]   # upload; the probe at the worker's path; --control must come back RED
 pnpm preview:fixture --delete            # a preview is public until deleted: delete it once read
-pnpm exec tsx scripts/browserstack-local.ts --binary <path> [--port 8766]   # the key is already in this shell, see below
+node scripts/check-local-binary.ts --out artifacts/browserstack/BrowserStackLocal.exe    # once: fetch BrowserStack's program and check who signed it
+pnpm exec tsx scripts/browserstack-local.ts --binary artifacts/browserstack/BrowserStackLocal.exe --key-file   # the bridge; runs until stopped
+pnpm exec tsx scripts/browserstack-local.ts --stop                                       # stop it, from the same checkout
 ```
 
 The upload is one named preview of the site Worker (`STACKS_SITE_WORKER`, else `stacks-site`): `cf previews deploy` from `packages/site`
@@ -742,8 +746,18 @@ serving the fixture build until preview URLs are turned off in
 `packages/site/cloudflare.config.ts` and the site deployed. A name that reads as `main` or the
 production branch is refused. Read
 the `_headers` block on `/rooms/basis/ktx2-worker.js`, the probe (`/probe.html`: green is `eval` reached and
-`fetch`, `worker` and `importScripts` blocked) and the room's transfer size there. The launcher's `--only`
-names `localhost`, `127.0.0.1` and `bs-local.com` on one port, and sends the key by a temp `--config-file`. **Set the key without typing it**, or the shell keeps it in its history: PowerShell `$env:BROWSERSTACK_ACCESS_KEY = Read-Host -MaskInput`, bash `read -rs BROWSERSTACK_ACCESS_KEY; export BROWSERSTACK_ACCESS_KEY`; likewise the username, and clear both in that shell when the run ends, as every later command in it inherits them. **The key** is otherwise read by the launcher alone: the
+`fetch`, `worker` and `importScripts` blocked) and the room's transfer size there.
+
+**To test on a real phone before a merge**: start the bridge in the background, wait for its line
+*"the bridge is up"*, open `http://bs-local.com:8766/` on a phone through the owner's
+BrowserStack connector with BrowserStack Local on, then end the phone's session and run `--stop`. The plan allows five devices at once and the check
+after a merge takes three, so open two at most. Keep the default port: a second
+bridge on this machine then refuses to start, where on another port a phone could reach the wrong one. Never share a session's `public_url`: it carries a
+token. A bridge nobody stops ends itself after an hour. `--stop` reaches only the bridge its own
+checkout started.
+
+The launcher's `--only`
+names `localhost`, `127.0.0.1` and `bs-local.com` on one port, and sends the key by a temp `--config-file`. `--key-file` reads `~/.config/browserstack.env`, so nobody types or reads the key. Without it the key comes from the environment. **Set it there without typing it**, or the shell keeps it in its history: PowerShell `$env:BROWSERSTACK_ACCESS_KEY = Read-Host -MaskInput`, bash `read -rs BROWSERSTACK_ACCESS_KEY; export BROWSERSTACK_ACCESS_KEY`; likewise the username, and clear both in that shell when the run ends, as every later command in it inherits them. **The key** is otherwise read by the launcher alone: the
 deploys, `preview:fixture` and the launcher refuse a root `.env` or `.env.local` naming a `BROWSERSTACK_`
 variable, and `uploadEnv` drops them (G9). ⚠️ The binary's ports (45690, 45691) are fixed: on a machine
 with a hidden Windows reservation over them it dies with `SYS_CONFLICT`, though nothing shows as using them.
@@ -1546,7 +1560,7 @@ secrets), installs no package and runs `node scripts/check-devices.ts` with the 
 merge, and GitHub's failure notice is the alarm. The five screenshots are the `device-screenshots`
 artifact, kept seven days.
 
-**By hand, for the owner** (it needs the owner's BrowserStack account):
+**By hand** (it needs the owner's BrowserStack account):
 
 ```sh
 pnpm exec tsx scripts/build-device-fixture.ts --out artifacts/device-fixture
@@ -1558,7 +1572,8 @@ pnpm check:devices --dist artifacts/device-fixture --out artifacts/devices --bin
 BrowserStack Local program. `node scripts/check-local-binary.ts --out <path>` fetches the latest Linux
 one and **refuses it unless its SHA-256 is in a list signed by BrowserStack's key** (`scripts/lib/browserstack-signing-key.asc`,
 [ADR-0243](adr/0243-the-local-binary-is-trusted-by-browserstacks-signature.md)), which takes `gpgv` on
-the `PATH`, as its test in `pnpm test` does. A new BrowserStack release needs no change here. *"Signed by a key that is not the pinned
+the `PATH`, as its test in `pnpm test` does. On Windows it fetches the Windows program instead and **refuses it unless
+Windows calls its code signature valid and the signer is BrowserStack, Inc.** ([ADR-0283](adr/0283-a-session-starts-the-browserstack-bridge.md)). A new BrowserStack release needs no change here. *"Signed by a key that is not the pinned
 one"* means BrowserStack changed its key: compare the new fingerprint with
 [its docs](https://www.browserstack.com/docs/local-testing/verify-local-binary) and
 [keys.openpgp.org](https://keys.openpgp.org) before replacing the file and the fingerprint in

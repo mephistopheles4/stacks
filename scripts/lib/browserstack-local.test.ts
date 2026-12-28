@@ -20,8 +20,11 @@ import {
   onlyList,
   parseLauncherArgs,
   readKey,
+  readKeyFile,
+  requestStop,
   runTunnel,
   scrubLogFile,
+  stopReason,
   sweepStaleConfigs,
   writeConfigFile,
   type ConfigFile,
@@ -33,14 +36,16 @@ const USER = 'fake_user_1';
 const key = { username: USER, accessKey: KEY };
 
 describe('parseLauncherArgs', () => {
-  it('takes the binary and an optional port, and refuses everything else', () => {
+  it('takes the binary, an optional port and --key-file, and refuses everything else', () => {
     expect(parseLauncherArgs(['--binary', '/b/BrowserStackLocal'])).toEqual({
       binary: '/b/BrowserStackLocal',
       port: 8766,
+      keyFile: false,
     });
-    expect(parseLauncherArgs(['--binary', 'b', '--port', '9000'])).toEqual({
+    expect(parseLauncherArgs(['--key-file', '--binary', 'b', '--port', '9000'])).toEqual({
       binary: 'b',
       port: 9000,
+      keyFile: true,
     });
     for (const bad of [
       [],
@@ -49,6 +54,7 @@ describe('parseLauncherArgs', () => {
       ['--binary', 'b', '--port', '80'],
       ['--binary', 'b', '--port', 'x'],
       ['--binary', 'b', '--key', 'k'],
+      ['--binary', 'b', '--key-file', '/some/path'],
       ['--binary', 'b', 'stray'],
     ]) {
       expect(typeof parseLauncherArgs(bad), bad.join(' ')).toBe('string');
@@ -89,6 +95,57 @@ describe('readKey', () => {
       const refused = readKey({ BROWSERSTACK_USERNAME: USER, BROWSERSTACK_ACCESS_KEY: odd });
       expect(typeof refused).toBe('string');
       expect(typeof refused === 'string' ? refused : '').not.toContain(odd);
+    }
+  });
+});
+
+describe('readKeyFile', () => {
+  it('reads the saved key, and a refusal names the file and no value in it', () => {
+    const root = mkdtempSync(join(tmpdir(), 'key-file-'));
+    try {
+      const file = join(root, 'browserstack.env');
+      expect(readKeyFile(file)).toContain('no credential file');
+      writeFileSync(file, `BROWSERSTACK_USERNAME=${USER}\nBROWSERSTACK_ACCESS_KEY="${KEY}"\n`);
+      expect(readKeyFile(file)).toEqual(key);
+      for (const text of [
+        `BROWSERSTACK_ACCESS_KEY=${KEY}\n`,
+        `BROWSERSTACK_USERNAME=${USER}\nBROWSERSTACK_ACCESS_KEY=${KEY}"odd\n`,
+      ]) {
+        writeFileSync(file, text);
+        const refused = readKeyFile(file);
+        expect(typeof refused).toBe('string');
+        expect(refused).not.toContain(KEY);
+        expect(refused).not.toContain(USER);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('stopping a bridge that has no terminal', () => {
+  it('stops when asked or when its hour is up, and not before', () => {
+    const hour = 60 * 60 * 1000;
+    expect(stopReason(false, hour - 1)).toBeUndefined();
+    expect(stopReason(true, 0)).toMatch(/asked/);
+    expect(stopReason(false, hour)).toMatch(/hour/);
+  });
+
+  it('--stop is answered when the bridge takes the request away, and says so when none does', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'stop-'));
+    try {
+      const file = join(root, 'launcher', 'stop');
+      const answered = await requestStop(file, () => {
+        expect(existsSync(file)).toBe(true);
+        rmSync(file);
+        return Promise.resolve();
+      });
+      expect(answered).toBe(true);
+      expect(await requestStop(file, () => Promise.resolve())).toBe(false);
+      // It stays: a bridge still building its site has yet to look, and must not open afterwards.
+      expect(existsSync(file)).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 });

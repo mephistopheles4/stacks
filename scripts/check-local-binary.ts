@@ -1,6 +1,7 @@
 /**
- * Downloads BrowserStack's Local binary, checks it against BrowserStack's signed checksum list and
- * says what it found. **It never runs the binary and needs no key.** `devices.yml` runs it before
+ * Downloads BrowserStack's Local binary for this system, checks who signed for it and says what it
+ * found: on Windows the program's own code signature (ADR-0283), elsewhere the Linux build against
+ * BrowserStack's signed checksum list (ADR-0243). **It never runs the binary and needs no key.** `devices.yml` runs it before
  * the step that holds the key, and `local-binary.yml` on a pull request that touches the check.
  *
  *     node scripts/check-local-binary.ts [--out <path>]
@@ -10,7 +11,7 @@
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { downloadBinary } from './lib/local-binary.ts';
+import { downloadBinary, downloadWindowsBinary } from './lib/local-binary.ts';
 
 const [flag, out, ...rest] = process.argv.slice(2);
 if (flag !== undefined && (flag !== '--out' || out === undefined || rest.length > 0)) {
@@ -19,7 +20,8 @@ if (flag !== undefined && (flag !== '--out' || out === undefined || rest.length 
 }
 const scratch = mkdtempSync(join(tmpdir(), 'local-binary-'));
 try {
-  const { path, line } = await downloadBinary(scratch, (url, init) => fetch(url, init));
+  const download = process.platform === 'win32' ? downloadWindowsBinary : downloadBinary;
+  const { path, line } = await download(scratch, (url, init) => fetch(url, init));
   if (out !== undefined) copyFileSync(path, out);
   console.log(line);
 } catch (error) {
