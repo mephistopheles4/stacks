@@ -12,8 +12,6 @@
 import { gitOutput } from './git.ts';
 import {
   GATED_SERIES,
-  SPINE_LANDED,
-  STALE_AFTER_DAYS,
   judgeRecord,
   parseRecord,
   runInfoOf,
@@ -198,10 +196,8 @@ export function trendGate(input: TrendGateInput): {
   const lines: string[] = [];
 
   if (records.length === 0) {
-    // The dated bootstrap's whole visible half. Printed rather than silent: a
-    // deploy that said nothing during the exemption would make the first sign
-    // of this machinery a refusal three days later.
-    lines.push(`\ntrend record — no record yet (spine landed ${SPINE_LANDED})`);
+    // Printed as well as refused: `--stop-after-record` ends before the verdict.
+    lines.push('\ntrend record — no record in the local store');
   } else {
     const { resolution, note } = scopeResolution(input.run);
     lines.push(
@@ -231,14 +227,6 @@ export function trendGate(input: TrendGateInput): {
   }
 
   if (verdict.kind === 'fresh') return { lines, outcome: { kind: 'go' } };
-
-  if (verdict.kind === 'bootstrap') {
-    lines.push(
-      `  day ${String(verdict.days)} of the dated bootstrap; this refuses from day ${String(STALE_AFTER_DAYS)}.\n` +
-        '  `pnpm trend:sync` imports whatever the nightly has written since.',
-    );
-    return { lines, outcome: { kind: 'go' } };
-  }
 
   const message = renderRefusal(verdict, now, disambiguate(store, cwd), records.length);
   return { lines, outcome: { kind: input.checkOnly ? 'warn' : 'refuse', message } };

@@ -3,7 +3,7 @@
  * answer code, with every model call made by `cf ai run` under the owner's `cf` login. Live
  * calls, so outside CI (G21); docs/commands.md states its size and cost.
  *
- *   pnpm evals:ask [--site <dir>]
+ *   pnpm evals:ask [--site <dir>] [--out <dir>]
  *
  * Writes the full transcript, reasoning included, to `--out` (default: a folder in the system
  * temp directory, never the repo). Reads the real public build from `--site` (default
@@ -35,6 +35,7 @@ import {
 } from './lib/ask-evals.ts';
 import { browserstackRootRefusalsOnDisk, dropBrowserstack } from './lib/browserstack-key.ts';
 import { capture, type CallCapture } from './lib/ask-reasoning.ts';
+import { unknownOptionRefusal } from './lib/options.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
 
@@ -44,6 +45,18 @@ function fail(message: string): never {
   console.error(`\nFAILED: ${message}`);
   process.exit(1);
 }
+// First, because a run makes live model calls: one that was not asked for costs money.
+if (process.argv.includes('--gateway')) {
+  fail(
+    '--gateway is gone: the evals call Workers AI through the cf login, which has no gateway (STACKS-13)',
+  );
+}
+const optionProblem = unknownOptionRefusal(
+  'evals:ask',
+  { flags: [], valued: ['--site', '--out'] },
+  process.argv.slice(2),
+);
+if (optionProblem !== undefined) fail(optionProblem);
 const keyInRootEnv = browserstackRootRefusalsOnDisk();
 if (keyInRootEnv.length > 0) fail(keyInRootEnv.join('\n'));
 const flag = (name: string): string | undefined => {
@@ -51,11 +64,6 @@ const flag = (name: string): string | undefined => {
   return at < 0 ? undefined : process.argv[at + 1];
 };
 
-if (process.argv.includes('--gateway')) {
-  fail(
-    '--gateway is gone: the evals call Workers AI through the cf login, which has no gateway (STACKS-13)',
-  );
-}
 const site = join(REPO_ROOT, flag('--site') ?? join('packages', 'site', 'dist'));
 
 // The origin is a label: every fetch is answered from the build folder.
