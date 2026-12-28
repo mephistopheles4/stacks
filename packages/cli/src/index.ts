@@ -8,7 +8,7 @@ import { backfillReport } from './backfill-report.ts';
 import { loadEnv } from './env.ts';
 import { enrichReport, enrichSummary, reportEntry, type EnrichEntry } from './enrich-report.ts';
 import { writeOptions } from './import-options.ts';
-import { importSummary, outcomeLines } from './import-report.ts';
+import { foundLines, importSummary, outcomeLines } from './import-report.ts';
 import { metadataOptionsFromEnv } from './metadata-options.ts';
 import { renumber } from './renumber.ts';
 import {
@@ -393,7 +393,7 @@ program
         fail(`no books found in ${file} — is it a Libation library export?`);
       }
 
-      console.log(`${books.length} book(s) in the export`);
+      console.log(foundLines(data, books.length).join('\n'));
 
       const lookupOptions = metadataOptions();
       const result = await importBooks(books, vault, {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FormatNote, ImportResult } from '@stacks/core';
-import { importSummary, outcomeLines } from './import-report.ts';
+import { parseAudibleExport, type FormatNote, type ImportResult } from '@stacks/core';
+import { foundLines, importSummary, outcomeLines } from './import-report.ts';
 
 const shelved = (format?: FormatNote): ImportResult => ({
   outcomes: [
@@ -53,6 +53,20 @@ describe('importReport', () => {
 
   it('says what a dry run would add', () => {
     expect(report(undefined, true)).toContain('would add 0');
+  });
+});
+
+describe('what an export holds', () => {
+  const books = [{ Title: 'Harbour Lights' }, { Title: 'Lanterns' }];
+
+  it('says how many records were left out, and nothing about them', () => {
+    const data = [...books, { AuthorNames: 'Mara Vell' }, { Title: ' ' }];
+    const lines = foundLines(data, parseAudibleExport(data).length);
+    expect(lines).toEqual(['2 book(s) in the export', '2 record(s) left out: no title']);
+  });
+
+  it('says nothing of it when every record is a book', () => {
+    expect(foundLines(books, parseAudibleExport(books).length)).toHaveLength(1);
   });
 });
 
