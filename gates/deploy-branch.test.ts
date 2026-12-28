@@ -319,14 +319,22 @@ describe('G17 — deploy publishes main', { timeout: SPAWN_BUDGET_MS }, () => {
     });
 
     // An override you can stumble into is not one. These are what a
-    // half-remembered flag becomes, all on one run: the script reads each flag
-    // as a whole argv entry (G45), so none of them may clear the guard.
+    // half-remembered flag becomes, all on one run: each is refused by name.
     const { status, output } = deploy({
       repo: OFF_MAIN,
       args: ['--any', '--branch', '--anybranch', '--any_branch'],
     });
     expect(status).toBe(1);
-    expect(output).toContain('not main');
+    expect(output).toContain('"--any", "--branch", "--anybranch", "--any_branch"');
+    expect(output).not.toContain(PAST_THE_STEP);
+  });
+
+  it('refuses an option it does not know before anything else runs, on main too', () => {
+    const { status, output } = deploy({ repo: ON_MAIN, args: ['--dry-rn'] });
+    expect(status).toBe(1);
+    expect(output).toContain('"--dry-rn"');
+    expect(output).toContain('--dry-run');
+    expect(output).not.toContain(PAST_THE_STEP);
   });
 
   it('names the branch, the site and the override in its refusal', () => {

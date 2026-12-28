@@ -71,6 +71,7 @@ import {
 import { readRenovations } from './lib/renovations.ts';
 import { gitOutput } from './lib/git.ts';
 import { branchDecision } from './lib/deploy-branch.ts';
+import { optionRefusal } from './lib/deploy-options.ts';
 import { trendGate } from './lib/trend-gate.ts';
 import { storedRecords } from './lib/metrics-record.ts';
 import { readDeclarations } from './lib/mutation-score.ts';
@@ -82,6 +83,10 @@ import { REPO_ROOT } from './lib/repo-root.ts';
 import { runShell } from './lib/run.ts';
 import { emptyScopes, sourceFiles } from './lib/scope-check.ts';
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
+
+// Before anything else runs, so a mistyped `--dry-run` cannot become a deploy. No flag clears this.
+const optionProblem = optionRefusal(process.argv.slice(2));
+if (optionProblem !== undefined) fail(optionProblem);
 
 // The same loader the CLI uses, rather than a third hand-rolled `.env` parser:
 // a real environment variable still wins, so `SITE_URL=... pnpm deploy` does

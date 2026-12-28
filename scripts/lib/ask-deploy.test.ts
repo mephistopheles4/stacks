@@ -121,6 +121,17 @@ describe('bundleLeaks (C42)', () => {
     ]);
     expect(bundleLeaks(bundles, ['C:\\Users\\me\\Vault'])).toEqual(['a.js holds the vault path']);
   });
+  it.each([
+    ['C:\\Invented\\Notes', 'C:\\Invented\\Notes'],
+    ['C:\\Invented\\Notes', 'C:\\\\Invented\\\\Notes'],
+    ['C:/Invented/Notes', 'C:/Invented/Notes'],
+    ['C:/Invented/Notes', 'C:\\Invented\\Notes'],
+    ['C:/Invented/Notes', 'C:\\\\Invented\\\\Notes'],
+    ['C:/Invented\\Notes', 'C:\\\\Invented\\\\Notes'],
+  ])('finds the vault set as %s written as %s, and says so once', (vault, written) => {
+    const bundles = new Map([['a.js', `x "${written}" y`]]);
+    expect(bundleLeaks(bundles, [vault])).toEqual(['a.js holds the vault path']);
+  });
   it('finds nothing in a clean bundle, and ignores an empty vault setting', () => {
     expect(bundleLeaks(new Map([['a.js', 'clean']]), ['C:\\Users\\me\\Vault', ''])).toEqual([]);
   });
