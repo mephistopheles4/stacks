@@ -287,13 +287,15 @@ describe('a mount asked for a room that throws', () => {
       fetched.push(url);
       return Promise.reject(new Error('no network here'));
     });
+    const raised = vi.fn(screen);
     const page = listeningCanvas();
     expect(() =>
       mountShelf(page.canvas, [], {
-        room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], screen },
+        room: { id: DEFAULT_ROOM_ID, entry: ROOMS['reading-corner'], screen: raised },
       }),
     ).toThrow(LATE);
 
+    expect(raised).not.toHaveBeenCalled();
     expect(fetched).toEqual([]);
     expect(page.live()).toEqual([]);
   });

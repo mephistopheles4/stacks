@@ -141,9 +141,12 @@ describe('the screen under reduced motion', () => {
     vi.useFakeTimers();
     const { cover, screen } = page();
     screen.show().done();
-    expect(cover.on).toBe(true);
     expect(cover.style.transition).toContain('opacity');
-    vi.advanceTimersByTime(5000);
+    expect(cover.style.opacity).toBeUndefined();
+    vi.advanceTimersByTime(1500);
+    expect(cover.style.opacity).toBe('0');
+    expect(cover.on).toBe(true);
+    vi.advanceTimersByTime(3500);
     expect(cover.on).toBe(false);
   });
 });
@@ -165,6 +168,17 @@ describe('the page’s own cover', () => {
     loading.screen.show();
     loading.screen.lift();
     expect(loading.cover.on).toBe(true);
+  });
+
+  it('no longer gives way by itself once a load or a slow list of books has it', () => {
+    const loading = page();
+    expect(loading.cover.style.animation).toBeUndefined();
+    loading.screen.show();
+    expect(loading.cover.style.animation).toBe('none');
+
+    const slow = page();
+    slow.screen.say('The list of books is taking a while.');
+    expect(slow.cover.style.animation).toBe('none');
   });
 
   it('says that the list of books is slow, then has its own words back for the room', () => {
