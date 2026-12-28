@@ -126,6 +126,53 @@ describe('raycastBvh', () => {
   });
 });
 
+describe('raycastBvh in a cluttered room', () => {
+  /** A repeatable run of numbers from 0 to 1, so a failure is the same failure every time. */
+  const numbers = (seed: number): (() => number) => {
+    let state = seed;
+    return () => {
+      state = (state * 1664525 + 1013904223) % 4294967296;
+      return state / 4294967296;
+    };
+  };
+
+  it('finds the nearest surface from every side, and none past the reach it was given', () => {
+    const next = numbers(9);
+    const spread = (size: number): number => (next() - 0.5) * size;
+    const corners: number[] = [];
+    for (let t = 0; t < 700; t += 1) {
+      const middle = [spread(5), spread(5), spread(5)];
+      for (let v = 0; v < 3; v += 1) for (const m of middle) corners.push(m + spread(1.4));
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
+
+    const rays: THREE.Ray[] = [];
+    for (let i = 0; i < 160; i += 1) {
+      const origin = new THREE.Vector3(spread(2), spread(2), spread(2)).normalize();
+      const towards = new THREE.Vector3(spread(4), spread(4), spread(4));
+      origin.multiplyScalar(i % 4 === 0 ? 1 : 9);
+      rays.push(new THREE.Ray(origin, towards.sub(origin).normalize()));
+    }
+    for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) {
+      for (const far of [Infinity, 8, 3, 1]) expectMatchesThree(geometry, side, rays, far);
+    }
+    geometry.dispose();
+  });
+
+  it('hits a pile of surfaces that lie exactly on each other', () => {
+    const one = [-1, -1, 0, 1, -1, 0, 0, 1, 0];
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute(Array.from({ length: 40 }, () => one).flat(), 3),
+    );
+    const ray = new THREE.Ray(new THREE.Vector3(0, 0, 4), new THREE.Vector3(0, 0, -1));
+    expectMatchesThree(geometry, THREE.FrontSide, [ray]);
+    geometry.dispose();
+  });
+});
+
 describe('meshBvhFor', () => {
   const triCountGeometry = (triCount: number): THREE.BufferGeometry => {
     const geo = new THREE.BufferGeometry();
@@ -162,5 +209,34 @@ describe('meshBvhFor', () => {
     expect(afterIndexSwap).toBeDefined();
     expect(afterIndexSwap).not.toBe(afterIndexEdit);
     large.dispose();
+  });
+
+  it('looks at the new shape when a mesh is given new points or new triangles', () => {
+    // New attributes start at version 0, as the old ones did: the version alone says nothing changed.
+    const ray = new THREE.Ray(new THREE.Vector3(0, 0, 10), new THREE.Vector3(0, 0, -1));
+    const reach = (geometry: THREE.BufferGeometry): number | undefined => {
+      const bvh = meshBvhFor(geometry);
+      return bvh === undefined ? undefined : raycastBvh(bvh, ray, THREE.DoubleSide);
+    };
+    // first off to one side, where the ray misses it, then straight ahead
+    const geometry = new THREE.SphereGeometry(4, 24, 16).translate(20, 0, 0);
+    const aside = geometry.getAttribute('position');
+    geometry.setAttribute('position', aside.clone());
+    expect(reach(geometry)).toBeUndefined();
+    geometry.setAttribute(
+      'position',
+      aside.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(-20, 0, 0)),
+    );
+    expect(reach(geometry)).toBeCloseTo(6, 5);
+
+    const triangles = Array.from(geometry.getIndex()!.array);
+    const behind = triangles.filter((_, i) => {
+      const first = Math.floor(i / 3) * 3;
+      const z = [0, 1, 2].map((v) => geometry.getAttribute('position').getZ(triangles[first + v]!));
+      return Math.max(...z) <= 1e-6;
+    });
+    geometry.setIndex(new THREE.Uint16BufferAttribute(behind, 1));
+    expect(reach(geometry)).toBeCloseTo(14, 5);
+    geometry.dispose();
   });
 });

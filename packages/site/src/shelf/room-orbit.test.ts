@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FOV } from './framing.ts';
-import { type Box, frameRoom } from './room-data.ts';
+import { type Box, frameRoom, type Vec3 } from './room-data.ts';
 import { createRoomOrbit } from './room-orbit.ts';
 
 const box: Box = { min: [-7.4, 0.5, -0.2], max: [9.4, 10.5, 12.452] };
@@ -511,6 +511,108 @@ describe('the camera stays within bounds (#637)', () => {
       }
       expect(r.view.position.x).toBeCloseTo(shelves.min[0], 6);
     });
+
+    /** The camera at `from`, looking along `along` (a unit vector) with what it sees `hit` ahead. */
+    const looking = (from: Vec3, along: Vec3, hit = 6, settle = 2): Room => {
+      const target: [number, number, number] = [
+        from[0] + along[0] * hit,
+        from[1] + along[1] * hit,
+        from[2] + along[2] * hit,
+      ];
+      const r = room([...from], target, { keepOut: [shelves], hit });
+      r.frames(settle);
+      return r;
+    };
+    const expectLooking = (r: Room, along: Vec3): void => {
+      const seen = r.view.getWorldDirection(new THREE.Vector3());
+      expect(seen.distanceTo(new THREE.Vector3(...along))).toBeLessThan(1e-6);
+    };
+
+    it('a camera that finds itself inside it comes out through the nearest side, looking the same way', () => {
+      const middle: Vec3 = [1, 5, 2.6];
+      for (const axis of [0, 1, 2] as const) {
+        for (const [face, inward] of [
+          [shelves.min[axis], 1],
+          [shelves.max[axis], -1],
+        ] as const) {
+          const from: [number, number, number] = [...middle];
+          from[axis] = face + inward * 0.2;
+          const r = looking(from, [0, 0, -1], 6, 0);
+          r.key('keydown', 'Space');
+          r.frames(1);
+          r.key('keyup', 'Space');
+          expect(at(r)[axis]).toBeCloseTo(face, 6);
+          expect(at(r).every(Number.isFinite)).toBe(true);
+          expectLooking(r, [0, 0, -1]);
+        }
+      }
+    });
+
+    it('is as solid from its end as from its front, for a first long step and for the next', () => {
+      const r = looking([-3, 5, 2.6], [1, 0, 0]);
+      for (let i = 0; i < 2; i += 1) {
+        pinch(r, 400);
+        lift(r);
+        expect(at(r)[0]).toBeCloseTo(shelves.min[0], 6);
+      }
+    });
+
+    it('does not stop a walk past its end, or away from it', () => {
+      for (const x of [-4, 6]) {
+        const r = looking([x, 5, 8], [0, 0, -1]);
+        for (let i = 0; i < 6; i += 1) wheel(r, 3);
+        expect(at(r)[0]).toBeCloseTo(x, 6);
+        expect(at(r)[2]).toBeCloseTo(-1, 2);
+      }
+      // past its corner: the step leaves the case's depth before it comes level with its end
+      const corner = looking([-6, 5, 2.6], [0.6, 0, 0.8]);
+      pinch(corner, 400);
+      expect(at(corner)[2]).toBeGreaterThan(8.5);
+      // and back from its face
+      const face = looking([1, 5, 8], [0, 0, -1]);
+      pinch(face, 400);
+      lift(face);
+      expect(at(face)[2]).toBeCloseTo(shelves.max[2], 6);
+      face.key('keydown', 'KeyS');
+      face.frames(5, 100);
+      expect(at(face)[2]).toBeCloseTo(shelves.max[2] + 3, 6);
+    });
+
+    it('a drag all the way round never puts the camera in it, on what it looks at, or farther off', () => {
+      const away = 3;
+      const up = 0.3;
+      const r = looking(
+        [1, 5 + away * up, 4.2 + away * Math.sqrt(1 - up * up)],
+        [0, -up, -Math.sqrt(1 - up * up)],
+        away,
+      );
+      const anchor = r.controls.target.clone();
+      r.send('pointerdown', { ...mouse, clientX: 640, clientY: 400 });
+      let cameIn = false;
+      for (let x = 650; x <= 1500; x += 10) {
+        r.send('pointermove', { ...mouse, clientX: x, clientY: 400 });
+        r.frames(1);
+        expect(inside(r)).toBe(false);
+        const off = r.view.position.distanceTo(r.controls.target);
+        expect(off).toBeGreaterThanOrEqual(1.5 - 1e-9);
+        expect(off).toBeLessThanOrEqual(away + 1e-6);
+        if (off < away - 0.1) cameIn = true;
+        // well clear of the bookcase it turns about what it looks at
+        if (x === 700) expect(r.controls.target.distanceTo(anchor)).toBeLessThan(1e-9);
+      }
+      expect(cameIn).toBe(true);
+    });
+  });
+
+  it('a camera framed anew stays where it was put, however close what it looks at is', () => {
+    const r = room([1, 5, 8], [1, 5, 2]);
+    r.frames(5);
+    r.seeing(1);
+    r.view.position.set(-4, 6, 1);
+    r.controls.target.set(-4, 6, 0);
+    r.orbit.forget();
+    r.frames(3);
+    expect(r.view.position.distanceTo(new THREE.Vector3(-4, 6, 1))).toBeLessThan(1e-6);
   });
 
   it('a turn that would leave the outer limit slides along it and is not pulled in toward the anchor', () => {
@@ -526,6 +628,82 @@ describe('the camera stays within bounds (#637)', () => {
     // it ended on the face, and never nearer the anchor than the face itself is
     expect(x).toBeCloseTo(edge, 6);
     expect(r.view.position.distanceTo(r.controls.target)).toBeGreaterThanOrEqual(20 - 1e-6);
+  });
+});
+
+describe('fingers and the wheel', () => {
+  it('a pinch walks by how far the fingers moved apart, and back as they close', () => {
+    // 0.02 a pixel at 6 ahead, and twice that with twice as far to go
+    for (const [hit, by, walked] of [
+      [6, 100, 2],
+      [12, 100, 4],
+      [6, -60, -1.2],
+    ] as const) {
+      const r = room([1, 5, 8], [1, 5, 2], { hit });
+      r.frames(1);
+      pinch(r, by, 2);
+      expect(8 - r.view.position.z).toBeCloseTo(walked, 6);
+    }
+  });
+
+  it('listens for the wheel so that it can stop the page moving under it', () => {
+    const r = room([1, 5, 8], [1, 5, 2]);
+    const add = vi.fn();
+    r.orbit.attach({ addEventListener: add, removeEventListener: vi.fn() });
+    const wheelCall = add.mock.calls.find(([type]) => type === 'wheel');
+    expect(wheelCall?.[2]).toEqual({ passive: false });
+  });
+
+  it('on the plain shelf every gesture does what it does with no room at all', () => {
+    const gestures = (send: Room['send'], frame: () => void): void => {
+      const one = { ...touch, pointerId: 1 };
+      const two = { ...touch, pointerId: 2 };
+      for (const shiftKey of [false, true, false]) {
+        send('pointerdown', { ...mouse, shiftKey });
+        send('pointermove', { ...mouse, shiftKey, clientX: 700, clientY: 420 });
+        frame();
+        send('pointerup', { ...mouse, shiftKey, clientX: 700, clientY: 420, buttons: 0 });
+      }
+      send('pointerdown', { ...one, clientX: 400 });
+      send('pointerdown', { ...two, clientX: 500 });
+      send('pointermove', { ...two, clientX: 560 });
+      frame();
+      send('pointerup', { ...two, clientX: 560, buttons: 0 });
+      send('pointermove', { ...one, clientX: 420 });
+      frame();
+      send('pointerup', { ...one, clientX: 420, buttons: 0 });
+      // a finger put down again after a pan
+      send('pointerdown', { ...one, clientX: 400 });
+      send('pointermove', { ...one, clientX: 430 });
+      frame();
+      send('pointerup', { ...one, clientX: 430, buttons: 0 });
+    };
+    const r = room([1, 5, 8], [1, 5, 2]);
+    r.orbit.leave();
+    r.phase('shelf');
+    gestures(r.send, () => {
+      r.frames(1);
+    });
+
+    const plain = fakeCanvas();
+    const view = new THREE.PerspectiveCamera(FOV, 1.6, 0.1, 100);
+    view.position.set(1, 5, 8);
+    const controls = new OrbitControls(view, plain.element);
+    controls.enableDamping = true;
+    controls.minDistance = 1.5;
+    controls.maxDistance = 30;
+    controls.target.set(1, 5, 2);
+    controls.update();
+    gestures(plain.send, () => {
+      controls.update();
+    });
+
+    expect(r.view.position.distanceTo(view.position)).toBeLessThan(1e-9);
+    expect(r.controls.target.distanceTo(controls.target)).toBeLessThan(1e-9);
+    expect([r.controls.minDistance, r.controls.maxDistance, r.controls.panSpeed]).toEqual([
+      1.5, 30, 1,
+    ]);
+    expect(r.counted('shelf')).toBe(0);
   });
 });
 
@@ -646,6 +824,38 @@ describe('the keyboard (#637)', () => {
     expect(r.view.position.distanceTo(start)).toBeLessThan(1e-9);
     // and the page body or the canvas does take it
     expect(r.key('keydown', 'Space', { target: r.element }).prevented).toBe(true);
+  });
+
+  it('asks the page for an open dialog in words the browser understands, and walks when there is none', () => {
+    const r = room([1, 5, 8], [1, 5, 2]);
+    vi.stubGlobal('document', {
+      querySelector: (selector: string) => {
+        if (selector !== 'dialog[open]') throw new SyntaxError(`not a selector: ${selector}`);
+        return null;
+      },
+    });
+    r.key('keydown', 'KeyW');
+    r.frames(5, 100);
+    expect(r.view.position.z).toBeCloseTo(5, 6);
+  });
+
+  it('walks by the page’s own clock when it is given none, and never to nowhere', () => {
+    let t = 1000;
+    vi.stubGlobal('performance', { now: () => t });
+    const canvas = fakeCanvas();
+    const keyboard = fakeTarget();
+    vi.stubGlobal('window', keyboard.target);
+    const view = new THREE.PerspectiveCamera(FOV, 1.6, 0.1, 100);
+    view.position.set(1, 5, 8);
+    const controls = new OrbitControls(view, canvas.element);
+    controls.target.set(1, 5, 2);
+    const orbit = createRoomOrbit(view, controls, () => 6);
+    orbit.enter(box);
+    orbit.attach(canvas.element);
+    keyboard.send('keydown', { code: 'KeyW', target: { tagName: 'BODY' } });
+    t += 100;
+    orbit.step();
+    expect(view.position.z).toBeCloseTo(7.4, 6);
   });
 
   it('a key held when a book is picked up is no longer held when it is put back', () => {

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bezier, exportMotion, openAngle, schedule, textOpacity } from './pickup-motion.ts';
+import {
+  bezier,
+  exportMotion,
+  openAngle,
+  schedule,
+  slideOffset,
+  textOpacity,
+} from './pickup-motion.ts';
 import { PICKUP_MOTION } from './shelf-settings.ts';
 
 describe('schedule', () => {
@@ -31,6 +38,29 @@ describe('schedule', () => {
     expect(at.closed).toBeCloseTo(0.7);
     expect(at.open).toBeCloseTo(0.7);
     expect(at.end).toBeCloseTo(1.3);
+  });
+});
+
+describe('slideOffset', () => {
+  const motion = { ...PICKUP_MOTION, slideOut: 0.12, lift: 0.01 };
+
+  it('has not moved the book before the slide begins, whichever way its bookcase faces', () => {
+    for (const facing of [0, 1, -2]) {
+      expect(slideOffset(motion, 0, facing).map((v) => Math.abs(v))).toEqual([0, 0, 0]);
+    }
+  });
+
+  it('brings the book up and out along the front of its bookcase, not into the next book', () => {
+    const near = (got: readonly number[], want: readonly number[]): void => {
+      expect(got).toHaveLength(3);
+      want.forEach((v, axis) => {
+        expect(got[axis]).toBeCloseTo(v, 12);
+      });
+    };
+    // the main bookcase faces +z; one turned a quarter faces +x
+    near(slideOffset(motion, 0.5, 0), [0, 0.005, 0.06]);
+    near(slideOffset(motion, 1, Math.PI / 2), [0.12, 0.01, 0]);
+    near(slideOffset(motion, 1, Math.PI / 6), [0.06, 0.01, 0.12 * Math.cos(Math.PI / 6)]);
   });
 });
 

@@ -32,6 +32,15 @@ describe('chooseAnchor (#637)', () => {
     // standing outside the room: the hit at 4 lands at x=-26, outside it, and the centre is 30 ahead
     ['a hit beyond the margin with the centre farther', 4, room, [-30, 5, 0], east, 4],
     ['no hit, the centre ahead', undefined, room, [-8, 5, 0], east, 8],
+    // a room that is not centred on 0: its middle is at x=8, 9 ahead of a camera at -1
+    [
+      'no hit, in a room built to one side',
+      undefined,
+      { min: [-2, 0, -10], max: [18, 10, 10] },
+      [-1, 5, 0],
+      east,
+      9,
+    ],
     [
       'the room’s centre behind the camera, with a hit outside the room',
       30,
@@ -100,6 +109,35 @@ describe('createCentrePick (#637)', () => {
     scene.updateMatrixWorld(true);
     camera.updateMatrixWorld();
     expect(createCentrePick(scene, camera)()).toBeCloseTo(8, 9);
+  });
+
+  it('is the nearest drawn surface: not the back of a box, not a sheet of another layer, not a far wall', () => {
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+    camera.updateMatrixWorld();
+    const both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const ahead = (...meshes: THREE.Mesh[]): number | undefined => {
+      const scene = new THREE.Scene().add(...meshes);
+      scene.updateMatrixWorld(true);
+      return createCentrePick(scene, camera)();
+    };
+    const placed = (geometry: THREE.BufferGeometry, z: number): THREE.Mesh => {
+      const mesh = new THREE.Mesh(geometry, both);
+      mesh.position.z = z;
+      return mesh;
+    };
+    // the front of a box seen from both sides is 5 away, its back 7
+    expect(ahead(placed(new THREE.BoxGeometry(2, 2, 2), -6))).toBeCloseTo(5, 6);
+
+    // the dark sheet a held book is shown on rides just ahead of the camera, on a layer of its own
+    const veil = placed(new THREE.PlaneGeometry(2, 2), -0.2);
+    veil.layers.set(2);
+    const wall = (): THREE.Mesh => placed(new THREE.PlaneGeometry(20, 20), -8);
+    expect(ahead(veil, wall())).toBeCloseTo(8, 6);
+
+    // a detailed thing shrunk to a tenth, in front of a wall that was looked at first
+    const small = placed(new THREE.SphereGeometry(10, 24, 16), -5);
+    small.scale.setScalar(0.1);
+    expect(ahead(wall(), small)).toBeCloseTo(4, 6);
   });
 
   it('matches THREE.Raycaster across transforms, non-uniform/negative scale, multi-material, and hollow boxes', () => {

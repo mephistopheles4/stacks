@@ -12,8 +12,8 @@ function fakeFolder() {
       const entry: { title: string; press: () => unknown } = { title, press: () => undefined };
       buttons.push(entry);
       return {
-        on: (_: string, run: () => void) => {
-          entry.press = run;
+        on: (event: string, run: () => void) => {
+          if (event === 'click') entry.press = run;
         },
       };
     },
@@ -70,6 +70,20 @@ describe('the page-mode instrument, with rooms', () => {
     expect(titles).toContain('Room: Test room');
     buttons.find((b) => b.title === 'Room: Test room')?.press();
     expect(open).toHaveBeenCalledExactlyOnceWith('?debug&room=test-room');
+  });
+
+  it('opens the page each button names, with the rest of the address kept', () => {
+    const { folder, buttons } = fakeFolder();
+    const open = vi.fn();
+    modeSwitch(sources({ open, search: () => '?debug&books=3' })).mount(folder);
+    for (const button of buttons) button.press();
+    const opened = open.mock.calls.map(([search]) => new URLSearchParams(search as string));
+    expect(opened.map((q) => [q.has('shelf'), q.has('solo')])).toEqual([
+      [false, false],
+      [true, false],
+      [false, true],
+    ]);
+    for (const q of opened) expect([q.has('debug'), q.get('books')]).toEqual([true, '3']);
   });
 
   it('shows the notice as read-only text, and nothing when there is none', () => {
