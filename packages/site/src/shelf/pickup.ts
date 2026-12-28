@@ -306,10 +306,12 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       left: (book) => {
         lift(book);
       },
-      landed: (book) => {
-        // Once per landing, from a click or a chat link alike: both reach here
-        // through the state machine (site-notices C29).
+      pickedUp: (book) => {
+        // From a click or a chat link alike: both reach here through the state
+        // machine (site-notices C29).
         trackBook('Book Picked Up', book.id);
+      },
+      landed: (book) => {
         // At rest, closed and cover-on: the pages are still hidden and the Open
         // button is the way in. Long Thoughts scroll once it is open.
         current.redrawShadows();

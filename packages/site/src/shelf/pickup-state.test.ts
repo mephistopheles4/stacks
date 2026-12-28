@@ -30,6 +30,8 @@ interface FakeTrack extends Track {
 function harness(options: { reduced?: boolean; deferPop?: boolean } = {}) {
   const tracks: FakeTrack[] = [];
   const log: string[] = [];
+  /** Each pick-up asked for, kept out of `log`: the event, not the motion. */
+  const pickUps: string[] = [];
   /** The history stack, as the page would see it: one state per entry. */
   const entries: (string | null)[] = [null];
   let index = 0;
@@ -113,6 +115,7 @@ function harness(options: { reduced?: boolean; deferPop?: boolean } = {}) {
       return track;
     },
     left: (book) => log.push(`left ${book}`),
+    pickedUp: (book) => pickUps.push(book),
     landed: (book) => log.push(`landed ${book}`),
     opening: (book) => log.push(`opening ${book}`),
     opened: (book) => log.push(`opened ${book}`),
@@ -178,6 +181,7 @@ function harness(options: { reduced?: boolean; deferPop?: boolean } = {}) {
     tracks,
     track,
     log,
+    pickUps,
     pressBack,
     pressForward,
     deliverPops,
@@ -835,5 +839,57 @@ describe('closing the open book again (#553)', () => {
     expect(h.track('a').at).toBe(0);
     expect(h.log).toContain('settled a');
     expect(h.state.holding()).toBeUndefined();
+  });
+});
+
+describe('counting a pick-up', () => {
+  it.each([{ reduced: false }, { reduced: true }])(
+    'counts one pick-up however often the book is opened and closed (reduced motion: $reduced)',
+    ({ reduced }) => {
+      const h = harness({ reduced });
+      h.state.select('a');
+      if (!reduced) h.track('a').land();
+      expect(h.pickUps).toEqual(['a']);
+
+      for (let round = 0; round < 2; round += 1) {
+        expect(h.state.open()).toBe(true);
+        if (!reduced) h.track('a').openUp();
+        expect(h.state.close()).toBe(true);
+        if (!reduced) h.track('a').closeDown();
+        expect(h.state.closed()).toBe(true);
+      }
+
+      expect(h.pickUps).toEqual(['a']);
+    },
+  );
+
+  it('counts again once the book has been back on the shelf', () => {
+    const h = harness();
+    h.state.select('a');
+    h.track('a').land();
+    h.state.putBack();
+    h.track('a').returnHome();
+    h.state.select('a');
+    h.track('a').land();
+
+    expect(h.pickUps).toEqual(['a', 'a']);
+  });
+
+  it('does not count a book caught before it is back on the shelf', () => {
+    const h = harness();
+    h.state.select('a');
+    h.track('a').land();
+    // Caught before the reverse has moved, on the closed rest.
+    h.state.putBack();
+    h.state.select('a');
+    expect(h.state.closed()).toBe(true);
+    // Caught partway back.
+    h.state.putBack();
+    h.track('a').at = 0.3;
+    h.state.select('a');
+    h.track('a').land();
+    expect(h.state.closed()).toBe(true);
+
+    expect(h.pickUps).toEqual(['a']);
   });
 });
