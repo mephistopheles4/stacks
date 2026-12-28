@@ -6,7 +6,7 @@
 // switch's lights out, and <sheet>-none.png with all of them out (scriptorium/bake_switch.py). Light
 // adds up, so a texel's light is what cannot be switched off plus each switch's own part. This writes
 // each part as a share of the whole, <sheet>-<switch>.webp and <sheet>-rest.webp, sRGB-encoded, and
-// index.json. The page multiplies the room's sheet by (shares still lit) / (all the shares): exactly 1
+// index.json. A switch that gives a sheet nothing gets no picture. The page multiplies the room's sheet by (shares still lit) / (all the shares): exactly 1
 // with every light on, whatever the encoding lost.
 //
 // It prints how far that lands from the real all-out bake, in steps of 255.
@@ -63,7 +63,7 @@ for (const sheet of sheets) {
   const [on, none, ...offs] = await Promise.all(['on', 'none', ...switches].map(read));
   const parts = [none, ...offs.map((off) => on.map((v, i) => Math.max(0, v - off[i])))];
   const kept = [];
-  const names = {};
+  const names = { rest: '', shares: {} };
   for (const [k, id] of ['rest', ...switches].entries()) {
     const picture = Buffer.alloc(on.length);
     for (let i = 0; i < on.length; i++) {
@@ -72,13 +72,16 @@ for (const sheet of sheets) {
       const share = whole < 1e-5 ? (k === 0 ? 1 : 0) : parts[k][i] / whole;
       picture[i] = Math.round(255 * srgb(share));
     }
+    // less than one step of 255 everywhere: this switch gives the sheet nothing
+    if (k > 0 && !picture.some((v) => v > 13)) continue;
     const name = `${sheet}-${id}.webp`;
     const file = path.join(to, name);
     await sharp(picture, { raw: { width: n, height: n, channels: 3 } })
       .webp({ quality: 80 })
       .toFile(file);
     total += fs.statSync(file).size;
-    names[id] = name;
+    if (k === 0) names.rest = name;
+    else names.shares[id] = name;
     kept.push(await sharp(file).removeAlpha().raw().toBuffer());
   }
   index[`bake/${sheet}.webp`] = names;

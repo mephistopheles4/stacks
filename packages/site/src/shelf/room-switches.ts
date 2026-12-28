@@ -17,6 +17,14 @@ export interface RoomSpot {
   readonly tip: Vec3;
   /** How near a tap has to be, in the screen's pixels: `TAP_RADIUS_PX` when it does not say. */
   readonly radius?: number;
+  /** How far in front of its middle its own surface may stand, in the room's units: a shade round a bulb. */
+  readonly depth?: number;
+}
+
+/** The faint light left for the books with every switch off, so they can still be read. */
+export interface RoomNight {
+  readonly colour: number;
+  readonly intensity: number;
 }
 
 export interface RoomSwitch {
@@ -47,6 +55,9 @@ export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwi
     { id: 'wall', label: 'Wall candle', flames: ['flame_7'] },
   ],
 };
+
+/** The rooms that have a night light. In a room with none, what cannot be switched off is all that is left. */
+export const ROOM_NIGHTS: Partial<Readonly<Record<keyof typeof ROOMS, RoomNight>>> = {};
 
 type Point = readonly [number, number];
 
@@ -99,6 +110,11 @@ export function liveShare(
     0,
   );
   return Math.max(0, 1 - gone);
+}
+
+/** How far up the night light is: only as every light goes out, so 0 while any is lit. */
+export function nightShare(outs: readonly number[]): number {
+  return outs.length === 0 ? 0 : Math.min(...outs);
 }
 
 /** How near the edge a light may be drawn before the room turns to it: 1 is the edge itself. */

@@ -33,7 +33,7 @@ import { BOOKCASE_STANDOFF } from './room-walk.ts';
 import { roomAssets, type LoadedRoom } from './room-assets.ts';
 import { type Clickables, mountClickables } from './room-clickables.ts';
 import { type RoomLights, type SharesIndex, mountRoomLights, sharesFolder } from './room-switch.ts';
-import { ROOM_SWITCHES } from './room-switches.ts';
+import { ROOM_NIGHTS, ROOM_SWITCHES } from './room-switches.ts';
 import {
   ABANDONED_ROWS,
   ABANDONED_SLOT,
@@ -1128,6 +1128,7 @@ function assembleShelf(
     const { ambient, key, fill, lamp } = lights;
     roomLights = mountRoomLights({
       switches: ROOM_SWITCHES[id as string as keyof typeof ROOM_SWITCHES],
+      night: ROOM_NIGHTS[id as string as keyof typeof ROOM_SWITCHES],
       group: loaded.group,
       camera,
       canvas,

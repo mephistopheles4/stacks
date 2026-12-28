@@ -9,7 +9,7 @@ const SWITCHES: readonly RoomSwitch[] = [
   { id: 'stand', label: 'Stand', flames: ['flame_1', 'flame_2'] },
 ];
 const INDEX: SharesIndex = {
-  'bake/rug.webp': { rest: 'rug-rest', desk: 'rug-desk', stand: 'rug-stand' },
+  'bake/rug.webp': { rest: 'rug-rest', shares: { desk: 'rug-desk', stand: 'rug-stand' } },
 };
 const SIDE = 400;
 
@@ -105,6 +105,22 @@ describe('a tap on a flame', () => {
   });
 });
 
+describe('a big thing', () => {
+  it('is not hidden by its own surface, as far in front as it says', () => {
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial());
+    shade.position.set(0, 2.5, 1);
+    group.add(shade);
+    group.updateMatrixWorld(true);
+    const spot = { foot: [0, 2, 0], tip: [0, 3, 0] } as const;
+    const seen = (depth: object): unknown =>
+      mount({
+        switches: [{ id: 's', label: 'S', flames: [], spots: [{ ...spot, ...depth }] }],
+      }).lights.clickables[0]?.hit(...screen(0, 2.5));
+    expect(seen({})).toBeUndefined();
+    expect(seen({ depth: 1.5 })).toBeDefined();
+  });
+});
+
 describe('a switch', () => {
   it('fetches nothing until the first use, and then each picture once', async () => {
     const loadIndex = vi.fn(() => Promise.resolve(INDEX));
@@ -172,6 +188,74 @@ describe('a switch', () => {
   });
 });
 
+describe('the night light', () => {
+  const night = { colour: 0x8899ff, intensity: 0.5 };
+  const ambient = (): number =>
+    group.children.find((c) => c instanceof THREE.AmbientLight)?.intensity ?? NaN;
+
+  it('comes up only once every light is out', async () => {
+    const { lights, desk, stand } = mount({ night });
+    desk.act();
+    await settle();
+    run(lights, 0);
+    expect(ambient()).toBe(0);
+    stand.act();
+    run(lights, 5000);
+    expect(ambient()).toBeCloseTo(0.5);
+    lights.dispose();
+    expect(ambient()).toBeNaN();
+  });
+
+  it('takes its picture and its scale from the index', async () => {
+    const index: SharesIndex = {
+      'bake/rug.webp': { rest: 'r', shares: {}, night: { picture: 'n', scale: 3 } },
+    };
+    const { lights, desk, loadPicture } = mount({ night, loadIndex: () => Promise.resolve(index) });
+    desk.act();
+    await settle();
+    expect(loadPicture.mock.calls.flat().sort()).toEqual(['n', 'r']);
+    expect(lights.sheet('bake/rug.webp')?.nightScale.value).toBe(3);
+  });
+});
+
+describe('the index', () => {
+  const use = async (index: SharesIndex) => {
+    const made = mount({ loadIndex: () => Promise.resolve(index) });
+    made.desk.act();
+    await settle();
+    run(made.lights, 0);
+    return made;
+  };
+
+  it('may leave out a switch that gives a sheet nothing', async () => {
+    const { warn, loadPicture } = await use({
+      'bake/rug.webp': { rest: 'r', shares: { desk: 'd' } },
+    });
+    expect(warn).not.toHaveBeenCalled();
+    expect(loadPicture).toHaveBeenCalledTimes(2);
+    expect(lamp.intensity).toBeCloseTo(2);
+  });
+
+  it.each([
+    ['a sheet it does not name', {}],
+    [
+      'a share for a switch the room has not',
+      { 'bake/rug.webp': { rest: 'r', shares: { x: 'x' } } },
+    ],
+  ])('leaves the room lit, and says so, on %s', async (_what, index) => {
+    const { warn } = await use(index);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(lamp.intensity).toBe(8);
+  });
+
+  it('names a piece by its light sheet, ahead of its colour', () => {
+    rug.userData['lightmap'] = 'light/rug.webp';
+    const { lights } = mount();
+    expect(lights.sheet('light/rug.webp')).toBeDefined();
+    expect(lights.sheet('bake/rug.webp')).toBeUndefined();
+  });
+});
+
 describe('the shader', () => {
   it('finds both places three compiles it into', () => {
     const { lights } = mount();
@@ -181,7 +265,7 @@ describe('the shader', () => {
       fragmentShader: THREE.ShaderLib.basic.fragmentShader,
     };
     rug.material.onBeforeCompile(shader as never, undefined as never);
-    const { declare, apply } = sharesShader(SWITCHES.length);
+    const { declare, apply } = sharesShader(SWITCHES.length, 'map');
     expect(shader.fragmentShader).toContain(declare);
     expect(shader.fragmentShader).toContain(apply);
     lights.dispose();
