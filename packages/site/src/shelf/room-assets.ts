@@ -46,6 +46,8 @@ interface PieceExtras {
 /** The names of the empties the page reads. Everything else without a mesh is left alone. */
 const EMPTY_NAME = /^(slot_|view_open$|bounds_(min|max)$|live_)/;
 
+const LET_GO = 'the room was let go of';
+
 export interface AssetOptions {
   readonly id: RoomId;
   /** The entry the id was found on: the page fetches this room's GLB and no other room's file. */
@@ -57,17 +59,18 @@ export interface AssetOptions {
 }
 
 export function roomAssets(options: AssetOptions): RoomSource<LoadedRoom> {
-  return { prepare: (report) => prepare(options, report) };
+  return { prepare: (report, over) => prepare(options, report, over) };
 }
 
 async function prepare(
   options: AssetOptions,
   report: (state: Partial<LoadState>) => void,
+  over: AbortSignal,
 ): Promise<LoadedRoom> {
-  const { id, entry, renderer, search, warn } = options;
+  const { id, entry, renderer, search } = options;
   const folder = roomFolder(id);
   const url = roomGlbUrl(id, entry);
-  const buffer = await download(url, (loaded, total) => {
+  const buffer = await download(url, over, (loaded, total) => {
     report({ glbLoaded: loaded, glbTotal: total });
   });
   report({ glbDone: true });
@@ -98,12 +101,23 @@ async function prepare(
   const data = readRoomData(empties);
 
   // ---- textures: one codec for the page load, WebP behind KTX2 -----------------------------------
+  // A room let go of wants nothing more. Its KTX2 loader rejects every load still in flight, which
+  // reads as KTX2 failing: without this the page would fetch the WebP set for a room nobody sees,
+  // often on a device that has just lost its graphics context.
+  let disposed = false;
+  const gone = (): boolean => disposed || over.aborted;
+  const warn = (message: string): void => {
+    if (!gone()) options.warn(message);
+  };
+  if (gone()) throw new Error(LET_GO);
+
   const manager = new THREE.LoadingManager();
   const session = codecSession(chooseCodec(search), warn);
   const webp = new THREE.TextureLoader(manager);
   let ktx: ReturnType<typeof ktx2Textures> | undefined;
   const picture = (from: string, path: string): Promise<THREE.Texture> =>
     loadWithFallback<THREE.Texture>(session, (codec) => {
+      if (gone()) return Promise.reject(new Error(LET_GO));
       if (codec === 'webp') return webp.loadAsync(from + path);
       ktx ??= ktx2Textures(manager, renderer);
       return ktx.load(`${from}ktx-etc1s/${path.replace(/\.webp$/, '.ktx2')}`);
@@ -122,10 +136,18 @@ async function prepare(
 
   // The screen lifts once every texture is ON the room, not once its file has arrived: a KTX2 file
   // still has to go through the transcoder's worker.
+  let missing = 0;
   let resolveSettled: () => void = () => undefined;
   const settled = new Promise<void>((resolve) => {
     resolveSettled = resolve;
+  }).then(() => {
+    // One texture that fails leaves a plain patch. When most fail, as when the network goes once the
+    // GLB is in, the room is blank white surfaces, and the plain shelf is the better page.
+    const { asked } = settler.counts();
+    if (missing * 2 <= asked || gone()) return;
+    throw new Error(`only ${String(asked - missing)} of its ${String(asked)} textures loaded`);
   });
+  settled.catch(() => undefined); // nobody may be waiting when it fails
   const settler = createSettler(resolveSettled);
   type Slot = 'map' | 'lightMap' | 'aoMap';
   const texture = (
@@ -150,6 +172,7 @@ async function prepare(
         },
         () => {
           // A texture that fails counts as settled, and says which.
+          missing += 1;
           warn(`room: the texture ${path} did not load`);
         },
       )
@@ -229,6 +252,8 @@ async function prepare(
     codec: () => session.codec(),
     settled,
     dispose: () => {
+      disposed = true;
+      manager.abort(); // the KTX2 files still on their way or waiting for a connection
       ktx?.dispose();
       group.removeFromParent();
       group.traverse((node) => {
@@ -255,11 +280,12 @@ function describe(error: unknown): string {
 /** The GLB, its bytes counted as they arrive; `total` is 0 when the server sends no length. */
 async function download(
   url: string,
+  over: AbortSignal,
   onProgress: (loaded: number, total: number) => void,
 ): Promise<ArrayBuffer> {
   let response: Response;
   try {
-    response = await fetch(url);
+    response = await fetch(url, { signal: over });
   } catch (error) {
     throw new Error(`the GLB did not load (${describe(error)})`, { cause: error });
   }

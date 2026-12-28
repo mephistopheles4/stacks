@@ -108,6 +108,7 @@ describe('the picker', () => {
     });
     const select = host.querySelector('select');
     const label = select?.id === undefined ? null : host.querySelector(`label[for="${select.id}"]`);
+    expect(select?.id).not.toBe('');
     expect(label?.textContent).toBe('Room');
   });
 

@@ -160,10 +160,13 @@ window. So the type and the targets in
 lands on the screen, and a phone's page, marked `held-page-narrow`, is larger again. A
 gap parts what the reader did with the book from what the book is.
 
-Four lines never invent a fact or vanish by accident:
+Five lines never invent a fact or vanish by accident:
 
 - The reading line always leads with the status word, `read` included. Many books
   have no dates and no rating, and their line would otherwise be empty.
+- A book being read shows when it was started, never an earlier finish date. An
+  abandoned one shows its date without the word "finished". Ask the library's search
+  results follow the same rule.
 - The binding shows only when the note declares it. The shelf draws an undeclared
   one from a hash, and that guess must not read as a fact.
 - The formats owned show only when the note lists them, and never on a wishlist

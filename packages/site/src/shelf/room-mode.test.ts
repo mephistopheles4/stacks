@@ -383,6 +383,11 @@ describe('a room that lost its graphics context', () => {
     expect(startingRoom(left, store, TEST_ROOMS)).toBe(DEFAULT_ROOM_ID);
   });
 
+  it.each(['null', '3', '[1]', '{'])('goes too when the debug link holds only %s', (value) => {
+    const { left, store } = lose(TEST, `?room=test-room&debug=${encodeURIComponent(value)}`);
+    expect(startingRoom(left, store, TEST_ROOMS)).toBe(DEFAULT_ROOM_ID);
+  });
+
   it('leaves the address and the store alone when it was the default room', () => {
     const { left, store } = lose(DEFAULT_ROOM_ID, '?room=reading-corner&debug');
     expect(left).toBe('?room=reading-corner&debug');

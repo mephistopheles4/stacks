@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   bookcaseBox,
   clampInto,
@@ -9,14 +9,16 @@ import {
   lightsPatch,
   pullIn,
   readRoomData,
+  type RoomData,
   RoomDataError,
+  type RoomLights,
   type RoomView,
   type Vec3,
 } from './room-data.ts';
 import { mainRowCount, ROOM_MIN_ROWS, SHELF } from './bookcase.ts';
 import { FOV } from './framing.ts';
 import { DEFAULT_ROOM_ID, roomEntry, roomGlbUrl, roomsListed, type RoomId } from './room-mode.ts';
-import { resolveSettings } from './shelf-settings.ts';
+import { DEFAULT_SETTINGS, resolveSettings } from './shelf-settings.ts';
 
 const vec = (p: { x: number; y: number; z: number }): Vec3 => [p.x, p.y, p.z];
 
@@ -112,7 +114,11 @@ describe.each(roomsListed())('the room $id, as committed', ({ id }) => {
 });
 
 describe('the committed room', () => {
-  const data = readRoomData(committedEmpties());
+  // Read before each test and not once for the file: a reader that throws fails tests, by name.
+  let data: RoomData;
+  beforeEach(() => {
+    data = readRoomData(committedEmpties());
+  });
 
   it('carries its camera, its box and its live lights in the GLB', () => {
     expect(data.view.position).toEqual([-3.904, 3.803, 12]);
@@ -163,22 +169,71 @@ describe('readRoomData refuses a room that is missing what the page needs', () =
     expect(readRoomData(without('live_lamp')).lights.lamp).toBeUndefined();
   });
 
-  it('with a light whose colour is not six hex digits', () => {
-    const bad = empties.map((e) =>
-      e.name === 'live_key' ? { ...e, userData: { ...e.userData, colour: 'ffc89' } } : e,
-    );
-    expect(() => readRoomData(bad)).toThrow('live_key');
+  /** The room with some of one empty's own values changed. */
+  const changed = (name: string, userData: Record<string, unknown>): Empty[] =>
+    empties.map((e) => (e.name === name ? { ...e, userData: { ...e.userData, ...userData } } : e));
+  const moved = (name: string, position: Vec3): Empty[] =>
+    empties.map((e) => (e.name === name ? { ...e, position } : e));
+
+  it.each(['ffc89', 'ffc8900', 'xffc890', 'gggggg', 0xffc890, undefined])(
+    'with a light whose colour is %j, not six hex digits',
+    (colour) => {
+      expect(() => readRoomData(changed('live_key', { colour }))).toThrow('live_key');
+    },
+  );
+
+  it.each([
+    ['intensity', -0.1],
+    ['intensity', NaN],
+    ['intensity', '2'],
+    ['of_height', 'half'],
+  ])('with a light whose %s is %j', (key, value) => {
+    expect(() => readRoomData(changed('live_key', { [key]: value }))).toThrow(key);
   });
 
-  it('with a box that has no room, or a camera outside it', () => {
-    const flat = empties.map((e) =>
-      e.name === 'bounds_max' ? { ...e, position: [9.4, 0.5, 18] as Vec3 } : e,
-    );
-    expect(() => readRoomData(flat)).toThrow('no room');
-    const out = empties.map((e) =>
-      e.name === 'view_open' ? { ...e, position: [30, 4, 14] as Vec3 } : e,
-    );
-    expect(() => readRoomData(out)).toThrow("outside the room's box");
+  it.each([
+    ['distance', 0],
+    ['decay', -1],
+  ])('with a lamp whose %s is %j', (key, value) => {
+    expect(() => readRoomData(changed('live_lamp', { [key]: value }))).toThrow(key);
+  });
+
+  it('but not with a light that is out, or a lamp that leaves its reach to three', () => {
+    const { key } = readRoomData(
+      changed('live_key', { intensity: 0, of_height: undefined }),
+    ).lights;
+    expect(key).toMatchObject({ intensity: 0, ofHeight: 0 });
+    const plain = changed('live_lamp', { distance: undefined, decay: undefined });
+    expect(readRoomData(plain).lights.lamp).toMatchObject({
+      distance: undefined,
+      decay: undefined,
+    });
+  });
+
+  it.each([undefined, 'here', [1, 2], [1, 2, 3, 4], [1, NaN, 3], [1, 2, '3']])(
+    'with a camera that looks at %j',
+    (target) => {
+      expect(() => readRoomData(changed('view_open', { target }))).toThrow('target');
+    },
+  );
+
+  it.each(['span', 'height', 'aspect'])('with a view whose %s is nothing', (key) => {
+    expect(() => readRoomData(changed('view_open', { [key]: 0 }))).toThrow(key);
+    expect(() => readRoomData(changed('view_open', { [key]: undefined }))).toThrow(key);
+  });
+
+  it.each([0, 1, 2])('with a box that has no room, or a camera outside it, on axis %i', (axis) => {
+    const { bounds, view: open } = readRoomData(empties);
+    const at = (from: Vec3, value: number): Vec3 =>
+      from.map((v, i) => (i === axis ? value : v)) as unknown as Vec3;
+    const min = bounds.min[axis] ?? NaN;
+    const max = bounds.max[axis] ?? NaN;
+    expect(() => readRoomData(moved('bounds_max', at(bounds.max, min)))).toThrow('no room');
+    for (const past of [min - 1, max + 1]) {
+      expect(() => readRoomData(moved('view_open', at(open.position, past)))).toThrow(
+        "outside the room's box",
+      );
+    }
   });
 
   it.each([0, -40, 180, '47'])('with a lens of %j degrees, which no camera has', (fov) => {
@@ -219,7 +274,10 @@ describe('clampInto', () => {
 });
 
 describe('the room’s bookcase is never smaller than the one its shadow was baked from (#620)', () => {
-  const caster = readRoomData(committedEmpties()).slots.slot_bookcase?.extras ?? {};
+  let caster: Readonly<Record<string, unknown>>;
+  beforeEach(() => {
+    caster = readRoomData(committedEmpties()).slots.slot_bookcase?.extras ?? {};
+  });
 
   it('stands at the baked caster’s height, however small the library', () => {
     expect(caster.caster_rows).toBe(ROOM_MIN_ROWS);
@@ -241,6 +299,26 @@ describe('the room’s bookcase is never smaller than the one its shadow was bak
     expect(space?.min[2]).toBeCloseTo(-SHELF.depth / 2, 9);
     expect(space?.max[0]).toBeCloseTo((SHELF.width + SHELF.sideThickness * 2) / 2, 9);
     expect(bookcaseBox(undefined, 4, 0.3)).toBeUndefined();
+  });
+
+  it('keeps that space round a case that stands anywhere, with the margin outside it', () => {
+    const extras = { caster_width: 4, caster_depth: 2 };
+    expect(bookcaseBox({ position: [10, 1, 20], rotationY: 0, extras }, 6, 0.5)).toEqual({
+      min: [7.5, 1, 18.5],
+      max: [12.5, 7.5, 21.5],
+    });
+  });
+
+  it.each([
+    { caster_depth: 2 },
+    { caster_width: 4 },
+    { caster_width: 'wide', caster_depth: 2 },
+    { caster_width: 0, caster_depth: 2 },
+    { caster_width: 4, caster_depth: 0 },
+    { caster_width: -4, caster_depth: 2 },
+    { caster_width: 4, caster_depth: -2 },
+  ])('keeps none for a slot that says %j, rather than a box of no numbers', (extras) => {
+    expect(bookcaseBox({ position: [0, 0, 0], rotationY: 0, extras }, 6, 0.5)).toBeUndefined();
   });
 
   it('still grows past the minimum with the library, one empty shelf ahead', () => {
@@ -304,6 +382,10 @@ describe('pullIn (#620)', () => {
     const held = pullIn(closed, close, wish, 1.5);
     expect(dist(without)).toBeCloseTo(1.118, 3);
     expect(dist(held)).toBeGreaterThan(dist(without) + 0.2);
+    // 1.5 along the line, and then the box
+    const along = 1.5 / dist(wish);
+    expect(held[0]).toBeCloseTo(close[0] + (wish[0] - close[0]) * along, 9);
+    expect(held[2]).toBe(closed.min[2]);
     expect(contains(closed, held)).toBe(true);
   });
 
@@ -333,6 +415,18 @@ describe('frameRoom', () => {
     );
     expect(shown(wide)).toBeCloseTo(shown(view), 9);
   });
+
+  it.each([0.46, 0.99, 1.5, 16 / 9, 3])(
+    'shows all of the framed view, and no more than it needs, at a window of %d',
+    (aspect) => {
+      const { distance } = frameRoom(aspect, view, box);
+      const tall = 2 * distance * Math.tan((view.fov / 2) * (Math.PI / 180));
+      const wide = tall * Math.max(aspect, view.aspect);
+      expect(tall).toBeGreaterThanOrEqual(view.height - 1e-9);
+      expect(wide).toBeGreaterThanOrEqual(view.span - 1e-9);
+      expect(Math.min(tall / view.height, wide / view.span)).toBeCloseTo(1, 9);
+    },
+  );
 
   it('comes in on a wide window, until the room fills its height', () => {
     const square = frameRoom(0.99, view, box);
@@ -373,7 +467,10 @@ describe('frameRoom', () => {
 });
 
 describe('lightsPatch', () => {
-  const lights = readRoomData(committedEmpties()).lights;
+  let lights: RoomLights;
+  beforeEach(() => {
+    lights = readRoomData(committedEmpties()).lights;
+  });
 
   it('puts the room’s lights into the settings the panel shows', () => {
     const settings = resolveSettings(lightsPatch(lights, 0x0d0b09));
@@ -383,6 +480,21 @@ describe('lightsPatch', () => {
     expect(settings.lighting.key.position.y).toEqual({ ofHeight: 0.5, plus: 4.6 });
     expect(settings.lighting.ambient.intensity).toBe(0.28);
     expect(settings.lighting.lamp.distance).toBe(18);
+    expect(settings.lighting.fill).toMatchObject({
+      colour: lights.fill.colour,
+      intensity: lights.fill.intensity,
+    });
+  });
+
+  it('gives a lamp the reach it names, and leaves one that names none the shelf’s own', () => {
+    const named = { ...lights.fill, distance: 7, decay: 1.25 };
+    expect(resolveSettings(lightsPatch({ ...lights, lamp: named }, 0)).lighting.lamp).toMatchObject(
+      { distance: 7, decay: 1.25 },
+    );
+    const lamp = { ...lights.fill, distance: undefined, decay: undefined };
+    const { lighting } = resolveSettings(lightsPatch({ ...lights, lamp }, 0));
+    expect(lighting.lamp.distance).toBe(DEFAULT_SETTINGS.lighting.lamp.distance);
+    expect(lighting.lamp.decay).toBe(DEFAULT_SETTINGS.lighting.lamp.decay);
   });
 
   it('puts the shelf’s own lamp out in a room that has none', () => {

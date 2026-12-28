@@ -32,7 +32,17 @@ describe('which marks a book gets', () => {
   it('falls back to the OLID for a book with no ISBN', () => {
     const links = providerLinks(book({ openLibraryOlid: 'OL26445570M' }));
 
-    expect(links[0]?.href).toBe('https://openlibrary.org/books/OL26445570M');
+    expect(links[0]).toEqual({
+      kind: 'open-library',
+      href: 'https://openlibrary.org/books/OL26445570M',
+      name: 'Open Library',
+    });
+  });
+
+  it('sends Google’s mark to the volume the note names', () => {
+    expect(providerLinks(book({ googleVolumeId: 'madeUp_Vol-1' }))[0]?.href).toBe(
+      'https://books.google.com/books?id=madeUp_Vol-1',
+    );
   });
 
   it('builds Apple region-free', () => {

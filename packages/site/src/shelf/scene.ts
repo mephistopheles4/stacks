@@ -2984,7 +2984,9 @@ function applyLive(
   }
 
   // All five are decided while the scene is built, so they are measured against
-  // what it was built with and stay outstanding until it is built again.
+  // what it was built with and stay outstanding until it is built again. The map
+  // size above all: set live, without disposing `shadow.map` and nulling it, three
+  // keeps the old target and the shadow disappears rather than getting coarser.
   standing(needsRebuild, 'shadow map size', mountedWith.shadows.mapSize, next.shadows.mapSize);
   standing(needsRebuild, 'shadow casters', mountedWith.shadows.casters, next.shadows.casters);
   standing(needsRebuild, 'shadow receivers', mountedWith.shadows.receivers, next.shadows.receivers);
