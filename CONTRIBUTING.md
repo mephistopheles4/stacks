@@ -126,9 +126,9 @@ because reconstructing it weeks later is the decay this repo keeps cataloguing.
 **Log decisions in the same commit.** When you decide something the docs leave
 open, and it is hard to reverse, surprising without context, and a real
 trade-off, it goes in [`docs/adr/`](docs/adr/) in the commit that makes the decision, with the *why*.
-Not the next commit. Records are append-only: a decision that turned out wrong
-earns a new record saying so, and the correction is usually the more useful
-half. A lesson about a gate goes to [`docs/gates.md`](docs/gates.md) instead.
+Not the next commit. A record says only what holds now: edit it when part of it
+changes, and delete it when it is replaced, by
+[these steps](docs/adr/README.md#when-a-decision-changes). A lesson about a gate goes to [`docs/gates.md`](docs/gates.md) instead.
 
 **Do not batch.** One green gate, one commit, one paragraph explaining what
 changed and why. Commit messages here carry reasoning, not summaries — read the

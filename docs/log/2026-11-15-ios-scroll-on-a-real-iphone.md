@@ -32,7 +32,7 @@ budget, and none had room for this change. What was cut, as it stood:
 - `docs/spec/README.md`, the row for "New specs live on their issues", its last
   sentence: "Six files change and no gate does: `AGENTS.md` step 6, the tracker
   doc's new Specs section, a row in `gates.md`'s not-gated table, this paragraph
-  and row, and [ADR-0145](../adr/0145-new-specs-live-on-their-issues.md) with its
+  and row, and [ADR-0145](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0145-new-specs-live-on-their-issues.md) with its
   row in `docs/adr/README.md`".
 - `docs/spec/README.md`, the O'Reilly row: "and the inert O'Reilly names in the
   metadata layer stay unexercised", after "`oreilly_ourn` and `cover_source:

@@ -4,7 +4,7 @@
 
 ## The question
 
-Does the room feel better on a phone with `OrbitControls` as it ships than with the custom gesture layer that [ADR-0185](../adr/0185-two-fingers-pan-the-room-and-a-pinch-or-a-pan-is-decided-once-per-touch.md) and [ADR-0188](../adr/0188-one-finger-turns-the-room-the-other-way-from-a-mouse.md) record? The two costs the issue named: the two-finger pan lagged, because it ran through a queue that eased 25% a frame, and the one-finger turn was flipped.
+Does the room feel better on a phone with `OrbitControls` as it ships than with the custom gesture layer that [ADR-0185](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0185-two-fingers-pan-the-room-and-a-pinch-or-a-pan-is-decided-once-per-touch.md) and [ADR-0188](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0188-one-finger-turns-the-room-the-other-way-from-a-mouse.md) record? The two costs the issue named: the two-finger pan lagged, because it ran through a queue that eased 25% a frame, and the one-finger turn was flipped.
 
 ## The run
 

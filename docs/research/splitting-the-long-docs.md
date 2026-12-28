@@ -356,7 +356,7 @@ every commit; nothing in that record constrains it.
 ## What happened
 
 The `progress.md` half was built, with the link gate first. See
-[ADR-0040](../adr/0040-the-log-is-one-file-per-episode.md) for the decision and
+[ADR-0040](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0040-the-log-is-one-file-per-episode.md) for the decision and
 `docs/gates.md` row **G29** for what the gate cost and caught — including a
 false positive it raised against *this file*, which is why inline code is now
 blanked before links are extracted.
