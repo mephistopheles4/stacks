@@ -543,7 +543,6 @@ describe('the lights of a room (STACKS-59)', () => {
     });
     const page = listeningCanvas();
     Object.assign(window, {
-      location: { search: '' },
       matchMedia: () => ({ matches: false }),
     });
     const hint = { textContent: OLD_HINT };

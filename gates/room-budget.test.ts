@@ -12,8 +12,8 @@
  *
  * The files a room fetches are the GLB plus every image its extras name: the
  * WebP set as named, and the KTX2 set at `ktx-etc1s/<same path>.ktx2`. A room's light pictures
- * (`public/room-lights/<room>/`, STACKS-59) count too, though only a visitor who uses a switch
- * fetches them. So do the files of a globe that turns (`public/room-globe/<room>/`, STACKS-63),
+ * (`public/room-lights/<room>/`, STACKS-59) count too, though they are fetched only once
+ * somebody is about to use a switch. So do the files of a globe that turns (`public/room-globe/<room>/`, STACKS-63),
  * the same with either set.
  *
  * ⚠️ **MB is decimal here and MiB is binary**.
