@@ -19,7 +19,8 @@ import type { FallbackState } from './shadow-fallback.ts';
  * Three members of the DOM and no shim: the host's `querySelector` and
  * `append`, the document's `createElement`, and the canvas's inline style. What
  * none of this can show is Chrome painting a lost canvas white — that is the
- * phone's, and G60's refused case holds the page's half of it in a browser.
+ * phone's, and the page's half has had no check in a browser since G60 retired
+ * (#618).
  */
 
 interface FakeNotice {
@@ -263,8 +264,7 @@ describe('a mount that threw', () => {
     );
 
     expect(mountFailed(refused, log)).toBe(UNAVAILABLE_MESSAGE);
-    // three has logged its own line already, and G60's `refused` case allows
-    // that line and no other.
+    // three has logged its own line already, so a second would repeat it.
     expect(log).not.toHaveBeenCalled();
   });
 

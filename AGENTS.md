@@ -15,9 +15,9 @@ A local-first reading tracker where the notes vault IS the database. A CLI (`sta
 3. `docs/library-brief.md` — full product spec. Read before starting any phase.
 4. `docs/gates.md` — the invariant scoreboard: which rule each gate protects, and
    which rules are still protected by nothing.
-5. `docs/notes-on-the-shelf.md` — the design for public/private notes (the
-   `## Thoughts` extractor) and for picking a book up in place of the card; read
-   it before changing invariant 2, the publisher, or the cover cap.
+5. `docs/spec/picked-up-book/02-design-patterns.md` — how a note's `## Thoughts`
+   reaches the page and how a book is picked up; read it before changing
+   invariant 2, the publisher, or the cover cap.
 6. **The spec of your change** — a Linear document on its issue
    ([how it is created, approved and whose counts](docs/agents/issue-tracker.md#specs)).
    [`docs/spec/README.md`](docs/spec/README.md) lists the documents that say how
@@ -402,4 +402,4 @@ Where a new note belongs:
 | a fact about the environment it runs in | [`docs/commands.md`](docs/commands.md#environment-findings) |
 | none of those | a commit message |
 
-Records are append-only: a decision that turned out wrong earns a **new** record saying so, not an edit to the old one, and a new record can be three sentences. If your output contradicts an existing record, surface it (*"Contradicts ADR-0013 on re-hosting cover art, but worth reopening because…"*) rather than silently overriding it.
+A record says only what holds now: a change edits it in place, and a replaced one is deleted once what still holds has moved ([how](docs/adr/README.md#when-a-decision-changes)). A new record can be three sentences. If your output contradicts an existing record, surface it (*"Contradicts ADR-0013 on re-hosting cover art, but worth reopening because…"*) rather than silently overriding it.

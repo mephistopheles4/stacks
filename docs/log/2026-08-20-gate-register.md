@@ -2020,7 +2020,7 @@ than by line, and given no total**: the decay block above cites `:4-5` and
 `:165`, which the same commit moved, and the sweep was counted twice before
 landing and was short both times. `git grep -n -iE "astro check|@astrojs/check|not typechecked|cannot run under"`
 is the artifact; a number here would be the third one to go stale. See
-[ADR-0077](../adr/0077-astro-check-is-the-checker-for-astro-files.md)
+[ADR-0077](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0077-astro-check-is-the-checker-for-astro-files.md)
 and the `### G50 — \`astro-types\`` entry, whose own **Decay** verdict is this
 one's successor: the same shape of claim, this time asserted by a clause that
 reads the compiler pin.
@@ -3439,7 +3439,7 @@ in the band.
 
 **2026-10-09 — reworded for picking a book up** ([#413](https://github.com/mephistopheles4/stacks/issues/413)). The card retired, and the row's checks moved onto the held page under spec §3.5's fates, with `location.href` unchanged and §3.6's open spread added; `checkSheet` retired with the sheet. The judging moved into `scripts/lib/pickup-gate.ts`, so every clause is planted in its spec rather than once by hand. **Observed red in the browser** with four faults planted at once and reverted after: the address carrying the book (`location.href changed on pickup`), the pages shown before the fade (`the pages were not hidden by visibility before the cover opened`), and the board resting at 165°, which reddened every one of the six measured spreads on its angle, its tilt to the camera and the left page's projected size. ⚠️ **The second pickup goes through the shelf's hook, not a click**: with a book held, the open spread covers most books' aim points, and the first run's aimed click failed for that reason alone. The click path is the first pickup's. Disposition of the rewording: `gated`.
 
-**2026-10-10 — reworked for examining the held book** ([#418](https://github.com/mephistopheles4/stacks/issues/418), [ADR-0109](../adr/0109-the-held-book-is-examined-in-3d.md)). `checkViewer` now reads the view that closes the held book and turns it: the front board at 0° ±0.5° from the scene replaces the image's width, and turning, the exits, focus, reduced motion, nothing fetched, a book with no cover and the emptied hand are added. **Observed red in the browser** by planting faults in the build and reverting each: the Escape guard removed, no focus return, the closing tween off, a cut that leaves the dialog open, a static dialog name, a drag that turns nothing. ⚠️ **Two lessons the planting and the move-4 review taught.** The turning and emptied-hand readings were taken from whichever book was reported first, so a book picked second hid a failure; they are carried from the book that ran them. And the shelf-copy clause read a flag that is true for any book with no held copy, so a cover that was blank would pass: `cover` is now read off the material's texture, `none` when it carries none. Disposition of the rework: `gated`.
+**2026-10-10 — reworked for examining the held book** ([#418](https://github.com/mephistopheles4/stacks/issues/418), [ADR-0109](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0109-the-held-book-is-examined-in-3d.md)). `checkViewer` now reads the view that closes the held book and turns it: the front board at 0° ±0.5° from the scene replaces the image's width, and turning, the exits, focus, reduced motion, nothing fetched, a book with no cover and the emptied hand are added. **Observed red in the browser** by planting faults in the build and reverting each: the Escape guard removed, no focus return, the closing tween off, a cut that leaves the dialog open, a static dialog name, a drag that turns nothing. ⚠️ **Two lessons the planting and the move-4 review taught.** The turning and emptied-hand readings were taken from whichever book was reported first, so a book picked second hid a failure; they are carried from the book that ran them. And the shelf-copy clause read a flag that is true for any book with no held copy, so a cover that was blank would pass: `cover` is now read off the material's texture, `none` when it carries none. Disposition of the rework: `gated`.
 
 ---
 
@@ -5118,7 +5118,7 @@ both are given.
   about third-party software at a version, which is the exact shape that put
   **G7** on the flagged side at the decay re-read. `@astrojs/check@0.9.10`
   declares `peerDependencies: { typescript: '^5.0.0 || ^6.0.0' }`, and
-  [ADR-0066](../adr/0066-typescript-6-until-7-1.md)'s revisit condition is
+  [ADR-0066](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0066-typescript-6-until-7-1.md)'s revisit condition is
   TypeScript **7.1** — so the decision that is *already scheduled* un-runs this
   gate unless the checker widens first. **Unlike G7's version of this problem,
   the claim is asserted rather than written down**: clause 4 reads the pin and
@@ -5168,7 +5168,7 @@ checker's verdict is unassertable from here and the compiler pin that makes it
 run is scheduled to move.
 
 **Named remedy for the decay verdict (not built):** when
-[ADR-0066](../adr/0066-typescript-6-until-7-1.md)'s revisit happens, the peer range
+[ADR-0066](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0066-typescript-6-until-7-1.md)'s revisit happens, the peer range
 of the *installed* `@astrojs/check` is readable from `pnpm-lock.yaml` and could
 be asserted against the pin, rather than the range being restated in this gate
 where it can go stale. Declined today because a lockfile read is a fifth clause

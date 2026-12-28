@@ -109,10 +109,9 @@
   // --- reason first. Findings are counts over this tree at 0.23.2.
 
   // 1540 findings, 76% of everything this tool reports here, and no auto-fix at
-  // any limit. The longest Markdown line is 2048 characters and it is a table
-  // row in docs/adr/0016-painted-shadows.md; docs/gates.md has one at 2025. A
-  // table row does not wrap, so no limit rescues it. The refusal is recorded in
-  // docs/gates.md's *Not gated, deliberately*.
+  // any limit. The two longest Markdown lines are table rows in docs/gates.md,
+  // and a table row does not wrap, so no limit rescues it. The refusal is recorded
+  // in docs/gates.md's *Not gated, deliberately*.
   "MD013": false,
 
   // 11 findings, **11 of 11 false positives**. Every one is a paragraph opening
