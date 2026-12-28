@@ -80,6 +80,16 @@ const DOCUMENTED_FLAG = /`(--[a-z][a-z-]*)`/;
 /** `## ` headings in `docs/commands.md`, each naming the command it explains. */
 const COMMAND_HEADING = /^## (`pnpm [^`\n]+`[^\n]*)$/gm;
 
+/** Every touch of `process.argv` in `source`, and how many are a literal flag test. */
+function argvUse(source: string): { readonly reads: number; readonly flagTests: number } {
+  // Counted rather than extracted, because `extractAll` deduplicates and the
+  // question is whether *every* mention is accounted for.
+  return {
+    reads: [...source.matchAll(/process\.argv/g)].length,
+    flagTests: [...source.matchAll(new RegExp(ARGV_FLAG.source, 'g'))].length,
+  };
+}
+
 function flagsRead(): string[] {
   return extractAll(codeOf(DEPLOY_SCRIPT), ARGV_FLAG);
 }
@@ -140,19 +150,29 @@ describe('G45 — the deploy flag roster', () => {
     // an options object parsed once would each add a flag the two checks above
     // would never learn about — an undocumented flag on the publish path, which
     // is the entire defect, arriving through the gate written for it.
-    //
-    // Counted rather than extracted, because `extractAll` deduplicates and the
-    // question here is whether *every* mention is accounted for.
-    const source = codeOf(DEPLOY_SCRIPT);
-    const reads = [...source.matchAll(/process\.argv/g)].length;
-    const roster = [...source.matchAll(new RegExp(ARGV_FLAG.source, 'g'))].length;
+    const { reads, flagTests } = argvUse(codeOf(DEPLOY_SCRIPT));
 
     expect(
-      roster,
+      flagTests,
       `${DEPLOY_SCRIPT} touches process.argv ${String(reads)} time(s) and only ` +
-        `${String(roster)} of those is a literal --flag test. The rest are invisible to ` +
+        `${String(flagTests)} of those is a literal --flag test. The rest are invisible to ` +
         'this gate, so a flag read that way is undocumented by construction',
     ).toBe(reads);
+  });
+
+  it('reads a flag test in either quote form', () => {
+    const planted = `process.argv.includes('--dry-run'); process.argv.includes("--any-branch");`;
+
+    expect(extractAll(planted, ARGV_FLAG)).toEqual(['--any-branch', '--dry-run']);
+    expect(argvUse(planted)).toEqual({ reads: 2, flagTests: 2 });
+  });
+
+  it.each([
+    'const args = process.argv.slice(2);',
+    "const fast = process.argv[2] === '--fast';",
+    'const fast = process.argv.includes(FAST);',
+  ])('counts `%s` as a read it cannot name', (line) => {
+    expect(argvUse(line)).toEqual({ reads: 1, flagTests: 0 });
   });
 
   it('reads every flag the deploy sections document', () => {
