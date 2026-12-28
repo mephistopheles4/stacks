@@ -33,9 +33,10 @@ import type { BookRecord } from '../packages/core/src/types.ts';
  *
  * Deliberately not a realistic book: a record with a gap in it proves nothing
  * about the key that was missing, and this gate's whole job is to notice a key
- * nobody wired up.
+ * nobody wired up. `Required` is what keeps it full: a new optional field that
+ * is missing here fails `pnpm typecheck`.
  */
-const FULL: BookRecord = {
+const FULL: Required<BookRecord> = {
   sourcePath: 'Library/a-book.md',
   title: 'A Book',
   author: 'An Author',
