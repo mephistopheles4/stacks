@@ -71,7 +71,7 @@ export function mainCheckout(): string | undefined {
  *
  * Hand-rolled rather than pulling in dotenv: this reads `KEY=VALUE`, ignores
  * comments and blanks, strips one layer of quotes, and that is the whole
- * requirement. CLAUDE.md asks for zero-dep solutions to small utilities.
+ * requirement. AGENTS.md asks for zero-dep solutions to small utilities.
  *
  * A real environment variable always wins — the file is a default, not an
  * override, so `STACKS_VAULT=... pnpm stacks build` still does what it says.
