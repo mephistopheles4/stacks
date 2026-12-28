@@ -6,11 +6,10 @@
  * step, and a case with no captured responses fails loudly in the gate rather
  * than passing over nothing.
  *
- * Every entry is a **real book from the owner's vault** with a real answer,
- * taken from issue #63. The terms are exactly what `enrich` builds — title,
- * subtitle and author run together — which matters: probing this bug with a
- * shorter query returns different rankings from Google and led the issue to
- * blame a filter that turned out to be innocent.
+ * It holds lookups whose right answer is known, both a book to find and a book
+ * to refuse, so a change to the matcher that breaks either one fails. The terms
+ * are exactly what `enrich` builds — title, subtitle and author run together —
+ * which matters: a shorter query gets different rankings from Google.
  */
 
 export interface RecallCase {

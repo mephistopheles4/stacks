@@ -41,8 +41,9 @@ third name is a third thing to keep true.
 
 ## What Clause B sorts, and what Clause A only explains
 
-**Clause B is mechanical and does the actual sorting.** All 35 pre-existing rows
-pass it: you cannot make `adapter-boundary` green by writing tests. And it splits
+**Clause B is mechanical and does the actual sorting.** Every row in the file when
+this was decided passes it: you cannot make `adapter-boundary` green by writing
+tests. And it splits
 the two metrics this effort is about rather than lumping them together —
 
 - **Mutation score passes it.** A test that kills no mutants moves the number
@@ -62,9 +63,10 @@ through A should be treated as suspect, not as classified.**
 **"Unarguable" means *the response is unarguable*, not *the answer never
 moves*.** Determinism is out as a criterion, and the repo already knew it:
 `gates.yml` says of `audit` that it is *"the one gate whose result can change
-without the code changing"*. Two of the three blocking checks on `main` are
-non-deterministic given the commit, deliberately. What they carry instead is a
-remedy that survives the non-determinism.
+without the code changing"*. `audit` blocks a merge through the `gates` check, and
+CodeQL blocks one beside it; both are non-deterministic given the commit,
+deliberately. What they carry instead is a remedy that survives the
+non-determinism.
 
 ## Trends are obliged to reach a person, and only silence is red
 
@@ -94,7 +96,7 @@ thing that scheduled the revisit, against the file's own **mark, do not delete**
 facts decided that, read out of the gate rather than assumed:
 
 - `allowedStatuses()` reads the **Status key** table at runtime, so **adding a
-  fourth symbol widens the accepted vocabulary for all 35 rows at once** — a
+  fourth symbol widens the accepted vocabulary for every row at once** — a
   one-line weakening of everything.
 - `TABLES` is a hardcoded three-element list feeding `slugByRow()`, while
   `scoreboardRows()` regex-matches `| **G\d+** |` across the whole file. **A
@@ -108,7 +110,7 @@ this repo's rules.
 
 ## Consequences
 
-- **`docs/gates.md` gains a `## Trends` section** carrying four series, and
+- **`docs/gates.md` has a `## Trends` section**, one row per series, and
   **G36 (`trend-layer`)** — an ordinary numbered gate — watches it. G19 cannot
   see that table, which is why G36 also asserts trend names are disjoint from
   every gate slug: a collision would otherwise be silent.
@@ -128,3 +130,8 @@ this repo's rules.
   trivially-killable code, which dilutes the denominator upward. **Neither clause
   closes it**, which is why `docs/gates.md` spells the measure *killed ÷ total*
   in front of the reader rather than burying it.
+
+## How this was decided
+
+- **2026-12-28** — Counts that had gone stale were taken out: rows, series and
+  required checks (STACKS-67). The rule is unchanged.

@@ -73,6 +73,8 @@ file as a live record. The shape is number, colon, old title, new home, date:
 
 <!-- STACKS-67, lane 5: its lines go here -->
 
+- 0108: G60 and G61 run after merge and at deploy, not on pull requests. Now in [0171](./0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md). The rule for runs on `main` is in [0023](./0023-ci-shape.md). Deleted 2026-12-28.
+
 <!-- STACKS-67, lane 6: its lines go here -->
 
 <!-- STACKS-67, lane 8: its lines go here -->
@@ -144,7 +146,7 @@ Two other files hold what these deliberately do not:
 | [0050](./0050-provider-marks-are-redrawn-monotone.md) | The provider marks are redrawn monotone glyphs, not the providers' artwork |
 | [0051](./0051-the-staging-resize-chooses-its-encoder.md) | The staging resize chooses its encoder, and it is chosen per format |
 | [0052](./0052-the-enlarged-cover-is-a-real-dialog.md) | The enlarged cover is a real `<dialog>`, and the card is still not one |
-| [0053](./0053-stryker-measures-eight-declared-scopes.md) | Stryker measures the declared scopes, pinned exactly, and gates nothing |
+| [0053](./0053-stryker-measures-eight-declared-scopes.md) | Stryker measures the declared scopes, pinned exactly, and its score gates nothing |
 | [0054](./0054-a-check-is-a-gate-or-a-trend.md) | A check is a gate or a trend, and the taxonomy is binary |
 | [0055](./0055-ci-writes-a-durable-record.md) | CI writes a durable record; the machine pulls it |
 | [0056](./0056-the-constitution-is-agents-md.md) | The constitution is AGENTS.md, and CLAUDE.md imports it |
@@ -192,7 +194,6 @@ Two other files hold what these deliberately do not:
 | [0105](./0105-a-cover-has-a-shelf-tier-and-a-held-tier.md) | A cover has a shelf tier and a held tier |
 | [0106](./0106-thoughts-ship-only-plain-prose.md) | Thoughts ship only plain prose; any other shape withholds the section |
 | [0107](./0107-thoughts-are-read-by-a-commonmark-parser.md) | The Thoughts section is read by a CommonMark parser, and the allowlist applies to its tokens |
-| [0108](./0108-g60-and-g61-run-after-merge-not-on-pull-requests.md) | G60 and G61 run after merge and at deploy, not on pull requests |
 | [0109](./0109-the-held-book-is-examined-in-3d.md) | The held book is examined in 3D, in the dialog's place |
 | [0110](./0110-node-24-is-the-floor.md) | Node 24 is the floor, and CI tests it alone |
 | [0111](./0111-the-ratchet-asks-to-tighten-in-a-print.md) | The ratchet asks to tighten, in the deploy print and on the trend page |

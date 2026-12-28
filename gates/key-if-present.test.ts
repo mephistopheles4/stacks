@@ -24,7 +24,7 @@
  * catches the shape all six copies actually took, which is also the shape
  * copy-paste produces.
  *
- * The seventeen inline `...(x === undefined ? {} : { k: x })` spreads are
+ * The inline `...(x === undefined ? {} : { k: x })` spreads are
  * deliberately outside this. They contain the same *text* and are not copies
  * of anything — each is one decision at one call site. The `return` in the
  * anchor is what separates them, and it needs no exempt list to do it: a

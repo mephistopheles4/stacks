@@ -76,8 +76,8 @@ two newest counting stamps.
   - an interrupted generator run may leave jscpd's temporary report behind, and
     a malformed jscpd report could quote a fragment in its parse error.
 
-  The repository has no threat model, so this record, the spec's §S3 and the
-  pull request say so, and no threat-model entry exists.
+  [`docs/threat-model.md`](../threat-model.md) has no entry for this file, so these
+  accepted risks are recorded here.
 
 ## How this was decided
 
@@ -85,3 +85,6 @@ Planned on #454, from three measured runs and a reading of every branch reader
 by a subagent. The marking and series choices are the lead's picks under the
 owner's standing instruction of 2026-10-25. The committed file revises an
 earlier pick that would have put one record on `metrics` after merge.
+
+- **2026-12-28** — This said the repository has no threat model. It has one now, with
+  nothing in it on this file (STACKS-67).
