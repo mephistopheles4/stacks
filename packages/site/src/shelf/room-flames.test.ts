@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { flicker } from './room-flames.ts';
+import * as THREE from 'three';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { addCandleFlames, flicker } from './room-flames.ts';
 
 // a minute of frames at 60 fps
 const frames = Array.from({ length: 3600 }, (_, i) => i / 60);
@@ -35,5 +36,46 @@ describe('flicker', () => {
     const cov = mean(a.map((x, i) => (x - ma) * ((b[i] ?? 0) - mb)));
     const sd = (xs: number[], m: number): number => Math.sqrt(mean(xs.map((x) => (x - m) ** 2)));
     expect(Math.abs(cov / (sd(a, ma) * sd(b, mb)))).toBeLessThan(0.8);
+  });
+});
+
+describe('a flame in the room', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** One candle, and what its flame is drawn with at `seconds`. */
+  const candle = (reduced: boolean) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
+    const node = new THREE.Object3D();
+    node.userData = { flame_h: 0.2, seed: 1 };
+    addCandleFlames([node]);
+    const flame = node.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+    const drawn = (seconds: number): unknown[] => {
+      vi.spyOn(performance, 'now').mockReturnValue(seconds * 1000);
+      (flame.onBeforeRender as () => void)();
+      return Object.values(flame.material.uniforms).map(({ value }) => value as unknown);
+    };
+    return { node, drawn, height: () => flame.material.uniforms['uH']?.value as unknown };
+  };
+
+  it('goes out with its switch, and comes back at its own height', () => {
+    const { node, drawn, height } = candle(false);
+    drawn(1);
+    expect(height()).toBe(0.2);
+    node.userData['lit'] = 0;
+    drawn(1);
+    expect(height()).toBe(0);
+    node.userData['lit'] = 1;
+    drawn(1);
+    expect(height()).toBe(0.2);
+  });
+
+  it('flickers, and stands still for a visitor who asks for less motion', () => {
+    const moving = candle(false);
+    expect(moving.drawn(1)).not.toEqual(moving.drawn(1.4));
+    const still = candle(true);
+    expect(still.drawn(1)).toEqual(still.drawn(1.4));
   });
 });
