@@ -256,6 +256,9 @@ const ALLOWED = [
   // `library.json` for what each cover weighs — which is the artifact, never the
   // vault. It does not know what a book is.
   'scripts/trend-sync.ts',
+  // Reads `.trend/state.json` for the tip the last sync imported, which the deploy
+  // check judges. The sync's own bookkeeping, not a note.
+  'scripts/lib/metrics-record.ts',
   // Asks whether the local Stryker report exists before reading it, for the
   // ratchet's two readers — deploy and trend-sync. A test artifact, not a note.
   'scripts/lib/ratchet-inputs.ts',

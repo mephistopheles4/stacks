@@ -81,7 +81,8 @@ different commit is reporting about code that is not there.**
 - **One file per run**, because both events write: a merge and a nightly can land
   minutes apart, and appending to one shared file makes them contend on the same
   bytes — a lost row, or a conflict CI has to resolve unattended. Separate paths
-  reduce the race to a ref update, which `git pull --rebase` retries cleanly.
+  reduce the race to a ref update: the job builds its commit again on the new tip and
+  pushes again, up to three times.
 - **A row is written unconditionally, red `main` included.** A crashed run writes
   **`run_ok 0` plus whatever computed** and still exits red, so *never ran* — a
   gap in the branch — stays distinguishable from *ran and broke*, an explicit
@@ -105,3 +106,10 @@ different commit is reporting about code that is not there.**
 - **Reversibility**: while every scope is still `unarmed`, deleting the `metrics`
   branch costs only the history. **After arming there is no evidence-preserving
   deletion of it.**
+
+## How this was decided
+
+**Edited on 2026-12-28 ([STACKS-66](https://linear.app/mephistopheles4/issue/STACKS-66)):** the line on how two
+runs at once are settled now says what `scripts/commit-metrics.ts` does. A sync that
+runs by itself was built and dropped the same day: the owner keeps the dashboard
+synced by hand.

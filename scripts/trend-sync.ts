@@ -94,7 +94,9 @@ import {
   isFastForward,
   readRecord,
   selectNewRecords,
+  STATE_FILE,
   storedRecords,
+  type FetchedRecord,
 } from './lib/metrics-record.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { runExe } from './lib/run.ts';
@@ -107,7 +109,7 @@ const TSDB = join(STORE, 'tsdb');
 /** Surface D's rows. **Never on the branch** — that is what keeps both ends credential-free. */
 const LOCAL = join(STORE, 'local');
 const INCOMING = join(STORE, 'incoming.prom');
-const STATE = join(STORE, 'state.json');
+const STATE = join(STORE, STATE_FILE);
 const CONFIG = join(STORE, 'prometheus.yml');
 
 /**
@@ -171,6 +173,12 @@ const GRAFANA_ENV = [
   'GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false',
   'GF_ANALYTICS_FEEDBACK_LINKS_ENABLED=false',
   'GF_NEWS_NEWS_FEED_ENABLED=false',
+  'GF_PLUGINS_PREINSTALL_DISABLED=true',
+  'GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED=true',
+  'GF_SECURITY_DISABLE_GRAVATAR=true',
+  // One daily request to grafana.com has no switch of its own, so its address goes nowhere.
+  'GF_GRAFANA_COM_URL=http://127.0.0.1:9',
+  'GF_GRAFANA_COM_API_URL=http://127.0.0.1:9/api',
   'GF_AUTH_ANONYMOUS_ENABLED=true',
   'GF_AUTH_ANONYMOUS_ORG_ROLE=Admin',
   'GF_AUTH_DISABLE_LOGIN_FORM=true',
@@ -687,22 +695,25 @@ async function probeOrigin(): Promise<void> {
  * print makes, from `askTightenings` over the same reads, written as a local
  * row only when they changed. It refuses, files and edits nothing (ADR-0111).
  *
- * Read from `METRICS_REF` after the fetch, so it judges the records this sync
- * is importing rather than the store as it stood before.
+ * Judges the records it is handed: those this sync fetched, or with no internet
+ * what the last one imported.
  *
  * ⚠️ **A read that fails costs the row, never the sync.** The floors file and
  * the declarations are bare `JSON.parse`s, and a question that asks must not
  * stop the import it rides on; the held digest is returned unchanged, so the
  * next sync asks again.
  */
-function writeAsks(held: string | undefined): string | undefined {
+function writeAsks(
+  records: FetchedRecord | undefined,
+  held: string | undefined,
+): string | undefined {
   let asks: Ask[];
   try {
     const floors = readFloors();
     const stamps = windowStamps(floors, readRenovations());
     const today = localDay(new Date());
     const { asked } = askTightenings({
-      rows: runRowsFrom(windowRecords(storedRecords(), stamps)),
+      rows: runRowsFrom(windowRecords(records, stamps)),
       floors,
       names: readDeclarations().scopes.map((scope) => scope.name),
       mutants: mutantsPerScope(lastMutationRun()),
@@ -807,7 +818,7 @@ async function main(): Promise<number> {
   }
 
   await probeOrigin();
-  const asksDigest = writeAsks(state.asksDigest);
+  const asksDigest = writeAsks(fetched ?? storedRecords(), state.asksDigest);
   writeHistory(state.imported);
 
   const onBranch = fetched?.names ?? [];
@@ -904,13 +915,19 @@ async function main(): Promise<number> {
   // the store down. That is what "restarts Prometheus" means here, and it is
   // also what makes the new blocks visible without waiting for a reload.
   stopStore();
-  if (rebuild) rmSync(TSDB, { recursive: true, force: true });
+  if (rebuild) {
+    // The state goes first: a rebuild that fails must not leave a file naming records
+    // the store no longer holds, because the deploy's check trusts it.
+    rmSync(STATE, { force: true });
+    rmSync(TSDB, { recursive: true, force: true });
+  }
   mkdirSync(TSDB, { recursive: true });
 
   try {
     backfill();
   } catch (error) {
-    // Nothing was imported, so the state is still true. Bring the store back
+    // Nothing was imported, so the state is still true (a rebuild has none by now).
+    // Bring the store back
     // up regardless — it was stopped by this command, and leaving it down is a
     // second fault on top of the one being reported.
     startStore();
