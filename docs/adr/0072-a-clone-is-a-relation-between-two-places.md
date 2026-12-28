@@ -104,9 +104,8 @@ under `duplicationHash`, a print and a refusal in `pnpm deploy:site`, and nobody
 needs them at that size. The trend page still shows the counts, so growth is seen
 there and by nothing else.
 
-Switching one on means building all of that first. Until then a `caps` key in
-`jscpd.floors.json` is a parse error, because a number nothing reads would look
-like protection.
+Switching one on means building all of that first. A number written into
+`jscpd.floors.json` before then is read by nothing.
 
 ## What was considered and refused
 

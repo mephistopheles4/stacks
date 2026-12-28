@@ -1344,9 +1344,7 @@ against an instrument that is partly dark. `--check-only` reports it instead of
 refusing. The remedy is to let the workflow run, not to exempt the names.
 
 ⚠️ **Duplication is counted and has no limit**, so more copied code never refuses
-a deploy ([ADR-0072](adr/0072-a-clone-is-a-relation-between-two-places.md)). A
-`caps` key in `jscpd.floors.json` is a parse error, because nothing would enforce
-it.
+a deploy ([ADR-0072](adr/0072-a-clone-is-a-relation-between-two-places.md)).
 
 ⚠️ **`live-exclusions` cannot move yet.** An exclusion is negated out of
 Stryker's `mutate`, so an excluded file is never mutated and never reaches a

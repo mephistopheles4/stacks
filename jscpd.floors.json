@@ -91,9 +91,8 @@
     "",
     "── no limits ──────────────────────────────────────────────────────────────────────",
     "",
-    "THESE COUNTS ARE PUBLISHED AND COMPARED TO NO LIMIT, by decision: ADR-0072. A `caps` key",
-    "on a population is a parse error, because nothing would enforce it and it would read as",
-    "protection. `parseCaps` in scripts/lib/floors.ts rejects the duplication names too."
+    "THESE COUNTS ARE PUBLISHED AND COMPARED TO NO LIMIT, by decision: ADR-0072. A number",
+    "added here would be read by nothing."
   ],
   "duplicationHash": "sha256:c0a08723d905024399ef68ffed654ffa7aab8818ffb20ee058a9b82e29cd4e61",
   "populations": {

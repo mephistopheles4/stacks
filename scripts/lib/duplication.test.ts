@@ -384,17 +384,6 @@ describe('parseDeclarations — a malformed declaration file is never a partial 
       }),
     ).toThrow(/not a list of lines/);
   });
-
-  // Nothing compares a duplication count to a limit, so a limit written here
-  // would read as protection and refuse nothing.
-  it('throws on a limit, which nothing would enforce', () => {
-    expect(() =>
-      parseDeclarations({
-        duplicationHash: 'sha256:abc',
-        populations: { scripts: { ignoredLines: 0, notes: [], caps: {} } },
-      }),
-    ).toThrow(/scripts carries caps, and nothing enforces a limit on duplication/);
-  });
 });
 
 describe('ignoredMismatches — both directions, and neither is redundant', () => {

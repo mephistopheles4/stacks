@@ -804,18 +804,13 @@ function parsePopulation(name: string, entry: unknown): PopulationDeclaration {
   if (typeof entry !== 'object' || entry === null) {
     throw new Error(`the declaration for ${name} is not an object`);
   }
-  const { ignoredLines, notes, caps } = entry as Record<string, unknown>;
+  const { ignoredLines, notes } = entry as Record<string, unknown>;
 
   if (typeof ignoredLines !== 'number' || !Number.isInteger(ignoredLines) || ignoredLines < 0) {
     throw new Error(`the ignoredLines counter for ${name} is not a count: ${String(ignoredLines)}`);
   }
   if (!Array.isArray(notes) || notes.some((note) => typeof note !== 'string')) {
     throw new Error(`the notes for ${name} are not a list of lines`);
-  }
-  // Nothing compares these counts to a limit, so a limit written here would
-  // read as protection and refuse nothing (ADR-0072).
-  if (caps !== undefined) {
-    throw new Error(`${name} carries caps, and nothing enforces a limit on duplication`);
   }
   return { ignoredLines, notes: notes as string[] };
 }
