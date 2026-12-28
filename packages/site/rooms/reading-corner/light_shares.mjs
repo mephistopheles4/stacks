@@ -30,6 +30,8 @@ const NIGHT = 1.5;
 const NIGHT_TINT = [0.7, 1, 1.7];
 /** The dark green panelling: its night light keeps one tint, the average over the sheet. */
 const PANELLING = new Set(['walls', 'shell']);
+/** The night light on the panelling nears this share of the sheet's own light and never passes it: by eye. */
+const MOST_NIGHT = 2;
 /** Below this, of 255, a colour of the served sheet is mostly compression noise. */
 const NOISY = 40;
 /** Above this a texel is a flame, which glows at 12, and not metal or glass that the chandelier lights. */
@@ -171,7 +173,15 @@ for (const part of parts) {
   }
   // Blue patches stayed on the dark panelling. This comes after the step above, or the near-black texels,
   // whose blue share is far too high, would set the average.
-  if (PANELLING.has(part)) oneTint(night, averageTint(night, known));
+  if (PANELLING.has(part)) {
+    oneTint(night, averageTint(night, known));
+    // Right of the desk the served sheet is so dark that the night light would lift its compression blocks
+    // into view. Held back, that corner falls into shadow.
+    for (let k = 0; k < night.length; k += 3) {
+      const held = MOST_NIGHT / (MOST_NIGHT + luminance(night, k));
+      for (let c = k; c < k + 3; c++) night[c] *= held;
+    }
+  }
 
   const nights = night.filter((_, k) => known[Math.floor(k / 3)]).sort((a, b) => a - b);
   const nightScale = Math.max(
