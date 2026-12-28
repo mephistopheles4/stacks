@@ -353,6 +353,8 @@ describe('titles in any script', () => {
     ['समुद्र की रोशनी मीरा वर्मा', 'समुद्र की रोशनी: कहानियाँ मीरा वर्मा'],
     ['海辺のかがり火 山田花', '海辺のかか\u3099り火 山田花'],
     ['Hawaiʻi Harbours Mara Vell', "Hawai'i Harbours Mara Vell"],
+    ['Wingdings™\ufe0f Mara Vell', 'Wingdings™ Mara Vell'],
+    ['葛\u{e0100}城の灯台 山田花', '葛城の灯台 山田花'],
   ])('%s is %s', (a, b) => {
     expect(isProbablySameBook(a, b)).toBe(true);
   });
@@ -363,6 +365,7 @@ describe('titles in any script', () => {
     ['Маяк Mara Vell', 'Сад Mara Vell'],
     // One mark or vowel sign apart, and another word.
     ['Мой сад Анна Белова', 'Мои сад Анна Белова'],
+    ['Їжа Оля Гай', 'Іжа Оля Гай'],
     ['かき 山田花', 'かぎ 山田花'],
     ['दिन मीरा वर्मा', 'दीन मीरा वर्मा'],
   ])('%s is not %s', (a, b) => {
@@ -379,6 +382,7 @@ describe('titles in any script', () => {
     ['बाल साहित्य', 'बाल-साहित्य'],
     ['Straßen & Cafés', 'straßen-cafes'],
     ['Romance ❤️', 'romance'],
+    ['Books™\ufe0f', 'bookstm'],
     ['Children´s Books', 'children-s-books'],
     ['Hawaiʻi', 'hawai-i'],
   ])('tags %s as %s', (raw, tag) => {

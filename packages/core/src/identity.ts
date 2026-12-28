@@ -84,6 +84,7 @@ const STRAY = /(?<![\p{L}\p{M}])\p{M}+|[\u02b0-\u02ff]/gu;
 export function toObsidianTag(raw: string): string | undefined {
   const cleaned = trimSeparators(
     raw
+      .replace(VARIATION, '')
       .normalize('NFKD')
       // Latin letters alone lose their accents: a tag is read, and й is not и.
       .replace(/(\p{Script=Latin})[\u0300-\u036f]+/gu, '$1')
@@ -98,6 +99,9 @@ export function toObsidianTag(raw: string): string | undefined {
   // A tag of digits alone is not a valid Obsidian tag.
   return /[\p{L}_]/u.test(cleaned) ? cleaned : undefined;
 }
+
+/** Marks that only choose how the character before them is drawn, as in an emoji's ™. */
+const VARIATION = /\p{Variation_Selector}/gu;
 
 /** `\b` would see a word end beside `ø` or `ß`, so the edges are spelled out. */
 const LEADING_ARTICLE = /(?<![\p{L}\p{M}\p{N}_])(?:a|an|the)(?![\p{L}\p{M}\p{N}_])/gu;
@@ -114,9 +118,11 @@ const LEADING_ARTICLE = /(?<![\p{L}\p{M}\p{N}_])(?:a|an|the)(?![\p{L}\p{M}\p{N}_
 export function normaliseTitleAuthor(value: string): string {
   return (
     value
+      .replace(VARIATION, '')
       .normalize('NFKD')
-      // Not the breve of й and ў: they are letters of their own, not и and у with an accent.
-      .replace(/(?<!\p{Script=Cyrillic}(?=\u0306))[\u0300-\u036f]/gu, '')
+      // Not the breve of й and ў, or the dots of ї: they are letters of their own, not и, у and і
+      // with an accent.
+      .replace(/(?<!\p{Script=Cyrillic}(?=\u0306)|[іІ](?=\u0308))[\u0300-\u036f]/gu, '')
       .normalize('NFC')
       .toLowerCase()
       .replace(STRAY, ' ')
