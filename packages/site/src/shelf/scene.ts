@@ -1108,10 +1108,10 @@ function assembleShelf(
   };
 
   // ---- what can be clicked in the room besides the books (STACKS-59) ----------------------------------
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const addClickables = (loaded: LoadedRoom): void => {
     const id = request?.id;
     if (id === undefined) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const list = mountClickables({
       canvas,
       project: (p) => new THREE.Vector3(...p).project(camera).toArray(),
