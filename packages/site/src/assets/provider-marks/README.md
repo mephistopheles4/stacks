@@ -1,13 +1,14 @@
 # Provider marks
 
-Three monotone glyphs, one per linkable provider, drawn to sit at ~22px in the
-book card's links row.
+Three monotone glyphs, one per linkable provider, for the row of links on the right-hand
+page of a book in the visitor's hand. A mark is 1.5em wide, 27px at the page's 18px, and 30px on a
+phone's page. The page is then drawn smaller, so it shows smaller on the screen.
 
 ## What these are, precisely
 
 **Redrawn monotone silhouettes, not the providers' published artwork.** Each is
 a single `<path>` on a 24×24 viewBox with `fill="currentColor"`, so the row
-inherits the card's own colour and every mark weighs the same on the page.
+inherits the page's own ink and every mark weighs the same on the page.
 
 That is a deliberate departure from what [ADR-0048](../../../../../docs/adr/0048-google-attribution-is-a-vendored-page-element.md)
 and the mark research assumed, and it is worth being exact about which way it
@@ -42,7 +43,7 @@ returns."** It does, so it has.
 | | |
 | --- | --- |
 | `books.google.com/googlebooks/images/poweredby.png` | **200, 62×30, 3441 bytes** — vendored **unaltered** at `packages/site/public/poweredby-google.png`. ⚠️ 144×26 was first assumed; this is the measurement. |
-| `openlibrary.org/static/images/openlibrary-logo-tighter.svg` | 200, 7.7 KB — their full lockup at 4:1, a wordmark plus an illustration. Unusable as a 22px mark and not shipped. |
+| `openlibrary.org/static/images/openlibrary-logo-tighter.svg` | 200, 7.7 KB — their full lockup at 4:1, a wordmark plus an illustration. Unusable as a small mark and not shipped. |
 | Apple Books icon | **404** at every path tried. Apple publishes its assets behind a marketing-resources flow rather than at a stable URL. |
 
 ⚠️ **Google's powered-by image is dark on transparent** — 554 of its 613 opaque

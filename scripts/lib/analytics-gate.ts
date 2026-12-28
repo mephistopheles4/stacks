@@ -121,9 +121,9 @@ export function foreignRequests(urls: readonly string[], pageOrigin: string): st
 
 /**
  * The text of every call to `opener` in `source` (its parenthesised arguments)
- * that does not contain `marker`. Used to hold the two gate scripts to stripping
- * the switch from the build they start: those scripts run on import, so a test
- * cannot call them, and reads their source instead.
+ * that does not contain `marker`. Used to hold `check-public-build.ts` to
+ * stripping the switch from the builds it starts: that script runs on import, so
+ * a test cannot call it, and reads its source instead.
  */
 export function callsMissing(source: string, opener: string, marker: string): string[] {
   const missing: string[] = [];

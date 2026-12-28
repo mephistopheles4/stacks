@@ -1,6 +1,6 @@
 /**
  * What the generated fixture vaults are made of, shared by the generator
- * (`scripts/make-50-book-fixture.ts`), the render gate and the iOS swipe probe.
+ * (`scripts/make-50-book-fixture.ts`), the device check and the iOS swipe probe.
  *
  * Every word is invented (ADR-0004). It lives here, away from the generator,
  * because the generator is a script that writes a vault the moment it is

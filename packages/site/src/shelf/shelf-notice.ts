@@ -150,7 +150,7 @@ export class ContextRefused extends Error {
  * The sentence for a mount that threw, after saying on the console what threw.
  *
  * ⚠️ **A refusal is not logged again**: three logs its own line before it
- * throws, and G60's `refused` case allows that line and no other. Every other
+ * throws, and a second would say the same thing twice. Every other
  * throw is logged here with the original error, stack and all, because the
  * page's `catch` used to swallow it whole — the woodwork join's message, written
  * to be loud, reached nobody, and the render check said *"Page errors:
