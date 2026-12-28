@@ -11,7 +11,8 @@
  * the genuine shape once is what makes the cached tests worth anything.
  *
  * What is captured is bibliographic fact — titles, authors, identifiers, page
- * counts. No cover binaries, no book text.
+ * counts. No cover binaries, no book text: a blurb is replaced by invented text
+ * of the same shape before the response is written.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,6 +20,7 @@ import { loadEnv } from '../packages/cli/src/env.ts';
 import { DEFAULT_READING_LANGUAGE } from '../packages/core/src/metadata/language.ts';
 import { isbnLookupUrl, searchUrl } from '../packages/core/src/metadata/open-library.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
+import { standInProse } from './lib/stand-in-text.ts';
 
 const OUT_DIR = join(REPO_ROOT, 'fixtures', 'api');
 
@@ -169,7 +171,7 @@ for (const capture of CAPTURES) {
   const response = await fetch(capture.url, {
     headers: { 'User-Agent': 'stacks/0.0 (fixture capture; personal project)' },
   });
-  const body = without(await response.json(), new Set(capture.omit ?? []));
+  const body = standInProse(without(await response.json(), new Set(capture.omit ?? [])));
   writeFileSync(join(OUT_DIR, capture.name), `${JSON.stringify(body, null, 2)}\n`, 'utf8');
   console.log(`${capture.name} <- ${response.status}`);
 }
