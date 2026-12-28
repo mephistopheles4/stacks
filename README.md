@@ -148,9 +148,13 @@ Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers local setup
 
 Report security issues using [SECURITY.md](SECURITY.md) instead of opening a public issue. Participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Tested with BrowserStack
+---
 
-This project is tested with [BrowserStack](https://www.browserstack.com/). Each merge to `main` is tested on three real devices, unless a newer merge cancels its run.
+<!-- Markdown alone cannot show a light and a dark image. -->
+<!-- markdownlint-disable-next-line MD033 -->
+<a href="https://www.browserstack.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/browserstack/browserstack-logo-dark.svg"><img src="docs/brand/browserstack/browserstack-logo-light.svg" width="180" alt="BrowserStack"></picture></a>
+
+This project is tested with BrowserStack.
 
 ## License
 
