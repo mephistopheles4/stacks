@@ -129,7 +129,7 @@ construction and nothing else — not its format, not how you read it. Absent me
 **Format**:
 A way the owner has a book: in print, as an audiobook, on a Kindle. One book can
 have several, listed on its one note, and it is still one spine. The key belongs
-to G8 and its rules to [`AGENTS.md`](AGENTS.md). `hardback` and `paperback` are
+to G8 and its rules to [the vault contract](docs/vault-contract.md#formats). `hardback` and `paperback` are
 values of both this and **Binding**: here they say what is owned, there they say
 what shape to draw.
 *Avoid*: edition (two editions are two ISBNs), type, binding.
@@ -174,7 +174,7 @@ Which of the three providers in use a cover's *bytes* were downloaded from — a
 separate question from which provider answered for the book's metadata. The two
 differ: a book Open Library answered for can carry an Apple cover. Older covers may still say
 `oreilly` ([ADR-0147](docs/adr/0147-oreilly-is-removed.md)). The rules are the
-`cover_source` ones in [`AGENTS.md`](AGENTS.md).
+`cover_source` ones in [the vault contract](docs/vault-contract.md#cover_source).
 *Avoid*: source (ambiguous — a record's `source` is the metadata provider).
 
 **Candidate**:
