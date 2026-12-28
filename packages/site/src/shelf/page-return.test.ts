@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reloadUnlessFinished } from './page-return.ts';
+import { reloadUnlessFinished, shelfFinished } from './page-return.ts';
 
 /** A page that can be shown, and whether what it draws has all come. */
 function page(finished: boolean) {
@@ -39,4 +39,30 @@ describe('coming back to a page the browser kept', () => {
     p.show(false);
     expect(p.now.reloads).toBe(0);
   });
+});
+
+describe('whether the shelf comes back as it was left', () => {
+  const shelf = {
+    room: 'dressed',
+    roomFailed: false,
+    graphicsFailed: false,
+    bookInHand: false,
+  } as const;
+
+  it('is so for a room that came, and for a page that asked for none', () => {
+    expect(shelfFinished(shelf)).toBe(true);
+    expect(shelfFinished({ ...shelf, room: 'none' })).toBe(true);
+  });
+
+  const missing = [
+    ['is loading', { ...shelf, room: 'loading' }],
+    ['failed', { ...shelf, room: 'none', roomFailed: true }],
+  ] as const;
+  for (const [how, without] of missing) {
+    it(`is not so while the room ${how}, unless a book is in the hand or the graphics failed`, () => {
+      expect(shelfFinished(without)).toBe(false);
+      expect(shelfFinished({ ...without, bookInHand: true })).toBe(true);
+      expect(shelfFinished({ ...without, graphicsFailed: true })).toBe(true);
+    });
+  }
 });

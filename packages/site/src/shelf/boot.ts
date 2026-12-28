@@ -1,6 +1,6 @@
 import type { Library } from '@stacks/core';
 import { attempted, type Attempt } from '../analytics/events.ts';
-import { onCanPickUp, onPickUpRequest } from '../ask/bridge.ts';
+import { askInUse, onCanPickUp, onPickUpRequest } from '../ask/bridge.ts';
 import { createRecovery, type Notice, type Recovery, type Surface } from './context-recovery.ts';
 import { mountDiagnostics, type DiagnosticsPort } from './diagnostics.ts';
 import { loadLibrary } from './library-load.ts';
@@ -13,7 +13,7 @@ import {
   startingRoom,
 } from './room-mode.ts';
 import { mountRoomPicker } from './room-picker.ts';
-import { reloadUnlessFinished } from './page-return.ts';
+import { reloadUnlessFinished, shelfFinished } from './page-return.ts';
 import {
   createPickup,
   type HeldControls,
@@ -187,7 +187,7 @@ export async function boot(
   let finished = (): boolean => false;
   reloadUnlessFinished(
     window,
-    () => finished(),
+    () => askInUse(document) || finished(),
     () => {
       window.location.reload();
     },
@@ -251,9 +251,14 @@ export async function boot(
   /** Made once, after the first shelf comes up, and moved onto every later one. */
   const held: { pickup?: Pickup } = {};
   let roomFailed = false;
-  // A book in the hand is worth more than another try at the room.
+  let graphicsFailed = false;
   finished = () =>
-    held.pickup?.held() !== undefined || (!roomFailed && handle?.room.state !== 'loading');
+    shelfFinished({
+      room: handle?.room.state,
+      roomFailed,
+      graphicsFailed,
+      bookInHand: held.pickup?.held() !== undefined,
+    });
   /** Set once the panel's chunk has loaded, and only behind `?debug`. */
   let showPanel: ((current: ShelfHandle) => void) | undefined;
   /**
@@ -330,6 +335,7 @@ export async function boot(
           held.pickup?.clicked(book, prevented);
         },
         onContextLost: (running) => {
+          graphicsFailed = true;
           // A held book goes back as a hard cut: the recovery rebuilds the
           // shelf with nothing held, and nothing resumes a pickup across it.
           held.pickup?.drop();
@@ -365,6 +371,7 @@ export async function boot(
           // One frame can fail several programs, and each one reports.
           if (shaderFailed) return;
           shaderFailed = true;
+          graphicsFailed = true;
           showNotice(surface, SHADER_MESSAGE);
 
           // A shelf sampling the map falls back painted, as a loss does. Read

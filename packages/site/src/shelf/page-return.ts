@@ -1,3 +1,5 @@
+import type { RoomState } from './scene.ts';
+
 /**
  * Back to a page that never finished loading.
  *
@@ -19,4 +21,23 @@ export function reloadUnlessFinished(
   page.addEventListener('pageshow', (event) => {
     if (event.persisted && !finished()) reload();
   });
+}
+
+/** What a page whose list of books has come knows about itself. */
+export interface ShelfState {
+  readonly room: RoomState | undefined;
+  readonly roomFailed: boolean;
+  /** The graphics context was lost, or a program would not link. */
+  readonly graphicsFailed: boolean;
+  readonly bookInHand: boolean;
+}
+
+/**
+ * Whether the shelf comes back as it was left: its room came or none was asked for, or a reload would
+ * take the book out of the visitor's hand, or it would walk a device whose graphics failed back into
+ * the room (ADR-0091).
+ */
+export function shelfFinished(shelf: ShelfState): boolean {
+  if (shelf.bookInHand || shelf.graphicsFailed) return true;
+  return !shelf.roomFailed && shelf.room !== 'loading';
 }
