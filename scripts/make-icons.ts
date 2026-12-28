@@ -4,7 +4,7 @@
  *   pnpm tsx scripts/make-icons.ts
  *
  * Not a pnpm script, for the same reason `make-readme-image.ts` isn't: it
- * regenerates a committed asset once in a while, and every name in CLAUDE.md's
+ * regenerates a committed asset once in a while, and every name in AGENTS.md's
  * Commands block is a name `gates/commands.test.ts` has to keep honest.
  *
  * **The output is committed**, alongside the SVGs it reads. G13

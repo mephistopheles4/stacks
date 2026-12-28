@@ -189,7 +189,7 @@ export function readSettings(params: URLSearchParams): SettingsPatch {
 
   /**
    * `?shadows=0` — the painted path: no shadow map, the shading drawn once from
-   * the layout (ADR-0016). It is what a device shows after it has lost a
+   * the layout (ADR-0090). It is what a device shows after it has lost a
    * context while sampling the map, so this is how to see a fallen-back shelf
    * on purpose.
    *

@@ -6,7 +6,7 @@ Text cut from `docs/spec/README.md`, `docs/notes-on-the-shelf.md`, `docs/shelf-i
 
 ### docs/spec/README.md — cut text (1)
 
-on its issue** ([ADR-0145](../adr/0145-new-specs-live-on-their-issues.md)); the table
+on its issue** ([ADR-0145](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0145-new-specs-live-on-their-issues.md)); the table
 
 below lists both, and the paragraph above it says how. The next paragraph is older
 
@@ -34,7 +34,7 @@ done when a rendered bookcase is on `main` — not when this folder is complete.
 
 **This table lists every spec, whether it is a file here or a comment on its
 
-issue** ([ADR-0145](../adr/0145-new-specs-live-on-their-issues.md)). A spec
+issue** ([ADR-0145](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0145-new-specs-live-on-their-issues.md)). A spec
 
 ### docs/spec/README.md — cut text (2)
 
@@ -70,7 +70,7 @@ issue** ([ADR-0145](../adr/0145-new-specs-live-on-their-issues.md)). A spec
 
 | The attribution and privacy notices open in a modal over the shelf | [`notice-modals.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/notice-modals.md) | **built in the pull request for [#536](https://github.com/mephistopheles4/stacks/issues/536)**, standard tier, spec revision 3 after two lens rounds. One native `<dialog>` holds both notices; the pages stay; the text exists once and is set at 18 px and 7:1. [ADR-0146](../adr/0146-the-notices-open-in-one-modal-over-the-shelf.md). The phone run is the owner's |
 
-| New specs live on their issues, and the ones written before stay files | no file in this folder: [revision 3](https://github.com/mephistopheles4/stacks/issues/533#issuecomment-6724747498), then [the amendments A1 to A7](https://github.com/mephistopheles4/stacks/issues/533#issuecomment-6724861535), both on [#533](https://github.com/mephistopheles4/stacks/issues/533) | **built** on #533, standard tier, one build session, signed off on 2026-11-08, with the security pair run on step 6 and the whose-comment rule. A new spec is a comment on its issue titled `## Spec: <name> (revision <n>)`; the 28 spec files here stay as written and this table stays the one index. Only a spec comment posted by the owner's account counts, and only once a merged row names it (while its build pull request is open, a sign-off comment from that account that links it and that pull request stands in, and it lapses when the pull request closes). Six files change and no gate does: `AGENTS.md` step 6, the tracker doc's new Specs section, a row in `gates.md`'s not-gated table, this paragraph and row, and [ADR-0145](../adr/0145-new-specs-live-on-their-issues.md) with its row in `docs/adr/README.md` |
+| New specs live on their issues, and the ones written before stay files | no file in this folder: [revision 3](https://github.com/mephistopheles4/stacks/issues/533#issuecomment-6724747498), then [the amendments A1 to A7](https://github.com/mephistopheles4/stacks/issues/533#issuecomment-6724861535), both on [#533](https://github.com/mephistopheles4/stacks/issues/533) | **built** on #533, standard tier, one build session, signed off on 2026-11-08, with the security pair run on step 6 and the whose-comment rule. A new spec is a comment on its issue titled `## Spec: <name> (revision <n>)`; the 28 spec files here stay as written and this table stays the one index. Only a spec comment posted by the owner's account counts, and only once a merged row names it (while its build pull request is open, a sign-off comment from that account that links it and that pull request stands in, and it lapses when the pull request closes). Six files change and no gate does: `AGENTS.md` step 6, the tracker doc's new Specs section, a row in `gates.md`'s not-gated table, this paragraph and row, and [ADR-0145](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0145-new-specs-live-on-their-issues.md) with its row in `docs/adr/README.md` |
 
 | The O'Reilly metadata provider is removed | no file in this folder: [revision 4](https://github.com/mephistopheles4/stacks/issues/450#issuecomment-6728372984), signed off by [this comment](https://github.com/mephistopheles4/stacks/issues/450#issuecomment-6728402276), on [#450](https://github.com/mephistopheles4/stacks/issues/450) | **built in the pull request for #450**, standard tier, one build session, signed off on 2026-11-08 on the lead's decision (the owner's ask: "drop O'Reilly"). The provider, its fixtures and its G26 recording are deleted; lookups go Open Library, Google, with Apple for covers only. `oreilly_ourn` and `cover_source: oreilly` stay on older notes, and the inert O'Reilly names in the metadata layer stay unexercised. [ADR-0147](../adr/0147-oreilly-is-removed.md) supersedes ADR-0038. Revisions 1 and 2, which moved the provider to O'Reilly's MCP search with a personal token, were not built; re-adding O'Reilly starts from [revision 2](https://github.com/mephistopheles4/stacks/issues/450#issuecomment-6728059674). G26 and G31 keep their code and pass; G26's corpus lost one recording. Amendments A1 to A3, three comment and doc edits the lead decided after the first review round: [the amendment comment](https://github.com/mephistopheles4/stacks/issues/450#issuecomment-6728828080) |
 
@@ -124,7 +124,7 @@ register entries record the correction. A row number is a fact about when
 
 > The ADR list below proposed five;
 
-> [0044](../adr/0044-precedence-is-a-table-not-a-judgement.md)–[0049](../adr/0049-the-card-is-a-non-modal-bottom-sheet.md)
+> [0044](../adr/0044-precedence-is-a-table-not-a-judgement.md)–[0049](https://github.com/mephistopheles4/stacks/blob/a4c7d01109d2954ef9352cefe2d90724002b98dc/docs/adr/0049-the-card-is-a-non-modal-bottom-sheet.md)
 
 > are **six**. Absent-only earned one of its own
 

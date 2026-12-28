@@ -13,14 +13,12 @@
 # formatting Markdown turns those two gates red, 3 tests between them.
 #
 # ⚠️ This keeps Prettier away from those two regexes. It keeps nothing else
-# away — a hand-written aligned table is just as invisible to them, and today
-# nothing in the repository objects to one. markdownlint's MD060 is what would,
-# and only at `"style": "compact"`: its default of `any` accepts an aligned
-# table. #251 adopts it and is still open, so until it lands and lands at that
-# style, the input to G41 and G31 is held by convention and by nothing else.
+# away: a hand-written aligned table is just as invisible to them. markdownlint's
+# MD060 is what refuses one, and only at the `"style": "compact"` that
+# `.markdownlint.jsonc` sets, since its default of `any` accepts an aligned table.
 #
-# ⚠️ Second reason, and it is the one that would never settle. #251 also adopts
-# MD049 at `asterisk`, and Prettier writes emphasis as `_em_` — so a formatter
+# ⚠️ Second reason, and it is the one that would never settle. `.markdownlint.jsonc`
+# also sets MD049 to `asterisk`, and Prettier writes emphasis as `_em_` — so a formatter
 # pass and a `markdownlint --fix` pass would rewrite each other on every run,
 # whichever ran last winning. That is a *continuous* conflict rather than a
 # latent one (#236 follow-up 5), and MD060 at `compact` is flatly incompatible

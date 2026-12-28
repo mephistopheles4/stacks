@@ -15,11 +15,11 @@ import { hashUnit } from './hash.ts';
  * screenshot and one float.
  *
  * **This does not replace G16 (retired, #618).** It measured `Box3.setFromObject`
- * against the bookcase's real inner faces, and it exists precisely because the
+ * against the bookcase's real inner faces, and it existed precisely because the
  * arithmetic was wrong in a way that re-checking the arithmetic could not catch:
  * the cursor advances by a book's *thickness*, and a book rotated about its
  * centre is wider than that. Everything below can only assert what the
- * placements *claim*; only the render confirms the scene agrees.
+ * placements *claim*; nothing in CI confirms the scene agrees.
  */
 
 /**
@@ -28,7 +28,7 @@ import { hashUnit } from './hash.ts';
  * `contact` and `frontZ` look redundant, and `frontZ` still follows from
  * `entry.faceOut`. Keep them. They are what the placement *claims*, which is the
  * thing the tests assert, and "equal today" is exactly the sort of assumption
- * G16 exists because somebody made.
+ * G16 existed because somebody made.
  *
  * `contact.x` is the standing example. It equalled `position.x` for every book
  * for as long as this comment said so — and then books started leaning far

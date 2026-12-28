@@ -37,7 +37,7 @@
  * actionable red, not a false one.
  *
  * The *caller* count below does have one exemption, `OWNER_SPEC`, and every
- * path this file names — owner, spec and all seven expected callers — is
+ * path this file names — owner, spec and every expected caller — is
  * asserted to still exist. ADR-0022 requires that of any structural
  * allowlist, and a one-entry exemption is still an allowlist. An earlier
  * draft of this comment claimed the gate had none, which was true of the
@@ -56,22 +56,18 @@ const OWNER = 'packages/core/src/key-if-present.ts';
 
 /**
  * The owner's own spec, which names the helper constantly and uses it for
- * nothing. Counting it as a caller is not a harmless overcount: it inflates the
- * floor below by one, and an inflated floor is slack that exactly one caller can
- * revert into. That is not hypothetical — it is how this clause first passed a
- * mutation it was written to fail.
+ * nothing, so it is not a caller.
  */
 const OWNER_SPEC = 'packages/core/src/key-if-present.test.ts';
 
 /**
- * The seven files that call the helper — named, not merely counted.
+ * Every file that calls the helper, by name.
  *
- * A bare floor cannot tell a legitimate removal from the regression it exists
- * to catch, so the next reader who sees this go red would have no way to
- * choose between fixing the caller and lowering the number. That choice is
- * the slack, so this list makes it decidable: if a file here was deleted or
- * genuinely stopped needing the helper, it comes off this list in the same
- * commit. If it is still here and no longer calling, that is the defect.
+ * The list is held to the tree in both directions, so a new caller joins it in
+ * the commit that adds the call: a caller nobody listed could stop calling and
+ * nothing would say so. If a file here was deleted or genuinely stopped needing
+ * the helper, it comes off in the same commit. If it is still here and no
+ * longer calling, that is the defect.
  */
 const EXPECTED_CALLERS: readonly string[] = [
   // Was `index.ts`, whose three reads of the Google key moved here with the
@@ -80,7 +76,9 @@ const EXPECTED_CALLERS: readonly string[] = [
   'packages/core/src/add-book.ts',
   'packages/core/src/frontmatter.ts',
   'packages/core/src/import/audible.ts',
+  'packages/core/src/import/index.ts',
   'packages/core/src/library.ts',
+  'packages/core/src/metadata/apple-books.ts',
   'packages/core/src/metadata/google-books.ts',
   'packages/core/src/metadata/open-library.ts',
 ];
@@ -145,40 +143,27 @@ describe('G23 — one absent-key helper', () => {
    * is the same shape as G22's `routes every cover download` clause: a positive
    * check cannot detect a missing one, so both directions get asserted.
    */
-  it('is actually used, by every file that used to have its own copy', () => {
+  it('is called by exactly the files named here', () => {
     const callers = scanned().filter(
       (path) => path !== OWNER && path !== OWNER_SPEC && /\bkeyIfPresent\s*\(/.test(codeOf(path)),
     );
 
-    // Seven, and not one fewer. A floor set below the true count leaves room
-    // for exactly the regression this clause exists to catch — one caller going
-    // back to writing the key unconditionally, with the rest still holding the
-    // number up. Adding a caller is fine; losing one is not.
-    //
-    // The seven are named rather than merely counted, because the next reader
-    // to see this go red needs to tell a legitimate removal from the regression,
-    // and a bare number cannot answer that. Diff this list against `callers`:
-    // if a file here was deleted or genuinely stopped needing the helper, bring
-    // the number down with it. If it is still there and no longer calling,
-    // that is the defect. Lowering the number to make the gate pass, without
-    // being able to say which of the two happened, is the slack this whole
-    // clause is about.
     expect(
       EXPECTED_CALLERS.filter((path) => !callers.includes(path)),
       'these files used to call keyIfPresent and no longer do',
     ).toEqual([]);
-    expectFound(callers, 'files calling keyIfPresent', EXPECTED_CALLERS.length);
+    expect(
+      callers.filter((path) => !EXPECTED_CALLERS.includes(path)),
+      'these files call keyIfPresent and are not in EXPECTED_CALLERS: add them',
+    ).toEqual([]);
   });
 
   /**
    * ADR-0022, applied to every path this file hardcodes.
    *
-   * `OWNER_SPEC` is an exemption from the caller count, and `EXPECTED_CALLERS`
-   * is a list of files assumed to exist. Rename the spec and the exemption
-   * matches nothing — the spec then counts as a caller, inflating the total by
-   * one, and the floor is met by six real callers instead of seven. That is
-   * the same slack this gate already went green through once, arriving by a
-   * different door.
+   * `OWNER_SPEC` is an exemption from the caller list, and `EXPECTED_CALLERS`
+   * is a list of files assumed to exist. A moved file is named here as moved,
+   * rather than as a caller that stopped calling.
    */
   it('names no file that has moved', () => {
     const missing = [OWNER, OWNER_SPEC, ...EXPECTED_CALLERS].filter(
