@@ -65,9 +65,15 @@ function trimSeparators(text: string): string {
 }
 
 /**
+ * What is no part of a word: a mark with no letter before it, such as an emoji's, and the
+ * apostrophes Unicode counts as letters, such as the ʻ of Hawaiʻi.
+ */
+const STRAY = /(?<![\p{L}\p{M}])\p{M}+|[\u02b0-\u02ff]/gu;
+
+/**
  * Rewrites a label into something Obsidian accepts as a tag.
  *
- * Obsidian allows letters, digits, `_`, `-` and `/` and nothing else — no
+ * Obsidian allows letters of any script, digits, `_`, `-` and `/` and nothing else — no
  * spaces, no ampersands — and shows anything else as invalid in the properties
  * panel. Audible's categories arrive as "Business & Careers" and "Computer
  * Science", so an import produces broken tags unless they are rewritten.
@@ -79,34 +85,46 @@ export function toObsidianTag(raw: string): string | undefined {
   const cleaned = trimSeparators(
     raw
       .normalize('NFKD')
-      .replace(/[̀-ͯ]/g, '')
+      // Latin letters alone lose their accents: a tag is read, and й is not и.
+      .replace(/(\p{Script=Latin})[\u0300-\u036f]+/gu, '$1')
+      .normalize('NFC')
       .toLowerCase()
-      .replace(/[^a-z0-9_/-]+/g, '-')
+      .replace(STRAY, '-')
+      .replace(/[^\p{L}\p{M}\p{N}_/-]+/gu, '-')
       .replace(/-{2,}/g, '-'),
   );
 
   if (cleaned.length === 0) return undefined;
   // A tag of digits alone is not a valid Obsidian tag.
-  return /[a-z_]/.test(cleaned) ? cleaned : undefined;
+  return /[\p{L}_]/u.test(cleaned) ? cleaned : undefined;
 }
 
-const LEADING_ARTICLE = /\b(?:a|an|the)\b/g;
+/** `\b` would see a word end beside `ø` or `ß`, so the edges are spelled out. */
+const LEADING_ARTICLE = /(?<![\p{L}\p{M}\p{N}_])(?:a|an|the)(?![\p{L}\p{M}\p{N}_])/gu;
 
 /**
  * Lowercase, unaccented, punctuation-free, article-free, single-spaced.
  *
  * Deliberately lossy — it exists to make near-misses collide, so
  * "Iglesias, Tomás" and "Tomas Iglesias" reduce to the same string.
+ *
+ * Letters, digits and vowel signs of every script stay. NFC puts back together what NFKD took
+ * apart, such as the Japanese が.
  */
 export function normaliseTitleAuthor(value: string): string {
-  return value
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(LEADING_ARTICLE, ' ')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
+  return (
+    value
+      .normalize('NFKD')
+      // Not the breve of й and ў: they are letters of their own, not и and у with an accent.
+      .replace(/(?<!\p{Script=Cyrillic}(?=\u0306))[\u0300-\u036f]/gu, '')
+      .normalize('NFC')
+      .toLowerCase()
+      .replace(STRAY, ' ')
+      .replace(LEADING_ARTICLE, ' ')
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+      .trim()
+      .replace(/\s+/g, ' ')
+  );
 }
 
 /**
