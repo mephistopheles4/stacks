@@ -6,6 +6,7 @@ import {
   type RoomSwitch,
   type ScreenSpot,
   liveShare,
+  distanceToSpot,
   nearestSwitch,
   nightShare,
 } from './room-switches.ts';
@@ -338,11 +339,12 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
         // the nearest one in sight: a candle behind another does not swallow the tap
         for (let left = spots; ;) {
           const on = nearestSwitch([x, y], left);
-          if (on === undefined) return undefined;
+          const spot = left.find(({ id }) => id === on);
+          if (spot === undefined) return undefined;
           const { seen, depth } = places[Number(on)]!;
           for (const point of seen) {
             const far = inSight(point, depth);
-            if (far !== undefined) return far;
+            if (far !== undefined) return { far, off: distanceToSpot([x, y], spot) };
           }
           left = left.filter(({ id }) => id !== on);
         }

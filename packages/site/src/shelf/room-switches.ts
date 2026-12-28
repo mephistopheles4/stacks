@@ -125,8 +125,8 @@ type Point = readonly [number, number];
 /** Half of a 44 px target. */
 export const TAP_RADIUS_PX = 22;
 
-/** How far the point is from the segment a-b, in the screen's pixels. */
-function distanceToSegment(p: Point, a: Point, b: Point): number {
+/** How far the point is from a light, foot to tip, in the screen's pixels. */
+export function distanceToSpot(p: Point, { foot: a, tip: b }: ScreenSpot): number {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const length = dx * dx + dy * dy;
@@ -147,8 +147,9 @@ export interface ScreenSpot {
 export function nearestSwitch(tap: Point, spots: readonly ScreenSpot[]): string | undefined {
   let best: string | undefined;
   let least = Infinity;
-  for (const { id, foot, tip, radius = TAP_RADIUS_PX } of spots) {
-    const d = distanceToSegment(tap, foot, tip);
+  for (const spot of spots) {
+    const { id, radius = TAP_RADIUS_PX } = spot;
+    const d = distanceToSpot(tap, spot);
     if (d <= radius && d < least) {
       least = d;
       best = id;

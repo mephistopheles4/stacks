@@ -295,7 +295,10 @@ export function mountRoomGlobe(options: GlobeOptions, pictures: GlobePictures): 
     id: 'globe',
     label: 'Spin the globe',
     cursor: 'grab',
-    hit,
+    hit: (x, y) => {
+      const far = hit(x, y);
+      return far === undefined ? undefined : { far };
+    },
     act: () => {
       spin.push(seconds(), still());
     },

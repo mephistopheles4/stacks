@@ -50,8 +50,8 @@ beforeEach(() => {
 
 describe('a tap', () => {
   it('goes to the nearest thing under it, and to no other', () => {
-    const far = thing('far', { hit: () => 9 });
-    const near = thing('near', { hit: () => 4 });
+    const far = thing('far', { hit: () => ({ far: 9 }) });
+    const near = thing('near', { hit: () => ({ far: 4 }) });
     const list = mountClickables(stage());
     [far, near].forEach(list.add);
     expect(list.tap(1, 1)).toBe(true);
@@ -59,9 +59,33 @@ describe('a tap', () => {
     expect(far.act).not.toHaveBeenCalled();
   });
 
+  it('goes to the light nearest the finger, and to the nearer one of two as close', () => {
+    const light = (id: string, far: number, off: (y: number) => number) =>
+      thing(id, { hit: (_x, y) => ({ far, off: off(y) }), pressed: () => true });
+    const behind = light('behind', 9, (y) => y);
+    const front = light('front', 4, () => 10);
+    const list = mountClickables(stage());
+    [front, behind].forEach(list.add);
+    list.tap(1, 3);
+    expect(behind.act).toHaveBeenCalledOnce();
+    expect(front.act).not.toHaveBeenCalled();
+    list.tap(1, 10);
+    expect(front.act).toHaveBeenCalledOnce();
+  });
+
+  it('goes to a thing in front of a light, however near the finger the light is', () => {
+    const candle = thing('candle', { hit: () => ({ far: 9, off: 0 }), pressed: () => true });
+    const globe = thing('globe', { hit: () => ({ far: 4 }) });
+    const list = mountClickables(stage());
+    [candle, globe].forEach(list.add);
+    list.tap(1, 1);
+    expect(globe.act).toHaveBeenCalledOnce();
+    expect(candle.act).not.toHaveBeenCalled();
+  });
+
   it('is left to the books where there is nothing, and while a book is in the hand', () => {
     const list = mountClickables(stage());
-    const candle = thing('candle', { hit: (x) => (x === 1 ? 4 : undefined) });
+    const candle = thing('candle', { hit: (x) => (x === 1 ? { far: 4 } : undefined) });
     list.add(candle);
     expect(list.tap(2, 1)).toBe(false);
     isFree = false;
@@ -75,7 +99,13 @@ describe('a thing somebody is about to use', () => {
     const finder = document.createElement('button');
     const list = mountClickables({ ...stage(), finder });
     const near = vi.fn();
-    list.add(thing('candle', { hit: (x) => (x === 1 ? 4 : undefined), near, pressed: () => true }));
+    list.add(
+      thing('candle', {
+        hit: (x) => (x === 1 ? { far: 4 } : undefined),
+        near,
+        pressed: () => true,
+      }),
+    );
     const over = (x: number) =>
       canvas.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: x }));
     over(2);
@@ -95,8 +125,8 @@ describe('the cursor', () => {
 
   it("is the thing's own over it, a pointer when it has none, and the room's elsewhere", () => {
     const list = mountClickables(stage());
-    list.add(thing('globe', { hit: (x) => (x === 1 ? 4 : undefined), cursor: 'grab' }));
-    list.add(thing('candle', { hit: (x) => (x === 2 ? 4 : undefined) }));
+    list.add(thing('globe', { hit: (x) => (x === 1 ? { far: 4 } : undefined), cursor: 'grab' }));
+    list.add(thing('candle', { hit: (x) => (x === 2 ? { far: 4 } : undefined) }));
     move(1);
     expect(canvas.style.cursor).toBe('grab');
     move(2);

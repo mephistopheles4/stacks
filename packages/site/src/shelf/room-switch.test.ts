@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type RoomLights, type SharesIndex, mountRoomLights, sharesShader } from './room-switch.ts';
+import { mountClickables } from './room-clickables.ts';
 import type { RoomSwitch } from './room-switches.ts';
 
 const SWITCHES: readonly RoomSwitch[] = [
@@ -88,10 +89,29 @@ const lit = (name: string): unknown => group.getObjectByName(name)?.userData['li
 describe('a tap on a flame', () => {
   it('works its switch, whichever flame of a stand it is on', () => {
     const { desk, stand } = mount();
-    expect(stand.hit(...screen(1))).toBeCloseTo(Math.hypot(1, 10));
-    expect(stand.hit(...screen(3))).toBeCloseTo(Math.hypot(3, 10));
+    expect(stand.hit(...screen(1))?.far).toBeCloseTo(Math.hypot(1, 10));
+    expect(stand.hit(...screen(3))?.far).toBeCloseTo(Math.hypot(3, 10));
     expect(stand.hit(...screen(-3))).toBeUndefined();
     expect(desk.hit(...screen(-3))).toBeDefined();
+  });
+
+  it('where the marker shows works the light it names, with another close in front', () => {
+    group.getObjectByName('flame_0')!.position.set(0, 0, 0);
+    group.getObjectByName('flame_1')!.position.set(0, -0.38, 2);
+    group.updateMatrixWorld(true);
+    const { lights } = mount();
+    const list = mountClickables({
+      canvas,
+      project: (p) => new THREE.Vector3(...p).project(camera).toArray(),
+      eye: () => [0, 0, 10],
+      target: () => [0, 0, 0],
+      lookAt: vi.fn(),
+      free: () => true,
+      still: () => true,
+    });
+    lights.clickables.forEach(list.add);
+    list.tap(...screen(0));
+    expect(lights.clickables.map(({ pressed }) => pressed?.())).toEqual([false, true]);
   });
 
   it('does nothing through a wall', () => {
