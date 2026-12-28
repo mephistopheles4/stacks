@@ -13,9 +13,9 @@
  * dissolved the only surviving objection to capping the duplication counts:
  * under a cap, a suppression block is the cheapest way to clear a refusal, and
  * it leaves no diff anywhere. It closes **at merge instead of at deploy**, for
- * G43's reason exactly — `main-protection` carries
- * `required_approving_review_count: 0`, so the gate suite and CodeQL are the
- * only two things in this repository that can stop a merge.
+ * G43's reason exactly — the gate suite and CodeQL are the only automatic checks
+ * that can stop a merge, and the owner's approval should not have to rest on
+ * spotting a comment in a diff.
  *
  * ⚠️ **The slug names what is counted, not the document.** `duplication-floors`
  * was the alternative and is rejected on G43's precedent: this asserts the
@@ -89,7 +89,7 @@ describe('G47 — the counters are asserted against something', () => {
     expectFound(tree, 'TypeScript files swept for suppression blocks', 150);
   });
 
-  it('sweeps the whole tree, not the nine scopes — test code included', () => {
+  it('sweeps the whole tree, not the ten scopes — test code included', () => {
     // ⚠️ The population that is flattest for complexity is the loudest for
     // duplication: #239 measured every one of 1931 test functions at McCabe 10
     // or below, while #232 measured `gates/` moving 4 → 119 clones across one
@@ -157,7 +157,7 @@ describe('G47 — the recorded counting rule is the installed one', () => {
         'something else — #232 measured 12 clones at 50/5 and 82 at 20/3 over the identical ' +
         'tree — so the stamp is refreshed in the same diff as whatever moved it. This says ' +
         'nothing about stryker.floors.json: its configHash is G56 (config-hash), and its ' +
-        'fixtureHash is watched by nothing, deliberately',
+        'fixtureHash is re-derived by nothing, deliberately',
     ).toBe(duplicationHashOf(duplicationInputs()));
   });
 });
