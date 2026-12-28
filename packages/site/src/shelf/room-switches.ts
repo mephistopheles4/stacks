@@ -25,6 +25,8 @@ export interface RoomSwitch {
   readonly label: string;
   /** The GLB's flame nodes it works: a tap on any of them is a tap on the switch. */
   readonly flames: readonly string[];
+  /** How far below a flame its wax and stick can still be tapped, in the room's units. */
+  readonly reach?: number;
   /** Where else it can be tapped, for a light the GLB has no flame node for: a lamp's shade, a chandelier. */
   readonly spots?: readonly RoomSpot[];
   /** The share of each live light left when this switch alone is off. A light it leaves out keeps all. */
@@ -35,7 +37,7 @@ export interface RoomSwitch {
 export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwitch[]>> = {
   'reading-corner': [],
   scriptorium: [
-    { id: 'desk', label: 'Desk candle', flames: ['flame_4'] },
+    { id: 'desk', label: 'Desk candle', flames: ['flame_4'], reach: 1.1 },
     {
       id: 'stand',
       label: 'Candle stand',

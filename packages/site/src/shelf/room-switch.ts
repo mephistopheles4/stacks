@@ -1,246 +1,273 @@
-/**
- * TRIAL (STACKS-59): one candle a visitor can put out and light again. On `?candle` only.
- *
- * The room's light is baked into its sheets, so a candle that goes out has to take its light off them.
- * Each sheet it reaches has a small picture of off / on (`bake_switch.py`, `ratio.mjs`), and the page
- * multiplies the committed sheet by it. The live lamp that stands for the candle on the books dims with it.
- */
 import * as THREE from 'three';
-import { press, type Press } from './book-turn.ts';
+import type { Clickable } from './room-clickables.ts';
+import {
+  type LiveLight,
+  type RoomSwitch,
+  type ScreenSpot,
+  liveShare,
+  nearestSwitch,
+} from './room-switches.ts';
 
-/** The desk candle, `fire_desk_candle` in the bake. */
-const CANDLE = {
-  flame: 'flame_4',
-  label: 'Desk candle',
-  /** How far below the flame's root the wax and the stick can still be tapped, in shelf units. */
-  reach: 1.1,
-  /** What the live lamp keeps when this candle is out: the lamp stands where it burns. */
-  lampLeft: 0.12,
-} as const;
+/**
+ * A room's lights, put out and lit again (STACKS-59): the half that touches three.
+ *
+ * The room's light is baked into its sheets, so a light that goes out has to take its own part off
+ * them. Each sheet has a small picture of every switch's share of its light, and one of the rest,
+ * which cannot be switched off (`light_shares.mjs`). The page draws the committed sheet times
+ * (shares still lit) / (all the shares). **The pictures load on the first use of a switch**: until
+ * then the shares are one white texel and a black one, and the shader skips them.
+ */
 
-/** Where the trial's pictures are served from: not the room's own folder, which stays as committed. */
-const SETS = '/trial-candle/';
+/** Where a room's share pictures are served from: beside the room's folder, which stays as it was baked. */
+export const sharesFolder = (room: string): string => `/room-lights/${room}/`;
 
-/** `?candle=<set>` picks one of the trial's sets of pictures; `small` is the one recommended. */
-function setFrom(search: string): string {
-  const asked = new URLSearchParams(search).get('candle') ?? '';
-  return `${SETS}${/^[a-z0-9]+$/.test(asked) ? asked : 'small'}/`;
-}
+/** `index.json`: for each baked sheet, the picture of each switch's share, and of the `rest`. */
+export type SharesIndex = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 const EASE_MS = 700;
-/** Half of a 44 px target. */
-const TAP_RADIUS_PX = 22;
+/** How far below a flame its wax and its stick can still be tapped, in the room's units. */
+const REACH = 0.4;
 
-export interface CandleSwitch {
-  /** Takes the tap when it is on the candle, and says so. */
-  tap(x: number, y: number): boolean;
-  step(now: number): void;
-  toggle(): void;
-  readonly lit: boolean;
-  readonly bytes: number;
-  dispose(): void;
-}
-
-export interface CandleOptions {
+export interface RoomSwitchOptions {
+  readonly switches: readonly RoomSwitch[];
   readonly group: THREE.Group;
   readonly camera: THREE.PerspectiveCamera;
   readonly canvas: HTMLCanvasElement;
-  readonly lamp: THREE.PointLight;
-  readonly lampIntensity: () => number;
-  /** False while a book is in the hand: the tap is the book's then. */
-  readonly free: () => boolean;
+  /** The live lights that fall on the books, and what each is set to with every light on. */
+  readonly live: Readonly<Record<LiveLight, { light: THREE.Light; full: () => number }>>;
+  readonly loadIndex: () => Promise<SharesIndex>;
+  readonly loadPicture: (file: string) => Promise<THREE.Texture>;
+  readonly still: () => boolean;
+  readonly warn: (message: string) => void;
 }
 
-/** How far the point is from the segment a-b, in the screen's pixels. */
-export function distanceToSegment(
-  p: readonly [number, number],
-  a: readonly [number, number],
-  b: readonly [number, number],
-): number {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const length = dx * dx + dy * dy;
-  const t =
-    length === 0 ? 0 : Math.min(1, Math.max(0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length));
-  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
-}
-
-/** The sheets' share, faded in: the committed colour times off / on. */
-function dress(
-  material: THREE.MeshBasicMaterial,
-  ratio: { value: THREE.Texture },
-  out: { value: number },
-): void {
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms['uRatio'] = ratio;
-    shader.uniforms['uOut'] = out;
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform sampler2D uRatio;\nuniform float uOut;',
-      )
-      .replace(
-        '#include <map_fragment>',
-        '#include <map_fragment>\ndiffuseColor.rgb *= mix(vec3(1.0), texture2D(uRatio, vMapUv).rgb, uOut);',
-      );
+/** The GLSL that takes the lights that are out off a sheet's colour, for `count` switches. */
+export function sharesShader(count: number): { declare: string; apply: string } {
+  const each = (line: (i: number) => string): string =>
+    Array.from({ length: count }, (_, i) => line(i)).join('\n');
+  return {
+    declare: `uniform float uAnyOut;
+uniform float uOut[${count}];
+uniform sampler2D uRest;
+${each((i) => `uniform sampler2D uShare${i};`)}`,
+    apply: `if (uAnyOut > 0.0) {
+  vec3 whole = texture2D(uRest, vMapUv).rgb;
+  vec3 left = whole;
+  vec3 share;
+${each((i) => `  share = texture2D(uShare${i}, vMapUv).rgb; whole += share; left += share * (1.0 - uOut[${i}]);`)}
+  diffuseColor.rgb *= left / max(whole, vec3(0.001));
+}`,
   };
-  material.customProgramCacheKey = () => 'candle-switch';
 }
 
-export async function mountCandleSwitch(options: CandleOptions): Promise<CandleSwitch | undefined> {
-  const { group, camera, canvas, lamp, lampIntensity, free } = options;
-  const flame = group.getObjectByName(CANDLE.flame);
-  if (flame === undefined) return undefined;
-  const folder = setFrom(window.location.search);
-  const response = await fetch(`${folder}index.json`);
-  if (!response.ok) return undefined;
-  const files = (await response.json()) as Record<string, string>;
+function texel(value: number): THREE.DataTexture {
+  const texture = new THREE.DataTexture(new Uint8Array([value, value, value, 255]), 1, 1);
+  texture.needsUpdate = true;
+  return texture;
+}
 
-  const out = { value: 0 };
-  let bytes = 0;
-  const sheets = new Map<string, { value: THREE.Texture }>();
+interface Sheet {
+  readonly rest: { value: THREE.Texture };
+  readonly shares: readonly { value: THREE.Texture }[];
+}
+
+export interface RoomLights {
+  /** One for each switch, for the room's list of things to click. */
+  readonly clickables: readonly Clickable[];
+  /** Once a frame, before it is drawn. */
+  step(now: number): void;
+  dispose(): void;
+}
+
+export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
+  const { switches, group, camera, canvas, live, loadIndex, loadPicture, still, warn } = options;
+  const white = texel(255);
+  const black = texel(0);
+  const outs = { value: switches.map(() => 0) };
+  const anyOut = { value: 0 };
+  const sheets = new Map<string, Sheet>();
+  const shader = sharesShader(switches.length);
+
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh) || !(node.material instanceof THREE.MeshBasicMaterial))
       return;
     const baked = (node.userData['baked'] ?? node.parent?.userData['baked']) as string | undefined;
-    const file = baked === undefined ? undefined : files[baked];
-    if (file === undefined) return;
-    let sheet = sheets.get(file);
-    if (sheet === undefined) {
-      const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
-      white.needsUpdate = true;
-      sheet = { value: white };
-      sheets.set(file, sheet);
-      const held = sheet;
-      void new THREE.TextureLoader().loadAsync(folder + file).then((texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.flipY = false;
-        texture.anisotropy = 4;
-        held.value = texture;
-        bytes += performance
-          .getEntriesByName(new URL(folder + file, location.href).href)
-          .reduce((sum, e) => sum + (e as PerformanceResourceTiming).encodedBodySize, 0);
-      });
-    }
-    dress(node.material, sheet, out);
-    node.material.needsUpdate = true;
+    if (baked === undefined) return;
+    const sheet = sheets.get(baked) ?? {
+      rest: { value: white },
+      shares: switches.map(() => ({ value: black })),
+    };
+    sheets.set(baked, sheet);
+    const material = node.material;
+    material.onBeforeCompile = (compiled) => {
+      compiled.uniforms['uAnyOut'] = anyOut;
+      compiled.uniforms['uOut'] = outs;
+      compiled.uniforms['uRest'] = sheet.rest;
+      sheet.shares.forEach((share, i) => (compiled.uniforms[`uShare${i}`] = share));
+      compiled.fragmentShader = compiled.fragmentShader
+        .replace('#include <common>', `#include <common>\n${shader.declare}`)
+        .replace('#include <map_fragment>', `#include <map_fragment>\n${shader.apply}`);
+    };
+    material.customProgramCacheKey = () => `room-lights-${switches.length}`;
+    material.needsUpdate = true;
   });
 
-  const foot = new THREE.Vector3();
-  const tip = new THREE.Vector3();
-  const at = (v: THREE.Vector3): [number, number] | undefined => {
-    v.project(camera);
-    if (v.z > 1) return undefined;
+  // ---- the pictures, on the first use -------------------------------------------------------------
+  let disposed = false;
+  let loading: Promise<void> | undefined;
+  let loaded = false;
+  const loadShares = async (): Promise<void> => {
+    const index = await loadIndex();
+    const jobs: Promise<() => void>[] = [];
+    for (const [baked, sheet] of sheets) {
+      const files = index[baked];
+      if (files === undefined) throw new Error(`no light shares for ${baked}`);
+      const slots = [['rest', sheet.rest] as const].concat(
+        switches.map(({ id }, i) => [id, sheet.shares[i]!] as never),
+      );
+      for (const [id, slot] of slots) {
+        const file = files[id];
+        if (file === undefined) throw new Error(`no "${id}" share for ${baked}`);
+        jobs.push(
+          loadPicture(file).then((texture) => {
+            texture.colorSpace = THREE.SRGBColorSpace;
+            texture.flipY = false;
+            texture.anisotropy = 4;
+            return () => (slot.value = texture);
+          }),
+        );
+      }
+    }
+    // all of them or none: a sheet with only some of its shares would draw a light that is not there
+    const put = await Promise.allSettled(jobs);
+    const failed = put.find((p) => p.status === 'rejected');
+    if (failed !== undefined) throw failed.reason;
+    for (const p of put) if (p.status === 'fulfilled') p.value();
+    if (disposed) free();
+    else loaded = true;
+  };
+  const free = (): void => {
+    for (const { rest, shares } of sheets.values())
+      for (const slot of [rest, ...shares]) slot.value.dispose();
+  };
+
+  // ---- the switches ---------------------------------------------------------------------------------
+  const lights = switches.map((entry) => {
+    const flames = entry.flames.flatMap((name) => group.getObjectByName(name) ?? []);
+    return { entry, flames, lit: true, flame: ease(), out: ease() };
+  });
+
+  const world = new THREE.Vector3();
+  const onScreen = (p: THREE.Vector3): [number, number] | undefined => {
+    p.project(camera);
+    if (p.z > 1) return undefined;
     const box = canvas.getBoundingClientRect();
-    return [box.left + ((v.x + 1) / 2) * box.width, box.top + ((1 - v.y) / 2) * box.height];
+    return [box.left + ((p.x + 1) / 2) * box.width, box.top + ((1 - p.y) / 2) * box.height];
   };
-  const onScreen = (): { foot: [number, number]; tip: [number, number] } | undefined => {
-    flame.getWorldPosition(foot);
-    tip.copy(foot).setY(foot.y + 0.2);
-    foot.setY(foot.y - CANDLE.reach);
-    const a = at(foot);
-    const b = at(tip);
-    return a === undefined || b === undefined ? undefined : { foot: a, tip: b };
-  };
-
   const caster = new THREE.Raycaster();
-  const eye = new THREE.Vector3();
-  /** Nothing of the room stands between the visitor and the flame. */
-  const inSight = (): boolean => {
-    flame.getWorldPosition(eye);
-    const far = eye.distanceTo(camera.position);
-    caster.set(camera.position, eye.sub(camera.position).normalize());
+  /** How far the point is, or `undefined` with something of the room in front of it. */
+  const inSight = (point: THREE.Vector3): number | undefined => {
+    const far = point.distanceTo(camera.position);
+    caster.set(camera.position, point.clone().sub(camera.position).normalize());
     caster.far = Math.max(0, far - 0.3);
-    return caster.intersectObject(group, true).every((hit) => hit.object.name.endsWith('_live'));
-  };
-  const over = (x: number, y: number): boolean => {
-    const spot = onScreen();
-    return spot !== undefined && distanceToSegment([x, y], spot.foot, spot.tip) <= TAP_RADIUS_PX;
+    const hidden = caster
+      .intersectObject(group, true)
+      .some((hit) => !hit.object.name.endsWith('_live'));
+    return hidden ? undefined : far;
   };
 
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let lit = true;
-  let from = 0;
-  let started = -Infinity;
+  const clickables = lights.map((light): Clickable => {
+    const { entry, flames } = light;
+    /** Every place that works this switch: foot and tip in the room, and the point that has to be seen. */
+    const places = [
+      ...flames.map((flame) => {
+        const root = flame.getWorldPosition(new THREE.Vector3());
+        return {
+          foot: root.clone().setY(root.y - (entry.reach ?? REACH)),
+          tip: root.clone().setY(root.y + 0.2),
+          radius: undefined,
+          seen: root,
+        };
+      }),
+      ...(entry.spots ?? []).map(({ foot, tip, radius }) => {
+        const [a, b] = [new THREE.Vector3(...foot), new THREE.Vector3(...tip)];
+        return { foot: a, tip: b, radius, seen: a.clone().lerp(b, 0.5) };
+      }),
+    ];
+    const middle = places
+      .reduce((sum, { seen }) => sum.add(seen), new THREE.Vector3())
+      .divideScalar(Math.max(1, places.length));
+    return {
+      id: entry.id,
+      label: entry.label,
+      hit: (x, y) => {
+        const spots = places.flatMap((place, i): ScreenSpot[] => {
+          const foot = onScreen(world.copy(place.foot));
+          const tip = onScreen(world.copy(place.tip));
+          if (foot === undefined || tip === undefined) return [];
+          const { radius } = place;
+          return [{ id: String(i), foot, tip, ...(radius === undefined ? {} : { radius }) }];
+        });
+        const on = nearestSwitch([x, y], spots);
+        return on === undefined ? undefined : inSight(places[Number(on)]!.seen);
+      },
+      act: () => {
+        light.lit = !light.lit;
+        light.flame.to(light.lit ? 0 : 1);
+        loading ??= loadShares().catch((error: unknown) => {
+          warn(`room: the light shares did not load (${String(error)})`);
+        });
+      },
+      at: () => [middle.x, middle.y, middle.z],
+      pressed: () => light.lit,
+    };
+  });
 
-  // The switch a keyboard and a screen reader use. It lies over the candle and lets the pointer
-  // through, so a drag that starts on the candle still turns the room.
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'candle-switch';
-  button.setAttribute('role', 'switch');
-  button.setAttribute('aria-checked', 'true');
-  button.setAttribute('aria-label', CANDLE.label);
-  (canvas.parentElement ?? document.body).append(button);
-
-  const toggle = (): void => {
-    lit = !lit;
-    from = out.value;
-    started = performance.now();
-    button.setAttribute('aria-checked', String(lit));
-  };
-  button.addEventListener('click', toggle);
-
-  let hovering: Press | undefined;
-  const onDown = (event: PointerEvent): void => {
-    hovering = press(event.clientX, event.clientY);
-  };
-  const onUp = (): void => {
-    hovering = undefined;
-  };
-  let pointing = false;
-  const onMove = (event: PointerEvent): void => {
-    if (event.pointerType !== 'mouse' || hovering !== undefined) return;
-    const now = free() && over(event.clientX, event.clientY);
-    if (now !== pointing) canvas.style.cursor = now ? 'pointer' : '';
-    pointing = now;
-  };
-  canvas.addEventListener('pointerdown', onDown);
-  canvas.addEventListener('pointerup', onUp);
-  canvas.addEventListener('pointercancel', onUp);
-  canvas.addEventListener('pointermove', onMove);
-
-  let placed = '';
   return {
-    get lit() {
-      return lit;
-    },
-    get bytes() {
-      return bytes;
-    },
-    toggle,
-    tap: (x, y) => {
-      if (!free() || !over(x, y) || !inSight()) return false;
-      toggle();
-      return true;
-    },
+    clickables,
     step: (now) => {
-      const goal = lit ? 0 : 1;
-      const t = still.matches ? 1 : Math.min(1, (now - started) / EASE_MS);
-      out.value = from + (goal - from) * t * t * (3 - 2 * t);
-      // the flame goes first and comes first; the light on the room follows it
-      flame.userData['lit'] = 1 - Math.min(1, out.value * 2);
-      lamp.intensity = lampIntensity() * (1 - (1 - CANDLE.lampLeft) * out.value);
-      const spot = onScreen();
-      button.disabled = !free();
-      if (spot === undefined) return;
-      const height = Math.max(44, spot.foot[1] - spot.tip[1]);
-      const box = canvas.getBoundingClientRect();
-      const x = Math.min(box.width - 44, Math.max(0, spot.tip[0] - box.left - 22));
-      const y = Math.min(box.height - 44, Math.max(0, spot.tip[1] - box.top));
-      const next = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)|${height.toFixed(0)}`;
-      if (next === placed) return;
-      placed = next;
-      button.style.transform = next.split('|')[0]!;
-      button.style.height = `${height.toFixed(0)}px`;
+      const at = still() ? Infinity : now;
+      for (const [i, light] of lights.entries()) {
+        const { flames, flame, out, lit } = light;
+        // the flame answers at once; the light on the room follows it, once its pictures are here
+        for (const node of flames) node.userData['lit'] = 1 - flame.at(at, EASE_MS / 2);
+        if (loaded) out.to(lit ? 0 : 1);
+        outs.value[i] = out.at(at, EASE_MS);
+      }
+      anyOut.value = Math.max(0, ...outs.value);
+      for (const [name, { light, full }] of Object.entries(live)) {
+        light.intensity = full() * liveShare(switches, outs.value, name as LiveLight);
+      }
     },
     dispose: () => {
-      button.remove();
-      canvas.removeEventListener('pointerdown', onDown);
-      canvas.removeEventListener('pointerup', onUp);
-      canvas.removeEventListener('pointercancel', onUp);
-      canvas.removeEventListener('pointermove', onMove);
-      for (const sheet of sheets.values()) sheet.value.dispose();
+      disposed = true;
+      free();
+      white.dispose();
+      black.dispose();
+    },
+  };
+}
+
+/** A value on its way to 0 or 1. It starts on the first frame after it is sent. */
+function ease(): { to: (goal: number) => void; at: (now: number, ms: number) => number } {
+  let from = 0;
+  let goal = 0;
+  let value = 0;
+  let began: number | undefined;
+  return {
+    to: (next) => {
+      if (next === goal) return;
+      from = value;
+      goal = next;
+      began = undefined;
+    },
+    at: (now, ms) => {
+      if (value === goal) return value;
+      if (now === Infinity) return (value = goal);
+      began ??= now;
+      const t = Math.min(1, (now - began) / ms);
+      value = t === 1 ? goal : from + (goal - from) * t * t * (3 - 2 * t);
+      return value;
     },
   };
 }

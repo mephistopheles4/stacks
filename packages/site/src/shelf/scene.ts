@@ -31,7 +31,9 @@ import { stripOuterFaces } from './room-cutaway.ts';
 import { createRoomOrbit } from './room-orbit.ts';
 import { BOOKCASE_STANDOFF } from './room-walk.ts';
 import { roomAssets, type LoadedRoom } from './room-assets.ts';
-import { type CandleSwitch, mountCandleSwitch } from './room-switch.ts';
+import { type Clickables, mountClickables } from './room-clickables.ts';
+import { type RoomLights, type SharesIndex, mountRoomLights, sharesFolder } from './room-switch.ts';
+import { ROOM_SWITCHES } from './room-switches.ts';
 import {
   ABANDONED_ROWS,
   ABANDONED_SLOT,
@@ -814,8 +816,9 @@ function assembleShelf(
   /** A pickup's hooks, when one is installed. See `FrameHooks`. */
   let hooks: FrameHooks | undefined;
 
-  /** The candle switch's trial (STACKS-59), on `?candle` only. */
-  let candle: CandleSwitch | undefined;
+  /** What a visitor can click in the room besides the books, and its lights (STACKS-59). */
+  let clickables: Clickables | undefined;
+  let roomLights: RoomLights | undefined;
 
   const roomBox = new THREE.Box3();
   const renderLoop = (): void => {
@@ -823,6 +826,7 @@ function assembleShelf(
     frame = requestAnimationFrame(renderLoop);
     // A held book owns the camera; the orbit's damping would fight it. The camera may stand up to 50
     // units outside the room's box and no farther (#637, ADR-0192): see `room-orbit.ts`.
+    clickables?.step(performance.now()); // before the orbit: a turn to a light moves where it looks
     if (hooks?.holdsCamera() === true) roomOrbit.hold();
     else roomOrbit.step();
     // A camera standing outside the room would fade it into the fog, which is measured from the opening view.
@@ -832,7 +836,7 @@ function assembleShelf(
       roomBox.max.set(...max);
       placeFog(roomBox.distanceToPoint(camera.position));
     }
-    candle?.step(performance.now());
+    roomLights?.step(performance.now());
     renderer.info.reset();
     if (hooks === undefined) renderFrame();
     else hooks.draw(renderFrame);
@@ -1103,6 +1107,59 @@ function assembleShelf(
     abandonedCase = undefined;
   };
 
+  // ---- what can be clicked in the room besides the books (STACKS-59) ----------------------------------
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const addClickables = (loaded: LoadedRoom): void => {
+    const id = request?.id;
+    if (id === undefined) return;
+    const list = mountClickables({
+      canvas,
+      project: (p) => new THREE.Vector3(...p).project(camera).toArray(),
+      eye: () => camera.position.toArray(),
+      target: () => controls.target.toArray(),
+      lookAt: (p) => {
+        controls.target.set(...p);
+      },
+      free: () => hooks?.holdsCamera() !== true,
+      still: () => reducedMotion.matches,
+    });
+    const folder = sharesFolder(id);
+    const pictures = new THREE.TextureLoader();
+    const { ambient, key, fill, lamp } = lights;
+    roomLights = mountRoomLights({
+      switches: ROOM_SWITCHES[id as string as keyof typeof ROOM_SWITCHES],
+      group: loaded.group,
+      camera,
+      canvas,
+      live: {
+        ambient: { light: ambient, full: () => settings.lighting.ambient.intensity },
+        key: { light: key, full: () => settings.lighting.key.intensity },
+        fill: { light: fill, full: () => settings.lighting.fill.intensity },
+        lamp: { light: lamp, full: () => settings.lighting.lamp.intensity },
+      },
+      loadIndex: async () => {
+        const response = await fetch(`${folder}index.json`);
+        if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
+        return (await response.json()) as SharesIndex;
+      },
+      loadPicture: (file) => pictures.loadAsync(folder + file),
+      still: () => reducedMotion.matches,
+      warn: (message) => {
+        console.warn(message);
+      },
+    });
+    roomLights.clickables.forEach(list.add);
+    picker.first = list.tap;
+    clickables = list;
+  };
+  const dropClickables = (): void => {
+    picker.first = undefined;
+    clickables?.dispose();
+    roomLights?.dispose();
+    clickables = undefined;
+    roomLights = undefined;
+  };
+
   // ---- the room (#602): an upgrade over the plain shelf, never a condition of it -------------------
   //
   // The shelf above is complete without it. A room that loads is put in under the loading screen and
@@ -1157,24 +1214,11 @@ function assembleShelf(
           layOnStacks(loaded.data.slots);
           layAbandoned(loaded.data.slots);
           roomState = 'dressed';
-          if (new URLSearchParams(window.location.search).has('candle')) {
-            void mountCandleSwitch({
-              group: loaded.group,
-              camera,
-              canvas,
-              lamp: lights.lamp,
-              lampIntensity: () => settings.lighting.lamp.intensity,
-              free: () => hooks?.holdsCamera() !== true,
-            }).then((made) => {
-              candle = made;
-              picker.first = (x, y) => made?.tap(x, y) === true;
-            });
-          }
+          if (new URLSearchParams(window.location.search).has('clickables')) addClickables(loaded);
           request.onDressed?.();
         },
         abandon: (loaded) => {
-          candle?.dispose();
-          candle = undefined;
+          dropClickables();
           clearAbandoned();
           clearStacks();
           loaded?.group.removeFromParent();
@@ -3395,7 +3439,7 @@ class Picker {
   readonly #books: THREE.Object3D[];
   readonly #lookup: BookLookup;
   readonly #onSelect: ((book: LibraryBook | undefined, prevented: boolean) => void) | undefined;
-  /** Asked before the books: a tap it takes is no book's. The candle switch's trial (STACKS-59). */
+  /** Asked before the books: a tap it takes is no book's. The room's own things to click (STACKS-59). */
   first: ((x: number, y: number) => boolean) | undefined;
   /** The press in flight, judged by the turn's own tap rule (#553). */
   #press: Press | undefined;

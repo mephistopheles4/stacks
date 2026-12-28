@@ -45,12 +45,13 @@
     touch-action: none;
   }
 
-  /* The candle switch's trial (STACKS-59): drawn only while a keyboard is on it. */
-  .shelf :global(.candle-switch) {
+  /* A thing in the room to click (room-clickables.ts): drawn only while a keyboard is on it. */
+  .shelf :global(.room-clickable) {
     position: absolute;
     top: 0;
     left: 0;
     width: 44px;
+    height: 44px;
     padding: 0;
     border: 0;
     border-radius: 8px;
@@ -58,7 +59,7 @@
     pointer-events: none;
   }
 
-  .shelf :global(.candle-switch:focus-visible) {
+  .shelf :global(.room-clickable:focus-visible) {
     outline: 3px solid #ffd9a0;
     outline-offset: 2px;
     box-shadow: 0 0 0 6px rgb(0 0 0 / 60%);
