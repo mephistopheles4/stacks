@@ -5,7 +5,7 @@
  *
  *     pnpm tsx scripts/capture-api-fixtures.ts
  *
- * Why this exists: the Phase 1 tests must not make live calls, so they run
+ * Why this exists: the metadata tests must not make live calls, so they run
  * against cached JSON. But a cache hand-written from a schema *we* imagined
  * would pass its tests and then fail on the first real `stacks add`. Capturing
  * the genuine shape once is what makes the cached tests worth anything.
