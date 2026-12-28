@@ -85,7 +85,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C31.** The large candidate is tried before the small one, and one function holds that order. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "asks for the large cover before the small one" · [`gates/cover-candidates.test.ts`](../../../gates/cover-candidates.test.ts), "is the only place that ranks the two cover URLs".
 
-**C32.** A picture too wide to be one cover is passed over for the next candidate, and kept only when nothing better downloads. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "passes over a jacket spread for the next candidate" · "keeps a spread rather than leaving the book bare".
+**C32.** A picture too wide to be one cover is passed over for the next candidate, and kept only when nothing better downloads. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "passes over a jacket spread for the next candidate" · "keeps a spread rather than leaving the book bare". A picture that cannot be decoded whole is never kept. Test: the same file, the block "a broken picture".
 
 **C33.** A near-white, near-flat picture counts as blank, and a pale cover does not. Test: [`blank.test.ts`](../../../packages/core/src/covers/blank.test.ts), "rejects a near-white, near-featureless image" · "keeps a pale cover that still has something on it". The downloader skips a blank one. Test: [`cache-cover.test.ts`](../../../packages/core/src/covers/cache-cover.test.ts), "passes over a blank card, and keeps none when there is nothing else".
 

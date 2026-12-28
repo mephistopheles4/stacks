@@ -132,6 +132,36 @@ describe('cacheCover', () => {
       expect(await readFile(join(vault.coverDir(), 'the-tidal-engine.jpg'))).toEqual(cover);
     });
 
+    describe('a broken picture', () => {
+      const cutShort = async (): Promise<Buffer> => (await coverShaped()).subarray(0, -200);
+      const onlyStartsLikeOne = async (): Promise<Buffer> =>
+        Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(4000, 7)]);
+
+      const withoutItsLastByte = async (): Promise<Buffer> =>
+        (
+          await sharp(await coverShaped())
+            .png({ compressionLevel: 0 })
+            .toBuffer()
+        ).subarray(0, -1);
+
+      it.each([
+        ['cut short', cutShort],
+        ['a PNG without its last byte', withoutItsLastByte],
+        ['a picture in its first bytes alone', onlyStartsLikeOne],
+      ])('%s is passed over, and never kept', async (_, broken) => {
+        const cover = await coverShaped();
+        serve({ [DEAD]: await broken(), [COVER]: cover });
+
+        // No cover at all, so `enrich` asks again next time.
+        expect(await cacheCover([DEAD], 'The Tidal Engine', vault)).toBeUndefined();
+        const cached = await cacheCover([DEAD, COVER], 'The Tidal Engine', vault);
+
+        expect(cached?.source).toBe('open-library');
+        expect(await readdir(vault.coverDir())).toEqual(['the-tidal-engine.jpg']);
+        expect(await readFile(join(vault.coverDir(), 'the-tidal-engine.jpg'))).toEqual(cover);
+      });
+    });
+
     it('records the provider of the URL that won, not the one asked first', async () => {
       // `cover_source` describes the bytes on disk. A candidate that 404s must
       // not leave its provider's name next to somebody else's image.
