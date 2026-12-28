@@ -1135,7 +1135,6 @@ function assembleShelf(
       still: () => reducedMotion.matches,
     });
     const folder = sharesFolder(id);
-    const pictures = new THREE.TextureLoader();
     const { ambient, key, fill, lamp } = lights;
     roomLights = mountRoomLights({
       switches: ROOM_SWITCHES[id as string as keyof typeof ROOM_SWITCHES],
@@ -1154,7 +1153,7 @@ function assembleShelf(
         if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
         return (await response.json()) as SharesIndex;
       },
-      loadPicture: (file) => pictures.loadAsync(folder + file),
+      loadPicture: (file) => loaded.picture(folder, file),
       still: () => reducedMotion.matches,
       warn: (message) => {
         console.warn(message);

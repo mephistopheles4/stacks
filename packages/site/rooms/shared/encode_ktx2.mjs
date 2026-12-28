@@ -1,7 +1,9 @@
 // #593: every room texture as KTX2 (ETC1S), beside the WebPs it is made from (ADR-0161).
 // The one encoder.
 //
-//   node packages/site/rooms/shared/encode_ktx2.mjs <room> <path to ktx>
+//   node packages/site/rooms/shared/encode_ktx2.mjs <room> <path to ktx> [lights]
+//
+// With `lights` it encodes the room's light shares (light_shares.mjs) in public/room-lights/<room>/.
 //
 // `ktx` is KTX-Software 4.4.2's command-line tool (github.com/KhronosGroup/KTX-Software, release
 // v4.4.2). Each WebP goes to PNG through sharp (core's own dependency), then `ktx create` encodes it
@@ -19,16 +21,20 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const [room, ktx] = process.argv.slice(2);
-if (!room || !ktx) throw new Error('usage: node encode_ktx2.mjs <room> <path to ktx>');
+const [room, ktx, set] = process.argv.slice(2);
+if (!room || !ktx || (set && set !== 'lights')) {
+  throw new Error('usage: node encode_ktx2.mjs <room> <path to ktx> [lights]');
+}
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(room)) throw new Error(`not a room id: ${room}`);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.resolve(here, '..', '..');
-const src = path.join(site, 'public', 'rooms', room);
+const src = path.join(site, 'public', set ? 'room-lights' : 'rooms', room);
 const out = path.join(src, 'ktx-etc1s');
 const sharp = createRequire(path.resolve(site, '../core/package.json'))('sharp');
 // a room whose light is baked into its colour has no `light` and no `tex`
-const dirs = ['bake', 'light', 'tex'].filter((dir) => fs.existsSync(path.join(src, dir)));
+const dirs = (set ? ['.'] : ['bake', 'light', 'tex']).filter((dir) =>
+  fs.existsSync(path.join(src, dir)),
+);
 if (!dirs.some((dir) => fs.readdirSync(path.join(src, dir)).some((f) => f.endsWith('.webp')))) {
   throw new Error(`no texture in ${src}: it needs a bake, light or tex folder with .webp files`);
 }

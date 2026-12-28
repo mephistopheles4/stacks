@@ -26,6 +26,8 @@ export interface LoadedRoom extends PreparedRoom {
   /** Draws the room adds to a frame. */
   readonly draws: number;
   readonly bytes: number;
+  /** One more picture from `folder`, in the texture set the room reads: `path` names its WebP. */
+  readonly picture: (folder: string, path: string) => Promise<THREE.Texture>;
   /** Which texture set the room reads, as the codec session stands when it settles. */
   readonly codec: () => string;
 }
@@ -100,12 +102,14 @@ async function prepare(
   const session = codecSession(chooseCodec(search), warn);
   const webp = new THREE.TextureLoader(manager);
   let ktx: ReturnType<typeof ktx2Textures> | undefined;
-  const textureOf = (path: string): Promise<THREE.Texture> =>
+  const picture = (from: string, path: string): Promise<THREE.Texture> =>
     loadWithFallback<THREE.Texture>(session, (codec) => {
-      if (codec === 'webp') return webp.loadAsync(folder + path);
+      if (codec === 'webp') return webp.loadAsync(from + path);
       ktx ??= ktx2Textures(manager, renderer);
-      return ktx.load(`${folder}ktx-etc1s/${path.replace(/\.webp$/, '.ktx2')}`);
+      return ktx.load(`${from}ktx-etc1s/${path.replace(/\.webp$/, '.ktx2')}`);
     });
+
+  const textureOf = (path: string): Promise<THREE.Texture> => picture(folder, path);
 
   // Two meshes may share a baked sheet (the scriptorium's wishlist piles and its scans): one texture,
   // so the graphics card holds it once.
@@ -221,6 +225,7 @@ async function prepare(
     data,
     draws,
     bytes: buffer.byteLength,
+    picture,
     codec: () => session.codec(),
     settled,
     dispose: () => {
