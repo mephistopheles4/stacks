@@ -20,6 +20,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mainCheckout } from '../packages/cli/src/env.ts';
+import { readCheckout } from './lib/checkout.ts';
 import { gitOutput } from './lib/git.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import { browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
@@ -78,9 +79,7 @@ function promptHidden(question: string): Promise<string> {
 }
 
 function localFacts(shell: NodeJS.ProcessEnv): Local {
-  const head = gitOutput(['rev-parse', 'HEAD'], REPO_ROOT);
-  const origin = gitOutput(['rev-parse', 'refs/remotes/origin/main'], REPO_ROOT);
-  const status = gitOutput(['status', '--porcelain'], REPO_ROOT);
+  const checkout = readCheckout((args) => gitOutput(args, REPO_ROOT));
   const main = mainCheckout();
   const files: EnvFile[] = envFilePaths(REPO_ROOT, main).flatMap(({ label, path }) => {
     const text = readIfThere(path);
@@ -90,9 +89,9 @@ function localFacts(shell: NodeJS.ProcessEnv): Local {
     shell,
     envFiles: files,
     site: siteTarget(shell, files),
-    branch: gitOutput(['rev-parse', '--abbrev-ref', 'HEAD'], REPO_ROOT),
-    clean: status === undefined ? undefined : status === '',
-    headAtOriginMain: head === undefined || origin === undefined ? undefined : head === origin,
+    branch: checkout.branch,
+    clean: checkout.clean,
+    headAtOriginMain: checkout.headAtOriginMain,
     cliRefusal: pinMismatch(
       versionIn(readIfThere(join(REPO_ROOT, ...INSTALLED_MANIFEST))),
       pinIn(readIfThere(join(REPO_ROOT, 'package.json'))),

@@ -204,6 +204,14 @@ afterwards what went out. `--dry-run` and `--check-only` are exempt: neither
 uploads, and a dry run from a feature branch is how you would check this path before
 merging it. Pinned by `gates/deploy-branch.test.ts`.
 
+**It also refuses unsaved or unmerged work on `main`**: a change to a tracked file that
+is not committed, or a `main` that is not the `main` on GitHub, which it fetches first.
+Each refusal says what to do next. `--dry-run` and `--check-only` say it and go on.
+`--any-branch` clears the comparison with GitHub's `main` and never the uncommitted
+changes. When git or GitHub gives no answer within a minute, it refuses. `pnpm deploy:ask`
+does the same, and
+`pnpm turnstile` reads the same facts (`scripts/lib/checkout.ts`).
+
 **`--stop-after-record` runs as far as the trend record, and stops.** It exits
 0 once the record has printed and before anything judges it, so no stale or
 absent record decides where the run ends, and nothing is built or published. It
@@ -516,7 +524,8 @@ site on `workers.dev` has none ([Deploy your own](#deploy-your-own--what-to-set-
 
 - **`--dry-run`** builds, runs both checks, and uploads nothing.
 - **`--ai-off`** deploys with `ASK_AI_ENABLED` false and no commit: the emergency
-  switch, to be committed afterwards. **`--ai-on`** turns it back on.
+  switch, to be committed afterwards. It does not ask GitHub what its `main` is, so it
+  works in an outage; uncommitted changes still stop it. **`--ai-on`** turns it back on.
 - **A plain deploy reads the live value first** and refuses to turn a switched-off
   Worker back on without `--ai-on`. ⚠️ **It also refuses when it cannot read the
   value**, and the read (`cf workers deployments list`, then `cf workers versions
