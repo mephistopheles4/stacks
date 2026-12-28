@@ -98,8 +98,8 @@ would refuse every deploy over a `whole-tree` key. So the suppressed lines and t
 
 ## Duplication is counted and has no limit
 
-**No amount of copied code refuses a deploy or a merge.** Copied code was 1,233 of
-127,581 lines on 2026-12-26, under 1%. A limit would need a calibration window
+**No amount of copied code refuses a deploy or a merge.** Copied code was 1,447 of
+139,781 lines on 2026-12-28, about 1%. A limit would need a calibration window
 under `duplicationHash`, a print and a refusal in `pnpm deploy:site`, and nobody
 needs them at that size. The trend page still shows the counts, so growth is seen
 there and by nothing else.
