@@ -62,7 +62,10 @@ function mount(over: Partial<Parameters<typeof mountRoomLights>[0]> = {}) {
   return { lights, loadPicture, warn, desk: lights.clickables[0]!, stand: lights.clickables[1]! };
 }
 
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+/** Lets the loads finish: every stand-in here resolves at once, so what is left is promise turns. */
+const settle = async (): Promise<void> => {
+  for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
+};
 /** Runs frames until every fade is over. */
 const run = (lights: RoomLights, from: number): void => {
   for (const at of [0, 400, 800, 1200]) lights.step(from + at);
