@@ -1,6 +1,6 @@
 # The provider marks are redrawn monotone glyphs, not the providers' artwork
 
-The card's links row draws three single-path SVGs on a 24×24 viewBox with
+The links row on a held book's page draws three single-path SVGs on a 24×24 viewBox with
 `fill="currentColor"`, in `packages/site/src/assets/provider-marks/`. Google's
 *powered by Google* graphic is different and is vendored **unaltered**.
 
@@ -29,11 +29,10 @@ Google's per-result obligation just as well.
 
 ## Why monotone is also the better design here
 
-Three provider logos in three brand palettes, at 22px, on a near-black card
-whose whole palette is two creams and a brown, would be the loudest thing on the
-card — and the row is meant to be its quietest. `currentColor` makes the marks
-inherit the card's own colour and its hover state for free, and it is what the
-row was measured at.
+Three provider logos in three brand palettes, on a light page whose whole palette
+is brown text on paper, would be the loudest thing on the page — and the row is
+meant to be its quietest. `currentColor` makes the marks inherit the row's own
+colour and its hover state for free.
 
 ⚠️ **Neutral house glyphs remain rejected**, and this is not them: a generic
 glyph cannot say *which* provider without a tooltip, and a tooltip never fires
@@ -75,5 +74,8 @@ after [ADR-0048](0048-google-attribution-is-a-vendored-page-element.md) had
 shipped placeholders and named fetching the artwork as their call. Apple's icon
 was **404 at every URL tried** — Apple publishes assets behind a marketing-resources
 flow rather than at a stable one — and Open Library's own SVG is a 4:1 lockup of
-wordmark plus illustration, unusable at 22px. Both are recorded in
+wordmark plus illustration, unusable at the size of a line of text. Both are recorded in
 `packages/site/src/assets/provider-marks/README.md`.
+
+- **2026-12-28** — brought up to date (STACKS-67): the marks sit on the held book's
+  light page, not on the dark card they were first drawn for.

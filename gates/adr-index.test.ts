@@ -112,38 +112,6 @@ const ROW_CELL = /^\[(\d{4})\]\(\.\/([^)]+)\)$/;
  * `docs/adr/README.md` and G58's row.
  */
 const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
-  // Lane 2: what goes public
-  '0045': 'edit',
-  '0101': 'edit',
-  // Lane 3: deploy, hosting and keys
-  '0116': 'delete',
-  '0140': 'delete',
-  // Lane 4: Ask, page policy, notices, threat model
-  '0127': 'edit',
-  '0130': 'edit',
-  '0131': 'delete',
-  // Lane 5: checks, hooks, CI, the device check
-  '0057': 'edit',
-  '0108': 'delete',
-  // Lane 6: compiler, linter, records, specs
-  '0003': 'edit',
-  '0040': 'delete',
-  '0066': 'delete',
-  '0077': 'delete',
-  '0078': 'delete',
-  '0145': 'delete',
-  '0198': 'delete',
-  '0215': 'delete',
-  '0247': 'delete',
-  // Lane 7: mutation, coverage, floors
-  '0085': 'edit',
-  // Lane 8: book data, shelf layout
-  '0005': 'edit',
-  '0017': 'delete',
-  '0038': 'delete',
-  // Lane 9: shadows, wood, motion, debug tools
-  '0016': 'delete',
-  '0104': 'edit',
   // Lane 10: the picked-up book, the room camera, themes
   '0049': 'delete',
   '0052': 'delete',

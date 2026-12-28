@@ -47,11 +47,12 @@ whole head.
 
 ## Consequences
 
-Case overflow, which `smoke:render` reports, went **0.0024 → 0.0000**: nothing
-on a book now stands outside the case at all. The tolerance in that gate was
-written around `SKIN` being real, and its reasoning is now history rather than
-arithmetic — left in place, because a book breaking out of the case is still
-what it is looking for.
+No printed face stands outside its case.
+
+⚠️ **Anything laid over a printed face must carry the same offset**, through
+`onPrintedFace` in `cover-shade.ts`. The face's bias grows with its slope and a
+plain lift does not, so without it the overlay flickers and then vanishes once
+the shelf turns.
 
 ⚠️ **Nothing here reaches the shadow pass, and that is checked rather than
 assumed.** three's `WebGLShadowMap.getDepthMaterial` copies `side`, `alphaTest`,
@@ -77,3 +78,7 @@ close the head and tail edges at all.
 precision at the far end of a 100-unit frustum and small enough to be invisible
 at `minDistance`. That is the trade `polygonOffset` exists to dissolve: it is a
 bias in depth, not in space.
+
+## How this was decided
+
+- **2026-12-28** — **The rule for overlays is stated here**, and the measurement by the retired `smoke:render` went (STACKS-67).

@@ -1,43 +1,41 @@
-# One inspector for the folder about to be published
+# One inspector for the folder about to be published; `gate:public` and `deploy:site` are callers
 
 "Is this folder safe to publish?" is answered once, by
-`scripts/lib/public-build.ts`. `pnpm gate:public` and `pnpm deploy:site` are two
-**callers** of it, not two implementations of it.
+`scripts/lib/public-build.ts`. `pnpm gate:public`, `pnpm deploy:site` and
+the fixture build (`scripts/lib/fixture-dist.ts`, behind the fixture preview and
+the device check) are three **callers** of it, not three implementations of it.
 
-The module is handed a directory and the origin its share URLs must be absolute
-against. It builds nothing, does not know which vault produced the folder, and
+The module is handed a directory, the origin its share URLs must be absolute
+against, and whether the build was made with analytics on. That last one is passed
+in and never read from the environment
+([ADR-0139](0139-optional-plausible-direct-to-plausible-io.md)). It builds
+nothing, does not know which vault produced the folder, and
 does not log. It returns problems tagged with the rule that produced them, plus
-the observations a caller may print. The rules: `note-body`, `vault-path`,
-`empty-library`, `private-book`, `wishlist-book`, `foreign-cover`,
-`orphan-cover`, `share-image-missing`, `share-image-origin`, `robots`,
-`headers`, `og-image`, and — added later, by
-[#127](https://github.com/mephistopheles4/stacks/issues/127) — `csp`, and, by
-[#410](https://github.com/mephistopheles4/stacks/issues/410), `orphan-note` and
-`notes-shape`, and, by
-[#562](https://github.com/mephistopheles4/stacks/issues/562), `privacy`, which
-checks that `/privacy` names Cloudflare Web Analytics in every build and names
-Plausible only in a build made with analytics on.
-`PUBLIC_BUILD_RULES` is the list; the type is derived from it, and G20 asserts
-every member has been watched going red. That last clause is what lets a rule
-join without a new gate row, and it is the mechanism #127 was written to use.
+the observations a caller may print.
 
-## What this does not change
+`PUBLIC_BUILD_RULES` is the list of rules; the type is derived from it, and G20
+asserts every member has been watched going red. That last clause is what lets a
+rule join without a new gate row. The list is not repeated here, because a copy
+falls behind.
 
-The **ordering** in [`deploy.ts`](../../scripts/deploy.ts) is untouched and is
-still the thing that matters most: the gates stage a *fixture* vault into
-`packages/site/public/` and therefore run first, and the real build runs last.
+## What the inspector does not replace
+
+The **ordering** in [`deploy.ts`](../../scripts/deploy.ts) is still the thing that
+matters most: `gate:public` stages a *fixture* vault into
+`packages/site/public/` and therefore runs first, and the real build runs last.
 [ADR-0012](0012-public-build-staging.md) is why.
 
-The **separation** `CLAUDE.md` states is untouched too — *"the gates prove the
-code path is safe using fixtures, and say nothing about the folder about to go
-on the internet."* That remains exactly true. Two calls against two different
+The **separation** `AGENTS.md` states holds too: *"the gates prove the code path is
+safe using fixtures, and say nothing about the folder about to go on the
+internet."* Two calls against two different
 folders is what it always described; two divergent implementations was never the
 point of it.
 
-**G2 is untouched.** It keeps asserting `private`/`wishlist` against
-`publish()`'s output, which is a different claim from asserting them against the
-artifact: G2 proves the filter *works*, the artifact rules prove it *ran*. Both
-stay.
+**G2 stays.** Against `publish()`'s output it asserts that a private book stays out
+and that a wishlist book ships unless it is private
+([ADR-0170](0170-private-is-the-only-control-on-a-wishlist-book.md)). That is a
+different claim from asserting `private` against the artifact: G2 proves the filter
+*works*, the artifact rule proves it *ran*. Both stay.
 
 ## The trade-off
 
@@ -133,3 +131,8 @@ had therefore never matched a shipped book at all.
   the three callers — nothing flies after `gate:public`, and `--check-only` is
   not before anything. `certify` overclaims: a clean report is the absence of
   eleven known problems, not a certificate.
+
+- **2026-12-28** — **The rule list became a pointer** (STACKS-67). It named a rule
+  that had gone, `wishlist-book`, and missed five that had joined. The third caller
+  and the analytics argument are named, and G2's claim on wishlist books is the one
+  it makes now.

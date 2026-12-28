@@ -12,22 +12,12 @@ Three things, decided together because they land on one artifact:
   Same type vocabulary, plus three kinds that never become a commit on `main`
   and so carry no issue number: `research/`, `prototype/`, `experiment/`.
 
-⚠️ **This record shipped saying none of it was gated, and half of that is no
-longer true.** Since 2026-09-03 the **pull request title and body** are read on
-every `pull_request` event by G55 (`pr-conventions`) in [`gates.md`](../gates.md),
-which is what that row scores. **The argument that changed is in the *other*
-row** — *[A branch name follows the
-convention](../gates.md#not-gated-deliberately)*, which is where the old refusal
-was written and where its rebuttal now sits beside it: Clause A asks whether a
-red's remedy is *reachable*, not who typed the fault. Read that row for the why
-and the G55 row for the what.
-
-The **branch name** and the **local commit subject** are still gated by nothing,
-and that same row keeps them: a local subject is the string the squash discards,
-and a branch is disqualified on coverage rather than visibility. **Everything
-below this line is the 2026-08-19 record and is left as written**, including its
-closing entry about a title gate that was drafted and dropped — which is the
-reasoning G55 overturned, and worth reading beside it.
+**The pull request title and body are gated**: G55 (`pr-conventions`) in
+[`gates.md`](../gates.md) reads both on every `pull_request` event. The **branch
+name** and the **local commit subject** are gated by nothing, for the reasons in
+*[Not gated, deliberately](../gates.md#not-gated-deliberately)*: a local subject is
+the string the squash discards, and a branch that never opens a pull request is
+never read.
 
 ## The repository setting is the whole argument
 
@@ -38,17 +28,12 @@ is not also a pull-request-title convention enforces nothing —
 [#167](https://github.com/mephistopheles4/stacks/issues/167) said so, and the
 setting confirms it rather than merely suggesting it.
 
-**`allow_merge_commit` was on when this was written, and was turned off in this
-change** — which is what lets the sentence above be unconditional rather than a
-claim about practice. On the merge path the local subject survives under a
-`Merge pull request #N` subject that is neither conventional nor prose; two of
-`main`'s five merge commits are that shape, and both predate the current
-workflow. Closing that case in prose would have meant a conditional clause in
-three contributor-facing files, which is the duplication this record spent a
-commit removing. Closing it in the setting costs one API call and deletes the
-case. **Squash is now the only merge method**, and `delete_branch_on_merge` was
-already on — which is why the branches a harness names do not survive their own
-pull request.
+**Squash is the only merge method**: `allow_merge_commit` and
+`allow_rebase_merge` are off, which is what makes the sentence above
+unconditional. On a merge commit the local subject would survive under a
+`Merge pull request #N` subject that is neither conventional nor prose.
+`delete_branch_on_merge` is on, which is why the branches a harness names do not
+survive their own pull request.
 
 ⚠️ **Nothing in a clone can verify any of that.** Repository settings live
 outside the tree and are already in [`gates.md`](../gates.md#not-gated-deliberately)'s
@@ -76,59 +61,30 @@ what #167 warned against — the repo carrying two rules for one artifact and
 gating neither — because the rule it restates and the template it did not touch
 both govern the squashed message body.
 
-## The branch survey, which corrects the ticket
+## The branch names
 
-#167's *What is true today* says branches are `claude/<slug>-<hash>`. **After a
-`git fetch --prune`, `origin` has 20 work branches and every one of them already
-carries a kind:**
+A survey of `origin` on 2026-08-19 found that every work branch already carried a
+kind, so the convention mostly ratified what was there. The one real decision was
+`proto/` against `prototype/`: **`prototype/` wins**, because every other prefix
+here is an unabbreviated word. Branches already pushed as `proto/` are **not
+renamed**, since that breaks whatever checkout somebody has of them.
 
-| prefix | branches |
-| --- | --- |
-| `research/` | 11 |
-| `proto/` | 4 |
-| `prototype/` | 3 |
-| `experiment/` | 1 |
-| `deep-pass/` | 1 |
-
-**So this is mostly ratification, and the one real decision is `proto/` against
-`prototype/`** — 4 against 3, a split too even to call a majority, and the exact
-shape of the repo's own rule that *a name that names two things names neither*.
-**`prototype/` wins**, on the only tiebreak that is not taste: every other prefix
-here is an unabbreviated word. Existing `proto/` branches are **not renamed** —
-they are pushed, none of them is on `main`, and renaming a pushed branch breaks
-whatever checkout somebody has of it. `deep-pass/` was a one-off and the
-vocabulary does not readopt it.
-
-**A branch the harness named is exempt**, and this record was written on one
-(`claude/stacks-issue-167-5b3b2f`). The name exists before a session can read a
+**A branch the harness named is exempt.** The name exists before a session can read a
 rule about it, and mandating a `git branch -m` buys a tidier `git branch -r` at
 the cost of fighting the tool. ⚠️ **The stronger reason is that those branches
-are already gone**: three of them were on `origin` when this session started and
-none survives a prune, because the squash deletes the branch it merged. **The
+do not last**: the merge deletes the branch. **The
 convention is for branches that outlive their pull request**, which is what
 `research/`, `prototype/` and `experiment/` are, and what `pnpm worktree <branch>`
 makes. A `/` in the name is already flattened to `-` there
-(`scripts/worktree.ts:205`), so `docs/167-conventional-commits` becomes
+(`scripts/worktree.ts`), so `docs/167-conventional-commits` becomes
 `../stacks-docs-167-conventional-commits`.
 
-## Why this was not gated — the short form, superseded
+## Why the title can be a gate
 
-⚠️ **Superseded 2026-09-03. Kept because the reasoning it states is the
-reasoning G55 overturned, and deleting it would leave the overturning
-unexplained.** As written: *the full reason is the* Not gated, deliberately *row
-in [`gates.md`](../gates.md#not-gated-deliberately) and is not repeated here. In
-one line: **a commit-lint red is a rename for the maintainer and a tax on a
-stranger whose change has no defect in it**, which is Clause A of
-[`gate-or-trend.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/gate-or-trend.md) failing for the person who hit
-it.*
-
-**What was wrong with it:** Clause A asks whether the remedy is *reachable*, not
-who typed the fault. Anybody with write access can edit any pull request title or
-body — including on a pull request from a fork, in one click, with no push from
-its author — so nobody is stranded by this red. The dead pipe `trend-layer.md` §4
-disposed of was a red a contributor **could not clear at all**, which is a
-different case; the precedent was cited accurately and applied to something it
-did not fit. The surface half of the old row was right and G55 is built on it:
+Clause A of [ADR-0054](0054-a-check-is-a-gate-or-a-trend.md) asks whether a red's
+remedy is *reachable*, not who typed the fault. Anybody with write access can edit
+any pull request title or body — including on a pull request from a fork, in one
+click, with no push from its author — so nobody is stranded by this red. It reads
 the title on `pull_request`, never `commit-msg`.
 
 ## What this does not buy
@@ -217,15 +173,7 @@ as it always has.
   halves of one sentence disagreeing**, which is the cheapest kind to catch and
   the kind three humans and two review agents had already read past.
 
-- **2026-08-19** — **A pull-request-title gate was drafted and dropped on Clause
-  A, and the argument was already written down.** It is cheap — a `pull_request`
-  job, no network from the test suite, so [G21](../gates.md) never enters it — and
-  cheapness is not the question. The question is whose red it is, and
-  [`trend-layer.md`](https://github.com/mephistopheles4/stacks/blob/2681f61886d6702fafe78d2dbec9a699c4a21387/docs/spec/trend-layer.md) §4 had already reached it for a
-  different check: *"That fails Clause A **for the person who hit it**. A stranger
-  paying for your dead pipe is not a gate; it is a tax."* This is the second check
-  that argument disposes of, which makes it precedent rather than a new finding —
-  and the reason the row in `gates.md` cites it rather than re-deriving it. The
-  check remains unarguable for the maintainer and a tax for everybody else, and
-  the repo has one maintainer today, which is an argument for gating it that
-  expires the moment it would matter.
+- **2026-12-28** — The title and body have been gated since 2026-09-03 (G55), and
+  the page still carried the older argument against it, with its closing entry.
+  Both are gone. The branch survey is cut to its result, and the merge settings
+  were checked against GitHub (STACKS-67).
