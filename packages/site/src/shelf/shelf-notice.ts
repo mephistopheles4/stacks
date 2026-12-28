@@ -10,8 +10,9 @@
  * ## The notice replaces the canvas; it never sits over it
  *
  * Every notice `boot.ts` shows means the canvas behind it has no live context:
- * lost and waiting for a restore, lost for good, never given one, or stopped
- * by a shader that would not link. So a notice hides the canvas, and clearing
+ * lost and waiting for a restore, lost for good, never given one, stopped
+ * by a shader that would not link, or not drawn on yet because the list of
+ * books has not come (`library-load.ts`). So a notice hides the canvas, and clearing
  * it shows the canvas again. One rule, in the two functions every caller goes
  * through, rather than a hide beside each notice that one caller forgets.
  *

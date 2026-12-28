@@ -251,9 +251,7 @@ export function renderComplexity(records: readonly ParsedRecord[], now: number):
 /**
  * The panel, as lines.
  *
- * Empty when the store holds nothing — **printing that a record has never
- * arrived is the whole of what the bootstrap does**, and it is the caller's
- * line to write, since only the caller knows the spine's date.
+ * Empty when the store holds nothing: saying so is the caller's line to write.
  */
 export function renderPanel(input: PanelInput): string[] {
   const [newest] = input.records;
@@ -413,10 +411,8 @@ export function renderRefusal(
 
   const head =
     verdict.kind === 'never'
-      ? `no metrics record has arrived, ${String(verdict.days)} days after the trend spine landed.\n` +
-        '  The bootstrap exemption is dated and it has expired. Three missed nightlies is a\n' +
-        '  dead pipe rather than a bootstrap, which is why this expires on a day rather than\n' +
-        '  on "until the first record arrives".'
+      ? 'no metrics record has arrived: the local store holds none.\n' +
+        '  An empty record is refused exactly as a stale one is.'
       : verdict.kind === 'stale'
         ? `the trend record is stale: ${verdict.stale.map((one) => one.series).join(', ')}\n\n` +
           '  Per-series, because one series going quiet while the others stay healthy is the\n' +

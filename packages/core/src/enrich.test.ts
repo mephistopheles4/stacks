@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObsidianAdapter } from './adapters/obsidian-adapter.ts';
 import { enrichBook, missingFields, type EnrichOutcome } from './enrich.ts';
 import type { HttpGet } from './metadata/http.ts';
-import { spyOnWarn } from './test-support.ts';
+import { isHost, spyOnWarn } from './test-support.ts';
 
 /** Open Library answers with a complete record; nothing else responds. */
 const knowsTheBook: HttpGet = async (url) =>
@@ -206,6 +206,28 @@ describe('enrichBook', () => {
     // Nothing was written — a wrong ISBN is worse than no ISBN.
     const [after] = await vault.listBooks();
     expect(after?.isbn).toBeUndefined();
+  });
+
+  it('takes nothing for a mistyped ISBN from another book', async () => {
+    // One digit off 9781000000016, so its check digit is wrong.
+    await vault.writeBook({ title: 'Harbour Lights', isbn: '9781000000017' });
+    const [book] = await vault.listBooks();
+    const before = await readFile(join(dir, book!.sourcePath), 'utf8');
+    const another = {
+      title: 'Another Book Entirely',
+      authors: ['Tom Oake'],
+      pageCount: 99,
+      industryIdentifiers: [{ type: 'ISBN_13', identifier: '9781000000023' }],
+    };
+
+    const outcome = await enrichBook(book!, vault, async (url) =>
+      isHost(url, 'www.googleapis.com')
+        ? { items: [{ id: 'invented0001', volumeInfo: another }] }
+        : {},
+    );
+
+    expect(outcome.kind).toBe('mismatch');
+    expect(await readFile(join(dir, book!.sourcePath), 'utf8')).toBe(before);
   });
 
   it('says not-found when no provider knows the book', async () => {

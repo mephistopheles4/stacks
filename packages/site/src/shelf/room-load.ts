@@ -10,7 +10,8 @@ import type { LoadState } from './room-loading.ts';
  *
  * - The screen lifts only once every texture the room asked for is applied: `ready` is called
  *   after `settled`, and the screen lifts after that.
- * - A texture that fails to load settles, and warns, in the assets half: it never reaches here.
+ * - A texture that fails to load settles, and warns, in the assets half. It reaches here only when
+ *   fewer than half of the room's textures loaded: `settled` then rejects.
  * - A GLB that fails to fetch or parse, a decoder that fails, a room missing data the page needs, and
  *   a load that has not settled `ROOM_STALL_MS` after it began are one failure: one warning,
  *   the room taken back out of the scene, and the screen lifted onto the plain shelf.
@@ -21,15 +22,21 @@ export const ROOM_STALL_MS = 60_000;
 
 /** What the assets half hands back once the GLB is parsed and every texture has been asked for. */
 export interface PreparedRoom {
-  /** Resolves when every texture asked for is applied or has failed; the room is then dressed. */
+  /**
+   * Resolves when every texture asked for is applied or has failed; the room is then dressed. Rejects
+   * when so few of them loaded that the room is not worth showing.
+   */
   readonly settled: Promise<void>;
   /** Lets go of the room's geometry, materials and textures. */
   readonly dispose: () => void;
 }
 
 export interface RoomSource<R extends PreparedRoom> {
-  /** Fetches and parses the room, reporting progress for the screen's bar. */
-  readonly prepare: (report: (state: Partial<LoadState>) => void) => Promise<R>;
+  /**
+   * Fetches and parses the room, reporting progress for the screen's bar. `over` aborts when the load
+   * ends without a room: nothing more is worth fetching for it.
+   */
+  readonly prepare: (report: (state: Partial<LoadState>) => void, over: AbortSignal) => Promise<R>;
 }
 
 /** The scene's side of a load. */
@@ -92,7 +99,8 @@ export async function runRoomLoad<R extends PreparedRoom>(
   };
   let room: R | undefined;
   let added = false;
-  const preparing = source.prepare(report);
+  const over = new AbortController();
+  const preparing = source.prepare(report, over.signal);
   const left = new Promise<never>((_resolve, reject) => {
     if (options.signal?.aborted === true) reject(new Left());
     options.signal?.addEventListener('abort', () => {
@@ -108,6 +116,7 @@ export async function runRoomLoad<R extends PreparedRoom>(
     hooks.ready(room);
     return true;
   } catch (error) {
+    over.abort();
     // Once, whichever failed first; anything that fails later is the plain shelf's business, not ours.
     const reason = error instanceof Error ? error.message : 'unknown failure';
     if (!(error instanceof Left)) options.warn(`room: ${reason}; drawing the plain shelf`);

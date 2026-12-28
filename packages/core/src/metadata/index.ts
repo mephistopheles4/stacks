@@ -1,4 +1,4 @@
-import { isProbablySameBook, isValidIsbn, rankingScore } from '../identity.ts';
+import { isProbablySameBook, isSameIsbn, isValidIsbn, rankingScore } from '../identity.ts';
 import * as appleBooks from './apple-books.ts';
 import * as googleBooks from './google-books.ts';
 import * as openLibrary from './open-library.ts';
@@ -185,12 +185,18 @@ export async function lookup(
   // Resolved before any request, so a bad value refuses rather than half-runs.
   const language = readingLanguage(options);
 
-  if (isValidIsbn(term)) {
+  const isIsbn = isValidIsbn(term);
+  if (isIsbn) {
     const hit = await lookupByIsbn(term, get, options);
     if (hit !== undefined) return [await complete(hit, get, options, language)];
   }
 
-  const results = rankAgainst(term, await searchAll(term, get, options, language));
+  // A search for the number can find any book that mentions it, and callers take an ISBN's
+  // answer as proven, so only a result that names the ISBN is one.
+  const found = (await searchAll(term, get, options, language)).filter(
+    (book) => !isIsbn || (book.isbn !== undefined && isSameIsbn(book.isbn, term)),
+  );
+  const results = rankAgainst(term, found);
   const best = results[0];
   if (best === undefined) return results;
 
@@ -334,7 +340,7 @@ async function fillGaps(
 
   if (candidate === undefined) return primary;
 
-  // An ISBN lookup is already proof of identity; a title search is not.
+  // An ISBN lookup drops an answer that names another ISBN; a title search checks nothing.
   const sameBook =
     primary.isbn !== undefined ||
     isProbablySameBook(

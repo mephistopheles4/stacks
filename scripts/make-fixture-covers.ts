@@ -3,10 +3,10 @@
  *
  * Zero dependencies on purpose (AGENTS.md: prefer zero-dep solutions for small
  * utilities) — a minimal truecolour PNG encoder over node:zlib is ~40 lines and
- * saves pulling an image library into the toolchain at phase 0.
+ * saves pulling an image library into the toolchain.
  *
  * The covers are two-tone rather than flat: a base field plus a narrow accent
- * band. A flat fill would make Phase 1's dominant-colour test meaningless,
+ * band. A flat fill would make the dominant-colour test meaningless,
  * because "picked the dominant colour" and "picked any pixel at all" would give
  * the same answer. With a band covering ~16% of the image, the base colour is
  * unambiguously dominant and the test asserts something real.
@@ -25,7 +25,7 @@ const BAND_BOTTOM = 0.78;
 
 interface CoverSpec {
   readonly file: string;
-  /** Expected dominant colour — Phase 1's extractor must land on this. */
+  /** Expected dominant colour — the extractor must land on this. */
   readonly base: string;
   readonly accent: string;
   /**

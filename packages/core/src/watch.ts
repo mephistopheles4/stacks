@@ -25,21 +25,28 @@ export interface Closeable {
 
 const DEFAULT_DEBOUNCE_MS = 500;
 
-/** Notes and cover art. Everything else in a vault is Obsidian's business. */
+/** Notes and cover art. Every other file in a vault is Obsidian's business. */
 const INTERESTING = /\.(md|jpe?g|png|webp)$/i;
 
 /**
- * Obsidian's own directories, and the swap files editors leave behind.
+ * A name that ends like a file's. Any other name is taken for a folder's, "Vol. 2" included:
+ * a folder that is moved away is reported by its own name alone, and never by its notes.
+ */
+const LOOKS_LIKE_A_FILE = /\.[a-z0-9]{1,10}$/i;
+
+/**
+ * Every name that starts with a dot, which the adapter reads no note from, and `node_modules`.
  *
  * `.obsidian/` alone changes on every pane resize and every plugin tick, which
  * would keep the vault permanently "busy" and rebuild forever.
  */
-const IGNORED = /(^|[\\/])(\.obsidian|\.trash|\.git|node_modules)([\\/]|$)/i;
+const IGNORED = /(^|[\\/])(\.|node_modules([\\/]|$))/i;
 
 export function isRebuildTrigger(filename: string | null): boolean {
-  if (filename === null || filename.length === 0) return false;
+  // The system names no file when more changed at once than it can list.
+  if (filename === null || filename.length === 0) return true;
   if (IGNORED.test(filename)) return false;
-  return INTERESTING.test(filename);
+  return INTERESTING.test(filename) || !LOOKS_LIKE_A_FILE.test(filename);
 }
 
 /**
@@ -87,9 +94,7 @@ export function watchVault(
 
   const started: Closeable =
     options.watcher?.(vaultPath, schedule) ??
-    watch(vaultPath, { recursive: true }, (_event, filename) =>
-      schedule(typeof filename === 'string' ? filename : null),
-    );
+    watch(vaultPath, { recursive: true }, (_event, filename) => schedule(filename));
 
   return {
     close(): void {
