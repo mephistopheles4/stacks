@@ -56,7 +56,7 @@ const siteRouting = siteRoutes(identity);
 if ('refusal' in siteRouting) fail(siteRouting.refusal);
 const SITE_WORKER = identity.siteWorker;
 
-// The lockfile's `cf`, never another off the PATH. No flag clears this (ADR-0116).
+// The lockfile's `cf`, never another off the PATH. No flag clears this (ADR-0235).
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 const cfPin = pinIn(readIfThere(join(REPO_ROOT, 'package.json')));

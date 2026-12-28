@@ -14,7 +14,7 @@ import type { BookRecord } from './types.ts';
  * `stacks enrich` at all. A nested mapping fails the same way.
  *
  * **Every key names the provider's own field**, and for O'Reilly that is the
- * guard: CLAUDE.md documents `archive_id` as a trap — for one book it is
+ * guard: AGENTS.md documents `archive_id` as a trap — for one book it is
  * `0642572352530`, which passes an ISBN-13 check digit while starting `064` —
  * and the value recorded here is `ourn`, a different field. A key called
  * `oreilly_id` would invite pasting the wrong one, and the shape check below
@@ -57,7 +57,7 @@ export const CONTRIBUTOR_ID_KEYS = Object.keys(CONTRIBUTOR_IDS) as readonly Cont
  * graceful page for an ISBN Open Library does not know, all three linkable id
  * URLs **hard-404 on a stale id**. A wrong id is a dead link on a public page,
  * so dropping the obviously malformed ones is worth the little it buys. Reading
- * it as more than that is the mistake CLAUDE.md's `cover_source` note already
+ * it as more than that is the mistake AGENTS.md's `cover_source` note already
  * warns about.
  */
 export function isWellFormedId(key: ContributorIdKey, value: string): boolean {

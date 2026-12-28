@@ -90,7 +90,7 @@ if (ownToken !== '' && !TOKEN.test(ownToken)) {
 }
 const usingLogin = ownToken === '';
 
-// The lockfile's `cf`, never another off the PATH. No flag clears this (ADR-0116).
+// The lockfile's `cf`, never another off the PATH. No flag clears this (ADR-0235).
 const readIfThere = (file: string): string | undefined =>
   existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 if (usingLogin) {
@@ -124,7 +124,7 @@ function askThroughLogin(name: QueryName, dayStart: number): unknown {
     ],
     {
       // `packages/ask`: `cf` reads credentials from a `.env` in the folder it runs in, and the
-      // root's holds other keys. The environment is narrowed to `cf`'s own names (ADR-0116).
+      // root's holds other keys. The environment is narrowed to `cf`'s own names (`uploadEnv`).
       cwd: join(REPO_ROOT, 'packages', 'ask'),
       encoding: 'utf8',
       env: uploadEnv(process.env, loaded),

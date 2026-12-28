@@ -63,7 +63,7 @@ const COMPLEXITY = [
  *
  * **Both halves of `metrics.yml` write it too**, for `COMPLEXITY`'s reason: the
  * counter runs inside the emitter rather than as a workflow step, so it is not
- * a nightly-only measurement. Two scopes and a tree, because the eight scoped
+ * a nightly-only measurement. Two scopes and a tree, because the per-scope
  * samples and the one unlabelled tree sample are different renderings and a
  * fixture carrying only the first would exercise half the family.
  */
@@ -81,7 +81,7 @@ const DUPLICATION = {
   tree: { clones: 34, duplicatedLines: 357, ignoredLines: 0, totalLines: 47_209 },
 };
 
-/** A nightly: all eight series, the shape CI actually writes on a schedule. */
+/** A nightly: every series, the shape CI actually writes on a schedule. */
 function nightly(timestamp: number, overrides: Partial<RunFacts> = {}): string {
   return renderMetrics({
     timestamp,

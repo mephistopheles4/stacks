@@ -1,5 +1,5 @@
 /**
- * Generates a 50-book vault for the Phase 2 render gate — or N books.
+ * Generates a 50-book vault for the device check (`pnpm check:devices`) — or N books.
  *
  * Not committed — it is derived from the same shapes as `fixtures/vault`, and
  * committing 50 generated notes plus 50 covers would bloat the repo for
@@ -13,8 +13,8 @@
  *
  * **Past the first 50, a book has no cover.** The same seed and loop, so the
  * first 50 books of any size are the 50-book vault exactly. The books after
- * them exist to make the bookcase tall — G59 (`large-library-lit`) renders one
- * to prove it is still visible — and a cover each would be about 1.1 MB of
+ * them exist to make the bookcase tall — G59 (`large-library-lit`, retired in #618) rendered
+ * one to prove it was still visible — and a cover each would be about 1.1 MB of
  * decoded texture apiece (`cover-budget.ts`), past G15's budget, which the
  * 200-book target is documented as not meant to fit. The 50-book page is where
  * covers are drawn.
@@ -54,7 +54,7 @@ const OUT = join(REPO_ROOT, 'fixtures', `vault-${String(BOOK_COUNT)}`);
 const OUT_LIBRARY = join(OUT, 'Library');
 const OUT_COVERS = join(OUT_LIBRARY, 'covers');
 
-/** Deterministic — the render gate must produce the same shelf every run. */
+/** Deterministic — the device check must see the same shelf every run. */
 function makeRandom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -229,7 +229,7 @@ while (written < BOOK_COUNT) {
   }
 
   lines.push('---', '');
-  // Every third book has Thoughts, so the render gate opens a held book to a
+  // Every third book has Thoughts, so the device check opens a held book to a
   // page of them. Picked by position, never by `random()`, so every other
   // field of every book is what it was before this section existed. Invented
   // text, every word (ADR-0004), with the canary below it in `## Notes`.
