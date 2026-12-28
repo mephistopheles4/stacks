@@ -171,8 +171,9 @@ const CC0_BINARY_FILES = [
  * The rooms' baked files, allowed as a **directory** on a **provenance** that
  * each room's own `SOURCES.md` carries — [ADR-0162](../docs/adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md).
  *
- * ⚠️ **This is the one directory entry in the third-party list, and it widens
- * what the rule above says**: every other entry here names a file, and the only
+ * ⚠️ **This directory, and `room-lights/` made from it, are the only ones in the
+ * third-party list, and they widen what the rule above says**: every other entry
+ * here names a file, and the only
  * claim under which a third party's image may be committed is CC0. A room is a
  * GLB and its textures, baked from models whose licences are CC0, CC BY or public
  * domain (`packages/site/rooms/<room>/inputs.json`, read by G75), and CC BY wants
@@ -280,9 +281,14 @@ const DRAWN_BINARY_FILES = ['packages/site/rooms/scriptorium/drawn.glb'];
  * there is a whole baked room to the gates that hold its record; a `SOURCES.md` beside them says so.
  */
 const GLOBE_BINARY_FILES = [
-  'packages/site/public/room-globe/scriptorium/colour.webp',
-  'packages/site/public/room-globe/scriptorium/light.webp',
-];
+  'colour',
+  'light',
+  'light-rest',
+  'light-desk',
+  'light-stand',
+  'light-tall',
+  'light-wall',
+].map((name) => `packages/site/public/room-globe/scriptorium/${name}.webp`);
 
 describe('G13 — no third-party material is committed', () => {
   it('tracks no binary outside the generated fixture covers and the brand art', () => {

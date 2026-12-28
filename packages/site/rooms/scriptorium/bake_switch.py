@@ -7,7 +7,7 @@
 Lays the group out as `bake_group.py` does and bakes it once for each state: `on` with every candle
 burning, a switch's name with that switch's candles out, `none` with every candle out. The window's
 daylight stays in all of them. Writes <out>/<group>-<state>.png, 16 bits, through the room's own look
-(AgX). The page needs only off / on, a small picture: `ratio.mjs` makes it.
+(AgX). `../shared/light_shares.mjs` turns these into the small pictures the page adds up.
 """
 import argparse
 import os

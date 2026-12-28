@@ -170,6 +170,16 @@ describe('a switch', () => {
     expect(loadPicture.mock.calls.flat().sort()).toEqual(['rug-desk', 'rug-rest', 'rug-stand']);
   });
 
+  it('fetches its pictures as soon as somebody is about to use it, and changes nothing yet', async () => {
+    const { lights, desk, loadPicture } = mount();
+    desk.near?.();
+    await settle();
+    run(lights, 0);
+    expect(loadPicture).toHaveBeenCalledTimes(3);
+    expect(desk.pressed?.()).toBe(true);
+    expect(lamp.intensity).toBe(8);
+  });
+
   it('puts its own flames out and dims the live lamp by its share, and brings both back', async () => {
     const { lights, desk } = mount();
     desk.act();
@@ -222,6 +232,70 @@ describe('a switch', () => {
   });
 });
 
+describe('a slow or missing picture', () => {
+  /** Two sheets, of which the vault's own pictures come when the test says. */
+  const twoSheets = () => {
+    const vault = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
+    vault.userData['baked'] = 'bake/vault.webp';
+    group.add(vault);
+    let come = (_texture: THREE.Texture): void => {};
+    let fail = (_error: unknown): void => {};
+    const late = new Promise<THREE.Texture>((resolve, reject) => {
+      come = resolve;
+      fail = reject;
+    });
+    const made = mount({
+      loadIndex: () =>
+        Promise.resolve({ ...INDEX, 'bake/vault.webp': { rest: 'vault-rest', shares: {} } }),
+      loadPicture: (file) => (file === 'vault-rest' ? late : Promise.resolve(new THREE.Texture())),
+    });
+    const here = (sheet: string) => made.lights.sheet(`bake/${sheet}.webp`)?.here.value;
+    return { ...made, come: () => come(new THREE.Texture()), fail, here };
+  };
+
+  it('holds the room for a second and a half at most, and then fades its own sheet in', async () => {
+    const { lights, desk, come, here } = twoSheets();
+    desk.act();
+    lights.step(0);
+    await settle();
+    lights.step(1400);
+    expect(lamp.intensity).toBe(8);
+    run(lights, 1600);
+    expect(lamp.intensity).toBeCloseTo(2);
+    expect([here('rug'), here('vault')]).toEqual([1, 0]);
+    come();
+    await settle();
+    lights.step(3000);
+    lights.step(3350);
+    expect(here('vault')).toBeGreaterThan(0.1);
+    expect(here('vault')).toBeLessThan(0.9);
+    lights.step(4000);
+    expect(here('vault')).toBe(1);
+  });
+
+  it('leaves its own sheet as it was baked, says so once, and holds back no other', async () => {
+    const { lights, desk, fail, here, warn } = twoSheets();
+    desk.act();
+    fail(new Event('error')); // what a browser gives for a picture, and it says nothing of its own
+    await settle();
+    run(lights, 0);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.[0]).toContain('vault-rest');
+    expect([here('rug'), here('vault')]).toEqual([1, 0]);
+    expect(lamp.intensity).toBeCloseTo(2);
+  });
+
+  it('frees a picture that comes after the room has gone', async () => {
+    const texture = new THREE.Texture();
+    const freed = vi.spyOn(texture, 'dispose');
+    const { lights, desk } = mount({ loadPicture: () => Promise.resolve(texture) });
+    desk.act();
+    lights.dispose();
+    await settle();
+    expect(freed).toHaveBeenCalled();
+  });
+});
+
 describe('the night light', () => {
   const night = { colour: 0x8899ff, intensity: 0.5 };
   const ambient = (): number =>
@@ -258,6 +332,7 @@ describe('the night light', () => {
     const { uniforms } = compiled();
     desk.act();
     await settle();
+    lights.step(0);
     expect(uniforms['uNightShare']?.value).toBe(pictures.n);
     expect(uniforms['uRest']?.value).toBe(pictures.r);
     expect(lights.sheet('bake/rug.webp')?.nightScale.value).toBe(3);
@@ -309,6 +384,26 @@ describe('the shader', () => {
     const { declare, apply } = sharesShader(SWITCHES.length, 'map');
     expect(shader.fragmentShader).toContain(declare);
     expect(shader.fragmentShader).toContain(apply);
+    lights.dispose();
+  });
+
+  it('gives a mesh of its own the same switches, with each share in the switch’s place', () => {
+    const { lights } = mount();
+    const [rest, stand] = [new THREE.Texture(), new THREE.Texture()];
+    const material = new THREE.MeshBasicMaterial();
+    lights.dress(material, 'lightMap', { rest, shares: { stand } });
+    const shader = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      vertexShader: '',
+      fragmentShader: THREE.ShaderLib.basic.fragmentShader,
+    };
+    material.onBeforeCompile(shader as never, undefined as never);
+    expect(shader.fragmentShader).toContain(sharesShader(SWITCHES.length, 'lightMap').apply);
+    expect(shader.uniforms['uOut']).toBe(lights.outs);
+    expect(shader.uniforms['uAnyOut']).toBe(lights.anyOut);
+    expect(shader.uniforms['uRest']?.value).toBe(rest);
+    expect(shader.uniforms['uShare1']?.value).toBe(stand);
+    expect(shader.uniforms['uShare0']?.value).not.toBe(stand); // a switch with no picture gives nothing
     lights.dispose();
   });
 });

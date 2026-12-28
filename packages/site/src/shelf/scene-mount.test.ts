@@ -35,17 +35,34 @@ vi.mock('./room-assets.ts', () => ({
   roomAssets: () => ({ prepare: () => Promise.resolve(staged.room?.()) }),
 }));
 
+/** The folders a globe's pictures were asked for from. They never arrive. */
+const globes = vi.hoisted(() => ({ asked: [] as string[] }));
+
+vi.mock('./room-globe.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./room-globe.ts')>()),
+  loadGlobe: (folder: string) => {
+    globes.asked.push(folder);
+    return new Promise(() => {});
+  },
+}));
+
 vi.mock('./room-loading.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./room-loading.ts')>()),
   showLoadingScreen: () => ({ update: () => {}, done: () => {} }),
 }));
 
 /** The room's list of things to click, stood in for: what the scene mounts, and what it lets go. */
-const clicks = vi.hoisted(() => ({ mounted: 0, added: 0, disposed: 0 }));
+const clicks = vi.hoisted(() => ({
+  mounted: 0,
+  added: 0,
+  disposed: 0,
+  finder: undefined as unknown,
+}));
 
 vi.mock('./room-clickables.ts', () => ({
-  mountClickables: () => {
+  mountClickables: ({ finder }: { finder?: unknown }) => {
     clicks.mounted += 1;
+    clicks.finder = finder;
     return {
       add: () => (clicks.added += 1),
       tap: () => false,
@@ -161,6 +178,7 @@ beforeEach(() => {
   three.cameras.length = 0;
   three.fogs.length = 0;
   staged.room = undefined;
+  globes.asked.length = 0;
   three.refuse = false;
   // the room's keys listen on the window (#637)
   vi.stubGlobal('window', {
@@ -483,7 +501,7 @@ describe('the lights of a room (STACKS-59)', () => {
 
   /** Mounts the default room at an address, and gives the hint's line and the shelf once it is dressed. */
   async function dressed(search: string) {
-    Object.assign(clicks, { mounted: 0, added: 0, disposed: 0 });
+    Object.assign(clicks, { mounted: 0, added: 0, disposed: 0, finder: undefined });
     const THREE = await import('three');
     vi.stubGlobal(
       'ResizeObserver',
@@ -514,9 +532,10 @@ describe('the lights of a room (STACKS-59)', () => {
       matchMedia: () => ({ matches: false }),
     });
     const hint = { textContent: OLD_HINT };
+    const findLight = { id: 'find-light' };
     Object.assign(document, {
       getElementById: (id: string) => (id === 'shelf-hint' ? hint : null),
-      querySelector: () => null,
+      querySelector: (selector: string) => (selector === '#find-light' ? findLight : null),
     });
     const onDressed = vi.fn();
     const shelf = mountShelf(page.canvas, [], {
@@ -526,7 +545,7 @@ describe('the lights of a room (STACKS-59)', () => {
     await until(() => {
       expect(onDressed).toHaveBeenCalled();
     });
-    return { shelf, hint };
+    return { shelf, hint, findLight };
   }
 
   it('cannot be clicked, and are not spoken of, unless the address asks', async () => {
@@ -537,12 +556,83 @@ describe('the lights of a room (STACKS-59)', () => {
   });
 
   it('are there with ?clickables, and go with the shelf, the hint too', async () => {
-    const { shelf, hint } = await dressed('?clickables');
+    const { shelf, hint, findLight } = await dressed('?clickables');
     expect(clicks.mounted).toBe(1);
+    expect(clicks.finder).toBe(findLight);
     expect(clicks.added).toBeGreaterThan(0);
     expect(hint.textContent).toBe('Drag to look around · click a book or a light');
     shelf.dispose();
     expect(clicks.disposed).toBe(1);
     expect(hint.textContent).toBe(OLD_HINT);
+  });
+});
+
+describe('what a visitor is served to take hold of, with no option in the address (STACKS-63)', () => {
+  /** A mounted room whose textures land when `dress` is called. */
+  async function mountRoom(id: keyof typeof ROOMS) {
+    const THREE = await import('three');
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    const light = { position: [0, 0, 0], ofHeight: 1, colour: 0xffffff, intensity: 1 };
+    let land = (): void => {};
+    const settled = new Promise<void>((resolve) => {
+      land = resolve;
+    });
+    const prepared = vi.fn(() => ({
+      group: new THREE.Group(),
+      settled,
+      dispose: () => {},
+      draws: 0,
+      bytes: 0,
+      codec: () => '',
+      data: {
+        view: { position: [0, 3, 9], target: [0, 3, 2], span: 6, height: 4, aspect: 1.5 },
+        bounds: { min: [-7, 0.5, -0.2], max: [9, 10, 12] },
+        slots: { slot_abandoned: { position: [6, 0, 2], rotationY: 0, extras: {} } },
+        lights: { ambient: light, key: light, fill: light },
+      },
+    }));
+    staged.room = prepared;
+    const fetched = vi.fn(() => new Promise(() => {}));
+    vi.stubGlobal('fetch', fetched);
+    const page = listeningCanvas();
+    Object.assign(window, { matchMedia: () => ({ matches: false }) });
+    Object.assign(document, { querySelector: () => null });
+    const onDressed = vi.fn();
+    const shelf = mountShelf(page.canvas, [], {
+      settings: DEFAULT_SETTINGS,
+      room: { id: id as typeof DEFAULT_ROOM_ID, entry: ROOMS[id], onDressed },
+    });
+    await until(() => {
+      expect(prepared).toHaveBeenCalled();
+    });
+    const dress = async (): Promise<void> => {
+      land();
+      await until(() => {
+        expect(onDressed).toHaveBeenCalled();
+      });
+    };
+    return { shelf, fetched, dress };
+  }
+
+  it('asks for the globe’s pictures only once the room is up, and the room does not wait for them', async () => {
+    const { shelf, dress } = await mountRoom('scriptorium');
+    expect(globes.asked).toEqual([]);
+    await dress(); // with the pictures still on their way
+    expect(globes.asked).toEqual(['/room-globe/scriptorium/']);
+    shelf.dispose();
+  });
+
+  it('asks for nothing in a room with no globe', async () => {
+    const { shelf, fetched, dress } = await mountRoom('reading-corner');
+    await dress();
+    expect(globes.asked).toEqual([]);
+    expect(fetched).not.toHaveBeenCalled();
+    shelf.dispose();
   });
 });

@@ -17,6 +17,8 @@ export interface Clickable {
   readonly hit: (x: number, y: number) => number | undefined;
   /** What a tap, Enter or Space does. Never called while a book is in the hand. */
   readonly act: () => void;
+  /** Called when somebody may be about to use it, and may be again: the mouse is over it, or it is turned to. */
+  readonly near?: () => void;
   /** Its place in the room's coordinates: where the button lies and what the room turns to. */
   readonly at: () => Vec3;
   /** On or off, for a thing that is a switch. Left out, the button is a plain one. */
@@ -95,7 +97,9 @@ export function mountClickables(stage: ClickableStage): Clickables {
     const switches = things.filter(({ thing }) => thing.pressed !== undefined);
     if (switches.length === 0) return;
     shown = (shown + 1) % switches.length;
-    turnTowards(switches[shown]!.thing);
+    const { thing } = switches[shown]!;
+    thing.near?.();
+    turnTowards(thing);
   };
   finder?.addEventListener('click', findNext);
 
@@ -113,7 +117,9 @@ export function mountClickables(stage: ClickableStage): Clickables {
   };
   const onMove = (event: PointerEvent): void => {
     if (event.pointerType !== 'mouse' || pressing) return;
-    point(free() ? under(event.clientX, event.clientY) : undefined);
+    const thing = free() ? under(event.clientX, event.clientY) : undefined;
+    thing?.near?.();
+    point(thing);
   };
   // On the document and before anything on the page: a thing that takes hold of its own press (the
   // globe) stops the event on its way down, and a turn has to end for that one too.
@@ -135,6 +141,7 @@ export function mountClickables(stage: ClickableStage): Clickables {
         if (free()) thing.act(); // the button goes off a frame after a book is taken
       });
       button.addEventListener('focus', () => {
+        thing.near?.();
         turnTo(thing.id);
       });
       (canvas.parentElement ?? document.body).append(button);

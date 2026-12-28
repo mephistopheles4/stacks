@@ -140,6 +140,7 @@ describe('the room a device draws', () => {
     swiped: { scrolled: true, line: 'scrolled: yes' },
     consoleErrors: 0,
   };
+  const turned = { globe: { turned: true, roomStill: true } } as const;
 
   /** Runs `READ_ROOM` against a page whose shelf reports each of `states` in turn. */
   const read = async (states: readonly unknown[]): Promise<unknown> => {
@@ -163,11 +164,11 @@ describe('the room a device draws', () => {
     expect(EXPECTED_ROOM).toBe(DEFAULT_ROOM_ID);
   });
 
-  it('is every listed room on a phone, then the second with its clickables, and the default one on the desktop', () => {
+  it('is every listed room on a phone, and the default one on the desktop', () => {
     const all = roomsListed().map((r) => r.id);
     expect(DEVICES.map((d) => [d.slug, visitsOf(d).map((v) => v.room)])).toEqual([
-      ['pixel', [...all, SECOND_ROOM]],
-      ['iphone', [...all, SECOND_ROOM]],
+      ['pixel', all],
+      ['iphone', all],
       ['desktop', [DEFAULT_ROOM_ID]],
     ]);
   });
@@ -178,7 +179,7 @@ describe('the room a device draws', () => {
       'utf8',
     );
     const uploaded = [...workflow.matchAll(/device-screenshots\/([a-z-]+)\.png/g)].map((m) => m[1]);
-    expect(uploaded).toHaveLength(7);
+    expect(uploaded).toHaveLength(5);
     expect(
       DEVICES.flatMap(visitsOf)
         .map((v) => v.slug)
@@ -187,10 +188,10 @@ describe('the room a device draws', () => {
   });
 
   it('fails at the second address when the default room is drawn', () => {
-    expect(judgeVisit(second, passing).line).toBe(
+    expect(judgeVisit(second, { ...passing, ...turned }).line).toBe(
       `FAIL ${second.label}: another room is drawn; console errors: 0`,
     );
-    const drawn = { ...passing, room: { id: second.room, state: 'dressed' } } as const;
+    const drawn = { ...passing, ...turned, room: { id: second.room, state: 'dressed' } } as const;
     expect(judgeVisit(second, drawn).ok).toBe(true);
   });
 
@@ -240,7 +241,7 @@ describe('the room a device draws', () => {
         .filter((v) => v.swipe)
         .map((v) => v.slug),
     ).toEqual(['pixel', 'iphone']);
-    const drawn = { ...unswiped, room: { id: second.room, state: 'dressed' } } as const;
+    const drawn = { ...unswiped, ...turned, room: { id: second.room, state: 'dressed' } } as const;
     expect(judgeVisit(second, drawn).ok).toBe(true);
   });
 
@@ -278,7 +279,7 @@ describe('the globe a finger turns', () => {
     const visits = DEVICES.flatMap(visitsOf).filter((v) => v.globe);
     expect(visits.map((v) => v.device.slug)).toEqual(['pixel', 'iphone']);
     for (const { path } of visits) {
-      expect(new URL(path, 'http://localhost').searchParams.has('clickables')).toBe(true);
+      expect(roomIdFrom(new URL(path, 'http://localhost').search)).toBe(SECOND_ROOM);
     }
   });
 
