@@ -781,7 +781,8 @@ if candle_parts:
     bpy.data.objects.remove(cspace)
 meshes = ((shell_obj, chair_obj) + ((furn_obj,) if furn_obj else ()) + ((lamp_obj,) if lamp_obj else ())
           + ((table_obj,) if table_obj else ()) + ((candles_obj,) if candles_obj else ()))
-# a group's options: {"high": True, "faces": n} bakes it high to low as the hero chair is, "res" its atlas
+# a group's options: {"high": True, "faces": n} bakes it high to low as the hero chair is, "res" its atlas,
+# "extras" what else the page reads off the mesh
 dress_opts, dress_high = {}, {}
 dressed_objs = ()
 split_objs = ()  # {"split": {"albedo": res, "light": res, "scale": s}}: colour and light baked apart
@@ -870,6 +871,8 @@ for o in meshes:
     rel = f"bake/{os.path.splitext(os.path.basename(args.out))[0]}-{o.name.removeprefix('room_')}.webp"
     lightmaps.save_image(baked[o.name], os.path.join(out_dir, rel), raw=True, quality=88)
     o["baked"] = rel
+    for key, value in dress_opts.get(o.name, {}).get("extras", {}).items():
+        o[key] = value
 
 if args.save_blend:
     bpy.ops.wm.save_as_mainfile(filepath=args.save_blend)

@@ -5,7 +5,7 @@ meshes to join and bake, one atlas each.
 The positions are the owner's block-out, kept as data in layout.json beside this file (ADR-0161):
 the one-off dump of the untracked layout-study.blend, so no .blend is an input. The helpers it runs
 (desk_dress, side_walls, chandelier, frames, throw, chair_texture, chair_seat, ceiling,
-abandoned_shelf) are in rooms/shared/dress/.
+abandoned_shelf, front_door) are in rooms/shared/dress/.
 """
 import json
 import math
@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SHARED_DRESS = os.path.normpath(os.path.join(HERE, "..", "shared", "dress"))
 FACE_CAP = 25000          # a quick bake: anything denser is decimated to this
 SMALL_CAP = {"desk_sand_blotter": 4000}
+WALL_Y = -13.0          # the front wall (#620): the door and what stands by it are set out from here
 DESK_SHIFT = -0.95        # the desk group's move toward the front (#620); passed to desk_dress.dress_desk as `shift`
 
 
@@ -95,6 +96,10 @@ def _split(albedo, light, scale=2.0):
     return {"split": {"albedo": albedo, "light": light, "scale": scale}}
 
 
+# the page hides a piece with `wall_z` while the camera is past that z, outside the wall the piece stands
+# on (room-cutaway.ts). The rug lies on the floor, so it stays with it
+FRONT = {"extras": {"wall_z": -WALL_Y}}
+
 OPTS = {
     "room_pictures": _split(4096, 512, 4.0),     # the lit paintings reach 4
     "room_map": _split(2048, 512, 4.0),
@@ -108,6 +113,9 @@ OPTS = {
     "room_shelf": _split(2048, 512),
     "room_globe": _split(2048, 512),
     "room_floor_books": _split(2048, 512, 4.0),
+    "room_doorway": {"res": 2048, **FRONT},
+    "room_hall": {"res": 4096, **FRONT},          # the tall clock's dial and case, the coat stand, the umbrellas
+    "room_doormat": {"res": 2048},
 }
 
 GROUPS = (  # mesh name -> roots (by name or prefix) whose meshes it joins
@@ -126,6 +134,9 @@ GROUPS = (  # mesh name -> roots (by name or prefix) whose meshes it joins
     ("room_globe", ("P_L_globe",)),
     ("room_floor_books", ("floor_books_",)),
     ("room_chandelier", ("chandelier",)),
+    ("room_doorway", ("front_door",)),
+    ("room_hall", ("front_clock", "front_coats", "front_umbrellas")),
+    ("room_doormat", ("front_mat",)),
     ("room_ceiling", ("ceiling_dress",)),  # its own atlas: the popcorn's grain is the bake's
 )
 
@@ -239,6 +250,7 @@ def dress(scene, repo):
     clock.location.y -= 0.08  # its end stood past the box's
     _helper("side_walls")["dress_side_walls"](scene, os.path.join(INPUTS, "derived", "wallpaper-willow.png"))
     _helper("ceiling")["dress_ceiling"](scene)
+    _helper("front_door")["dress_front_wall"](scene, WALL_Y)
     _helper("chandelier")["hang_chandelier"](scene, repo, fill_off=False)
 
     # ── light: the chandelier replaces the overhead fill; the banker's lamp pools on the desk ──

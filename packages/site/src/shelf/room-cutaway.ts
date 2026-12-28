@@ -80,3 +80,30 @@ export function stripOuterFaces(root: THREE.Object3D, box: Box): number {
   for (const geometry of replaced) if (!inUse.has(geometry)) geometry.dispose();
   return dropped;
 }
+
+/** A piece that stands on the room's front wall, and that wall's z. */
+export interface WallPiece {
+  readonly mesh: THREE.Mesh;
+  readonly wallZ: number;
+}
+
+/**
+ * The pieces that go away with the front wall (STACKS-76): a mesh whose extras name the wall's z as
+ * `wall_z`. A door or a clock has a back, which `stripOuterFaces` leaves, so from outside it would hang in
+ * the air where the wall is not drawn. The packer names the node, so the extras are the mesh's or its parent's.
+ */
+export function wallPieces(root: THREE.Object3D): WallPiece[] {
+  const found: WallPiece[] = [];
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.isMesh !== true) return;
+    const wallZ: unknown = mesh.userData.wall_z ?? mesh.parent?.userData.wall_z;
+    if (typeof wallZ === 'number') found.push({ mesh, wallZ });
+  });
+  return found;
+}
+
+/** Hides each piece while the camera is outside its wall, and shows it again inside. */
+export function hideWithWall(pieces: readonly WallPiece[], camera: THREE.Vector3): void {
+  for (const { mesh, wallZ } of pieces) mesh.visible = camera.z < wallZ;
+}

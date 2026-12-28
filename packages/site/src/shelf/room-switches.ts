@@ -60,7 +60,7 @@ export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwi
       label: 'Reading lamp',
       flames: [],
       spots: [{ foot: [5.31, 4.4, 2.28], tip: [5.31, 5.4, 2.28], radius: 36, depth: 0.9 }],
-      keeps: { ambient: 0.755, key: 0.755, fill: 0.755, lamp: 0 },
+      keeps: { ambient: 0.754, key: 0.754, fill: 0.754, lamp: 0 },
     },
     {
       id: 'candle0',

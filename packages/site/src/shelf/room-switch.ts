@@ -304,7 +304,8 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
     caster.far = Math.max(0, far - depth);
     const hidden = caster
       .intersectObject(group, true)
-      .some((hit) => !hit.object.name.endsWith('_live'));
+      // a raycast hits what is hidden too: a door gone with its wall is in front of nothing
+      .some((hit) => hit.object.visible && !hit.object.name.endsWith('_live'));
     return hidden ? undefined : far;
   };
 

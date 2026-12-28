@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import type { Box } from './room-data.ts';
-import { stripOuterFaces } from './room-cutaway.ts';
+import { hideWithWall, stripOuterFaces, wallPieces } from './room-cutaway.ts';
 
 /** The room: 20 wide, 10 high, 20 deep, its centre at (0, 5, 0). */
 const box: Box = { min: [-10, 0, -10], max: [10, 10, 10] };
@@ -163,5 +163,35 @@ describe('stripOuterFaces (#637)', () => {
     // the prop still draws the shared one
     expect(disposedShared).not.toHaveBeenCalled();
     expect(sharedProp.geometry).toBe(shared);
+  });
+});
+
+describe('what stands on the front wall (STACKS-76)', () => {
+  const mesh = (): THREE.Mesh =>
+    new THREE.Mesh(geometryOf(wall(0, true)), new THREE.MeshBasicMaterial());
+
+  it('goes away while the camera is outside that wall, and comes back inside', () => {
+    const door = mesh();
+    const chair = mesh();
+    const holder = under('room_doorway', door); // the packer leaves the extras on the node above
+    holder.userData.wall_z = 13;
+    const root = new THREE.Group();
+    root.add(holder, under('room_chair', chair));
+    const pieces = wallPieces(root);
+
+    hideWithWall(pieces, new THREE.Vector3(1, 12, 13.1));
+    expect([door.visible, chair.visible]).toEqual([false, true]);
+
+    hideWithWall(pieces, new THREE.Vector3(1, 12, 12.9));
+    expect([door.visible, chair.visible]).toEqual([true, true]);
+  });
+
+  it('is found by extras on the mesh itself too', () => {
+    const door = mesh();
+    door.userData.wall_z = 13;
+    const root = new THREE.Group();
+    root.add(door);
+
+    expect(wallPieces(root)).toEqual([{ mesh: door, wallZ: 13 }]);
   });
 });

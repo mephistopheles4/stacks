@@ -133,7 +133,7 @@ describe('liveShare', () => {
           light,
         ),
       );
-    for (const share of left((id) => id === 'lamp')) expect(share).toBeCloseTo(0.755, 2);
+    for (const share of left((id) => id === 'lamp')) expect(share).toBeCloseTo(0.754, 2);
     for (const share of left((id) => id === 'chandelier')) expect(share).toBeCloseTo(0.269, 2);
     for (const share of left(() => true)) expect(share).toBeCloseTo(0, 2);
     // the page's live lamp is the reading lamp itself, so it goes out with that switch and no other
