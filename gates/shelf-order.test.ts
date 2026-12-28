@@ -1,22 +1,21 @@
 /**
  * G12 — `shelf_order` semantics.
  *
- * AGENTS.md documents two rules that hold individually and collide in practice:
+ * Two rules held individually and collided in practice:
  *
  *   "Books carrying one come before every book without one, so a few favourites
  *    can be pinned without numbering the whole shelf."
  *   "Unset means the default order: reading first, then newest finished."
  *
  * `stacks order --renumber` writes a number onto *every* shelved book. After one
- * run there are no unnumbered books left, so the second rule describes a state
- * the vault can no longer be in — and the next book you start reading, which has
- * no number, sorts behind all of them rather than to the front.
+ * run there are no unnumbered books left, so the second rule described a state
+ * the vault could no longer be in — and the next book you started reading, with
+ * no number, sorted behind all of them. So a book you are reading now comes
+ * first, numbered or not.
  *
- * These are characterization tests: they pin what the code does today so that
- * changing it is a visible decision rather than an accident. The last one is
- * named for the collision rather than for a behaviour, because it is the part
- * that still needs a call from the owner. It asserts the current answer; if the
- * design changes, this file is the thing that should go red first.
+ * These are characterization tests: they pin what the code does so that changing
+ * it is a visible decision rather than an accident. What `--renumber` writes is
+ * held by `packages/cli/src/renumber.test.ts`.
  *
  * See docs/gates.md, row G12 (shelf-order).
  */
@@ -98,14 +97,5 @@ describe('G12 — the --renumber collision, resolved', () => {
     ];
 
     expect(ordered(shelf).slice(1)).toEqual(['old one', 'old two', 'old three']);
-  });
-
-  it('numbers every shelved book, which is why status has to win', () => {
-    // The property that made the collision unavoidable: --renumber leaves no
-    // unnumbered book behind, so "unset means reading first" could never apply
-    // again on a renumbered shelf. Pinned so that changing --renumber's scope
-    // is a visible decision too.
-    const shelf = afterRenumber(['a', 'b', 'c']);
-    expect(shelf.every((entry) => entry.shelfOrder !== undefined)).toBe(true);
   });
 });

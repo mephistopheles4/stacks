@@ -8,10 +8,9 @@
  * pull request and nothing says a word until somebody deploys, if then.
  *
  * This closes it **at merge instead of at deploy**, and that is the whole point
- * of the row rather than a convenience: `main-protection` carries
- * `required_approving_review_count: 0`, so the gate suite and CodeQL are the
- * only two things in this repo that can stop a merge. A `gates/` row is not the
- * belt to review's braces here; it is the only pre-merge surface there is.
+ * of the row rather than a convenience: the gate suite and CodeQL are the only
+ * automatic checks that can stop a merge, and the owner's approval should not
+ * have to rest on spotting a comment in a diff.
  *
  * ⚠️ **The slug names what is counted, not the document.** `mutation-floors`
  * was the alternative and was rejected: this asserts **one field** of

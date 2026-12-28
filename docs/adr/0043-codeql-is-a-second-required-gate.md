@@ -1,9 +1,8 @@
 # CodeQL is a second required gate, as a ruleset rule rather than a check name
 
-`main` now requires two things: the `gates` check, and CodeQL finding no **new**
-security alert at high or above. [ADR-0023](0023-ci-shape.md) said "one required
-check named `gates`"; that was true for a year and is now one short, which is
-what this record is for.
+Two checks can stop a merge to `main`: the `gates` check
+([ADR-0023](0023-ci-shape.md)), and CodeQL finding a **new** security alert at
+high or above.
 
 ## Why now, and not earlier
 
@@ -52,22 +51,24 @@ one ADR-0023 relies on: the analysis must not be path-filtered.
 The second is the judgement call. CodeQL rated **all twelve** of its first
 findings on this repository *high*, and exactly one was a real bug: a polynomial
 ReDoS in `safeFilename`. One was a plain false positive — a password-hashing
-rule firing on the SHA-256 that names a cache file, in a project with no
-account, no database and no authentication. The other ten were in test files.
+rule firing on the SHA-256 that names a cache file, in a project that keeps no
+passwords. The other ten were in test files.
 
 Most of CodeQL's JavaScript rules assume a server handling untrusted input.
-This is a local CLI and a static site, so the severities are calibrated for
+This is a local CLI, a static site and one small Worker, so the severities are calibrated for
 somebody else's threat model. Blocking on warnings at that signal-to-noise ratio
 produces a check people learn to route around rather than read, and a gate
 nobody trusts is worse than one that is not there — it looks like protection.
 `docs/gates.md` records the triage under *"Triaging a CodeQL finding"*.
 
-## What this cost elsewhere
+## What no gate here can hold
 
-Enabling it falsified five documented claims in the same breath, all fixed in
-the commit that made the change: `SECURITY.md` twice (the table row, and a
-paragraph asserting the exact opposite), `CONTRIBUTING.md`, `docs/progress.md`,
-and `docs/agents/issue-tracker.md`. None of them is gateable — the ruleset lives
-outside the tree, and a test that asked GitHub would need the network, which G21
-(`no-live-network`) forbids for the whole suite. They are listed in
-`docs/gates.md` under *"Not gated, deliberately"* for that reason.
+The ruleset lives outside the tree, and a test that asked GitHub would need the
+network, which G21 (`no-live-network`) forbids for the whole suite. So no test
+here can say that CodeQL still blocks a merge.
+
+## How this was decided
+
+- **2026-12-28** — Checked against the live ruleset: the `code_scanning` rule and
+  both thresholds are as written above. The list of documents corrected when
+  CodeQL was switched on is gone, and `packages/ask` is counted (STACKS-67).

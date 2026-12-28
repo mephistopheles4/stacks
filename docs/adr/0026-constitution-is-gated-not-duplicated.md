@@ -1,6 +1,6 @@
-# The constitution is CLAUDE.md's invariants, gated rather than duplicated
+# The constitution is AGENTS.md's invariants, gated rather than duplicated
 
-There is no `CONSTITUTION.md` and there should not be one. `CLAUDE.md`'s
+There is no `CONSTITUTION.md` and there should not be one. `AGENTS.md`'s
 "Invariants — never violate these" **is** the constitution and each numbered
 rule is an article; [`docs/gates.md`](../gates.md) is the scoreboard that says
 whether each article is enforced.
@@ -17,17 +17,18 @@ asserted. **What it asserts, and what it cost to get right, are recorded in
 is a rule that will be true in one place and false in the other — this project
 has the scars to prove it"* — and then lists documented claims that had quietly
 stopped being true. A `CONSTITUTION.md` restating five invariants that already
-exist in `CLAUDE.md`, and are already scored in `gates.md`, creates a third copy
+exist in `AGENTS.md`, and are already scored in `gates.md`, creates a third copy
 and a second thing to keep in sync, in a repo whose own history is the argument
 against that.
 
-Two gates already parse `CLAUDE.md` by heading and **throw** when it changes
-shape, so the invariants are load-bearing where they are. Moving them would cost
-that and buy nothing.
+Several gates parse `AGENTS.md` by heading and **throw** when it changes shape,
+so the invariants are load-bearing where they are. G37 (`agents-import`) keeps
+the Invariants, Commands and Frontmatter contract sections out of `CLAUDE.md`,
+which imports the file.
 
 The naming gap the case study exposed was real but small: it says *constitution*
 and *articles* where the repo says *invariants*. That is answered by a sentence
-in `CLAUDE.md` and one in `README.md`, not by a file.
+in `AGENTS.md`, under its Invariants, not by a file.
 
 ## How this was decided
 
@@ -49,3 +50,8 @@ in `CLAUDE.md` and one in `README.md`, not by a file.
   because the thing actually missing was enforcement and a new file adds none.
   Recorded because "you already have this, under another name" is a conclusion
   that has to survive being unsatisfying.
+
+- **2026-12-28** — The invariants had moved to `AGENTS.md`
+  ([ADR-0056](0056-the-constitution-is-agents-md.md)), and this page still named
+  `CLAUDE.md` and argued against moving them. It names the right file now
+  (STACKS-67).

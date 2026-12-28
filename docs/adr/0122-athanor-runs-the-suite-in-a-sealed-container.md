@@ -1,68 +1,52 @@
-# ADR-0122 — athanor runs the suite in a sealed container, from an image that holds the installed workspace
+# ADR-0122 — athanor runs the suite in a container, from an image that holds the installed workspace
 
 **Date:** 2026-10-21
-**Status:** accepted. **The `--no-sandbox` wrapper is an accepted risk, on the
-owner's word**, given in chat on 2026-10-21 in the session that built this:
-Chromium in this image runs without its own sandbox, accepted because the
-container is offline, has nothing mounted, and loads only the fixture site the
-run itself built. The repository has no threat model, so this record is where
-that acceptance lives, as ADR-0116's is.
+**Status:** accepted
 
 ## Decision
 
 The root `package.json` carries an `athanor` key, and
 `docker/athanor/Dockerfile` is the image it builds. athanor is not a
 dependency and not a `pnpm` script: it is installed on the machine, and
-nothing in CI or in any gate needs it. Five commands are named: `test`,
-`typecheck`, `lint`, `build` and `smoke`.
+nothing in CI or in any gate needs it. Four commands are named: `test`,
+`typecheck`, `lint` and `build`.
 
 The image installs the workspace with `pnpm install --frozen-lockfile` into
 `/home/node/work`, the folder athanor unpacks the snapshot into, and is keyed on
-the six manifests alone. Its `/usr/bin/google-chrome` is a wrapper that starts
-Debian's Chromium with `--no-sandbox`, and the `smoke` command sets `CI=true`.
+the manifests alone.
 
 ## Why
 
-athanor gives each run a container with `--network none`, so nothing can be
-installed when the test runs. The installed `node_modules` has to be in the
-image, and it has to be where the run's tree lands: `node_modules` is
-gitignored, so the snapshot never carries one and unpacks over it untouched.
-Keying the image on the manifests rather than the source keeps a source edit
-from rebuilding it.
+The container keeps parallel runs apart: two suites cannot meet in the file
+system or on a port.
 
-**`--no-sandbox` is the surprising part, and it was measured, not assumed.**
-The first `smoke` run failed at launch with Chromium's "No usable sandbox!".
-The cause is Docker's default seccomp profile, which athanor does not change,
-and not athanor's `no-new-privileges`: launched by hand in the same image,
-Chromium fails the same way under a plain `docker run` and under one with only
-`no-new-privileges`, and starts only with `--security-opt seccomp=unconfined`.
-The first draft of this record named `no-new-privileges`; that was inferred
-from the flag list, and the measurement corrected it. The other ways out were
-worse. Running the container unconfined is a security-sensitive change to
-athanor itself (its ADR 0005), and weakens every repo's runs to fix one, and
-leaving `smoke` out loses the one gate that drives a browser. The container carries the isolation the sandbox would: no network,
-no mount, and the only page loaded is the fixture site that same run built.
+A run installs nothing, so the installed `node_modules` has to be in the image,
+and it has to be where the run's tree lands: `node_modules` is gitignored, so the
+snapshot never carries one and unpacks over it untouched. Keying the image on the
+manifests rather than the source keeps a source edit from rebuilding it.
 
-`CI=true` is what already makes `smoke-render.ts` choose SwiftShader. With no
-GPU in the container the second run failed on "A WebGL context could not be
-created", and the third, with `CI=true`, passed in 242 s with G60 and G61
-included.
+⚠️ **The container is not a sandbox to rely on.** Since athanor 0.6.0 a run has
+the network, so a test that goes round `fetch` reaches a server there as it does
+on the host. G21 (`no-live-network`) replaces `fetch` in both places.
 
 ## Consequences
 
-- A dependency change rebuilds the image on the next run; the build has the
-  network and obeys the release-age window and the trust policy as CI does.
-- The `--no-sandbox` wrapper lives only in this image. If `smoke` is ever
-  pointed at a page from outside the run, the reasoning above stops holding.
-- The screenshot stays in the container. `athanor run smoke` is a pass or a
-  fail, not a picture to review.
+- A dependency change rebuilds the image on the next run; the build obeys the
+  release-age window and the trust policy as CI does.
 - Git in the container is a single commit with no remote. Every gate passes
   against that today.
 
 ## Alternatives rejected
 
-- **Installing at run time** from a store baked into the image. It needs pnpm's
-  offline install to pass the release-age check with no registry to ask, which
-  was not tried, and it costs an install on every run for no gain.
+- **Installing at run time** from a store baked into the image. It costs an
+  install on every run for no gain.
 - **A pnpm script for athanor.** It would name a tool that is not installed by
   `pnpm install`, and G14 would hold `AGENTS.md` to it.
+
+## How this was decided
+
+- **2026-12-28** — The page called the container sealed and offline. It has had
+  the network since athanor 0.6.0. The image has had no browser since
+  [ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)
+  retired the smoke gate, so the accepted risk of running Chromium without its own
+  sandbox ended with it, and its reasoning is gone from here (STACKS-67).
