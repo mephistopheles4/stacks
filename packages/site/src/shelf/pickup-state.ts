@@ -196,7 +196,7 @@ export function createPickupState<B>(
   /** A book clicked while another went back, picked up once the hand is empty. */
   let queued: B | undefined;
   /**
-   * A put-back asked the browser to step back and its popstate has not come yet.
+   * The browser was asked to step back and its popstate has not come yet.
    * The entry stays current until it does, so a second put-back in that window —
    * a double click, or taps a busy phone delivers together — would step back
    * again, off the site.
@@ -308,6 +308,12 @@ export function createPickupState<B>(
     }
   };
 
+  /** Asks the browser to leave the pickup's entry. Its popstate clears `stepping`. */
+  const stepBack = (): void => {
+    stepping = true;
+    effects.history.back();
+  };
+
   const putBackAll = (): void => {
     for (const entry of [...active]) sendBack(entry);
   };
@@ -349,9 +355,14 @@ export function createPickupState<B>(
         this.putBack();
         return;
       }
+      // The latest click wins, whatever was waiting for the hand to empty.
+      queued = undefined;
       const same = find(book);
+      const current = holding();
       if (same !== undefined) {
         if (same.phase !== 'returning') return;
+        // A book picked up since goes back first: the hand holds one.
+        if (current !== undefined) sendBack(current);
         // Caught on its way back: forward again, from wherever it is.
         same.phase = 'lifting';
         remember(book);
@@ -373,22 +384,22 @@ export function createPickupState<B>(
         same.track.play();
         return;
       }
-      const current = holding();
       if (current === undefined) {
         pick(book);
         return;
       }
-      // Put the first back, then pick the new one up. The latest click wins.
+      // Put the first back, then pick the new one up.
       queued = book;
       sendBack(current);
     },
 
     putBack() {
-      if (holding() === undefined || stepping) return;
+      // Mid-swap the hand is empty, and what is put back is the book waiting for it.
+      if (stepping || (holding() === undefined && queued === undefined)) return;
       if (effects.history.held()) {
-        stepping = true;
-        effects.history.back();
+        stepBack();
       } else {
+        queued = undefined;
         putBackAll();
       }
     },
@@ -413,7 +424,8 @@ export function createPickupState<B>(
       // Only an entry this drop emptied is stepped off. A stale pickup entry,
       // reached by the forward button with nothing in hand, stays: stepping back
       // from it on a rebuild could take the visitor off the site.
-      if (effects.history.held()) effects.history.back();
+      // Nor is it stepped off twice, when a put-back has already asked.
+      if (effects.history.held() && !stepping) stepBack();
     },
 
     close() {
