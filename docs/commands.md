@@ -1534,7 +1534,7 @@ floor, no threshold, no series, no badge. See
 renderer, with a real Pixel in Chrome, a real iPhone in Safari and Chrome on Windows, in BrowserStack,
 the three in parallel ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
 Each device opens the fixture build at `/` through BrowserStack Local, and the two phones then open
-`/?room=scriptorium`, and `/?room=scriptorium&clickables`, each in a session of its own. That last visit
+`/?room=scriptorium`, in a session of its own. That second visit
 drags the room's globe with one finger before it takes a book, and fails unless the globe turned and
 the room stood still (STACKS-63). A visit waits until `__shelf.room()` has
 finished loading and **fails unless the room drawn is the one that address asks for** (a room that fails to load
@@ -1559,7 +1559,7 @@ the `build` job (no secret) builds and judges `fixtures/vault-50` and uploads `d
 job, in the `browserstack` environment (branch policy `main` alone, the user and key as environment
 secrets), installs no package and runs `node scripts/check-devices.ts` with the key in that one step's
 `env:`. It is no required check and in no `needs`: a broken boot is red on `main` right after the
-merge, and GitHub's failure notice is the alarm. The seven screenshots are the `device-screenshots`
+merge, and GitHub's failure notice is the alarm. The five screenshots are the `device-screenshots`
 artifact, kept seven days.
 
 **By hand** (it needs the owner's BrowserStack account):

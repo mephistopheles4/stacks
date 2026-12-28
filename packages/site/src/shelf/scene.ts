@@ -1121,6 +1121,11 @@ function assembleShelf(
   const addClickables = (loaded: LoadedRoom): void => {
     const id = request?.id;
     if (id === undefined) return;
+    // the lights stay behind `?clickables` until they have been tried on the phones; the globe has been
+    const lightsOn = new URLSearchParams(window.location.search).has('clickables');
+    const switches = lightsOn ? ROOM_SWITCHES[id as string as keyof typeof ROOM_SWITCHES] : [];
+    const sheet = ROOM_GLOBES[id];
+    if (switches.length === 0 && sheet === undefined) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const free = (): boolean => hooks?.holdsCamera() !== true;
     const list = mountClickables({
@@ -1134,34 +1139,35 @@ function assembleShelf(
       free,
       still: () => reducedMotion.matches,
     });
-    const folder = sharesFolder(id);
-    const pictures = new THREE.TextureLoader();
-    const { ambient, key, fill, lamp } = lights;
-    roomLights = mountRoomLights({
-      switches: ROOM_SWITCHES[id as string as keyof typeof ROOM_SWITCHES],
-      night: ROOM_NIGHTS[id as string as keyof typeof ROOM_SWITCHES],
-      group: loaded.group,
-      camera,
-      canvas,
-      live: {
-        ambient: { light: ambient, full: () => settings.lighting.ambient.intensity },
-        key: { light: key, full: () => settings.lighting.key.intensity },
-        fill: { light: fill, full: () => settings.lighting.fill.intensity },
-        lamp: { light: lamp, full: () => settings.lighting.lamp.intensity },
-      },
-      loadIndex: async () => {
-        const response = await fetch(`${folder}index.json`);
-        if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
-        return (await response.json()) as SharesIndex;
-      },
-      loadPicture: (file) => pictures.loadAsync(folder + file),
-      still: () => reducedMotion.matches,
-      warn: (message) => {
-        console.warn(message);
-      },
-    });
-    roomLights.clickables.forEach(list.add);
-    const sheet = ROOM_GLOBES[id];
+    if (switches.length > 0) {
+      const folder = sharesFolder(id);
+      const pictures = new THREE.TextureLoader();
+      const { ambient, key, fill, lamp } = lights;
+      roomLights = mountRoomLights({
+        switches,
+        night: ROOM_NIGHTS[id as string as keyof typeof ROOM_SWITCHES],
+        group: loaded.group,
+        camera,
+        canvas,
+        live: {
+          ambient: { light: ambient, full: () => settings.lighting.ambient.intensity },
+          key: { light: key, full: () => settings.lighting.key.intensity },
+          fill: { light: fill, full: () => settings.lighting.fill.intensity },
+          lamp: { light: lamp, full: () => settings.lighting.lamp.intensity },
+        },
+        loadIndex: async () => {
+          const response = await fetch(`${folder}index.json`);
+          if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
+          return (await response.json()) as SharesIndex;
+        },
+        loadPicture: (file) => pictures.loadAsync(folder + file),
+        still: () => reducedMotion.matches,
+        warn: (message) => {
+          console.warn(message);
+        },
+      });
+      roomLights.clickables.forEach(list.add);
+    }
     if (sheet !== undefined) {
       loadGlobe(globeFolder(id))
         .then((found) => {
@@ -1241,7 +1247,7 @@ function assembleShelf(
           layOnStacks(loaded.data.slots);
           layAbandoned(loaded.data.slots);
           roomState = 'dressed';
-          if (new URLSearchParams(window.location.search).has('clickables')) addClickables(loaded);
+          addClickables(loaded);
           request.onDressed?.();
         },
         abandon: (loaded) => {
