@@ -199,7 +199,7 @@
       "command": "node packages/site/rooms/shared/encode_ktx2.mjs reading-corner ktx lights"
     },
     "books": {
-      "note": "What reaches the front of the books from each set, linear red, green and blue, before any film look. `keeps` in room-switches.ts is one minus a switch's part of the sum of all but the night.",
+      "note": "`light` is what reaches the front of the books from each set, linear red, green and blue, before any film look. `left` is the share of its luminance left with one switch off, and with every switch off under `none`; the night light is in neither. `keeps` in room-switches.ts takes its numbers from `left`.",
       "light": {
         "lamp": [0.2391, 0.0562, 0.0069],
         "candle0": [0.0051, 0.003, 0.0015],
@@ -209,6 +209,15 @@
         "chandelier": [0.4077, 0.2483, 0.1247],
         "rest": [0.0, 0.0, 0.0],
         "night": [0.21, 0.2768, 0.4644]
+      },
+      "left": {
+        "lamp": 0.755,
+        "candle0": 0.991,
+        "candle1": 0.995,
+        "candle2": 0.991,
+        "desk": 0.999,
+        "chandelier": 0.269,
+        "none": 0.0
       }
     },
     "files": {
