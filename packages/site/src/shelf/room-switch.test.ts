@@ -124,6 +124,17 @@ describe('a tap on a flame', () => {
     expect(stand.hit(...screen(1))).toBeDefined();
   });
 
+  it('does nothing for a light behind the visitor', () => {
+    group.getObjectByName('flame_0')!.position.set(-3, 0, 20);
+    group.updateMatrixWorld(true);
+    // Where the projection puts it: mirrored, on a part of the screen that shows something else.
+    const p = new THREE.Vector3(-3, 0, 20).project(camera);
+    const at = [((p.x + 1) / 2) * SIDE, ((1 - p.y) / 2) * SIDE] as const;
+    expect(at[0]).toBeGreaterThan(0);
+    expect(at[0]).toBeLessThan(SIDE);
+    expect(mount().desk.hit(...at)).toBeUndefined();
+  });
+
   it('works by the candle when something hides its flame', () => {
     const beam = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.2), new THREE.MeshBasicMaterial());
     beam.position.set(-1.5, 0.05, 5);

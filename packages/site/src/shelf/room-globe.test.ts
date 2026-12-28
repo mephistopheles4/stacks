@@ -178,6 +178,31 @@ describe('a press on the globe', () => {
     expect(globe.angle()).toBe(at);
   });
 
+  it('does not spin it when the browser takes the press away', () => {
+    send('pointerdown', MIDDLE);
+    send('pointercancel', MIDDLE);
+    now += 1000;
+    expect(globe.angle()).toBe(0);
+    send('pointerdown', MIDDLE);
+    for (let i = 1; i <= 10; i += 1) {
+      now += 10;
+      send('pointermove', MIDDLE + 4 * i);
+    }
+    send('pointercancel', MIDDLE + 40);
+    const at = globe.angle();
+    now += 1000;
+    expect(globe.angle()).toBe(at);
+  });
+
+  it('moves the picture with the hand: a turn to the right slides it left along its width', () => {
+    const { material } = room.getObjectByName('globe_live') as THREE.Mesh;
+    const picture = (material as THREE.MeshBasicMaterial).map;
+    drag(MIDDLE);
+    globe.step?.(now);
+    expect(globe.angle()).toBeGreaterThan(0);
+    expect(picture?.offset.x).toBeCloseTo(-globe.angle() / (2 * Math.PI));
+  });
+
   it('gives the first finger back to the room when a second comes down, for a pinch', () => {
     send('pointerdown', MIDDLE);
     send('pointerdown', MIDDLE + 90, 2);
@@ -205,6 +230,28 @@ describe('a press that is the room’s', () => {
     room.add(book);
     room.updateMatrixWorld(true);
     reaches(MIDDLE);
+  });
+
+  it.each([
+    ['the right button', { button: 2 }],
+    ['Shift, which pans', { shiftKey: true }],
+    ['Ctrl, which pans', { ctrlKey: true }],
+    ['Cmd, which pans', { metaKey: true }],
+    ['a second finger, with the first beside the globe', { isPrimary: false, pointerId: 2 }],
+  ])('is one with %s', (_what, how) => {
+    const at = { bubbles: true, clientX: MIDDLE, clientY: MIDDLE, isPrimary: true, pointerId: 1 };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { ...at, button: 0, ...how }));
+    expect(heard).toHaveLength(1);
+  });
+
+  it('is one on a button of the page that lies over the globe, and the button hears it', () => {
+    const button = document.createElement('button');
+    canvas.parentElement?.append(button);
+    const pressed = vi.fn();
+    button.addEventListener('pointerdown', pressed);
+    const at = { clientX: MIDDLE, clientY: MIDDLE, isPrimary: true, pointerId: 1, button: 0 };
+    button.dispatchEvent(new PointerEvent('pointerdown', { ...at, bubbles: true }));
+    expect(pressed).toHaveBeenCalledOnce();
   });
 
   it('is any press while a book is in the hand', () => {

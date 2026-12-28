@@ -153,6 +153,24 @@ describe('the button', () => {
     expect(globe?.hasAttribute('aria-checked')).toBe(false);
   });
 
+  it('lies over its thing, whole on the screen, and stays put while the thing is behind', () => {
+    Object.defineProperties(canvas, { clientWidth: { value: 800 }, clientHeight: { value: 400 } });
+    let place: Vec3 = [0.5, 0.5, 0.5];
+    const list = mountClickables({ ...stage(), project: () => place });
+    list.add(thing('candle'));
+    const lies = (at: Vec3): string | undefined => {
+      place = at;
+      list.step(0);
+      return buttons()[0]?.style.transform;
+    };
+    // The button is 44 px wide and high, and its middle is on the thing.
+    expect(lies([0.5, 0.5, 0.5])).toBe('translate(578px, 78px)');
+    expect(lies([-0.5, -0.5, 0.5])).toBe('translate(178px, 278px)');
+    expect(lies([0, 0, 2])).toBe('translate(178px, 278px)');
+    expect(lies([3, -3, 0.5])).toBe('translate(756px, 356px)');
+    expect(lies([-3, 3, 0.5])).toBe('translate(0px, 0px)');
+  });
+
   it('is off while a book is in the hand', () => {
     const list = mountClickables(stage());
     list.add(thing('candle'));

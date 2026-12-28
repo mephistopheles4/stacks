@@ -50,6 +50,14 @@ describe('standInProse', () => {
   });
 });
 
+describe('PROSE_FIELDS', () => {
+  // Written out: the check of the committed files below reads the same list, so a field that fell
+  // off it would let a publisher's words in and be looked for by nobody.
+  it.each(['description', 'textSnippet'])('swaps %s, the publisher’s words', (field) => {
+    expect(standInProse({ [field]: BLURB })).toEqual({ [field]: standInText(BLURB) });
+  });
+});
+
 describe('the committed API fixtures', () => {
   it('hold stand-in text and no provider prose', () => {
     const folder = join(REPO_ROOT, 'fixtures', 'api');
