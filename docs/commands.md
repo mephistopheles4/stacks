@@ -538,7 +538,7 @@ lockfile's `cf` behind its pin check, run by its own entry point from `packages/
 prints it. ⚠️ **The calls go straight to Workers AI, through no gateway**, because `cf ai run`
 has none, so **no spend limit stands in front of an eval run**
 ([ADR-0235](adr/0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md));
-`--gateway` is refused. It prints, per question, the tools called with their arguments, tool errors, model calls, Neurons, the answer and a hand-check sheet, writes the full transcript, with the model's reasoning per call, to `--out` (default: the system temp directory, outside the repo), asks 18 cases twice,
+`--gateway` is refused, and so, before any call, is an option it does not know or one without its value. It prints, per question, the tools called with their arguments, tool errors, model calls, Neurons, the answer and a hand-check sheet, writes the full transcript, with the model's reasoning per call, to `--out` (default: the system temp directory, outside the repo), asks 18 cases twice,
 spends real Neurons on the account (943 and 650 for the two recorded passes,
 [ADR-0136](adr/0136-ask-the-library-runs-on-deepseek-v4-1-flash.md)) and is outside CI, because G21
 forbids live calls. Neurons print as the responses reported them (`usage.neurons`, when every model call of the
