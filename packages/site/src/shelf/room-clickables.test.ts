@@ -200,8 +200,9 @@ describe('the button', () => {
 describe('the room turns', () => {
   it('to a light off the screen when the keyboard reaches it, over some frames', () => {
     const list = mountClickables(stage());
+    list.add(thing('other', { at: () => [-5, 0, 0] }));
     list.add(thing('candle', { at: () => [5, 0, 0] }));
-    buttons()[0]?.focus();
+    buttons()[1]?.focus();
     list.step(1000);
     expect(looking[0]).toBeCloseTo(0);
     list.step(1300);
