@@ -62,8 +62,8 @@ export async function volumeByIsbn(
  * passes every matcher here, and a Google title result can become the book a
  * note records or fill its gaps — so its ISBN, pages, cover, publisher and
  * description would be written into the note as this book's. Dropping only the
- * ISBN, as this once did, still let two of 46 real notes take a translation's
- * fields (#396). `langRestrict` would have done this in the URL and moved every
+ * ISBN, as this once did, still let a note take a translation's other fields
+ * (#396). `langRestrict` would have done this in the URL and moved every
  * cached response and every G26 key with it. See ADR-0094 and ADR-0113.
  *
  * `language` is required for the reason Open Library's is: a call site that
@@ -118,7 +118,7 @@ function isIn(info: Record<string, unknown> | undefined, language: ReadingLangua
  *
  * `printedPageCount` also appears in detail responses and is deliberately not
  * read. It disagrees with `pageCount` in *both* directions — 272 against 254 for
- * one book on this shelf, 197 against 304 for another — so it is not reliably
+ * one volume, 197 against 304 for another — so it is not reliably
  * the more truthful number, and picking per book would be guessing. `pageCount`
  * is the documented field.
  */

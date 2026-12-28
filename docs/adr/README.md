@@ -90,6 +90,9 @@ file as a live record. The shape is number, colon, old title, new home, date:
 
 <!-- STACKS-67, lane 8: its lines go here -->
 
+- 0017: Every book stays inside its own case. Now in [0031](./0031-one-usable-width.md). Deleted 2026-12-28.
+- 0038: O'Reilly is a fourth provider, consulted last, covers included. Now in [0147](./0147-oreilly-is-removed.md), [0047](./0047-the-contributor-set-is-the-id-keys.md) and [0013](./0013-cover-provenance-and-rehosting.md). Deleted 2026-12-28.
+
 - 0016: Shadows are painted, not rasterised. Now in [0090](./0090-real-time-shadows-are-the-default.md), [0088](./0088-one-program-samples-the-shadow-map-in-two-draws.md) and [0032](./0032-shelf-settings-are-one-object.md). Deleted 2026-12-28.
 
 <!-- STACKS-67, lane 10: its lines go here -->
@@ -121,11 +124,10 @@ Two other files hold what these deliberately do not:
 | [0013](./0013-cover-provenance-and-rehosting.md) | Cover provenance comes from the bytes, and all of it is re-hosted knowingly |
 | [0014](./0014-invariant-2-splits.md) | Invariant 2 splits: a public build may ship one allowlisted section |
 | [0015](./0015-cover-texture-budget.md) | The shelf's covers are resized to 512px, under a per-cover cap and a total budget |
-| [0017](./0017-books-stay-in-case.md) | Every book stays inside its own case |
 | [0018](./0018-bounded-cover-downloads.md) | Bounded cover downloads: the magic-byte allowlist matters more than the size cap |
 | [0019](./0019-deploying-is-local.md) | Deploying is a local operation, and `deploy:site` publishes `main` |
 | [0020](./0020-one-env-every-worktree.md) | One `.env` in the main checkout, read by every worktree — never copied |
-| [0021](./0021-audible-via-libation.md) | Audible via Libation, not Audiobookshelf |
+| [0021](./0021-audible-via-libation.md) | Audible, through a Libation export |
 | [0022](./0022-invariants-get-gates.md) | The invariants get gates, and the gates get a scoreboard |
 | [0023](./0023-ci-shape.md) | CI: one required check named `gates`, on `pull_request` |
 | [0024](./0024-decision-record-is-adrs.md) | The decision record is ADRs, and a page says only what holds now |
@@ -142,7 +144,6 @@ Two other files hold what these deliberately do not:
 | [0035](./0035-books-is-a-settings-category.md) | `books` is a settings category, and the line is shape against shading |
 | [0036](./0036-printed-faces-are-decals.md) | The printed faces are decals, not floats |
 | [0037](./0037-ranking-does-not-reward-a-sparse-record.md) | Ranking scores brevity over the title alone, and breaks ties on completeness |
-| [0038](./0038-oreilly-is-a-fourth-provider.md) | O'Reilly is a fourth provider, consulted last, covers included |
 | [0039](./0039-a-book-after-a-year-gap-props-against-its-neighbour.md) | A book after a year gap leans across it, pivoting on its base |
 | [0041](./0041-a-gate-has-a-number-and-a-name.md) | A gate has a number *and* a name, and the name is anchored to its spec |
 | [0042](./0042-the-packer-runs-the-placer.md) | The packer runs the placer instead of estimating it |
