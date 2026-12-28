@@ -14,7 +14,7 @@ interface Book extends HeldDepth {
  */
 function pixel(roomAt: number) {
   const windowDepth = (distance: number): number => (FAR / (FAR - NEAR)) * (1 - NEAR / distance);
-  let range = [0, 1] as const;
+  let range: readonly [near: number, far: number] = [0, 1];
   let depth = windowDepth(roomAt);
   let shown = 'room';
   return {
