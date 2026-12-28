@@ -29,8 +29,9 @@
    the binary through a temp `--config-file`, owner-only and deleted on exit, and is never in
    a URL, a command line, the binary's environment or a printed line. `deploy:site`, `deploy:ask`,
    `preview:fixture`, `turnstile`, `ask:status`, `evals:ask` and the launcher refuse to run while a
-   root `.env` or `.env.local` names a `BROWSERSTACK_` variable (names only), because the deploys load the root `.env` into their
-   own environment, and `uploadEnv` drops every such variable from what `cf` is given.
+   root `.env` or `.env.local` names a `BROWSERSTACK_` variable (names only), because the deploys
+   load the root `.env` into their own environment, and `uploadEnv` drops every such variable from
+   what `cf` is given.
 
 ## Why
 
