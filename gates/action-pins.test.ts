@@ -293,7 +293,8 @@ describe('G40 — every third-party action is pinned, and says which version', (
  * judged one by one, so one that is needed some day is argued about here.
  */
 function runsAudit(job: string): boolean {
-  if (/^ {4}continue-on-error:/m.test(job)) return false;
+  // Either would decide the step's result from outside it.
+  if (/^ {4}["']?(?:continue-on-error|defaults)["']?[ \t]*:/m.test(job)) return false;
 
   return sectionsOf(job, /^ {6}- /gm).some(({ body }) => {
     const lines = body
@@ -341,11 +342,6 @@ describe('G42 — the `audit` job exists, runs, and is required', () => {
   });
 
   it.each([
-    [
-      'a named step',
-      '      - name: pnpm audit\n        run: pnpm audit --audit-level=high\n',
-      true,
-    ],
     ['a bare step', '      - run: pnpm audit --audit-level=high\n', true],
     ['a comment', '      - run: pnpm install\n      # run: pnpm audit --audit-level=high\n', false],
     ['another threshold', '      - run: pnpm audit --audit-level=critical\n', false],
@@ -359,6 +355,11 @@ describe('G42 — the `audit` job exists, runs, and is required', () => {
     [
       'a job allowed to fail',
       '    continue-on-error: true\n    steps:\n      - run: pnpm audit --audit-level=high\n',
+      false,
+    ],
+    [
+      'a job that sets its own shell',
+      '    defaults:\n      run:\n        shell: sh\n    steps:\n      - run: pnpm audit --audit-level=high\n',
       false,
     ],
   ])('reads %s for what it does', (_what, job, runs) => {

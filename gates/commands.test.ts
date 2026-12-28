@@ -16,7 +16,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { AGENTS_DOC, extractAll, expectFound, markdownSection, readRepoFile } from './repo.ts';
+import {
+  AGENTS_DOC,
+  codeOf,
+  extractAll,
+  expectFound,
+  markdownSection,
+  readRepoFile,
+} from './repo.ts';
 
 /**
  * `.command('add')` in the CLI's commander setup — **in either quote form**.
@@ -67,11 +74,14 @@ function commandList(language: 'sh' | 'text'): string {
   return blocks[0]?.[1] ?? '';
 }
 
-/** `pnpm <name>` at the start of a line, the whole name: `lint:md` is not `lint`. */
-const LISTED_SCRIPT = /^pnpm (?:run )?([a-z][a-z0-9:-]*)(?=\s|$)/m;
+/** `pnpm <name>` opening a line, the whole name: `lint:md` is not `lint`. */
+const LISTED_SCRIPT = /^[ \t]*pnpm (?:run )?(\S+)/m;
 
-/** A subcommand at the start of a line; its continuation lines are indented. */
-const LISTED_SUBCOMMAND = /^([a-z][a-z-]*)(?=\s{2,}\S)/m;
+/** The first word of an unindented line; a continuation line is indented. */
+const LISTED_SUBCOMMAND = /^(\S+)/m;
+
+/** The same, with the description a documented subcommand has. */
+const DESCRIBED_SUBCOMMAND = /^([a-z][a-z-]*)(?=\s{2,}\S)/m;
 
 function listedScripts(): string[] {
   return extractAll(commandList('sh'), LISTED_SCRIPT);
@@ -82,7 +92,7 @@ function listedSubcommands(): string[] {
 }
 
 function cliCommands(): string[] {
-  return extractAll(readRepoFile('packages/cli/src/index.ts'), CLI_COMMAND);
+  return extractAll(codeOf('packages/cli/src/index.ts'), CLI_COMMAND);
 }
 
 function packageScripts(): string[] {
@@ -106,7 +116,7 @@ describe('G14 — documented commands', () => {
     // The name at the start of its line, never a bare `\bname\b` search: that
     // passed an undocumented `covers`, because `status`'s description reads
     // "covers still missing". A gate that matches prose matches anything.
-    const listed = new Set(listedSubcommands());
+    const listed = new Set(extractAll(commandList('text'), DESCRIBED_SUBCOMMAND));
     const missing = cliCommands().filter((name) => !listed.has(name));
 
     expect(
@@ -128,7 +138,9 @@ describe('G14 — documented commands', () => {
   it('documents no pnpm script that no longer exists', () => {
     // `install` is pnpm's own command and the one entry with no script behind it.
     const real = new Set([...packageScripts(), 'install']);
-    const ghosts = listedScripts().filter((name) => !real.has(name));
+    // The prose too: a line there that opens with a dead command misleads as well.
+    const opening = extractAll(documentedCommandsSection(), /^\s*pnpm ([a-z][a-z0-9:-]*)/m);
+    const ghosts = [...new Set([...listedScripts(), ...opening])].filter((name) => !real.has(name));
 
     expect(
       ghosts,
@@ -153,8 +165,10 @@ describe('G14 — documented commands', () => {
     ]);
   });
 
-  it('reads whole names, and only from the start of a line', () => {
-    expect(extractAll('pnpm lint:md   # after pnpm lint\n', LISTED_SCRIPT)).toEqual(['lint:md']);
+  it('reads whole names, and only the one that opens a line', () => {
+    expect(
+      extractAll('pnpm lint:md   # after pnpm lint\n  pnpm odd_name\n', LISTED_SCRIPT),
+    ).toEqual(['lint:md', 'odd_name']);
     expect(
       extractAll('status    covers  missing\n          swap  them\n', LISTED_SUBCOMMAND),
     ).toEqual(['status']);
