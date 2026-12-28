@@ -67,7 +67,8 @@ file as a live record. The shape is number, colon, old title, new home, date:
 
 <!-- STACKS-67, lane 2: its lines go here -->
 
-<!-- STACKS-67, lane 3: its lines go here -->
+- 0116: wrangler is a pinned devDependency, and the upload's environment is narrowed. Now in [0235](./0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md). Deleted 2026-12-28.
+- 0140: Stay on Pages until the hostname switch is tried. Now in [0235](./0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md). Deleted 2026-12-28.
 
 <!-- STACKS-67, lane 4: its lines go here -->
 
@@ -200,7 +201,6 @@ Two other files hold what these deliberately do not:
 | [0112](./0112-g26-pins-the-ranking-rule.md) | G26 pins the ranking rule, and its corpus is refreshed by splicing |
 | [0113](./0113-a-google-volume-in-another-language-is-refused-whole.md) | A Google volume in another language is refused whole |
 | [0115](./0115-the-repo-ships-no-posting-tool.md) | The repository ships no posting tool |
-| [0116](./0116-wrangler-is-a-pinned-dev-dependency.md) | wrangler is a pinned devDependency, and the upload's environment is narrowed |
 | [0117](./0117-survivors-are-matched-by-content-and-recorded-on-their-own-orphan-branch.md) | Survivors are matched by content and recorded on their own orphan branch |
 | [0118](./0118-the-settings-diff-rides-in-debug.md) | The settings diff rides in `?debug=<json>`, and `?tune=` is retired |
 | [0119](./0119-one-pane-for-every-debug-instrument.md) | One pane for every `?debug` instrument: a shell, and a view file and a model file per instrument |
@@ -220,7 +220,6 @@ Two other files hold what these deliberately do not:
 | [0137](./0137-a-picked-up-book-arrives-closed.md) | A picked-up book arrives closed, and the visitor opens it |
 | [0138](./0138-the-closed-book-in-hand-turns-and-the-dialog-goes.md) | The closed book in your hand turns, and the examining dialog goes |
 | [0139](./0139-optional-plausible-direct-to-plausible-io.md) | Plausible is optional, bundled from npm, and reports straight to plausible.io |
-| [0140](./0140-stay-on-pages-until-the-hostname-switch-is-tried.md) | Stay on Pages until the hostname switch is tried (answers #535) |
 | [0145](./0145-new-specs-live-on-their-issues.md) | New specs live on their issues, and the ones written before stay files |
 | [0146](./0146-the-notices-open-in-one-modal-over-the-shelf.md) | The attribution and privacy notices open in one modal over the shelf |
 | [0147](./0147-oreilly-is-removed.md) | O'Reilly is removed as a metadata provider |
@@ -253,7 +252,7 @@ Two other files hold what these deliberately do not:
 | [0224](./0224-the-older-specs-fold-into-the-docs-that-say-what-holds-now.md) | The older specs fold into the docs that say what holds now, and five parts get a document of numbered claims (STACKS-30) |
 | [0227](./0227-consistency-is-a-defect-here-so-a-style-rule-may-block-a-merge.md) | Consistency is a defect here, so a style rule may block a merge (#229) |
 | [0232](./0232-ask-the-library-runs-on-deepseek-v4-1-flash-1214.md) | Ask the library runs on DeepSeek V4.1 Flash 1214 |
-| [0235](./0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md) | The site is a Workers static-assets Worker, and `cf` replaces wrangler (owner decision) |
+| [0235](./0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md) | The site is a Workers static-assets Worker, and `cf` is the only Cloudflare CLI (owner decision) |
 | [0238](./0238-deploy-identity-comes-from-env-and-ask-needs-a-zone.md) | Deploy identity comes from the environment: the site needs no zone and serves on `workers.dev` without one, and Ask needs one (owner decision) |
 | [0243](./0243-the-local-binary-is-trusted-by-browserstacks-signature.md) | The Local binary is trusted by BrowserStack's signature, not by one build's hash (STACKS-3) |
 | [0244](./0244-the-hand-run-phone-check-is-retired.md) | The hand-run phone check is retired (STACKS-3; owner decision) |
