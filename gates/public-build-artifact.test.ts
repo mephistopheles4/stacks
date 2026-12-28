@@ -15,7 +15,7 @@
  * directory, it can be pointed at a synthetic one assembled in `mkdtemp`. So
  * every rule is watched going red here, in milliseconds, with no build and no
  * network — which is what "a gate never observed failing is not yet a gate"
- * asks for and what the seven text-matching gates in this folder cannot do.
+ * asks for and what the text-matching gates in this folder cannot do.
  *
  * What a synthetic folder cannot prove is that a *real* Astro build passes all
  * of them. That stays with `pnpm gate:public`, which calls this same module over
@@ -1764,8 +1764,8 @@ describe('G20 — every rule goes red', () => {
 
   it('headers: held copies that do not revalidate', async () => {
     await expectOnly('headers', async () => {
-      // Images, so Pages' four-hour default applies: a cover taken down would
-      // linger in browsers that long after the prune.
+      // Images, so without its own rule a host's image default applies, and a
+      // cover taken down would linger in browsers that long after the prune.
       await writeFile(join(dist, '_headers'), headersFile({ held: 'stale' }));
     });
   });

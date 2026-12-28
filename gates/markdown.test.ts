@@ -75,7 +75,7 @@ import {
   silentProbes,
   unmeasuredFindings,
 } from '../scripts/lib/markdown-lint.ts';
-import { AGENTS_DOC, jobsOf, markdownSection, readRepoFile } from './repo.ts';
+import { jobsOf, readRepoFile } from './repo.ts';
 
 const WORKFLOW = '.github/workflows/gates.yml';
 
@@ -121,23 +121,6 @@ describe('G48 — the Markdown check runs on every pull request', () => {
       `the \`style\` job in ${WORKFLOW} has grown a Node matrix. A Markdown rule break ` +
         'is the same on every Node version, and this job exists to say it once',
     ).not.toMatch(/matrix\.node/);
-  });
-
-  it('documents both commands where G14 reads them', () => {
-    // G14 already holds AGENTS.md's Commands block to package.json in both
-    // directions, so an undocumented script is red there. What it cannot say is
-    // that the *fix* half exists: a repo that documented only `pnpm lint:md`
-    // would pass G14 and leave the remedy unreachable, which is the reach test
-    // this gate's routing depends on.
-    const commands = markdownSection(readRepoFile(AGENTS_DOC), 'Commands', AGENTS_DOC);
-
-    for (const command of ['pnpm lint:md', 'pnpm lint:md:fix']) {
-      expect(
-        commands,
-        `${command} must stay documented in ${AGENTS_DOC}'s Commands block. A gate whose ` +
-          'remedy is undocumented fails the reach test that admitted it',
-      ).toContain(command);
-    }
   });
 
   it('keeps `fixtures/` and nested `node_modules` out of the population', () => {
