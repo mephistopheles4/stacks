@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -65,6 +65,58 @@ describe('listBooks against the fixture vault', () => {
   });
 });
 
+describe('listBooks — which files are notes', () => {
+  let dir: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'stacks-vault-'));
+  });
+
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('reads every note under Library/, or the whole vault when there is none', async () => {
+    // A note it misses is shelved twice by the next import, and one it should
+    // not see, a template or a deleted note, is one `enrich` writes into.
+    const put = async (path: string): Promise<void> => {
+      await mkdir(join(dir, path, '..'), { recursive: true });
+      // It ends at its closing fence, as a note with no body yet can.
+      await writeFile(join(dir, path), '---\ntype: book\ntitle: T\n---', 'utf8');
+    };
+    const listed = async (): Promise<string[]> =>
+      (await new ObsidianAdapter(dir).listBooks()).map((book) => book.sourcePath);
+
+    await put('Templates/Book.md');
+    expect(await listed()).toEqual(['Templates/Book.md']);
+
+    await put('Library/Essays/Nested.md');
+    await put('Library/.trash/Deleted.md');
+    await put('Library/Backup.txt');
+    expect(await listed()).toEqual(['Library/Essays/Nested.md']);
+  });
+});
+
+describe('unreadableNotes', () => {
+  it.each([
+    ['type: "book"', 1],
+    ["'type' : 'book' # shelved", 1],
+    ['TYPE:   Book', 1],
+    ['- type: book', 1],
+    ['type: bookmark', 0],
+    ['prototype: book', 0],
+    ['type: book club', 0],
+  ])('a note it cannot read that says %s counts as a book %d time(s)', async (line, count) => {
+    // One it misses is added a second time by the next `stacks add` or import.
+    const broken = await mkdtemp(join(tmpdir(), 'stacks-broken-'));
+    await writeFile(join(broken, 'A.md'), `---\n${line}\ntitle: [A\n---\n`);
+
+    expect(await new ObsidianAdapter(broken).unreadableNotes()).toHaveLength(count);
+
+    await rm(broken, { recursive: true });
+  });
+});
+
 describe('bookExists — the two dedupe paths', () => {
   it('matches on ISBN, ignoring hyphenation', async () => {
     expect(await vault.bookExists('9781000000016', 'nothing like this')).toBe(true);
@@ -124,6 +176,88 @@ describe('writeBook', () => {
       spineColor: '#2f6d7a',
       pages: 123,
     });
+  });
+
+  it('writes each field under its contract key, and lets no extra key replace one', async () => {
+    const path = await new ObsidianAdapter(dir).writeBook({
+      title: 'Every Field',
+      author: 'Test Author',
+      isbn: '9781000000016',
+      status: 'reading',
+      started: '2026-01-02',
+      finished: '2026-03-04',
+      rating: 4,
+      cover: 'covers/every-field.jpg',
+      coverSource: 'apple-books',
+      spineColor: '#2f6d7a',
+      pages: 123,
+      formats: ['audiobook'],
+      faceOut: false,
+      shelfOrder: 20,
+      private: true,
+      publisher: 'Test Press',
+      published: '2008',
+      subjects: 'one; two',
+      googleVolumeId: 'CpbLAgAAQBAJ',
+      appleTrackId: '1384286945',
+      openLibraryOlid: 'OL26445570M',
+      oreillyOurn: 'urn:orm:book:0642572352530',
+      tags: ['one', '  '],
+      extra: { title: 'Another Title', narrator: 'Test Reader' },
+    });
+
+    expect(await readFile(path, 'utf8')).toBe(
+      [
+        '---',
+        'type: book',
+        'title: Every Field',
+        'author: Test Author',
+        'isbn: "9781000000016"',
+        'status: reading',
+        'started: 2026-01-02',
+        'finished: 2026-03-04',
+        'rating: 4',
+        'cover: covers/every-field.jpg',
+        'cover_source: apple-books',
+        'spine_color: "#2f6d7a"',
+        'pages: 123',
+        'formats:',
+        '  - audiobook',
+        'face_out: false',
+        'shelf_order: 20',
+        'private: true',
+        'publisher: Test Press',
+        'published: "2008"',
+        'subjects: one; two',
+        'google_volume_id: CpbLAgAAQBAJ',
+        'apple_track_id: "1384286945"',
+        'openlibrary_olid: OL26445570M',
+        'oreilly_ourn: urn:orm:book:0642572352530',
+        'tags:',
+        '  - one',
+        'narrator: Test Reader',
+        '---',
+        '',
+        '![[every-field.jpg]]',
+        '',
+        '## Thoughts',
+        '',
+        '## Notes',
+        '',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('writes a bare book with its status and nothing it was not given', async () => {
+    const path = await new ObsidianAdapter(dir).writeBook({
+      title: 'Bare',
+      extra: { publisher: 'Test Press' },
+    });
+
+    expect(await readFile(path, 'utf8')).toBe(
+      '---\ntype: book\ntitle: Bare\nstatus: read\npublisher: Test Press\n---\n\n## Thoughts\n\n## Notes\n\n',
+    );
   });
 
   it('embeds the cover so Obsidian shows it, without that reaching library.json', async () => {
