@@ -116,6 +116,30 @@ describe('liveShare', () => {
     for (const share of left) expect(share).toBeCloseTo(0.782, 2);
   });
 
+  it('leaves the reading corner books what the bake measured, and nothing with every light out', () => {
+    const corner = ROOM_SWITCHES['reading-corner'];
+    const left = (gone: (id: string) => boolean) =>
+      (['key', 'fill', 'ambient'] as const).map((light) =>
+        liveShare(
+          corner,
+          corner.map(({ id }) => (gone(id) ? 1 : 0)),
+          light,
+        ),
+      );
+    for (const share of left((id) => id === 'lamp')) expect(share).toBeCloseTo(0.755, 2);
+    for (const share of left((id) => id === 'chandelier')) expect(share).toBeCloseTo(0.269, 2);
+    for (const share of left(() => true)) expect(share).toBeCloseTo(0, 2);
+    // the page's live lamp is the reading lamp itself, so it goes out with that switch and no other
+    const live = (id: string): number =>
+      liveShare(
+        corner,
+        corner.map((entry) => (entry.id === id ? 1 : 0)),
+        'lamp',
+      );
+    expect(corner.filter(({ id }) => live(id) !== 1).map(({ id }) => id)).toEqual(['lamp']);
+    expect(live('lamp')).toBe(0);
+  });
+
   const entries = [
     { id: 'a', label: 'A', flames: [], keeps: { lamp: 0.4 } },
     { id: 'b', label: 'B', flames: [], keeps: { lamp: 0.7, fill: 0.5 } },

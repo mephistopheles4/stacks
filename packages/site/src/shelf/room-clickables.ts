@@ -9,12 +9,19 @@ import { aimAt, needsTurn } from './room-switches.ts';
  *
  * No `three` here: the scene hands in how a point is projected and where the camera looks.
  */
+export interface Hit {
+  /** How far from the camera it is there. */
+  readonly far: number;
+  /** For a switch: how far the point is from the light itself, in the screen's pixels. */
+  readonly off?: number;
+}
+
 export interface Clickable {
   readonly id: string;
   /** The button's name. Set as text, never as markup. */
   readonly label: string;
-  /** How far from the camera it is at this screen point, or `undefined` when it is not there or is hidden. */
-  readonly hit: (x: number, y: number) => number | undefined;
+  /** Where it is at this screen point, or `undefined` when it is not there or is hidden. */
+  readonly hit: (x: number, y: number) => Hit | undefined;
   /** What a tap, Enter or Space does. Never called while a book is in the hand. */
   readonly act: () => void;
   /** Called when somebody may be about to use it, and may be again: the mouse is over it, or it is turned to. */
@@ -50,7 +57,7 @@ export interface ClickableStage {
 
 export interface Clickables {
   readonly add: (thing: Clickable) => void;
-  /** Gives the tap to the nearest thing under it, and says whether there was one. */
+  /** Gives the tap to the thing under it, and says whether there was one. */
   readonly tap: (x: number, y: number) => boolean;
   /** Turns the room to a thing, when it is off the screen. */
   readonly turnTo: (id: string) => void;
@@ -70,17 +77,19 @@ export function mountClickables(stage: ClickableStage): Clickables {
   let pressing = false;
   let cursor = '';
 
+  /**
+   * The thing under this point. A light can be tapped from beside it, so of two lights the one nearer the
+   * finger is meant, also when the other stands in front of it. Otherwise the one nearer the camera is.
+   */
   const under = (x: number, y: number): Clickable | undefined => {
-    let best: Clickable | undefined;
-    let least = Infinity;
-    for (const { thing } of things) {
-      const far = thing.hit(x, y);
-      if (far !== undefined && far < least) {
-        least = far;
-        best = thing;
-      }
-    }
-    return best;
+    const met = things.flatMap(({ thing }) => {
+      const hit = thing.hit(x, y);
+      return hit === undefined ? [] : [{ thing, ...hit }];
+    });
+    const least = Math.min(...met.map(({ off }) => off ?? Infinity));
+    return met
+      .filter(({ off }) => off === undefined || off === least)
+      .sort((a, b) => a.far - b.far)[0]?.thing;
   };
 
   const turnTowards = (thing: Clickable): void => {

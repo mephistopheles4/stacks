@@ -6,6 +6,7 @@ import {
   type RoomSwitch,
   type ScreenSpot,
   liveShare,
+  distanceToSpot,
   nearestSwitch,
   nightShare,
 } from './room-switches.ts';
@@ -16,9 +17,10 @@ import {
  * The room's light is baked into its sheets, so a light that goes out has to take its own part off
  * them. Each sheet has a small picture of every switch's share of its light, and one of the rest,
  * which cannot be switched off (`light_shares.mjs`). The page draws the committed sheet times
- * (shares still lit) / (all the shares), each at most 1. **The pictures load once somebody is about to use a
- * switch**: until then the shares are one white texel and a black one, and the shader skips them. A sheet whose
- * pictures come late darkens when they are here, and one whose pictures fail stays as it was baked.
+ * (shares still lit) / (all the shares), each at most 1, plus the night light where a room has one.
+ * **The pictures load once somebody is about to use a switch**: until then the shares are one white texel and a
+ * black one, and the shader skips them. A sheet whose pictures come late darkens when they are here, and one
+ * whose pictures fail stays as it was baked.
  */
 
 /** Where a room's share pictures are served from: beside the room's folder, which stays as it was baked. */
@@ -84,9 +86,10 @@ if (uAnyOut > 0.0) {
   vec3 left = whole;
   vec3 share;
 ${each((i) => `  share = texture2D(uShare${i}, ${uv}).rgb; whole += share; left += share * (1.0 - uOut[${i}] * uHere);`)}
-  left += texture2D(uNightShare, ${uv}).rgb * uNightScale * uNight;
-  // where a sheet was clipped, more light fell than it can hold, and the shares add up to more than 1
-  diffuseColor.rgb *= min(left, 1.0) / clamp(whole, 0.001, 1.0);
+  // where a sheet was clipped, more light fell than it can hold, and the shares add up to more than 1.
+  // The night light is not in the sheet, so it may be more than the sheet holds: it is added after.
+  vec3 night = texture2D(uNightShare, ${uv}).rgb * uNightScale * uNight;
+  diffuseColor.rgb *= (min(left, 1.0) + night) / clamp(whole, 0.001, 1.0);
 }
 #endif`,
   };
@@ -336,11 +339,12 @@ export function mountRoomLights(options: RoomSwitchOptions): RoomLights {
         // the nearest one in sight: a candle behind another does not swallow the tap
         for (let left = spots; ;) {
           const on = nearestSwitch([x, y], left);
-          if (on === undefined) return undefined;
+          const spot = left.find(({ id }) => id === on);
+          if (spot === undefined) return undefined;
           const { seen, depth } = places[Number(on)]!;
           for (const point of seen) {
             const far = inSight(point, depth);
-            if (far !== undefined) return far;
+            if (far !== undefined) return { far, off: distanceToSpot([x, y], spot) };
           }
           left = left.filter(({ id }) => id !== on);
         }

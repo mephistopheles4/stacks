@@ -196,8 +196,8 @@ const inRoom = (path: string): boolean =>
   !ROOM_SUPPORT_FOLDERS.some((folder) => path.startsWith(`${ROOM_BINARY_DIR}${folder}/`));
 
 /**
- * A room's light pictures, allowed on the same provenance: they are worked out from that room's own
- * bake and hold nothing it does not, so the claim is the `SOURCES.md` beside the room's baked files.
+ * A room's light pictures, allowed on the same provenance: they are made from that room's own
+ * scene and bring in no source its bake does not, so the claim is the `SOURCES.md` beside the room's baked files.
  */
 const ROOM_LIGHTS_DIR = `${ROOM_LIGHTS}/`;
 

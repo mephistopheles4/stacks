@@ -51,18 +51,38 @@ const allKeep = (share: number): RoomSwitch['keeps'] => ({
 
 /** A room's switches, in the order the keyboard reaches them. An empty list is a room with none. */
 export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwitch[]>> = {
-  // the shares in `keeps` are provisional, until this room's own bake measures them (STACKS-62)
+  // `keeps` is measured on the front of the books by rooms/reading-corner/bake_lights.py; its numbers are
+  // under `lights.books` in the room's build.json. The desk lamp gives the books a thousandth: left out.
+  // `lamp` is the reading lamp's own live light, so only that switch puts it out
   'reading-corner': [
     {
       id: 'lamp',
       label: 'Reading lamp',
       flames: [],
       spots: [{ foot: [5.31, 4.4, 2.28], tip: [5.31, 5.4, 2.28], radius: 36, depth: 0.9 }],
-      keeps: { key: 0.75, ambient: 0.75, lamp: 0 },
+      keeps: { ambient: 0.755, key: 0.755, fill: 0.755, lamp: 0 },
     },
-    { id: 'candle0', label: 'Tall candle', flames: ['flame_0'], reach: 1 },
-    { id: 'candle1', label: 'Short candle', flames: ['flame_1'], reach: 0.6 },
-    { id: 'candle2', label: 'Thick candle', flames: ['flame_2'], reach: 0.3 },
+    {
+      id: 'candle0',
+      label: 'Tall candle',
+      flames: ['flame_0'],
+      reach: 1,
+      keeps: { ambient: 0.991, key: 0.991, fill: 0.991 },
+    },
+    {
+      id: 'candle1',
+      label: 'Short candle',
+      flames: ['flame_1'],
+      reach: 0.6,
+      keeps: { ambient: 0.995, key: 0.995, fill: 0.995 },
+    },
+    {
+      id: 'candle2',
+      label: 'Thick candle',
+      flames: ['flame_2'],
+      reach: 0.3,
+      keeps: { ambient: 0.991, key: 0.991, fill: 0.991 },
+    },
     {
       id: 'desk',
       label: 'Desk lamp',
@@ -77,7 +97,7 @@ export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwi
         { foot: [-1.9, 7.5, 4.5], tip: [0.3, 7.5, 4.5], radius: 40, depth: 1.6 },
         { foot: [-0.8, 7.5, 3.4], tip: [-0.8, 7.5, 5.6], radius: 40, depth: 1.6 },
       ],
-      keeps: { key: 0.4, ambient: 0.4 },
+      keeps: { ambient: 0.269, key: 0.269, fill: 0.269 },
     },
   ],
   // `keeps` is measured on the front of the books by rooms/scriptorium/bake_books_light.py. All four live
@@ -97,7 +117,7 @@ export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwi
 
 /** The rooms that have a night light. In a room with none, what cannot be switched off is all that is left. */
 export const ROOM_NIGHTS: Partial<Readonly<Record<keyof typeof ROOMS, RoomNight>>> = {
-  'reading-corner': { colour: 0xb4c4ea, intensity: 0.4 },
+  'reading-corner': { colour: 0xb4c4ea, intensity: 0.65 },
 };
 
 type Point = readonly [number, number];
@@ -105,8 +125,8 @@ type Point = readonly [number, number];
 /** Half of a 44 px target. */
 export const TAP_RADIUS_PX = 22;
 
-/** How far the point is from the segment a-b, in the screen's pixels. */
-function distanceToSegment(p: Point, a: Point, b: Point): number {
+/** How far the point is from a light, foot to tip, in the screen's pixels. */
+export function distanceToSpot(p: Point, { foot: a, tip: b }: ScreenSpot): number {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const length = dx * dx + dy * dy;
@@ -127,8 +147,9 @@ export interface ScreenSpot {
 export function nearestSwitch(tap: Point, spots: readonly ScreenSpot[]): string | undefined {
   let best: string | undefined;
   let least = Infinity;
-  for (const { id, foot, tip, radius = TAP_RADIUS_PX } of spots) {
-    const d = distanceToSegment(tap, foot, tip);
+  for (const spot of spots) {
+    const { id, radius = TAP_RADIUS_PX } = spot;
+    const d = distanceToSpot(tap, spot);
     if (d <= radius && d < least) {
       least = d;
       best = id;

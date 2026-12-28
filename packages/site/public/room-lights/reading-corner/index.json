@@ -1,0 +1,356 @@
+{
+  "bake/room-audition-candles.webp": {
+    "rest": "candles-rest.webp",
+    "shares": {
+      "lamp": "candles-lamp.webp",
+      "candle0": "candles-candle0.webp",
+      "candle1": "candles-candle1.webp",
+      "candle2": "candles-candle2.webp",
+      "desk": "candles-desk.webp",
+      "chandelier": "candles-chandelier.webp"
+    },
+    "night": {
+      "picture": "candles-night.webp",
+      "scale": 5.925000000000001
+    }
+  },
+  "bake/room-audition-ceiling.webp": {
+    "rest": "ceiling-rest.webp",
+    "shares": {
+      "lamp": "ceiling-lamp.webp",
+      "desk": "ceiling-desk.webp",
+      "chandelier": "ceiling-chandelier.webp"
+    },
+    "night": {
+      "picture": "ceiling-night.webp",
+      "scale": 1.905
+    }
+  },
+  "bake/room-audition-chair.webp": {
+    "rest": "chair-rest.webp",
+    "shares": {
+      "lamp": "chair-lamp.webp",
+      "candle0": "chair-candle0.webp",
+      "candle1": "chair-candle1.webp",
+      "candle2": "chair-candle2.webp",
+      "desk": "chair-desk.webp",
+      "chandelier": "chair-chandelier.webp"
+    },
+    "night": {
+      "picture": "chair-night.webp",
+      "scale": 2.8649999999999998
+    }
+  },
+  "bake/room-audition-chandelier.webp": {
+    "rest": "chandelier-rest.webp",
+    "shares": {
+      "lamp": "chandelier-lamp.webp",
+      "candle0": "chandelier-candle0.webp",
+      "candle1": "chandelier-candle1.webp",
+      "candle2": "chandelier-candle2.webp",
+      "desk": "chandelier-desk.webp",
+      "chandelier": "chandelier-chandelier.webp"
+    },
+    "night": {
+      "picture": "chandelier-night.webp",
+      "scale": 5.88
+    }
+  },
+  "light/room-audition-chest.webp": {
+    "rest": "chest-rest.webp",
+    "shares": {
+      "lamp": "chest-lamp.webp",
+      "desk": "chest-desk.webp",
+      "chandelier": "chest-chandelier.webp"
+    },
+    "night": {
+      "picture": "chest-night.webp",
+      "scale": 20.1
+    }
+  },
+  "light/room-audition-desk.webp": {
+    "rest": "desk-rest.webp",
+    "shares": {
+      "lamp": "desk-lamp.webp",
+      "desk": "desk-desk.webp",
+      "chandelier": "desk-chandelier.webp"
+    },
+    "night": {
+      "picture": "desk-night.webp",
+      "scale": 22.5
+    }
+  },
+  "bake/room-audition-desk_chair.webp": {
+    "rest": "desk_chair-rest.webp",
+    "shares": {
+      "lamp": "desk_chair-lamp.webp",
+      "desk": "desk_chair-desk.webp",
+      "chandelier": "desk_chair-chandelier.webp"
+    },
+    "night": {
+      "picture": "desk_chair-night.webp",
+      "scale": 9.66
+    }
+  },
+  "bake/room-audition-desk_glints.webp": {
+    "rest": "desk_glints-rest.webp",
+    "shares": {
+      "lamp": "desk_glints-lamp.webp",
+      "desk": "desk_glints-desk.webp",
+      "chandelier": "desk_glints-chandelier.webp"
+    },
+    "night": {
+      "picture": "desk_glints-night.webp",
+      "scale": 1.83
+    }
+  },
+  "light/room-audition-desk_props.webp": {
+    "rest": "desk_props-rest.webp",
+    "shares": {
+      "lamp": "desk_props-lamp.webp",
+      "desk": "desk_props-desk.webp",
+      "chandelier": "desk_props-chandelier.webp"
+    },
+    "night": {
+      "picture": "desk_props-night.webp",
+      "scale": 21.75
+    }
+  },
+  "light/room-audition-floor.webp": {
+    "rest": "floor-rest.webp",
+    "shares": {
+      "lamp": "floor-lamp.webp",
+      "desk": "floor-desk.webp",
+      "chandelier": "floor-chandelier.webp"
+    },
+    "night": {
+      "picture": "floor-night.webp",
+      "scale": 12.825000000000001
+    }
+  },
+  "light/room-audition-floor_books.webp": {
+    "rest": "floor_books-rest.webp",
+    "shares": {
+      "lamp": "floor_books-lamp.webp",
+      "desk": "floor_books-desk.webp",
+      "chandelier": "floor_books-chandelier.webp"
+    },
+    "night": {
+      "picture": "floor_books-night.webp",
+      "scale": 15.75
+    }
+  },
+  "bake/room-audition-frames.webp": {
+    "rest": "frames-rest.webp",
+    "shares": {
+      "lamp": "frames-lamp.webp",
+      "candle0": "frames-candle0.webp",
+      "candle1": "frames-candle1.webp",
+      "candle2": "frames-candle2.webp",
+      "desk": "frames-desk.webp",
+      "chandelier": "frames-chandelier.webp"
+    },
+    "night": {
+      "picture": "frames-night.webp",
+      "scale": 1.092
+    }
+  },
+  "light/room-audition-fringe.webp": {
+    "rest": "fringe-rest.webp",
+    "shares": {
+      "lamp": "fringe-lamp.webp",
+      "desk": "fringe-desk.webp",
+      "chandelier": "fringe-chandelier.webp"
+    },
+    "night": {
+      "picture": "fringe-night.webp",
+      "scale": 28.950000000000003
+    }
+  },
+  "light/room-audition-globe.webp": {
+    "rest": "globe-rest.webp",
+    "shares": {
+      "lamp": "globe-lamp.webp",
+      "desk": "globe-desk.webp",
+      "chandelier": "globe-chandelier.webp"
+    },
+    "night": {
+      "picture": "globe-night.webp",
+      "scale": 11.64
+    }
+  },
+  "bake/room-audition-lamp.webp": {
+    "rest": "lamp-rest.webp",
+    "shares": {
+      "lamp": "lamp-lamp.webp",
+      "candle0": "lamp-candle0.webp",
+      "candle1": "lamp-candle1.webp",
+      "candle2": "lamp-candle2.webp",
+      "desk": "lamp-desk.webp",
+      "chandelier": "lamp-chandelier.webp"
+    },
+    "night": {
+      "picture": "lamp-night.webp",
+      "scale": 2.2800000000000002
+    }
+  },
+  "light/room-audition-map.webp": {
+    "rest": "map-rest.webp",
+    "shares": {
+      "lamp": "map-lamp.webp",
+      "desk": "map-desk.webp",
+      "chandelier": "map-chandelier.webp"
+    },
+    "night": {
+      "picture": "map-night.webp",
+      "scale": 3.54
+    }
+  },
+  "light/room-audition-pictures.webp": {
+    "rest": "pictures-rest.webp",
+    "shares": {
+      "lamp": "pictures-lamp.webp",
+      "desk": "pictures-desk.webp",
+      "chandelier": "pictures-chandelier.webp"
+    },
+    "night": {
+      "picture": "pictures-night.webp",
+      "scale": 3.75
+    }
+  },
+  "light/room-audition-plant.webp": {
+    "rest": "plant-rest.webp",
+    "shares": {
+      "lamp": "plant-lamp.webp",
+      "desk": "plant-desk.webp",
+      "chandelier": "plant-chandelier.webp"
+    },
+    "night": {
+      "picture": "plant-night.webp",
+      "scale": 16.799999999999997
+    }
+  },
+  "light/room-audition-rug.webp": {
+    "rest": "rug-rest.webp",
+    "shares": {
+      "lamp": "rug-lamp.webp",
+      "candle0": "rug-candle0.webp",
+      "candle1": "rug-candle1.webp",
+      "candle2": "rug-candle2.webp",
+      "desk": "rug-desk.webp",
+      "chandelier": "rug-chandelier.webp"
+    },
+    "night": {
+      "picture": "rug-night.webp",
+      "scale": 17.700000000000003
+    }
+  },
+  "light/room-audition-shelf.webp": {
+    "rest": "shelf-rest.webp",
+    "shares": {
+      "lamp": "shelf-lamp.webp",
+      "desk": "shelf-desk.webp",
+      "chandelier": "shelf-chandelier.webp"
+    },
+    "night": {
+      "picture": "shelf-night.webp",
+      "scale": 5.76
+    }
+  },
+  "bake/room-audition-shell.webp": {
+    "rest": "shell-rest.webp",
+    "shares": {
+      "lamp": "shell-lamp.webp",
+      "candle0": "shell-candle0.webp",
+      "candle1": "shell-candle1.webp",
+      "candle2": "shell-candle2.webp",
+      "desk": "shell-desk.webp",
+      "chandelier": "shell-chandelier.webp"
+    },
+    "night": {
+      "picture": "shell-night.webp",
+      "scale": 2.7750000000000004
+    }
+  },
+  "bake/room-audition-table.webp": {
+    "rest": "table-rest.webp",
+    "shares": {
+      "lamp": "table-lamp.webp",
+      "candle0": "table-candle0.webp",
+      "candle1": "table-candle1.webp",
+      "candle2": "table-candle2.webp",
+      "desk": "table-desk.webp",
+      "chandelier": "table-chandelier.webp"
+    },
+    "night": {
+      "picture": "table-night.webp",
+      "scale": 2.0100000000000002
+    }
+  },
+  "light/room-audition-wallpaper.webp": {
+    "rest": "wallpaper-rest.webp",
+    "shares": {
+      "lamp": "wallpaper-lamp.webp",
+      "candle0": "wallpaper-candle0.webp",
+      "candle1": "wallpaper-candle1.webp",
+      "candle2": "wallpaper-candle2.webp",
+      "desk": "wallpaper-desk.webp",
+      "chandelier": "wallpaper-chandelier.webp"
+    },
+    "night": {
+      "picture": "wallpaper-night.webp",
+      "scale": 3.81
+    }
+  },
+  "light/room-audition-wallpaper_front.webp": {
+    "rest": "wallpaper_front-rest.webp",
+    "shares": {
+      "lamp": "wallpaper_front-lamp.webp",
+      "desk": "wallpaper_front-desk.webp",
+      "chandelier": "wallpaper_front-chandelier.webp"
+    },
+    "night": {
+      "picture": "wallpaper_front-night.webp",
+      "scale": 2.505
+    }
+  },
+  "light/room-audition-wallpaper_left.webp": {
+    "rest": "wallpaper_left-rest.webp",
+    "shares": {
+      "lamp": "wallpaper_left-lamp.webp",
+      "desk": "wallpaper_left-desk.webp",
+      "chandelier": "wallpaper_left-chandelier.webp"
+    },
+    "night": {
+      "picture": "wallpaper_left-night.webp",
+      "scale": 3.99
+    }
+  },
+  "light/room-audition-wallpaper_right.webp": {
+    "rest": "wallpaper_right-rest.webp",
+    "shares": {
+      "lamp": "wallpaper_right-lamp.webp",
+      "desk": "wallpaper_right-desk.webp",
+      "chandelier": "wallpaper_right-chandelier.webp"
+    },
+    "night": {
+      "picture": "wallpaper_right-night.webp",
+      "scale": 3.435
+    }
+  },
+  "bake/room-audition-walls.webp": {
+    "rest": "walls-rest.webp",
+    "shares": {
+      "lamp": "walls-lamp.webp",
+      "candle0": "walls-candle0.webp",
+      "candle1": "walls-candle1.webp",
+      "candle2": "walls-candle2.webp",
+      "desk": "walls-desk.webp",
+      "chandelier": "walls-chandelier.webp"
+    },
+    "night": {
+      "picture": "walls-night.webp",
+      "scale": 2.5949999999999998
+    }
+  }
+}

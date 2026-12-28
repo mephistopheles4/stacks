@@ -49,7 +49,13 @@ let packed = 0;
 const ETC1S = ['--encode', 'basis-lz', '--clevel', '4', '--qlevel', '255'];
 // What is left of a sheet's light with every switch out is dim and is all the page draws then: ETC1S
 // stains it with colour near a candle, UASTC does not, at about three times the bytes (STACKS-59).
+// The night light is drawn then too, over sheets that are nearly black in places (STACKS-62).
 const FINE = ['--encode', 'uastc', '--uastc-quality', '2', '--zstd', '18'];
+// The reading corner's green panelling is nearly black by the desk, and ETC1S drew it in coloured blocks, faint
+// with the lights on and plain in the night light (STACKS-62). Finer, the two sheets take 0.4 MB more.
+const FINE_SHEETS = { 'reading-corner': ['room-audition-shell.webp', 'room-audition-walls.webp'] };
+const fine = (name) =>
+  set ? /-(rest|night)\.webp$/.test(name) : (FINE_SHEETS[room] ?? []).includes(name);
 
 for (const dir of dirs) {
   for (const name of fs.readdirSync(path.join(src, dir)).filter((f) => f.endsWith('.webp'))) {
@@ -72,7 +78,7 @@ for (const dir of dirs) {
       '--height',
       String(up4(height)),
       '--generate-mipmap',
-      ...(set && name.endsWith('-rest.webp') ? FINE : ETC1S),
+      ...(fine(name) ? FINE : ETC1S),
       png,
       dst,
     ]);
