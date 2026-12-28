@@ -1,11 +1,12 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObsidianAdapter } from './adapters/obsidian-adapter.ts';
-import { enrichBook, missingFields } from './enrich.ts';
+import { enrichBook, missingFields, type EnrichOutcome } from './enrich.ts';
 import type { HttpGet } from './metadata/http.ts';
+import { spyOnWarn } from './test-support.ts';
 
 /** Open Library answers with a complete record; nothing else responds. */
 const knowsTheBook: HttpGet = async (url) =>
@@ -105,6 +106,7 @@ describe('enrichBook', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     await rm(dir, { recursive: true, force: true });
   });
@@ -222,5 +224,73 @@ describe('enrichBook', () => {
 
     expect(outcome.kind).toBe('filled');
     expect(await readFile(join(dir, book!.sourcePath), 'utf8')).toBe(before);
+  });
+
+  /** A made-up note, its book, and what `enrichBook` did to it. */
+  async function enrichNote(
+    contents: string | Buffer,
+    options: { dryRun?: boolean } = {},
+  ): Promise<{ outcome: EnrichOutcome; after: Buffer; covers: string[] }> {
+    const path = join(dir, 'Library', 'A.md');
+    await mkdir(join(dir, 'Library'), { recursive: true });
+    await writeFile(path, contents);
+    const [book] = await vault.listBooks();
+    const outcome = await enrichBook(book!, vault, knowsTheBook, options);
+    const covers = await readdir(vault.coverDir()).catch(() => []);
+    return { outcome, after: await readFile(path), covers };
+  }
+
+  const KNOWN = 'type: book\ntitle: Thinking in Systems\nauthor: Donella H. Meadows';
+
+  it.each([{ dryRun: false }, { dryRun: true }])(
+    'keeps a value it cannot read and names the key (dry run: $dryRun)',
+    async (options) => {
+      const { outcome, after } = await enrichNote(
+        `---\n${KNOWN}\npages: about 300 # to check\n---\n`,
+        options,
+      );
+
+      expect(outcome).toMatchObject({ kind: 'filled', kept: ['pages'] });
+      expect(outcome.kind === 'filled' && outcome.fields).not.toContain('pages');
+      expect(after.toString()).toContain('\npages: about 300 # to check\n');
+    },
+  );
+
+  it('fills an empty value and keeps the comment beside it', async () => {
+    const { outcome, after } = await enrichNote(`---\n${KNOWN}\npages: # not counted yet\n---\n`);
+
+    expect(outcome.kept).toBeUndefined();
+    expect(after.toString()).toContain('\npages: 240 # not counted yet\n');
+  });
+
+  it('adds a cover beside a colour it cannot read, and keeps the colour', async () => {
+    const { outcome, after } = await enrichNote(`---\n${KNOWN}\nspine_color: teal\n---\n`);
+
+    expect(outcome.kept).toEqual(['spine_color']);
+    expect(after.toString()).toContain('\nspine_color: teal\n');
+    expect(after.toString()).toContain('\ncover: covers/');
+  });
+
+  it.each(['my own scan', 'unknown'])('adds no cover beside cover_source: %s', async (source) => {
+    const { outcome, after, covers } = await enrichNote(
+      `---\n${KNOWN}\ncover_source: ${source}\n---\n`,
+    );
+
+    expect(outcome.kept).toEqual(['cover_source']);
+    expect(after.toString()).toContain(`\ncover_source: ${source}\n`);
+    expect(after.toString()).not.toContain('cover:');
+    expect(covers).toEqual([]);
+  });
+
+  it('refuses a note that is not UTF-8 before it downloads anything', async () => {
+    const warn = spyOnWarn();
+    const bytes = Buffer.from(`---\n${KNOWN}\n---\n\nCaf\u00e9.\n`, 'latin1');
+
+    const { outcome, after, covers } = await enrichNote(bytes);
+
+    expect(outcome).toEqual({ kind: 'refused', title: 'Thinking in Systems' });
+    expect(after).toEqual(bytes);
+    expect(covers).toEqual([]);
+    expect(warn.lines).toHaveLength(1);
   });
 });

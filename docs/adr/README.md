@@ -209,3 +209,4 @@ Two other files hold what these deliberately do not:
 | [0263](./0263-a-phone-is-served-the-built-site.md) | A phone is served the built site, and the dev server stays on this machine (STACKS-46; changes what 0020's setting serves) |
 | [0268](./0268-one-compiler-and-one-linter.md) | One compiler and one linter: TypeScript 7.1 and Oxlint (STACKS-49; supersedes 0066 and 0077, updates 0067 and 0076) |
 | [0273](./0273-a-book-lists-the-formats-it-is-owned-in.md) | A book lists the formats it is owned in, and an import may add to that list (STACKS-50; adds to 0011) |
+| [0278](./0278-a-value-the-parser-cannot-read-is-still-the-owners.md) | A value the parser cannot read is still the owner's, and a note that cannot be edited whole is not edited (STACKS-61; extends 0046 and 0011) |

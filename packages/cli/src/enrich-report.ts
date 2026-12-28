@@ -34,7 +34,7 @@ export interface EnrichEntry {
 }
 
 /** The totals the closing line names. One book lands in exactly one. */
-export type EnrichBucket = 'filled' | 'missed' | 'unfilled' | 'complete';
+export type EnrichBucket = 'filled' | 'missed' | 'unfilled' | 'complete' | 'refused';
 
 export interface EnrichReport {
   /**
@@ -57,6 +57,8 @@ export interface EnrichReport {
    * ever loosens, the report stays honest instead of quietly losing books.
    */
   readonly complete: number;
+  /** Notes that cannot be edited safely, by title. Named again in the closing line. */
+  readonly refused: readonly string[];
 }
 
 /**
@@ -66,10 +68,17 @@ export interface EnrichReport {
  * a command that sits silent for a minute looks hung — while the totals can only
  * be known at the end.
  */
-export function reportEntry({ outcome, gaps }: EnrichEntry): {
-  line: string;
-  bucket: EnrichBucket;
-} {
+export function reportEntry(entry: EnrichEntry): { line: string; bucket: EnrichBucket } {
+  const { line, bucket } = describeOutcome(entry);
+  const { kept } = entry.outcome;
+  if (kept === undefined) return { line, bucket };
+  return {
+    bucket,
+    line: `${line}\n      left alone, the note has a value there that Stacks cannot use: ${kept.join(', ')}`,
+  };
+}
+
+function describeOutcome({ outcome, gaps }: EnrichEntry): { line: string; bucket: EnrichBucket } {
   switch (outcome.kind) {
     case 'filled':
       return {
@@ -100,6 +109,11 @@ export function reportEntry({ outcome, gaps }: EnrichEntry): {
         bucket: 'unfilled',
         line: `  = ${outcome.title.slice(0, 52)}\n      nothing to fill: ${gaps}`,
       };
+    case 'refused':
+      return {
+        bucket: 'refused',
+        line: `  ! ${outcome.title.slice(0, 52)}\n      not changed: the note cannot be edited safely`,
+      };
     case 'complete':
       return {
         bucket: 'complete',
@@ -110,7 +124,8 @@ export function reportEntry({ outcome, gaps }: EnrichEntry): {
 
 export function enrichReport(entries: readonly EnrichEntry[]): EnrichReport {
   const lines: string[] = [];
-  const totals: Record<EnrichBucket, number> = {
+  const refused: string[] = [];
+  const totals: Record<Exclude<EnrichBucket, 'refused'>, number> = {
     filled: 0,
     missed: 0,
     unfilled: 0,
@@ -120,10 +135,11 @@ export function enrichReport(entries: readonly EnrichEntry[]): EnrichReport {
   for (const entry of entries) {
     const { line, bucket } = reportEntry(entry);
     lines.push(line);
-    totals[bucket] += 1;
+    if (bucket === 'refused') refused.push(entry.outcome.title);
+    else totals[bucket] += 1;
   }
 
-  return { lines, ...totals };
+  return { lines, ...totals, refused };
 }
 
 /**
@@ -134,10 +150,18 @@ export function enrichReport(entries: readonly EnrichEntry[]): EnrichReport {
  * not zero is never omitted, which is the whole complaint this file answers.
  */
 export function enrichSummary(report: EnrichReport, dryRun: boolean): string {
-  return [
+  const totals = [
     `${dryRun ? 'would fill' : 'filled'} ${report.filled} book(s)`,
     ...(report.missed > 0 ? [`${report.missed} left alone`] : []),
     ...(report.unfilled > 0 ? [`${report.unfilled} with nothing to fill`] : []),
     ...(report.complete > 0 ? [`${report.complete} already complete`] : []),
+    ...(report.refused.length > 0 ? [`${report.refused.length} not changed`] : []),
   ].join(', ');
+  return totals + notChanged(report.refused);
+}
+
+/** The notes a run left as they were, for its last lines, because the warning that names each one has scrolled past. */
+export function notChanged(titles: readonly string[]): string {
+  if (titles.length === 0) return '';
+  return `\n\nnot changed, these notes cannot be edited safely:\n${titles.map((title) => `  ${title}`).join('\n')}`;
 }
