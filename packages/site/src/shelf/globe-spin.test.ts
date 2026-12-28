@@ -44,14 +44,32 @@ describe('a pushed globe', () => {
 });
 
 describe('a globe in the hand', () => {
-  it('stops when it is taken hold of, and follows the hand', () => {
+  it('stops under a hand that rests on it, stays stopped when it lifts, and follows it', () => {
     const spin = createSpin();
     spin.push(0, false);
-    const at = spin.angle(1);
     spin.hold(1);
-    expect(spin.angle(3)).toBeCloseTo(at);
+    const at = spin.angle(2);
+    expect(spin.angle(3)).toBe(at);
     spin.drag(3, -0.5);
     expect(spin.angle(4)).toBeCloseTo(at - 0.5);
+    spin.tap(4, false);
+    expect(spin.angle(60)).toBeCloseTo(at - 0.5);
+  });
+
+  it('is grabbed at once by a hand that moves while it turns', () => {
+    const spin = createSpin();
+    spin.push(0, false);
+    spin.hold(1);
+    const at = spin.angle(1.05);
+    spin.drag(1.05, 0);
+    expect(spin.angle(1.2)).toBeCloseTo(at);
+  });
+
+  it('spins from rest however long the click took', () => {
+    const spin = createSpin();
+    spin.hold(0);
+    spin.tap(2, false);
+    expect(spin.angle(60)).toBeGreaterThan(1);
   });
 
   it('spins on the way it was flicked, farther after a harder flick', () => {
@@ -81,13 +99,23 @@ describe('a globe in the hand', () => {
     expect(spin.angle(60)).toBeCloseTo(at);
   });
 
-  it('goes faster when it is only clicked while it turns, as a push does', () => {
-    const [clicked, pushed] = [createSpin(), createSpin()];
-    for (const spin of [clicked, pushed]) spin.push(0, false);
-    clicked.hold(1);
-    clicked.tap(1, false);
-    pushed.push(1, false);
-    expect(clicked.angle(60)).toBeCloseTo(pushed.angle(60));
+  it('never slows for a click while it turns: each one makes it faster, up to its top speed', () => {
+    const [clicked, left] = [createSpin(), createSpin()];
+    for (const spin of [clicked, left]) spin.push(0, false);
+    const speed = (at: number): number => (clicked.angle(at + 0.001) - clicked.angle(at)) / 0.001;
+    let last = 0;
+    for (const at of [1, 1.5, 2, 2.5, 3]) {
+      const before = speed(at);
+      clicked.hold(at);
+      if (at === 1) {
+        // the finger is down for a tenth of a second, and the globe turns as if it were not
+        for (const t of [1.02, 1.05, 1.1]) expect(clicked.angle(t)).toBeCloseTo(left.angle(t));
+      }
+      clicked.tap(at + 0.1, false);
+      last = speed(at + 0.1);
+      expect(last).toBeGreaterThan(before);
+    }
+    expect(last).toBeLessThanOrEqual(14);
   });
 });
 

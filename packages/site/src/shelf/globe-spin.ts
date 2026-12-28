@@ -18,6 +18,11 @@ const STEP = Math.PI / 9;
 const STEP_SECONDS = 0.5;
 /** The hand's speed is read over this long before it lets go. A hand that stopped first lets go at rest. */
 const FLICK_SECONDS = 0.1;
+/**
+ * A turning globe turns on under a hand that has not moved, for this long: a click would make it stumble
+ * otherwise. A hand that rests on it longer has caught it.
+ */
+const CATCH_SECONDS = 0.3;
 
 export interface Spin {
   /** Radians turned since the page opened. */
@@ -25,13 +30,13 @@ export interface Spin {
   turning(now: number): boolean;
   /** A click: on in the way it already turns. `calm`: the visitor asked for less motion. */
   push(now: number, calm: boolean): void;
-  /** The hand takes hold: it stops where it is. */
+  /** The hand comes down on it: a globe at rest is held, and a turning one turns on until it is caught. */
   hold(now: number): void;
-  /** The hand moved it by this much. */
+  /** The hand moved it by this much, which catches a turning one. */
   drag(now: number, by: number): void;
   /** The hand lets go: it keeps the hand's speed, or stays where it is for a visitor who asks for less motion. */
   release(now: number, calm: boolean): void;
-  /** The hold was a click: it goes on from the speed it had before the hand touched it. */
+  /** The hand did not move: a click, which makes it faster. After a catch, it leaves the globe at rest. */
   tap(now: number, calm: boolean): void;
 }
 
@@ -44,11 +49,14 @@ export function createSpin(): Spin {
   let stepping = false;
   /** The hand's last places, or nothing when no hand is on it. */
   let trail: { at: number; angle: number }[] | undefined;
-  let before = { way: 1, speed: 0 };
+  /** When the hand came down on a turning globe it has not caught yet. */
+  let touched: number | undefined;
+  /** The hand on it stopped it from turning, by resting on it. */
+  let caught = false;
 
   const rest = (): number => (stepping ? STEP_SECONDS : Math.log(1 + (speed * DRAG) / RUB) / DRAG);
   const spent = (now: number): number => Math.min(Math.max(0, now - since), rest());
-  const angle = (now: number): number => {
+  const angleAt = (now: number): number => {
     const t = spent(now);
     if (stepping) {
       const k = t / STEP_SECONDS;
@@ -59,37 +67,58 @@ export function createSpin(): Spin {
   const speedAt = (now: number): number =>
     stepping ? 0 : Math.max(0, (speed + RUB / DRAG) * Math.exp(-DRAG * spent(now)) - RUB / DRAG);
   const setOff = (now: number, next: { way: number; speed: number; stepping: boolean }): void => {
-    from = angle(now);
+    from = angleAt(now);
     since = now;
     way = next.way;
     speed = Math.min(FASTEST, next.speed);
     stepping = next.stepping;
   };
-  const push = (now: number, calm: boolean, was: { way: number; speed: number }): void => {
+  const letGo = (): void => {
     trail = undefined;
-    setOff(now, { way: was.way, speed: calm ? 0 : was.speed + PUSH, stepping: calm });
+    touched = undefined;
+    caught = false;
+  };
+  const push = (now: number, calm: boolean): void => {
+    setOff(now, { way, speed: calm ? 0 : speedAt(now) + PUSH, stepping: calm });
+  };
+  const grip = (now: number): void => {
+    setOff(now, { way, speed: 0, stepping: false });
+    trail = [{ at: now, angle: from }];
+    touched = undefined;
+  };
+  /** Catches the globe at the moment the hand had rested on it long enough, if that has passed. */
+  const settle = (now: number): void => {
+    if (touched === undefined || now - touched < CATCH_SECONDS) return;
+    grip(touched + CATCH_SECONDS);
+    caught = true;
   };
 
   return {
-    angle,
-    turning: (now) => trail === undefined && now - since < rest(),
-    push: (now, calm) => {
-      push(now, calm, { way, speed: speedAt(now) });
+    angle: (now) => {
+      settle(now);
+      return angleAt(now);
     },
+    turning: (now) => {
+      settle(now);
+      return trail === undefined && now - since < rest();
+    },
+    push,
     hold: (now) => {
-      before = { way, speed: speedAt(now) };
-      setOff(now, { way, speed: 0, stepping: false });
-      trail = [{ at: now, angle: from }];
+      letGo();
+      if (now - since < rest()) touched = now;
+      else grip(now);
     },
     drag: (now, by) => {
+      settle(now);
+      if (touched !== undefined) grip(now);
       if (trail === undefined) return;
       from += by;
       trail.push({ at: now, angle: from });
     },
     release: (now, calm) => {
-      if (trail === undefined) return;
-      const recent = trail.filter(({ at }) => now - at <= FLICK_SECONDS);
-      trail = undefined;
+      settle(now);
+      const recent = (trail ?? []).filter(({ at }) => now - at <= FLICK_SECONDS);
+      letGo();
       const first = recent[0];
       const last = recent.at(-1);
       if (calm || first === undefined || last === undefined || last.at <= first.at) return;
@@ -98,7 +127,9 @@ export function createSpin(): Spin {
       setOff(now, { way: Math.sign(flick), speed: Math.abs(flick), stepping: false });
     },
     tap: (now, calm) => {
-      if (trail !== undefined) push(now, calm, before);
+      settle(now);
+      if (!caught) push(now, calm);
+      letGo();
     },
   };
 }

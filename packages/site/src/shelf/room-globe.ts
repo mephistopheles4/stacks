@@ -248,7 +248,8 @@ export function mountRoomGlobe(options: GlobeOptions, pictures: GlobePictures): 
     event.stopPropagation();
     held.press.move(event.clientX, event.clientY);
     const under = turnUnder(held.side(event.clientX, event.clientY));
-    spin.drag(seconds(), under - held.last);
+    // a click's small tremble does not take hold of a globe that turns
+    if (!held.press.isTap() || !spin.turning(seconds())) spin.drag(seconds(), under - held.last);
     held.last = under;
     held.x = event.clientX;
     held.y = event.clientY;

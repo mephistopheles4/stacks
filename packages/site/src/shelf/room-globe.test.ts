@@ -115,6 +115,24 @@ describe('a press on the globe', () => {
     expect(globe.angle()).toBeGreaterThan(1);
   });
 
+  it('never slows a spinning globe for a click, even one whose finger trembles', () => {
+    drag(MIDDLE);
+    now += 500;
+    const speed = (): number => {
+      const at = globe.angle();
+      now += 1;
+      return (globe.angle() - at) * 1000;
+    };
+    const before = speed();
+    send('pointerdown', MIDDLE);
+    now += 40;
+    send('pointermove', MIDDLE - 3);
+    now += 40;
+    expect(speed()).toBeGreaterThan(before * 0.9);
+    send('pointerup', MIDDLE - 3);
+    expect(speed()).toBeGreaterThan(before);
+  });
+
   it('follows the hand and stops with it for a visitor who asks for less motion', () => {
     isStill = true;
     drag(MIDDLE);

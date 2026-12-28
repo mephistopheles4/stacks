@@ -107,3 +107,5 @@ What must stay true of the default page's room and bookcase, each with the test 
 **C44.** A globe that is let go keeps the hand's speed and slows down to rest, farther on after a harder flick. For a visitor who asks for less motion it stops where it is let go. Test: [`packages/site/src/shelf/globe-spin.test.ts`](../../../packages/site/src/shelf/globe-spin.test.ts), "spins on the way it was flicked, farther after a harder flick", "stays where it is let go for a visitor who asks for less motion".
 
 **C45.** The light on the globe stays while the map turns. Held by no test.
+
+**C46.** A click on a turning globe never slows it: it makes it faster, up to its top speed. A hand that rests on it stops it. Test: [`packages/site/src/shelf/globe-spin.test.ts`](../../../packages/site/src/shelf/globe-spin.test.ts), "never slows for a click while it turns: each one makes it faster, up to its top speed", "stops under a hand that rests on it, stays stopped when it lifts, and follows it" · [`packages/site/src/shelf/room-globe.test.ts`](../../../packages/site/src/shelf/room-globe.test.ts), "never slows a spinning globe for a click, even one whose finger trembles".
