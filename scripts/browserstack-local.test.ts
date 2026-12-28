@@ -236,6 +236,12 @@ describe('what the bridge opens', () => {
     );
   });
 
+  it('starts the program with its own local pages off', async () => {
+    await open({ endsAtOnce: true }).ended;
+
+    expect(started[0]?.args).toContain('--disable-dashboard');
+  });
+
   it('starts the program with the key in neither its arguments nor its environment', async () => {
     await open({ endsAtOnce: true }).ended;
     const [run] = started;
