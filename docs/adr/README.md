@@ -33,9 +33,6 @@ G58 (`adr-index`) fails on a page that says it was superseded, amended,
 replaced or reversed. A dated line under **How this was decided** may say so.
 It can't tell whether a page is true: that is what step 3 is for.
 
-**The older pages are being brought to this rule.** Until that is done, a few
-still carry such a mark, and G58 names each one in a to-do list.
-
 ## Numbering
 
 Take a number that no page here, no line of the Deleted list and no branch you
@@ -66,19 +63,11 @@ One bullet a page, never a table row, because G58 reads every table row in this
 file as a live record. The shape is number, colon, old title, new home, date:
 `- NNNN: Old title. Now in [NNNN](./NNNN-slug.md). Deleted YYYY-MM-DD.`
 
-<!-- STACKS-67, lane 2: its lines go here -->
-
 - 0116: wrangler is a pinned devDependency, and the upload's environment is narrowed. Now in [0235](./0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md). Deleted 2026-12-28.
 - 0140: Stay on Pages until the hostname switch is tried. Now in [0235](./0235-the-site-is-a-workers-static-assets-worker-and-cf-replaces-wrangler.md). Deleted 2026-12-28.
-
-<!-- STACKS-67, lane 4: its lines go here -->
-
 - 0131: The input budget is 6,000 estimated tokens, and memory is never dropped. Now in [0132](./0132-the-model-searches-the-library-with-two-tools-and-the-catalogue-leaves-the-prompt.md). Deleted 2026-12-28.
 
-<!-- STACKS-67, lane 5: its lines go here -->
-
 - 0108: G60 and G61 run after merge and at deploy, not on pull requests. Now in [0171](./0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md). The rule for runs on `main` is in [0023](./0023-ci-shape.md). Deleted 2026-12-28.
-
 - 0040: `progress.md` is a spine; the log is one file per episode. Now in [0150](./0150-the-agent-docs-hold-what-holds-now.md). Deleted 2026-12-28.
 - 0066: TypeScript 6.0.3, until 7.1 ships a stable programmatic API. Now in [0268](./0268-one-compiler-and-one-linter.md). Deleted 2026-12-28.
 - 0077: `astro check` is the checker for `.astro`, and it runs inside `pnpm build`. Now in [0268](./0268-one-compiler-and-one-linter.md). Deleted 2026-12-28.
@@ -87,15 +76,9 @@ file as a live record. The shape is number, colon, old title, new home, date:
 - 0198: Long reference docs carry a generated table of contents. Now in [0254](./0254-doctoc-writes-the-tables-of-contents.md). Deleted 2026-12-28.
 - 0215: A spec row carries no summary. Now in [0224](./0224-the-older-specs-fold-into-the-docs-that-say-what-holds-now.md). Deleted 2026-12-28.
 - 0247: The table of contents script installs its own npm packages. Now in [0254](./0254-doctoc-writes-the-tables-of-contents.md). Deleted 2026-12-28.
-
-<!-- STACKS-67, lane 8: its lines go here -->
-
 - 0017: Every book stays inside its own case. Now in [0031](./0031-one-usable-width.md). Deleted 2026-12-28.
 - 0038: O'Reilly is a fourth provider, consulted last, covers included. Now in [0147](./0147-oreilly-is-removed.md), [0047](./0047-the-contributor-set-is-the-id-keys.md) and [0013](./0013-cover-provenance-and-rehosting.md). Deleted 2026-12-28.
-
 - 0016: Shadows are painted, not rasterised. Now in [0090](./0090-real-time-shadows-are-the-default.md), [0088](./0088-one-program-samples-the-shadow-map-in-two-draws.md) and [0032](./0032-shelf-settings-are-one-object.md). Deleted 2026-12-28.
-
-<!-- STACKS-67, lane 10: its lines go here -->
 
 - 0049: The card is a non-modal bottom sheet below one breakpoint, and focus never moves. Now in [0102](./0102-pickup-replaces-the-card.md). Deleted 2026-12-28.
 - 0052: The enlarged cover is a real `<dialog>`, and the card is still not one. Now in [0138](./0138-the-closed-book-in-hand-turns-and-the-dialog-goes.md). Deleted 2026-12-28.
