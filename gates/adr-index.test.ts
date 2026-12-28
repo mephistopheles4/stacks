@@ -104,9 +104,6 @@ const ROW_CELL = /^\[(\d{4})\]\(\.\/([^)]+)\)$/;
  * nothing left to do is red. The last pull request of STACKS-67 removes the list.
  */
 const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
-  // Lane 2: what goes public
-  '0045': 'edit',
-  '0101': 'edit',
   // Lane 3: deploy, hosting and keys
   '0116': 'delete',
   '0140': 'delete',
