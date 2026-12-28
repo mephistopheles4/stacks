@@ -32,9 +32,9 @@ formatter is a loud red with a one-command remedy. The pin is cheap either way.
 In August 2026 the tree held **9,490 single-quoted strings against 661** — 93
 percent — so the setting records a convention rather than imposing one.
 
-G14 (`commands`) and G45 (`deploy-flags`) read either quote form. A few assertions
-in `gates/env-contract.test.ts` and `gates/release-age.test.ts` still expect
-single quotes, so changing this setting means changing them too.
+G14 (`commands`) and G45 (`deploy-flags`) read either quote form. Some other tests
+that read source as text still expect single quotes, `gates/env-contract.test.ts`
+among them, so changing this setting means changing those tests too.
 
 ## Why `printWidth: 100`
 
