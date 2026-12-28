@@ -2,8 +2,7 @@
 
 Date: 2026-12-24
 
-Status: accepted. ADR-0088 and ADR-0090 stand; the phone run they ask for before a change to what reads
-the shadow map is no longer made.
+Status: accepted
 
 Deciders: the owner, in chat on 2026-11-17, recorded on STACKS-3.
 
@@ -25,21 +24,21 @@ pixel checks completely now". The run needed one person, one phone and a cable b
 | | The phone check | The device check |
 | --- | --- | --- |
 | Android phone | the Pixel 10 Pro XL that lost its context | a Pixel 9, named in `scripts/lib/device-check.ts` |
-| Watch | 120 seconds, three times for a verdict | one book held for 10 seconds |
-| Handling a book | on request: several in a loop, opened, turned, put back with the back key | one tap to pick it up |
+| Watch | 120 seconds, three times for a verdict | one book held for 60 seconds, and for 10 on the iPhone and on Windows |
+| Handling a book | on request: several in a loop, opened, turned, put back with the back key | one tap to pick it up, one finger scroll of a long page, and one drag of the globe in the second room |
 | A notice open over the shelf | on request (site-notices C13, retired with it) | never |
 | Shadow map | counted what read it | does not look |
-| Evidence kept | the phone's log and driver version | a screenshot and the shelf's own reading |
+| Evidence kept | the phone's log and driver version | five screenshots and the shelf's own reading |
 | When | before a merge, by hand | after a merge, by itself |
 
-The Pixel 10 Pro XL is never tested now. A context lost there, or after more than ten seconds on any
-phone, is caught by nothing before a visitor meets it. That visitor sees the shelf's failure notice, and
+The Pixel 10 Pro XL is never tested now. A context lost there, or after the check
+has finished on any device, is caught by nothing before a visitor meets it. That visitor sees the shelf's failure notice, and
 gets the painted shelf on a later load: in every real loss measured on that phone, the page could not
 redraw itself ([ADR-0091](0091-a-lost-context-falls-back-to-painted-shadows.md)). A book that starts
 reading the shadow map again is counted on no rendered page. The unit test on a built hardback's
 materials, `shadow-receivers.test.ts`, stays.
 
-## Considered
+## How this was decided
 
-Holding the book longer on the device check would win part of this back. It is a separate change, and
-not made here.
+- **2026-12-28** — The device check holds a book for 60 seconds on the Pixel since #710, so the
+  table says so and the section that left a longer hold for later is gone (STACKS-67).
