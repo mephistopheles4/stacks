@@ -191,8 +191,8 @@ A note that is not UTF-8 is never written. The run goes on and names it at the
 end.
 
 `enrich` looks a book up by its ISBN, or by title and author when it has none.
-Without an ISBN, an answer that is not probably the same book is refused and
-nothing is written.
+Without one, or with one whose check digit is wrong, an answer that is not
+probably the same book is refused and nothing is written.
 
 One command replaces provider data on purpose, by hand and one yes at a time:
 [`covers --bigger`](#a-small-cover-is-swapped-only-by-hand).
@@ -280,16 +280,13 @@ Google matches an ISBN query loosely, so an answer that names another ISBN is
 dropped, and so is a search result for the number that does not name it. An
 ISBN-10 and its ISBN-13 are the same ISBN.
 
-Four paths can still take the wrong book's answer. No test covers them.
+Three paths can still take the wrong book's answer. No test covers them.
 
 - **An answer that names no ISBN is taken as proof.** Google's first answer to
   an ISBN query is then accepted without checking its title. This holds in a
   title search too, when Open Library's record brings an ISBN: Google's cover,
   pages, date, description and id then come from that answer. Only the first
   answer is asked for, so the right volume further down is not seen.
-- **A mistyped ISBN in a note is a search term.** A number whose check digit is
-  wrong is searched for as a title, and `enrich` skips its title check for any
-  note that has an `isbn`, so whatever Google returns is written.
 - **`add` accepts a title that holds most of the words typed.** An answer that
   is not probably the same book still passes when it has at least 70% of them,
   so *12 rules for life* accepts its sequel when that is the best answer.
