@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -108,6 +108,30 @@ describe('cacheCover', () => {
       expect(cached?.source).toBe('google-books');
     });
 
+    it('keeps a spread that comes after a download that failed', async () => {
+      serve({ [SPREAD]: await spreadShaped() });
+
+      const cached = await cacheCover([DEAD, SPREAD], 'The Tidal Engine', vault);
+
+      expect(cached?.relativePath).toBe('covers/the-tidal-engine.jpg');
+    });
+
+    it('passes over a blank card, and keeps none when there is nothing else', async () => {
+      const blank = await sharp({
+        create: { width: 400, height: 600, channels: 3, background: '#fbfbfb' },
+      })
+        .jpeg()
+        .toBuffer();
+      const cover = await coverShaped();
+      serve({ [DEAD]: blank, [COVER]: cover });
+
+      expect(await cacheCover([DEAD], 'The Tidal Engine', vault)).toBeUndefined();
+      const cached = await cacheCover([DEAD, COVER], 'The Tidal Engine', vault);
+
+      expect(cached?.source).toBe('open-library');
+      expect(await readFile(join(vault.coverDir(), 'the-tidal-engine.jpg'))).toEqual(cover);
+    });
+
     it('records the provider of the URL that won, not the one asked first', async () => {
       // `cover_source` describes the bytes on disk. A candidate that 404s must
       // not leave its provider's name next to somebody else's image.
@@ -150,6 +174,30 @@ describe('cacheCover', () => {
       expect(await readFile(join(vault.coverDir(), `${stem}.jpg`))).toEqual(red);
       expect(await readFile(join(vault.coverDir(), `${stem}-2.jpg`))).toEqual(blue);
       expect(two?.spineColor).not.toBe(one?.spineColor);
+    });
+
+    it('ends in .jpg when the address names no picture type', async () => {
+      const url = 'https://books.google.com/books/content?id=1&img=1';
+      serve({ [url]: await coverShaped() });
+
+      const cached = await cacheCover([url], 'The Tidal Engine', vault);
+
+      expect(cached?.relativePath).toBe('covers/the-tidal-engine.jpg');
+    });
+
+    it('is written for a title longer than a file name can be', async () => {
+      serve({ [COVER]: await coverShaped() });
+
+      expect(await cacheCover([COVER], 'Long '.repeat(80), vault)).toBeDefined();
+    });
+
+    it('is given up, without an error, when the folder cannot be made', async () => {
+      serve({ [COVER]: await coverShaped() });
+      const inTheWay = join(dir, 'a-file');
+      await writeFile(inTheWay, '');
+      vi.spyOn(vault, 'coverDir').mockReturnValue(join(inTheWay, 'covers'));
+
+      expect(await cacheCover([COVER], 'The Tidal Engine', vault)).toBeUndefined();
     });
 
     it('is used again when the same picture comes back', async () => {
