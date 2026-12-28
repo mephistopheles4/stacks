@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,8 +7,11 @@ import {
   browserstackSigningKey,
   dearmor,
   downloadBinary,
+  downloadWindowsBinary,
   LOCAL_BINARY,
+  WINDOWS_BINARY,
   type SigningKey,
+  type WindowsSignature,
 } from './local-binary.ts';
 import { REPO_ROOT } from './repo-root.ts';
 
@@ -160,5 +163,78 @@ describe('the signed binary', () => {
       .toUpperCase();
     expect(fingerprint).toBe('2F33AD14CAECB66DC20CF5F40B2DE38DBDE36F90');
     expect(key.fingerprint).toBe(fingerprint);
+  });
+});
+
+describe('the Windows binary, which BrowserStack code-signs (ADR-0283)', () => {
+  const good: WindowsSignature = {
+    status: 'Valid',
+    kind: 'Authenticode',
+    subject: 'CN="BrowserStack, Inc.", O="BrowserStack, Inc.", S=Texas, C=US',
+  };
+
+  /** Serves the program and has Windows say `signature` of it; reports what was kept. */
+  async function download(signature: WindowsSignature | undefined, status = 200) {
+    const dir = mkdtempSync(join(tmpdir(), 'windows-signed-test-'));
+    const asked: string[] = [];
+    try {
+      const outcome = await downloadWindowsBinary(
+        dir,
+        (url, init) => {
+          expect(init.redirect).toBe('error');
+          asked.push(url);
+          return Promise.resolve(new Response('pretend program', { status }));
+        },
+        (path) => {
+          expect(readFileSync(path, 'utf8')).toBe('pretend program');
+          return signature;
+        },
+      ).then(
+        ({ line }) => line,
+        (error: unknown) => `refused: ${(error as Error).message}`,
+      );
+      return { outcome, asked, left: readdirSync(dir) };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('is kept when Windows calls the signature valid and BrowserStack is the signer', async () => {
+    const { outcome, asked, left } = await download(good);
+    expect(outcome).toMatch(
+      /^the Local program is signed by BrowserStack, Inc\., .*SHA-256 [0-9a-f]{64}$/,
+    );
+    expect(asked).toEqual([WINDOWS_BINARY.url]);
+    expect(new URL(WINDOWS_BINARY.url).origin).toBe('https://local-downloads.browserstack.com');
+    expect(left).toEqual(['BrowserStackLocal.exe']);
+  });
+
+  it.each([
+    ['a changed file', { ...good, status: 'HashMismatch' }],
+    ['an unsigned file', { status: 'NotSigned', kind: 'None', subject: '' }],
+    ['a root Windows does not trust', { ...good, status: 'UnknownError' }],
+    ['a catalog signature', { ...good, kind: 'Catalog' }],
+    ['another signer', { ...good, subject: 'CN="Other, Inc.", O="Other, Inc.", S=Texas, C=US' }],
+    [
+      'the name in another field',
+      { ...good, subject: 'CN="BrowserStack, Inc.", O=Other, OU="BrowserStack, Inc.", C=US' },
+    ],
+    [
+      'the name quoted inside another company’s',
+      { ...good, subject: 'CN=x, O="Other, O=""BrowserStack, Inc."", C=US", C=US' },
+    ],
+    ['two organisations', { ...good, subject: 'O="BrowserStack, Inc.", O=Other, C=US' }],
+    ['the name in another country', { ...good, subject: good.subject.replace('C=US', 'C=ZZ') }],
+    ['no answer from Windows', undefined],
+  ])('refuses %s, and leaves nothing', async (_what, signature) => {
+    const { outcome, left } = await download(signature);
+    expect(outcome).toMatch(/^refused: .*not run/);
+    expect(left).toEqual([]);
+  });
+
+  it('refuses an address that does not answer', async () => {
+    const { outcome, left } = await download(good, 403);
+    expect(outcome).toContain('HTTP 403');
+    expect(left).toEqual([]);
   });
 });

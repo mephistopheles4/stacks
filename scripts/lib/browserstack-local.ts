@@ -1,14 +1,14 @@
 /**
  * The BrowserStack Local launcher's decisions (ADR-0165).
  *
- * `scripts/browserstack-local.ts` is the owner's to run: BrowserStack Local is a download and a
- * long-running process that opens one port of this machine to a device cloud. It builds the
+ * `scripts/browserstack-local.ts` opens one port of this machine to a device cloud until it is
+ * stopped. A session may start it without asking (ADR-0283). It builds the
  * fixture site into a scratch folder of its own, serves that folder on 127.0.0.1, and starts the
  * binary with `--only` naming that one port. Everything that decides anything lives here, with its
  * effects passed in, so a test drives every path without a network, a binary or a key.
  *
- * **What it promises about the key.** It reads `BROWSERSTACK_ACCESS_KEY` from `process.env` only
- * (the entry) and holds it in one variable. It reaches the binary through `--config-file`, a file
+ * **What it promises about the key.** It comes from `~/.config/browserstack.env` with `--key-file`,
+ * or from `process.env` in the entry, and is held in one variable. It reaches the binary through `--config-file`, a file
  * in the OS temp folder, readable by this user only and deleted on exit, failure and a signal
  * included. It is never in a URL, on a command line, in the binary's environment, in the tunnel's
  * log path, or in any line this launcher prints (every printed line passes `scrub` first).
@@ -21,6 +21,7 @@ import {
   chmodSync,
   closeSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readdirSync,
@@ -29,9 +30,9 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { scrub } from './browserstack-driver.ts';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { parseCredentials, scrub } from './browserstack-driver.ts';
 import { DEFAULT_PORT } from './ios-swipe.ts';
 
 const PREFIX = 'BROWSERSTACK_';
@@ -47,16 +48,19 @@ export function dropBrowserstack(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 }
 
 export interface LauncherArgs {
-  /** The BrowserStack Local binary the owner downloaded. */
+  /** The BrowserStack Local binary, as `scripts/check-local-binary.ts --out` kept it. */
   readonly binary: string;
   /** The tunnel's one port, and the fixture build's. */
   readonly port: number;
+  /** Read the key from the credential file, not from the environment. */
+  readonly keyFile: boolean;
 }
 
 /** `--binary <path>` is required; `--port <n>` defaults to the check's own. Anything else is refused. */
 export function parseLauncherArgs(argv: readonly string[]): LauncherArgs | string {
   let binary: string | undefined;
   let port = DEFAULT_PORT;
+  let keyFile = false;
   for (let at = 0; at < argv.length; at += 1) {
     const arg = argv[at];
     const value = argv[at + 1];
@@ -71,12 +75,14 @@ export function parseLauncherArgs(argv: readonly string[]): LauncherArgs | strin
       }
       port = parsed;
       at += 1;
+    } else if (arg === '--key-file') {
+      keyFile = true;
     } else {
       return `unknown argument at position ${String(at + 1)}`;
     }
   }
   if (binary === undefined) return '--binary <path to the BrowserStack Local binary> is required';
-  return { binary, port };
+  return { binary, port, keyFile };
 }
 
 /**
@@ -107,6 +113,48 @@ export function readKey(env: Readonly<Record<string, string | undefined>>): Key 
   if (!/^[A-Za-z0-9._-]{1,64}$/.test(username)) return 'BROWSERSTACK_USERNAME has an odd shape';
   if (!/^[A-Za-z0-9]{8,64}$/.test(accessKey)) return 'BROWSERSTACK_ACCESS_KEY has an odd shape';
   return { username, accessKey };
+}
+
+/** Where the owner keeps the saved key: outside the repository, and in no `.env` a deploy loads. */
+const CREDENTIAL_FILE = join(homedir(), '.config', 'browserstack.env');
+
+/** The key from the credential file, or why not. Names the file and never a value in it. */
+export function readKeyFile(path: string = CREDENTIAL_FILE): Key | string {
+  if (!existsSync(path)) return 'no credential file at ~/.config/browserstack.env';
+  const parsed = parseCredentials(readFileSync(path, 'utf8'));
+  if (parsed === undefined) {
+    return '~/.config/browserstack.env must set BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY';
+  }
+  return readKey({ BROWSERSTACK_USERNAME: parsed.user, BROWSERSTACK_ACCESS_KEY: parsed.key });
+}
+
+const LONGEST_RUN_MS = 60 * 60 * 1000;
+
+/**
+ * Why a running bridge should stop now, or `undefined`. A session has no terminal to press Ctrl-C
+ * in, and one that ends early would leave the port open, so an hour is the longest a bridge runs.
+ */
+export function stopReason(asked: boolean, ranForMs: number): string | undefined {
+  if (asked) return 'asked to stop';
+  return ranForMs >= LONGEST_RUN_MS ? 'the hour a bridge may run is up' : undefined;
+}
+
+/**
+ * Asks the bridge of this checkout to stop, by a file it watches for, and waits up to 30 seconds for
+ * it to take the file away, which it does last. `false` when no bridge answered. The request stays:
+ * a bridge still building its site reads it before it opens, and a later one clears it as it starts.
+ */
+export async function requestStop(
+  file: string,
+  pause: (ms: number) => Promise<void> = (ms) => new Promise((done) => setTimeout(done, ms)),
+): Promise<boolean> {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, '');
+  for (let waited = 0; waited < 30_000; waited += 500) {
+    await pause(500);
+    if (!existsSync(file)) return true;
+  }
+  return false;
 }
 
 /** The config file's text. Holds the key and nothing the binary does not need. */
@@ -252,7 +300,7 @@ export interface TunnelDeps {
  */
 export async function runTunnel(
   key: Key,
-  args: LauncherArgs,
+  args: Pick<LauncherArgs, 'binary' | 'port'>,
   logFile: string,
   deps: TunnelDeps,
   onStarted: (stop: () => void) => void = () => undefined,

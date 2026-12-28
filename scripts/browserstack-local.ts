@@ -1,31 +1,41 @@
 /**
  * The BrowserStack Local launcher: the fixture site through one tunnel port, for the device
- * matrix (ADR-0165). **Not a `pnpm` script and not a gate**: it needs the
- * owner's BrowserStack account and a downloaded binary, and it is the owner's to start and stop.
+ * matrix (ADR-0165). A session may start it without asking, and stops it when done (ADR-0283).
+ * **Not a `pnpm` script and not a gate**: it needs the owner's BrowserStack account and a
+ * downloaded binary.
  *
- *     pnpm exec tsx scripts/browserstack-local.ts --binary <path> [--port 8766]
+ *     pnpm exec tsx scripts/browserstack-local.ts --binary <path> --key-file [--port 8766]
+ *     pnpm exec tsx scripts/browserstack-local.ts --stop
  *
- * with `BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY` already in this shell's environment,
- * set without typing the value (`Read-Host -MaskInput`, `read -rs`): a typed line is kept in the
- * shell's history file.
+ *     --binary <path>   BrowserStack's program, as `node scripts/check-local-binary.ts --out <path>`
+ *                       checked and kept it
+ *     --key-file        read the user and key from ~/.config/browserstack.env; without it they come
+ *                       from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY in this environment
+ *     --port <number>   the one port the tunnel carries (8766)
+ *     --stop            stop the bridge this checkout started, and wait until it has
  *
  * It refuses to run while a root `.env` names a `BROWSERSTACK_` variable, builds the 50-book
  * fixture site into a scratch folder of its own, judges it (G20's rules and the fixture marker),
  * serves only that folder on 127.0.0.1, and starts the binary with `--only` naming that one port.
  * The key reaches the binary through a temp `--config-file` deleted on exit, and is never printed.
- * Ctrl-C stops it. See `docs/commands.md`.
+ * `--stop` or Ctrl-C stops it, and it stops itself after an hour. See `docs/commands.md`.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { dropBrowserstack, browserstackRootRefusalsOnDisk } from './lib/browserstack-key.ts';
 import {
   parseLauncherArgs,
   readKey,
+  readKeyFile,
+  requestStop,
   runTunnel,
   scrubLogFile,
+  stopReason,
   sweepStaleConfigs,
+  tunnelIsUp,
   writeConfigFile,
   type Tunnel,
 } from './lib/browserstack-local.ts';
@@ -43,22 +53,39 @@ function fail(message: string): never {
   process.exit(1);
 }
 
+const logDir = join(SCRATCH_ROOT, 'launcher');
+const stopFile = join(logDir, 'stop');
+
+if (process.argv.slice(2).join(' ') === '--stop') {
+  if (!(await requestStop(stopFile))) {
+    fail('no bridge of this checkout answered; one still building will stop before it opens');
+  }
+  console.log('the bridge is stopped');
+  process.exit(0);
+}
+
 // No flag clears this (ADR-0165).
 const keyInRootEnv = browserstackRootRefusalsOnDisk();
 if (keyInRootEnv.length > 0) fail(keyInRootEnv.join('\n'));
 
 const args = parseLauncherArgs(process.argv.slice(2));
 if (typeof args === 'string') fail(args);
-const key = readKey({
-  BROWSERSTACK_USERNAME: process.env['BROWSERSTACK_USERNAME'],
-  BROWSERSTACK_ACCESS_KEY: process.env['BROWSERSTACK_ACCESS_KEY'],
-});
+const key = args.keyFile
+  ? readKeyFile()
+  : readKey({
+      BROWSERSTACK_USERNAME: process.env['BROWSERSTACK_USERNAME'],
+      BROWSERSTACK_ACCESS_KEY: process.env['BROWSERSTACK_ACCESS_KEY'],
+    });
 if (typeof key === 'string') fail(key);
 if (!existsSync(args.binary)) fail('the --binary path does not exist');
 
 // A run that was killed outright left its config folder, and the key in it, behind.
 const swept = sweepStaleConfigs();
 if (swept > 0) console.log(`removed ${String(swept)} config folder(s) an earlier run left behind`);
+
+// A request left from before this run is not for it; one made from here on is.
+mkdirSync(logDir, { recursive: true });
+rmSync(stopFile, { force: true });
 
 const run = runScratch('launcher');
 const scratch = run.dist;
@@ -67,6 +94,12 @@ buildFixtureDist(scratch);
 const judged = await judgeFixtureDist(scratch);
 for (const line of judged.lines) console.log(line);
 if (!judged.ok) fail('the fixture build is not servable; nothing is served');
+
+if (existsSync(stopFile)) {
+  rmSync(stopFile);
+  console.log('asked to stop while building; nothing was opened');
+  process.exit(0);
+}
 
 // Only the scratch folder, on loopback, on the tunnel's one port.
 const { server, origin } = await serveDist({
@@ -87,15 +120,21 @@ const v6 = await serveDist({
   throw error;
 });
 
-const logDir = join(SCRATCH_ROOT, 'launcher');
-mkdirSync(logDir, { recursive: true });
-const logFile = join(logDir, 'tunnel.log');
-// A log a killed run left was never scrubbed, and a rotated key would no longer match it.
-rmSync(logFile, { force: true });
+// The program writes this log itself, unscrubbed, so it stays out of the checkout, where a session
+// could read it, until the run ends and a scrubbed copy is kept.
+const rawLogDir = mkdtempSync(join(tmpdir(), 'bridge-log-'));
+const logFile = join(rawLogDir, 'tunnel.log');
+const keptLog = join(logDir, 'tunnel.log');
+rmSync(keptLog, { force: true });
+const keepScrubbedLog = (): void => {
+  if (existsSync(logFile)) {
+    scrubLogFile(logFile, key);
+    copyFileSync(logFile, keptLog);
+  }
+  rmSync(rawLogDir, { recursive: true, force: true });
+};
 // A hard exit skips the `finally` below; an `exit` listener still runs.
-process.on('exit', () => {
-  scrubLogFile(logFile, key);
-});
+process.on('exit', keepScrubbedLog);
 
 let stopTunnel: (() => void) | undefined;
 const stop = (): void => {
@@ -103,6 +142,22 @@ const stop = (): void => {
   server.close();
   v6?.server.close();
 };
+const startedAt = Date.now();
+let up = false;
+let stopped = false;
+const watch = setInterval(() => {
+  // The program says it is ready in its log and not on its output.
+  if (!up && existsSync(logFile) && tunnelIsUp(readFileSync(logFile, 'utf8'))) {
+    up = true;
+    console.log(`the bridge is up: open http://bs-local.com:${String(args.port)}/ on the phone`);
+  }
+  const reason = stopReason(existsSync(stopFile), Date.now() - startedAt);
+  if (reason === undefined) return;
+  console.log(`stopping: ${reason}`);
+  stopped = true;
+  clearInterval(watch);
+  stop();
+}, 500);
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'] as const) process.on(signal, stop);
 
 try {
@@ -147,9 +202,13 @@ try {
     },
   );
   console.log(`the tunnel ended (exit ${String(code)})`);
-  process.exitCode = code;
+  // A stopped program reports a failure; being stopped on request is not one.
+  process.exitCode = stopped ? 0 : code;
 } finally {
-  scrubLogFile(logFile, key);
+  clearInterval(watch);
+  keepScrubbedLog();
   server.close();
   v6?.server.close();
+  // Last: `--stop` reads its absence as "stopped".
+  rmSync(stopFile, { force: true });
 }

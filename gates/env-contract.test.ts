@@ -138,13 +138,18 @@ describe('G9 — the BrowserStack key stays out of the root .env and out of cf',
     expect(codeOf('scripts/lib/upload.ts')).toContain('dropBrowserstack(shell)');
   });
 
-  it('reads the key from process.env in the launcher alone, and never from a file path', () => {
+  it('reads the key from process.env in the launcher alone, and names its saved file in one reader', () => {
     const launcher = codeOf('scripts/browserstack-local.ts');
     expect(launcher).toContain("process.env['BROWSERSTACK_ACCESS_KEY']");
-    expect(launcher).not.toMatch(/browserstack\.env/);
+    const scripts = filesUnder('scripts', ['.ts']).filter((path) => !path.endsWith('.test.ts'));
+    // The saved file has one path, outside the repository, in the shared reader and the swipe check.
+    expect(scripts.filter((path) => codeOf(path).includes("'browserstack.env'")).sort()).toEqual([
+      'scripts/ios-swipe-check.ts',
+      'scripts/lib/browserstack-local.ts',
+    ]);
     // No script but the launcher reads the key out of the environment.
-    const others = filesUnder('scripts', ['.ts'])
-      .filter((path) => !path.endsWith('.test.ts') && path !== 'scripts/browserstack-local.ts')
+    const others = scripts
+      .filter((path) => path !== 'scripts/browserstack-local.ts')
       .filter((path) => /process\.env\[['"]BROWSERSTACK_/.test(codeOf(path)));
     expect(others).toEqual([]);
   });
