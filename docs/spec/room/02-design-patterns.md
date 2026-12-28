@@ -11,6 +11,7 @@ How the default page draws a bookcase in a room, and the reasons a person changi
 - [The GLB carries the room's data](#the-glb-carries-the-rooms-data)
 - [The room is unlit](#the-room-is-unlit)
 - [The globe turns under a still light](#the-globe-turns-under-a-still-light)
+- [A light goes out by its share](#a-light-goes-out-by-its-share)
 - [Two texture sets and one worker](#two-texture-sets-and-one-worker)
 - [The bake is committed with its record](#the-bake-is-committed-with-its-record)
 - [The camera turns about an anchor](#the-camera-turns-about-an-anchor)
@@ -65,6 +66,16 @@ The room is dark, so a book in the hand would be dark too. [`pickup.ts`](../../.
 The scriptorium's floor globe can be turned, behind `?clickables` until the phone check has tried it. Its light is baked, so the mesh itself must not turn: its bright side would go round with it. When the room has loaded, [`room-globe.ts`](../../../packages/site/src/shelf/room-globe.ts) takes the ball's triangles out of the baked mesh and draws a sphere there with two pictures, laid out by longitude and latitude about the globe's own axis. The colour slides round the axis, and the light stays. [`globe_lift.py`](../../../packages/site/rooms/scriptorium/globe_lift.py) reads both back out of the bake and [`globe_maps.py`](../../../packages/site/rooms/scriptorium/globe_maps.py) writes them, so a new bake of the `scans` sheet needs both run again. They are served from `public/room-globe/`, since the room gates take every folder under `public/rooms/` for a whole baked room.
 
 A press on the visible ball is taken before the canvas hears it, and is the globe's to its end. A second finger announces the first to the canvas again, because the camera counts only the fingers whose press it saw. [`globe-spin.ts`](../../../packages/site/src/shelf/globe-spin.ts) works the angle out from the time since the globe was let go, so it stops at the same place at any frame rate. A click on a turning globe makes it faster and never slows it, so a hand that comes down on it takes hold only once it moves, or has rested there for `CATCH_SECONDS`.
+
+## A light goes out by its share
+
+A visitor can put out the lights in a room, behind `?clickables` until the owner has looked and the phone check has tried them. The light is baked into the sheets, so [`room-switch.ts`](../../../packages/site/src/shelf/room-switch.ts) gives each sheet a small picture of every switch's share of its light and one of the rest, and draws the sheet times (shares still lit) / (all shares). [`room-switches.ts`](../../../packages/site/src/shelf/room-switches.ts) lists each room's switches, which flames each one works, and `keeps`, how much of the page's own lights on the books is left when it is out.
+
+[`room-clickables.ts`](../../../packages/site/src/shelf/room-clickables.ts) is shared by everything in the room that can be clicked. It gives each thing a real button for the keyboard, turns the room to it on focus, and runs the "Find a light" button. A tap goes to the nearest light in sight, and a candle counts as in sight when its flame is hidden but its wax is not.
+
+To make a room's pictures: bake every sheet with each switch out and with all of them out ([`bake_switch.py`](../../../packages/site/rooms/scriptorium/bake_switch.py)), then run `light_shares.mjs`, `encode_ktx2.mjs <room> <ktx> lights` and `record_build.mjs <room> lights`, all in [`rooms/shared/`](../../../packages/site/rooms/shared/). The commands that made the scriptorium's are under `lights` in its `build.json`. A new bake of a room needs all of it again, or the lights go out by the old bake's shares.
+
+[ADR-0293](../../adr/0293-a-rooms-lights-go-out-by-shares-of-the-baked-light.md)
 
 ## Two texture sets and one worker
 
