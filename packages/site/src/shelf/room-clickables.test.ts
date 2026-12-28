@@ -97,6 +97,16 @@ describe('the button', () => {
     expect(buttons()[0]?.disabled).toBe(false);
   });
 
+  it('does nothing in the frame a book is taken, before it is off', () => {
+    const list = mountClickables(stage());
+    const act = vi.fn();
+    list.add(thing('candle', { act }));
+    list.step(0);
+    isFree = false;
+    buttons()[0]?.click();
+    expect(act).not.toHaveBeenCalled();
+  });
+
   it('carries its label as text', () => {
     const list = mountClickables(stage());
     list.add(thing('x', { label: '<b>Desk</b>' }));

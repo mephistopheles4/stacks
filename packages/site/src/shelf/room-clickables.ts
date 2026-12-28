@@ -15,7 +15,7 @@ export interface Clickable {
   readonly label: string;
   /** How far from the camera it is at this screen point, or `undefined` when it is not there or is hidden. */
   readonly hit: (x: number, y: number) => number | undefined;
-  /** What a tap, Enter or Space does. */
+  /** What a tap, Enter or Space does. Never called while a book is in the hand. */
   readonly act: () => void;
   /** Its place in the room's coordinates: where the button lies and what the room turns to. */
   readonly at: () => Vec3;
@@ -109,7 +109,7 @@ export function mountClickables(stage: ClickableStage): Clickables {
       button.setAttribute('aria-label', thing.label);
       if (thing.pressed !== undefined) button.setAttribute('role', 'switch');
       button.addEventListener('click', () => {
-        thing.act();
+        if (free()) thing.act(); // the button goes off a frame after a book is taken
       });
       button.addEventListener('focus', () => {
         turnTo(thing.id);
