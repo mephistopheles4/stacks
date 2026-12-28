@@ -3,8 +3,7 @@
 How a click on a book becomes a book in your hand, how its pages are drawn, and
 how a note's `## Thoughts` reaches them. [The claims](04-claims.md) name the test
 that holds each rule. [`CONTEXT.md`](../../../CONTEXT.md#picking-a-book-up) holds
-the words, and [the design](../../notes-on-the-shelf.md) holds the reasoning behind
-publishing a section of a note.
+the words.
 
 <!-- START doctoc generated TOC please keep comment here to allow auto update -->
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
@@ -22,6 +21,7 @@ publishing a section of a note.
 - [What the shelf does while a book is out](#what-the-shelf-does-while-a-book-is-out)
 - [The held cover](#the-held-cover)
 - [The page asks for Thoughts only when the index says so](#the-page-asks-for-thoughts-only-when-the-index-says-so)
+- [Only a section the owner wrote for readers ships](#only-a-section-the-owner-wrote-for-readers-ships)
 - [The extractor withholds the whole section](#the-extractor-withholds-the-whole-section)
 - [Two lists that must stay apart](#two-lists-that-must-stay-apart)
 - [A description is written so it cannot become Thoughts](#a-description-is-written-so-it-cannot-become-thoughts)
@@ -211,6 +211,23 @@ nothing in the index can steer the fetch. A missing or misshapen file shows the 
 as if it had no Thoughts. The heading and its rule stay hidden until text arrives, so
 a failed fetch leaves no rule over nothing.
 
+## Only a section the owner wrote for readers ships
+
+Everything under `## Thoughts` ships and nothing else in the body does. That is an
+allowlist, and never "everything except `## Private`". With an allowlist a misspelled
+heading publishes nothing, and the owner notices the gap. With a denylist one forgotten
+heading publishes the whole note, on an address that may already have been sent or crawled.
+[Invariant 2 splits](../../adr/0014-invariant-2-splits.md)
+
+The section being there is the only signal, so there is no draft state: text under the
+heading ships with the next public build. A book goes out without its Thoughts when the
+note has no such section, which needs no key and no third value of `private`. Add a way to
+hold a draft back only if the lack of one causes trouble.
+
+Highlights imported from a reading service would be the book's own words, quoted, and not
+the owner's. Whether they may be republished is a separate question that nobody has
+settled. Until it is, an import must not write them under `## Thoughts`.
+
 ## The extractor withholds the whole section
 
 [`thoughts-section.ts`](../../../packages/core/src/adapters/thoughts-section.ts) is an
@@ -244,7 +261,7 @@ as `HELD_COVER_EDGE` in the build and `HELD_EDGE_CAP` in the check.
 
 The merge writes a provider's description under `## About`, in the same body.
 [The adapter contract](../../../AGENTS.md#vault-adapter-contract) lists how it is
-disarmed and the four writes that are refused. The block quote is the last guard. If
+disarmed and the writes that are refused. The block quote is the last guard. If
 the owner demotes or deletes that heading, the quote lands in the section above, and
 a quote withholds it.
 

@@ -10,6 +10,22 @@ There is no account or hosted database. Delete this tool and you still have your
 
 [See a live library](https://stacks.aymandiab.com)
 
+## Goals
+
+- Logging a book takes under 30 seconds: one command with a title or an ISBN fetches the details and the cover.
+- Every book is a real Obsidian note, so backlinks, tags and the graph view work with no extra effort.
+- The shelf is generated from the notes. Adding a book to the vault is all it takes to put it there.
+- What you share is a static site that friends can open on a phone.
+- The shelf feels like a place, not a chart.
+
+What it is not, for now:
+
+- A social network. There are no follows or feeds; sharing is a link.
+- A sync with e-readers such as Kindle or Kobo.
+- A way to publish your notes. Only what you write under `## Thoughts` goes out.
+- A mobile app. The site works in a phone's browser.
+- An Obsidian plugin. The tool works on the vault's files from outside.
+
 ## What you can do
 
 - Walk up to your bookcase in a 3D reading room. Drag to turn the view, scroll or pinch to move closer, and right-drag, shift-drag, or two-finger drag to pan. Books you are currently reading stand face-out at the front, and abandoned books sit on their own bookcase in the room.
