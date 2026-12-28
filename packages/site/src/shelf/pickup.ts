@@ -25,8 +25,8 @@
  *   arrow keys turn it at the closed rest, whether it was just picked up or
  *   closed again from its pages, and it squares as it opens.
  * - **The rest of the shelf dims under a veil** in three passes — the shelf, a
- *   55% veil, then the held book — keeping depth, so a book still inside the
- *   shelf stays behind its upright (#371).
+ *   55% veil, then the held book. A book still inside the shelf stays behind its
+ *   upright (#371), and one in the hand is over everything (`held-depth.ts`).
  * - **The pages are DOM, placed by `CSS3DRenderer`** in the same frame (#369)
  *   while the book moves, hidden until the cover has turned past the fade angle,
  *   from sight and from the accessibility tree alike (`visibility`, not opacity
@@ -59,6 +59,7 @@ import {
   type HeldPages,
 } from './held-page.ts';
 import { moveIn, moveOut, update as updateFlat, type FlatBook, type Screen } from './held-flat.ts';
+import { drawHeld } from './held-depth.ts';
 import { loadThoughts } from './notes.ts';
 import { paintedPieces, paperMaterial, sheetMesh } from './gutter-sheet.ts';
 import { openSpread, type OpenSpread } from './open-spread.ts';
@@ -910,8 +911,8 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       const inRoom = current.inRoom();
       veil.material.opacity = (inRoom ? ROOM_DIM : motion.dim) * rest;
       // Three passes: the shelf without the held books, the veil over it, then
-      // the held books — depth kept, so a book still in its slot stays behind
-      // the upright beside it.
+      // the held books — a book still in its slot behind the upright beside it,
+      // and one in the hand in front of everything (`held-depth.ts`).
       for (const entry of lifted.values()) entry.staged.group.visible = false;
       drawShelf();
       for (const entry of lifted.values()) entry.staged.group.visible = true;
@@ -932,7 +933,26 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       handKey.visible = handFill.visible = inRoom;
       handKey.intensity = HAND_LIGHT.key * rest;
       handFill.intensity = HAND_LIGHT.fill * rest;
-      renderer.render(scene, camera);
+      const gl = renderer.getContext();
+      const sight = camera.getWorldDirection(new THREE.Vector3());
+      const held = [...lifted.values()].map((entry) => ({
+        group: entry.staged.group,
+        turned: entry.p.u,
+        distance: entry.staged.group.position.clone().sub(camera.position).dot(sight),
+      }));
+      drawHeld(held, camera.near, {
+        range: (near, far) => {
+          gl.depthRange(near, far);
+        },
+        clearDepth: () => {
+          renderer.clearDepth();
+        },
+        draw: (books) => {
+          for (const { group } of held) group.visible = books.some((book) => book.group === group);
+          renderer.render(scene, camera);
+        },
+      });
+      for (const { group } of held) group.visible = true;
       roomLights.forEach((light, i) => {
         light.intensity = kept[i] ?? light.intensity;
       });
