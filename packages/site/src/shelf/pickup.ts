@@ -457,7 +457,7 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
   };
 
   /**
-   * Focus does not move on a shelf pickup (ADR-0049's reason; a chat link is the
+   * Focus does not move on a shelf pickup (ADR-0102 says why; a chat link is the
    * one exception, ADR-0137). When the pages or the header controls that hold it
    * hide or go, it is caught on the canvas rather than dropped to `<body>` — the
    * X, Escape, the back button and a lost context alike.
@@ -894,8 +894,8 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       // GSAP wakes its own ticker on import and whenever a timeline is made,
       // and that ticker runs a requestAnimationFrame loop of its own until it
       // auto-sleeps 120 of its frames later. Stepped from here, it needs none:
-      // a second loop beside the shelf's is what G60 reads as a disposed shelf
-      // still drawing, and on a slow runner it was still awake when counted.
+      // a second loop beside the shelf's is what G60 (retired, #618) read as a disposed
+      // shelf still drawing, and on a slow runner it was still awake when counted.
       engine.ticker.sleep();
       pose();
       const rest = Math.max(0, ...[...lifted.values()].map((entry) => entry.p.u));
