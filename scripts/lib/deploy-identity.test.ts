@@ -76,6 +76,10 @@ describe('identityFrom (ADR-0238)', () => {
     expect(refusal({ SITE_URL: 'https://shelf.someone.workers.dev' })).toMatch(
       /stacks-site\.<subdomain>\.workers\.dev/,
     );
+    // One subdomain, no fewer and no more.
+    for (const host of ['stacks-site.workers.dev', 'stacks-site.a.someone.workers.dev']) {
+      expect(refusal({ SITE_URL: `https://${host}` }), host).toMatch(/is not the site Worker's/);
+    }
   });
 
   it('takes the Worker names it is given', () => {
@@ -106,6 +110,10 @@ describe('identityFrom (ADR-0238)', () => {
   it('refuses a zone of the wrong shape, without a host, on workers.dev, or not holding the host', () => {
     expect(refusal({ ...ZONED, STACKS_ZONE: 'Example.com' })).toMatch(/neither a zone id/);
     expect(refusal({ ...ZONED, STACKS_ZONE: 'example.com/*' })).toMatch(/neither a zone id/);
+    // A zone id is all of the value, not a part of it.
+    for (const zone of [`x${'0'.repeat(32)}`, `${'0'.repeat(32)}x`]) {
+      expect(refusal({ ...ZONED, STACKS_ZONE: zone }), zone).toMatch(/neither a zone id/);
+    }
     expect(refusal({ STACKS_ZONE: 'example.com' })).toMatch(/SITE_URL is not/);
     expect(
       refusal({ SITE_URL: 'https://stacks-site.someone.workers.dev', STACKS_ZONE: 'example.com' }),

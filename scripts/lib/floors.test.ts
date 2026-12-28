@@ -76,6 +76,14 @@ describe('parseFloors', () => {
     expect(floors.scopes.get('packages/core/src')?.floor).toBe(71.55);
     expect(floors.scopes.get('scripts')?.floor).toBe('unarmed');
   });
+
+  it.each([[null], [''], ['71.55'], [undefined]])(
+    'refuses a floor of %j, which is neither a number nor `unarmed`',
+    (floor) => {
+      const scopes = { scripts: { ...WELL_FORMED.scopes.scripts, floor } };
+      expect(() => parseFloors({ ...WELL_FORMED, scopes })).toThrow(/the floor for scripts/);
+    },
+  );
 });
 
 describe('correspondence', () => {
@@ -128,6 +136,20 @@ describe('countDisableDirectives', () => {
 
     expect(counted.get('packages/core/src')).toBe(1);
     expect(counted.get('scripts')).toBe(0);
+  });
+
+  it('keeps the count of one file when a later file in the scope has none', () => {
+    const directive = '// Stryker disable next-line all\nconst a = 1;\n';
+    const counted = countDisableDirectives(
+      [
+        { path: 'scripts/lib/first.ts', source: directive },
+        { path: 'scripts/lib/second.ts', source: directive },
+        { path: 'scripts/lib/third.ts', source: 'const b = 2;\n' },
+      ],
+      SCOPES,
+    );
+
+    expect(counted.get('scripts')).toBe(2);
   });
 
   // The counter's own implementation sits in the `scripts` scope, and so does
@@ -1034,6 +1056,11 @@ describe('floorRefusals', () => {
 
     expect(refusal).toContain('different configuration');
     expect(refusal).toContain('before the stamp existed');
+
+    // One armed scope is enough, whatever the others are.
+    expect(floorRefusals({ ...CLEAN, run: {} })).toEqual([
+      expect.stringContaining('before the stamp existed'),
+    ]);
   });
 
   // A hash mismatch means every score in the record is about another

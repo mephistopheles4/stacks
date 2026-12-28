@@ -27,9 +27,14 @@ import { spawnSync } from 'node:child_process';
  * "Any reason" is deliberate and covers more than a non-zero exit: no git on
  * the PATH, and not a checkout at all, both arrive here as `undefined`. Every
  * caller wants the same thing from all three — carry on without an answer.
+ * `timeoutMs` ends a question that reaches the network and gets no reply.
  */
-export function gitOutput(args: readonly string[], cwd: string): string | undefined {
-  const result = spawnSync('git', [...args], { cwd, encoding: 'utf8' });
+export function gitOutput(
+  args: readonly string[],
+  cwd: string,
+  timeoutMs?: number,
+): string | undefined {
+  const result = spawnSync('git', [...args], { cwd, encoding: 'utf8', timeout: timeoutMs });
   return result.status === 0 ? result.stdout.trim() : undefined;
 }
 

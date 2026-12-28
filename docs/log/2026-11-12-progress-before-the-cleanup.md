@@ -6,7 +6,7 @@ The whole of `docs/progress.md` as it read on 2026-11-12, moved here unedited wh
 
 This is an **index, not a narrative**. One line per event, newest phase last.
 Gists and links — never restate the plan. If you find yourself explaining *what*
-a phase does here, it belongs in [`plan.md`](../plan.md) instead.
+a phase does here, it belongs in [`plan.md`](https://github.com/mephistopheles4/stacks/blob/70eaff7141dab9f8eef50a2a7268bf145f0adde0/docs/plan.md) instead.
 
 Update it in the **same commit** as the gate it describes.
 

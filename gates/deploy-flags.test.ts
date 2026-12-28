@@ -32,7 +32,8 @@
  * or an options object parsed once would each add a flag neither direction could
  * ever learn about — the whole defect arriving *through* the gate written for it.
  * So every `process.argv` occurrence in the script must be a literal `--flag`
- * test. ⚠️ **A helper under `scripts/lib/` reading argv on the deploy's behalf is
+ * test, or the one call that refuses an unknown option, whose own list is held
+ * to the same roster below. ⚠️ **A helper under `scripts/lib/` reading argv on the deploy's behalf is
  * still outside this**, and widening the sweep to `scripts/` would gate every
  * other script's flags as a side effect of this row.
  *
@@ -50,6 +51,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { DEPLOY_OPTIONS } from '../scripts/lib/deploy-options.ts';
 import { codeOf, expectFound, extractAll, readRepoFile, sectionsOf } from './repo.ts';
 
 const DEPLOY_SCRIPT = 'scripts/deploy.ts';
@@ -73,6 +75,9 @@ const COMMANDS_DOC = 'docs/commands.md';
  * would be as green here as a widen and blind to all of them.
  */
 const ARGV_FLAG = /process\.argv\.includes\(\s*['"](--[a-z][a-z-]*)['"]\s*\)/;
+
+/** The one other read: the whole argv, handed to the refusal of unknown options. */
+const OPTION_REFUSAL = /optionRefusal\(process\.argv\.slice\(2\)\)/g;
 
 /** A flag as `docs/commands.md` writes one: in backticks. */
 const DOCUMENTED_FLAG = /`(--[a-z][a-z-]*)`/;
@@ -144,13 +149,19 @@ describe('G45 — the deploy flag roster', () => {
     ).toEqual([]);
   });
 
+  it('refuses every option but the ones it reads', () => {
+    // An option in the list and not read would be accepted and do nothing.
+    expect([...DEPLOY_OPTIONS].sort()).toEqual([...flagsRead()].sort());
+    expect([...codeOf(DEPLOY_SCRIPT).matchAll(OPTION_REFUSAL)]).toHaveLength(1);
+  });
+
   it('reads argv in the one shape this gate can see, and in no other', () => {
     // Without this the roster is only as wide as the regex above, and the way
     // out is not even devious: `process.argv.slice(2)`, `argv[2] === '--x'`, or
     // an options object parsed once would each add a flag the two checks above
     // would never learn about — an undocumented flag on the publish path, which
     // is the entire defect, arriving through the gate written for it.
-    const { reads, flagTests } = argvUse(codeOf(DEPLOY_SCRIPT));
+    const { reads, flagTests } = argvUse(codeOf(DEPLOY_SCRIPT).replace(OPTION_REFUSAL, ''));
 
     expect(
       flagTests,

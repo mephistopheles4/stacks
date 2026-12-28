@@ -104,3 +104,57 @@ describe('a provider refusing the request', () => {
     expect(warn.lines[0]).not.toContain('CANARY');
   });
 });
+
+describe('a provider that fails for a moment', () => {
+  const URL_ASKED = 'https://openlibrary.org/search.json?q=harbour';
+  let cache: string;
+  let asked: number;
+
+  /** Answers in turn: a status, or `undefined` for a dropped connection. */
+  function answers(...turns: readonly (number | undefined)[]): void {
+    asked = 0;
+    vi.stubGlobal('fetch', async () => {
+      const status = turns[asked];
+      asked += 1;
+      if (status === undefined) throw new TypeError('invented: connection dropped');
+      return new Response(JSON.stringify({ status }), { status });
+    });
+  }
+
+  beforeEach(async () => {
+    cache = await mkdtemp(join(tmpdir(), 'stacks-http-'));
+    // The wait between two tries, over at once.
+    vi.stubGlobal('setTimeout', (done: () => void) => {
+      queueMicrotask(done);
+    });
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await rm(cache, { recursive: true, force: true });
+  });
+
+  it.each([429, 500, 502, 503, 504, undefined])('is asked again after %s', async (failure) => {
+    answers(failure, failure, 200);
+    expect(await createCachedHttpGet(cache)(URL_ASKED)).toEqual({ status: 200 });
+    expect(asked).toBe(3);
+  });
+
+  it.each([503, undefined])(
+    'is given up after three of %s, and not remembered',
+    async (failure) => {
+      answers(failure, failure, failure, 200);
+      const get = createCachedHttpGet(cache);
+
+      expect(await get(URL_ASKED)).toBeUndefined();
+      expect(asked).toBe(3);
+      expect(await get(URL_ASKED)).toEqual({ status: 200 });
+    },
+  );
+
+  it('is asked once when it says there is no such thing', async () => {
+    answers(404, 200);
+    expect(await createCachedHttpGet(cache)(URL_ASKED)).toBeUndefined();
+    expect(asked).toBe(1);
+  });
+});

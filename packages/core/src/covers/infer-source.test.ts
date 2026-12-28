@@ -55,5 +55,7 @@ describe('inferCoverSource', () => {
   it('refuses a shape it cannot read', () => {
     expect(inferCoverSource({ width: 0, height: 0 })).toBeUndefined();
     expect(inferCoverSource({ width: -1, height: 100 })).toBeUndefined();
+    expect(inferCoverSource({ width: 0, height: 500 })).toBeUndefined();
+    expect(inferCoverSource({ width: 128, height: 0 })).toBeUndefined();
   });
 });
