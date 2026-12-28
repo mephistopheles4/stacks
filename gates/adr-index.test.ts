@@ -111,16 +111,7 @@ const ROW_CELL = /^\[(\d{4})\]\(\.\/([^)]+)\)$/;
  * the `toDo` parameter, `finishedToDos`, their tests, and the sentences on it in
  * `docs/adr/README.md` and G58's row.
  */
-const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
-  // Lane 10: the picked-up book, the room camera, themes
-  '0049': 'delete',
-  '0052': 'delete',
-  '0102': 'edit',
-  '0109': 'delete',
-  '0137': 'edit',
-  '0185': 'delete',
-  '0188': 'delete',
-};
+const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {};
 
 interface Row {
   readonly number: string;
