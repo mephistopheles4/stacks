@@ -191,6 +191,9 @@ brand and CC0 files, the scriptorium's own drawn shapes, each room's globe pictu
 `packages/site/public/rooms/` with their light pictures in `packages/site/public/room-lights/`, which
 are credited in each room's `SOURCES.md`
 ([ADR-0162](docs/adr/0162-the-rooms-directory-is-allowed-on-its-sources-file.md)).
+BrowserStack's logo, for the README's credit, is in
+[`docs/brand/browserstack/`](docs/brand/browserstack/README.md) with a note on whose it is. It is an
+SVG, which G13 does not read.
 
 **No note bodies anywhere near a build.** The vault is somebody's private
 reading notes. Only what invariant 2 allows leaves the vault, and the parser
