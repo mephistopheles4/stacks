@@ -152,8 +152,9 @@ inherits the deploy's environment. So nothing rests on that assumption:
 
 ## Consequences
 
-- The extractor reads headings and shapes from the parse. Its own text patterns can
-  only withhold a section, never ship one. `disarmBodyText`, which cleans a provider's description before it is
+- The extractor reads headings and shapes from the parse. Its own text patterns
+  either withhold a section or flatten Obsidian's marks in text the parser already
+  allowed. None decides where the section starts or ends. `disarmBodyText`, which cleans a provider's description before it is
   written, keeps line patterns of its own, which read wider than CommonMark, the safe
   direction for text being written.
 - `insertBodySection` finds `## Notes` through the same parse, so the writer

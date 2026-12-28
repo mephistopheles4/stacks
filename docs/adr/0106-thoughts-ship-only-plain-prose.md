@@ -22,8 +22,9 @@ The `## Thoughts` extractor ships a section only when every part of it is
 **Any other shape withholds the whole section**, with a warning that names the
 note and never quotes it. What an owner is most likely to meet is listed in
 [`docs/commands.md`](../commands.md#pnpm-deploysite--published-thoughts-and-taking-them-back),
-and every rule is in `packages/core/src/adapters/thoughts-section.ts`. Two are easy
-to get wrong. Two `$` anywhere in the section withhold it, escaped or not, since
+and every rule is in `packages/core/src/adapters/thoughts-section.ts`. Three are easy
+to get wrong. A link or footnote definition, `[x]: …`, withholds wherever it sits in
+the section. Two `$` anywhere in the section withhold it, escaped or not, since
 they may be math. A lone backtick, a single `$` and `]:` in running text ship,
 because they open nothing.
 

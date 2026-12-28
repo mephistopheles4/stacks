@@ -15,7 +15,7 @@
    `private`. The inspector's `private-book` rule holds a private wishlist book as it holds any
    other. The Ask Worker does not take `status: wishlist` as the sign of a local build, and
    refuses a library carrying `sourcePath` or `private`.
-3. **No cover ships with what a camera wrote in it**, wishlist book or not. The stage re-encodes a
+3. **No cover ships with camera metadata**, wishlist book or not. The stage re-encodes a
    cover that carries anything unlisted, or stages none
    ([ADR-0208](0208-a-published-cover-holds-only-listed-segments-and-chunks.md)). The inspector's
    `cover-metadata` rule reads `covers/` for the same list, as `held-metadata` reads
