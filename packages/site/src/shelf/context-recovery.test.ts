@@ -177,6 +177,21 @@ describe('a loss while the shelf samples the shadow map', () => {
     expect(h.recovery.state()).toMatchObject({ kind: 'refused', via: 'same' });
   });
 
+  it.each([
+    ['fresh', (h: Harness) => (h.recovery.lost(SAMPLING), h.advance(WAIT))],
+    ['link-failed', (h: Harness) => h.recovery.shaderFailed({ sampling: true, probe: false })],
+  ] as const)('says it failed when the %s redraw throws, and never shows nothing', (via, fail) => {
+    const h = harness({
+      remount: () => {
+        throw new Error('Error creating WebGL context.');
+      },
+    });
+    fail(h);
+
+    expect(h.calls.at(-1)).toBe('notify failed (refused)');
+    expect(h.recovery.state()).toMatchObject({ kind: 'refused', via });
+  });
+
   it('still rebuilds when the record could not be written, and says it is not remembered', () => {
     const h = harness({
       remember: () => {
