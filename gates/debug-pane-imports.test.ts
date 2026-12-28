@@ -4,8 +4,7 @@
  * `boot.ts` reaches the `?debug` instruments through `debug-pane.ts`, by one
  * dynamic import, and `debug-pane.ts` is the only file in the site that imports
  * `tweakpane`, its essentials plugin or the stylesheet as a value (ADR-0119).
- * Both halves can break with every other gate green: G64 asks only that a page
- * without `?debug` fetches no Tweakpane byte, and a second lazy import of an
+ * Both halves can break with every other gate green: a second lazy import of an
  * instrument, or a view that imports `Pane` itself, stays lazy behind `?debug`
  * either way. Neither reaches a visitor, so nothing there goes red, and what
  * goes is the shape the next instrument is copied from: views thin, models

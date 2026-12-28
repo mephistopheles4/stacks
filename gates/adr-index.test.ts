@@ -24,7 +24,7 @@
  *
  * ⚠️ **There is no gapless clause here, and adding one would be red on `main`.**
  * On 2026-08-23 four sessions each committed a `0071-*.md`, and every one of
- * them moved off it: the tree has held records up to 0085 with **0071 missing**
+ * them moved off it: the tree has gone on past 0085 with **0071 missing**
  * ever since. That hole is correct and stays. Gate rows in `docs/gates.md` are
  * gapless because retiring one means marking it; an ADR number abandoned on a
  * dead branch has no row to mark, and filling it later lets a reference written

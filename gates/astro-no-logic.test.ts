@@ -40,10 +40,9 @@
  * started living somewhere no compiler is looking.
  *
  * The statement cap is **6**, non-import lines, excluding bare braces. The
- * current block uses 4 (two lookups, one guard, one call), so the cap leaves
- * room for one more element without inviting a fifth idea. A cap rather than an
- * exact count because the honest boundary is "a bootstrap, not a program", and
- * a bootstrap that grows a third element is still a bootstrap.
+ * current block uses 2, both calls. A cap rather than an exact count because the
+ * honest boundary is "a bootstrap, not a program", and a bootstrap that grows a
+ * third call is still a bootstrap.
  *
  * See docs/gates.md, row G7 (astro-no-logic).
  */
