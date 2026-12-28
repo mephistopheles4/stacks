@@ -75,6 +75,10 @@ A visitor can put out the lights in a room, behind `?clickables` until the owner
 
 To make a room's pictures: bake every sheet with each switch out and with all of them out ([`bake_switch.py`](../../../packages/site/rooms/scriptorium/bake_switch.py)), then run `light_shares.mjs`, `encode_ktx2.mjs <room> <ktx> lights` and `record_build.mjs <room> lights`, all in [`rooms/shared/`](../../../packages/site/rooms/shared/). The commands that made the scriptorium's are under `lights` in its `build.json`. A new bake of a room needs all of it again, or the lights go out by the old bake's shares.
 
+The reading corner's pictures are made another way, because its bake packs some sheets differently each time and most of its lights are not candles. [`save_scene.py`](../../../packages/site/rooms/reading-corner/save_scene.py) saves the built room before its own bake, [`bake_lights.py`](../../../packages/site/rooms/reading-corner/bake_lights.py) bakes each switch's light alone onto the layout of the served GLB, and [`light_shares.mjs`](../../../packages/site/rooms/reading-corner/light_shares.mjs) in the same folder makes the pictures. The encode and the record are the shared ones. A table candle has pictures only for the ten sheets it visibly reaches. Its served sheets are clipped where the lamp shines on them, so the shares there add up to more than 1, and the page counts them no higher.
+
+With every switch off, nothing is left in the reading corner, so a faint cool light comes up, as if from behind the visitor. No light in the room's own bake stands for it. It has a picture for each sheet, `night` in the index, and an ambient light for the books, `ROOM_NIGHTS`. It is added after the cap, because it is bluer than anything the warm sheets hold.
+
 [ADR-0293](../../adr/0293-a-rooms-lights-go-out-by-shares-of-the-baked-light.md)
 
 ## Two texture sets and one worker
