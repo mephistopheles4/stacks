@@ -47,6 +47,7 @@ let packed = 0;
 const ETC1S = ['--encode', 'basis-lz', '--clevel', '4', '--qlevel', '255'];
 // What is left of a sheet's light with every switch out is dim and is all the page draws then: ETC1S
 // stains it with colour near a candle, UASTC does not, at about three times the bytes (STACKS-59).
+// The night light is drawn then too, over sheets that are nearly black in places (STACKS-62).
 const FINE = ['--encode', 'uastc', '--uastc-quality', '2', '--zstd', '18'];
 
 for (const dir of dirs) {

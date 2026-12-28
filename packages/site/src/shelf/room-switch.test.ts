@@ -74,6 +74,15 @@ const screen = (x: number, y = 0): [number, number] => {
   const p = new THREE.Vector3(x, y, 0).project(camera);
   return [((p.x + 1) / 2) * SIDE, ((1 - p.y) / 2) * SIDE];
 };
+/** The rug's shader, as the page's code hands it to three. */
+const compiled = () => {
+  const shader: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string } = {
+    uniforms: {},
+    fragmentShader: THREE.ShaderLib.basic.fragmentShader,
+  };
+  rug.material.onBeforeCompile(shader as never, undefined as never);
+  return shader;
+};
 const lit = (name: string): unknown => group.getObjectByName(name)?.userData['lit'];
 
 describe('a tap on a flame', () => {
@@ -220,13 +229,18 @@ describe('the night light', () => {
 
   it('comes up only once every light is out', async () => {
     const { lights, desk, stand } = mount({ night });
+    const onSheets = compiled().uniforms['uNight'];
     desk.act();
     await settle();
     run(lights, 0);
-    expect(ambient()).toBe(0);
+    expect([ambient(), onSheets?.value]).toEqual([0, 0]);
     stand.act();
     run(lights, 5000);
     expect(ambient()).toBeCloseTo(0.5);
+    expect(onSheets?.value).toBe(1);
+    stand.act();
+    run(lights, 10000);
+    expect([ambient(), onSheets?.value]).toEqual([0, 0]);
     lights.dispose();
     expect(ambient()).toBeNaN();
   });
@@ -235,10 +249,17 @@ describe('the night light', () => {
     const index: SharesIndex = {
       'bake/rug.webp': { rest: 'r', shares: {}, night: { picture: 'n', scale: 3 } },
     };
-    const { lights, desk, loadPicture } = mount({ night, loadIndex: () => Promise.resolve(index) });
+    const pictures = { n: new THREE.Texture(), r: new THREE.Texture() };
+    const { lights, desk } = mount({
+      night,
+      loadIndex: () => Promise.resolve(index),
+      loadPicture: (file) => Promise.resolve(pictures[file as 'n' | 'r']),
+    });
+    const { uniforms } = compiled();
     desk.act();
     await settle();
-    expect(loadPicture.mock.calls.flat().sort()).toEqual(['n', 'r']);
+    expect(uniforms['uNightShare']?.value).toBe(pictures.n);
+    expect(uniforms['uRest']?.value).toBe(pictures.r);
     expect(lights.sheet('bake/rug.webp')?.nightScale.value).toBe(3);
   });
 });
@@ -284,12 +305,7 @@ describe('the index', () => {
 describe('the shader', () => {
   it('finds both places three compiles it into', () => {
     const { lights } = mount();
-    const shader = {
-      uniforms: {},
-      vertexShader: '',
-      fragmentShader: THREE.ShaderLib.basic.fragmentShader,
-    };
-    rug.material.onBeforeCompile(shader as never, undefined as never);
+    const shader = compiled();
     const { declare, apply } = sharesShader(SWITCHES.length, 'map');
     expect(shader.fragmentShader).toContain(declare);
     expect(shader.fragmentShader).toContain(apply);

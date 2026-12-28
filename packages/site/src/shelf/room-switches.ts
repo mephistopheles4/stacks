@@ -52,7 +52,8 @@ const allKeep = (share: number): RoomSwitch['keeps'] => ({
 /** A room's switches, in the order the keyboard reaches them. An empty list is a room with none. */
 export const ROOM_SWITCHES: Readonly<Record<keyof typeof ROOMS, readonly RoomSwitch[]>> = {
   // `keeps` is measured on the front of the books by rooms/reading-corner/bake_lights.py; its numbers are
-  // under `lights.books` in the room's build.json. The desk lamp gives the books a thousandth: left out
+  // under `lights.books` in the room's build.json. The desk lamp gives the books a thousandth: left out.
+  // `lamp` is the reading lamp's own live light, so only that switch puts it out
   'reading-corner': [
     {
       id: 'lamp',

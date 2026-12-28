@@ -77,6 +77,15 @@ describe('liveShare', () => {
     for (const share of left((id) => id === 'lamp')) expect(share).toBeCloseTo(0.755, 2);
     for (const share of left((id) => id === 'chandelier')) expect(share).toBeCloseTo(0.269, 2);
     for (const share of left(() => true)) expect(share).toBeCloseTo(0, 2);
+    // the page's live lamp is the reading lamp itself, so it goes out with that switch and no other
+    const live = (id: string): number =>
+      liveShare(
+        corner,
+        corner.map((entry) => (entry.id === id ? 1 : 0)),
+        'lamp',
+      );
+    expect(corner.filter(({ id }) => live(id) !== 1).map(({ id }) => id)).toEqual(['lamp']);
+    expect(live('lamp')).toBe(0);
   });
 
   const entries = [
