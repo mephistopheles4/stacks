@@ -107,9 +107,6 @@ const TO_DO: Readonly<Record<string, 'edit' | 'delete'>> = {
   // Lane 2: what goes public
   '0045': 'edit',
   '0101': 'edit',
-  // Lane 3: deploy, hosting and keys
-  '0116': 'delete',
-  '0140': 'delete',
   // Lane 4: Ask, page policy, notices, threat model
   '0131': 'delete',
   // Lane 5: checks, hooks, CI, the device check
