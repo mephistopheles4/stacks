@@ -9,20 +9,15 @@
  * Without this row, a suppression lands in a pull request and nothing says a
  * word.
  *
- * **This is G43 (`ignored-mutants`) applied to a second tool**, and it is what
- * dissolved the only surviving objection to capping the duplication counts:
- * under a cap, a suppression block is the cheapest way to clear a refusal, and
- * it leaves no diff anywhere. It closes **at merge instead of at deploy**, for
- * G43's reason exactly — the gate suite and CodeQL are the only automatic checks
+ * **This is G43 (`ignored-mutants`) applied to a second tool.** It closes **at
+ * merge instead of at deploy**, for G43's reason exactly — the gate suite and CodeQL are the only automatic checks
  * that can stop a merge, and the owner's approval should not have to rest on
  * spotting a comment in a diff.
  *
  * ⚠️ **The slug names what is counted, not the document.** `duplication-floors`
  * was the alternative and is rejected on G43's precedent: this asserts the
- * `ignoredLines` field and the population list, and says nothing about the caps
- * that [#269](https://github.com/mephistopheles4/stacks/issues/269) added beside
- * them — their shape is `parseDuplicationCaps`' and their completeness is
- * planted in `scripts/lib/duplication.test.ts`.
+ * `ignoredLines` field and the population list, and the counts have no floor or
+ * cap (ADR-0072).
  *
  * ⚠️ **It also compares the recorded counting rule to the installed one, which
  * G43 does not do for its own file — and the asymmetry is deliberate.** This
