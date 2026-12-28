@@ -11,6 +11,12 @@ its secret never enters Terraform state (ADR-0135).
 Pinned: Terraform `1.17.1`, `cloudflare/cloudflare` provider `5.28.1`
 (`.terraform.lock.hcl` committed). State is local and never committed.
 
+**What is live.** Nobody looked at Cloudflare to write this page: that needs a sign-in. The
+repository shows two things. The spend policy was created and read back on 2026-12-16
+([below](#the-spend-limit-moves-to-a-gateway-policy)). And `main.tf` quotes an error the API
+gave for the notification on 2026-11-06, so an apply was tried by then. No file here records that
+an apply finished, or a read-back of the four resources. Read the live zone before you rely on one.
+
 ## What it holds
 
 | Resource | What it does |
@@ -105,8 +111,8 @@ pnpm exec cf ai-gateway policies create stacks-ask --body '{"name":"everyone: 0.
   "action":{"type":"limit","amount":0.09,"technique":"sliding","window":86400}}'
 ```
 
-⚠️ **The body is raw JSON on purpose.** Built from flags, `cf` 1.0.0 leaves
-`resource` out when no model or provider is named. The API then refuses with
+⚠️ **The body is raw JSON on purpose.** Built from flags, `cf` 1.0.0 left
+`resource` out when no model or provider is named (not tried again on the version pinned now). The API then refuses with
 `[7001] Required`, because `{}` is how it spells "every model". Add `--dry-run` first
 to see the request.
 
@@ -128,7 +134,7 @@ so no script switches it off for them. This machine has it off for good through
 `cf cli telemetry disable` (`cf cli telemetry status` says which); `DO_NOT_TRACK=1`
 in the shell works too.
 
-## Open items (not verified live, nothing here has been applied)
+## Open items (no read-back recorded here)
 
 - **The cap and the Workers AI binding.** The `spend_limits` block is gone (the
   gateway policy above replaced it), and the policy docs give its amount in US dollars

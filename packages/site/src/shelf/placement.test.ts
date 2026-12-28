@@ -15,7 +15,7 @@ import {
 /**
  * What `placeShelf` claims, asserted without a GPU.
  *
- * Deliberately **not** a replacement for G16. That gate measures
+ * Deliberately **not** a replacement for G16 (retired, #618). That gate measured
  * `Box3.setFromObject` against the bookcase's real inner faces on a rendered scene,
  * because the arithmetic was wrong in a way re-checking the arithmetic could not
  * catch. Everything here can only check that the placements say what they mean
@@ -76,8 +76,8 @@ function footprintOf(placement: Placed): { left: number; right: number } {
  * 0.06 tilt is about Z, which leaves local Z alone, so the swing lands in world
  * Y and Z instead. Charging it `swayOf` here reports two books of a fifty-book
  * shelf breaking out through the left upright by 0.026, and the scene disagrees:
- * G16 measures the real bounds at 0.0012. A shelved book is the case that does
- * widen, because it is not turned at all.
+ * G16, before it retired (#618), measured the real bounds at 0.0012. A shelved
+ * book is the case that does widen, because it is not turned at all.
  */
 function extentOf(placement: Placed): { left: number; right: number } {
   const { left, right } = footprintOf(placement);
@@ -356,9 +356,9 @@ describe('placeShelf', () => {
      * through two floating-point operations to land back on an exact bound. It
      * lands on `-1.7000000000000002` for some heights and on `-1.7` for others,
      * which is a fact about doubles rather than about the bookcase — 2e-16 of a unit
-     * is 5e-14 mm on a shelf 41cm wide. G16 measures the real containment off the
-     * rendered scene; this asserts the arithmetic, and has to admit that the
-     * arithmetic is inexact.
+     * is 5e-14 mm on a shelf 41cm wide. G16 measured the real containment off the
+     * rendered scene until it retired (#618); this asserts the arithmetic,
+     * and has to admit that the arithmetic is inexact.
      */
     const EPSILON = 1e-12;
 
@@ -385,8 +385,8 @@ describe('placeShelf', () => {
      *
      * It caught what the arithmetic and the render gate both missed: the propped
      * lean measured its reach to the neighbour's *footprint* rather than to the
-     * neighbour's corners, and over-leaned by 8–18mm. G16 says nothing about it —
-     * it measures the bookcase's inner faces, and two books can intersect each other
+     * neighbour's corners, and over-leaned by 8–18mm. G16 said nothing about it —
+     * it measured the bookcase's inner faces, and two books can intersect each other
      * happily inside those.
      */
     const many = Array.from({ length: 90 }, (_, index) =>

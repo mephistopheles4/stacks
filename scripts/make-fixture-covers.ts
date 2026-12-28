@@ -1,7 +1,7 @@
 /**
  * Generates the fixture cover images.
  *
- * Zero dependencies on purpose (CLAUDE.md: prefer zero-dep solutions for small
+ * Zero dependencies on purpose (AGENTS.md: prefer zero-dep solutions for small
  * utilities) — a minimal truecolour PNG encoder over node:zlib is ~40 lines and
  * saves pulling an image library into the toolchain at phase 0.
  *
