@@ -1,6 +1,7 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from './sharp.ts';
+import { UNREADABLE_STRUCTURE, unlistedContent } from './cover-bytes.ts';
 import { coverSourceFor, type CoverSource } from './cover-source.ts';
 import { spineColour } from './dominant-colour.ts';
 import type { VaultAdapter } from '../adapters/vault-adapter.ts';
@@ -44,7 +45,7 @@ export const MAX_COVER_ASPECT = 1.05;
  * varies by title, so the only reliable test is to fetch it and look at the
  * shape. A spread is passed over in favour of the next candidate, and if
  * nothing is cover-shaped the first that downloaded is used rather than
- * leaving the book bare.
+ * leaving the book bare. A picture that is broken or cut short is never used.
  *
  * **Gaps in the list are the caller's normal case, not an error.** Candidates
  * come from optional metadata fields, so every caller held the same filter and
@@ -75,7 +76,8 @@ export async function cacheCover(
     if (await isBlank(bytes)) continue;
 
     const aspect = await aspectOf(bytes);
-    if (aspect !== undefined && aspect <= MAX_COVER_ASPECT) {
+    if (aspect === undefined) continue;
+    if (aspect <= MAX_COVER_ASPECT) {
       chosen = { bytes, url };
       break;
     }
@@ -86,23 +88,45 @@ export async function cacheCover(
   if (winner === undefined) return undefined;
 
   const extension = /\.(jpe?g|png|webp)(?:$|\?)/i.exec(winner.url)?.[1]?.toLowerCase() ?? 'jpg';
-  const filename = `${slug(title)}.${extension}`;
   const dir = vault.coverDir();
-  const absolute = join(dir, filename);
+  let filename: string;
 
   try {
     await mkdir(dir, { recursive: true });
-    await writeFile(absolute, winner.bytes);
+    filename = await writeUnderFreeName(dir, slug(title), extension, winner.bytes);
   } catch {
     return undefined;
   }
 
-  const colour = await spineColour(absolute);
+  const colour = await spineColour(join(dir, filename));
   return {
     relativePath: `covers/${filename}`,
     ...(colour === undefined ? {} : { spineColor: colour }),
     source: coverSourceFor(winner.url),
   };
+}
+
+/**
+ * Writes a cover as `<stem>.<ext>`, or `<stem>-2.<ext>` and on when that name is another
+ * picture's: two books can share a title, and many titles have no letter a to z. A file that
+ * holds the same bytes is used as it is, so a repeated run adds no copy.
+ */
+async function writeUnderFreeName(
+  dir: string,
+  stem: string,
+  extension: string,
+  bytes: Buffer,
+): Promise<string> {
+  for (let n = 1; ; n += 1) {
+    const name = `${stem}${n === 1 ? '' : `-${String(n)}`}.${extension}`;
+    try {
+      await writeFile(join(dir, name), bytes, { flag: 'wx' });
+      return name;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      if (bytes.equals(await readFile(join(dir, name)))) return name;
+    }
+  }
 }
 
 /**
@@ -342,8 +366,13 @@ export async function isBlank(bytes: Buffer): Promise<boolean> {
   }
 }
 
+/** Width over height, or `undefined` for a picture that cannot be decoded to its last pixel. */
 async function aspectOf(bytes: Buffer): Promise<number | undefined> {
   try {
+    // The size is in the first bytes, so a picture cut short still has one. This reads it all.
+    await sharp(bytes).stats();
+    // A PNG can lose its last bytes and still decode, and a build ships no such file.
+    if (unlistedContent(bytes).includes(UNREADABLE_STRUCTURE)) return undefined;
     const { width, height } = await sharp(bytes).metadata();
     if (width === undefined || height === undefined || height === 0) return undefined;
     return width / height;

@@ -2,6 +2,8 @@
 
 `isProbablySameBook` accepts equal normalised forms, or high token containment one way with substantial overlap the other, or a shorter title-and-author of three tokens or more that is almost wholly contained in the longer one and starts with the same token.
 
+The normal form keeps letters and digits of every script, and drops accents, English articles and punctuation. The Cyrillic й, ў and ї are letters, not accented ones.
+
 Found by running the tool for real: exact matching cannot tell that "Thinking in Systems" and "Thinking in systems : a primer" are one book, so it makes a second note for one book.
 
 Two guards keep that looseness from over-matching. A title carrying a **derivative marker** — summary,

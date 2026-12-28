@@ -9,6 +9,7 @@ import {
   keepSettingsInAddress,
   readSettings,
   retiredTuneHint,
+  soloBook,
   splitRoomGroups,
   woodSeed,
   writeSettings,
@@ -44,6 +45,25 @@ describe('bookLimit', () => {
     expect(bookLimit(new URLSearchParams('books=fiive'))).toBeUndefined();
     expect(bookLimit(new URLSearchParams('books=-3'))).toBeUndefined();
     expect(bookLimit(new URLSearchParams('books=2.5'))).toBeUndefined();
+    for (const query of ['books', 'books=', 'books=%20', 'books=abc', 'books=-1']) {
+      expect(bookLimit(new URLSearchParams(query)), query).toBeUndefined();
+    }
+  });
+});
+
+describe('soloBook', () => {
+  const solo = (query: string) => soloBook(new URLSearchParams(query));
+
+  it('is the first book for a bare ?solo and for ?solo=0, and the one asked for otherwise', () => {
+    expect(solo('solo')).toBe(0);
+    expect(solo('solo=0')).toBe(0);
+    expect(solo('solo=3')).toBe(3);
+  });
+
+  it('shows the shelf for a typo, and when nothing asked', () => {
+    for (const query of ['', 'solo=-1', 'solo=two', 'solo=1.5']) {
+      expect(solo(query), query).toBeUndefined();
+    }
   });
 });
 
@@ -152,7 +172,19 @@ describe('?debug=<json>', () => {
     // arrives; a NaN exposure would black the shelf out with no explanation.
     const query = `debug=${encodeURIComponent('{"exposure":"1.4"}')}`;
     expect(read(query).renderer.exposure).toBe(DEFAULT_SETTINGS.renderer.exposure);
+    // A number too large to hold parses to Infinity, which would white the shelf out.
+    expect(read('debug={"exposure":1e999}').renderer.exposure).toBe(
+      DEFAULT_SETTINGS.renderer.exposure,
+    );
   });
+
+  it.each(['none', 'linear', 'reinhard', 'cineon', 'aces', 'agx', 'neutral'])(
+    'carries the tone mapping %s, so a link shows what it was made with',
+    (toneMapping) => {
+      const query = `debug=${encodeURIComponent(JSON.stringify({ toneMapping }))}`;
+      expect(read(query).renderer.toneMapping).toBe(toneMapping);
+    },
+  );
 
   describe('a value of the wrong type (#491)', () => {
     afterEach(() => vi.restoreAllMocks());
@@ -547,6 +579,10 @@ describe('a link made in a room', () => {
     for (const value of [1, null, ['x'], { id: 'x' }, true])
       expect(debugRoom(link(value))).toBeUndefined();
     expect(debugRoom(new URLSearchParams('debug'))).toBeUndefined();
+    // A bare `debug` added by hand after the link's own does not hide the room.
+    const added = link('reading-corner');
+    added.append('debug', '');
+    expect(debugRoom(added)).toBe('reading-corner');
     expect(debugRoom(new URLSearchParams('debug=%7Bnot-json'))).toBeUndefined();
   });
 
@@ -687,6 +723,40 @@ describe('writeSettings against the base the page started from', () => {
 
   const realTime = resolveSettings({ shadows: { enabled: true } });
   const painted = resolveSettings({ shadows: { enabled: false } });
+
+  /** Every probe moved off its default, and one setting from each section of the diff. */
+  const probed = resolveSettings({
+    renderer: { antialias: false, maxPixelRatio: 1.5, guardResize: true },
+    shadows: {
+      enabled: false,
+      mapSize: 1024,
+      type: 'vsm',
+      casters: false,
+      receivers: 'all',
+      fetch: false,
+      painted: false,
+    },
+  });
+  const everything = resolveSettings(
+    {
+      renderer: { toneMapping: 'agx', exposure: 1.4 },
+      lighting: { ambient: { intensity: 1.1 } },
+      scene: { background: 0x123456 },
+      materials: { woodRoughness: 0.5 },
+      books: { headCap: 0.1 },
+      effects: { bloom: { enabled: true } },
+    },
+    probed,
+  );
+
+  it('writes a link that opens the shelf exactly as it was dialled', () => {
+    expect(read(written(everything).slice(1))).toEqual(everything);
+  });
+
+  it('writes a probe dialled back to its default, over a page that started without it', () => {
+    const link = new URLSearchParams(written(DEFAULT_SETTINGS, probed).slice(1));
+    expect(resolveSettings(readSettings(link), probed)).toEqual(DEFAULT_SETTINGS);
+  });
 
   it('keeps a remembered device out of the URL', () => {
     // A page that started painted from a lost-context record, still painted:
