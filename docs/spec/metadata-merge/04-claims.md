@@ -67,7 +67,7 @@ stands in the file, so `%s` and `${name}` are the test's own placeholders.
 
 **C23.** `enrich` never changes a key that holds a value, whatever the providers say and whether or not the parser can read it. It names each key it left alone for that reason. An empty value is filled. Test: [`gates/absent-only.test.ts`](../../../gates/absent-only.test.ts), "leaves a fully-answered note byte-identical, whatever the providers say" · "leaves a value the parser cannot read, for every key, found by $by"; [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "fills an empty value and keeps the comment beside it".
 
-**C24.** For a note with no ISBN, `enrich` writes nothing when the answer is not probably the same book. Test: [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "refuses metadata from a book that merely shares words with this one".
+**C24.** For a note with no ISBN, or a mistyped one, `enrich` writes nothing when the answer is not probably the same book. Test: [`enrich.test.ts`](../../../packages/core/src/enrich.test.ts), "refuses metadata from a book that merely shares words with this one" · "takes nothing for a mistyped ISBN from another book".
 
 **C25.** Running `enrich` again with the same answers changes no byte and adds no second `## About`. Test: [`gates/enrich-idempotence.test.ts`](../../../gates/enrich-idempotence.test.ts), "writes on the first run and nothing at all on the second" · "appends no second ## About when the note already has one".
 
