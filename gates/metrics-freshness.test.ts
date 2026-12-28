@@ -18,13 +18,10 @@
  * real check, and git really does resolve the refs. Nothing is stubbed except
  * the record being asked about.
  *
- * ⚠️ **What this file cannot plant is the calendar.** The dated bootstrap
- * expires on a day, and the deploy has no way to be told what day it is, so
- * *prints at 2 days, refuses at 4* is observed in
- * `scripts/lib/metrics-read.test.ts` against the judgement itself. What is
- * asserted here is that the script's behaviour today **agrees with that
- * judgement** — a wiring assertion that cannot expire, rather than a green that
- * quietly becomes false three days after the spine landed.
+ * ⚠️ **What this file cannot plant is the calendar.** The deploy has no way to
+ * be told what day it is, so the bound's exact edge, and an empty record on any
+ * day, are observed in `scripts/lib/metrics-read.test.ts` against the judgement
+ * itself.
  *
  * See docs/gates.md, row G39 (metrics-freshness), and the section
  * on it below the tables.
@@ -35,7 +32,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { DAY, GATED_SERIES, SPINE_LANDED, judgeRecord } from '../scripts/lib/metrics-read.ts';
+import { DAY, GATED_SERIES } from '../scripts/lib/metrics-read.ts';
 import { RECORD_DIR, STATE_FILE } from '../scripts/lib/metrics-record.ts';
 import {
   COMPLEXITY_SERIES,
@@ -488,17 +485,13 @@ describe('G39 — one fetch, two messages', { timeout: SPAWN_BUDGET_MS }, () => 
   });
 });
 
-describe('G39 — the dated bootstrap', { timeout: SPAWN_BUDGET_MS }, () => {
-  it('prints that no record has ever arrived, and agrees with the judgement about today', () => {
-    // The calendar cannot be planted through the script, so what is asserted is
-    // that the script and `judgeRecord` say the same thing on the day this
-    // runs. An assertion of *does not refuse* would be a green that expires
-    // three days after the spine landed — the exact decay this rollout is about.
+describe('G39 — an empty record', { timeout: SPAWN_BUDGET_MS }, () => {
+  it('refuses a store that has never held one, and says so', () => {
     const { kind, output } = gate(repoWith(undefined));
-    const verdict = judgeRecord({ now: NOW, records: [] });
 
-    expect(output).toContain(`no record yet (spine landed ${SPINE_LANDED})`);
-    expect(kind).toBe(verdict.kind === 'bootstrap' ? 'go' : 'refuse');
+    expect(kind).toBe('refuse');
+    expect(output).toContain('no record in the local store');
+    expect(output).toContain('no metrics record has arrived');
   });
 });
 
