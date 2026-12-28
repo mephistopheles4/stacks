@@ -69,7 +69,9 @@ export async function loadGlobe(
 ): Promise<GlobePictures> {
   const pictures = new THREE.TextureLoader();
   const picture = (name: string): Promise<THREE.Texture> =>
-    pictures.loadAsync(`${folder}${name}.webp`);
+    pictures.loadAsync(`${folder}${name}.webp`).catch(() => {
+      throw new Error(`${name}.webp did not load`); // a browser's own error for a picture says nothing
+    });
   const [ball, colour, light, ...each] = await Promise.all([
     fetch(`${folder}ball.json`).then((response) => {
       if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);

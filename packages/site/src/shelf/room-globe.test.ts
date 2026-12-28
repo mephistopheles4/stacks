@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type RoomGlobe, mountRoomGlobe, takeOut } from './room-globe.ts';
+import { type RoomGlobe, loadGlobe, mountRoomGlobe, takeOut } from './room-globe.ts';
 import type { RoomLights } from './room-switch.ts';
 
 const SIZE = 400;
@@ -116,6 +116,21 @@ describe('the light on the globe', () => {
     SHARES.shares.desk.addEventListener('dispose', () => freed.push('desk'));
     globe.dispose?.();
     expect(freed).toEqual(['rest', 'desk']);
+  });
+});
+
+describe('a picture of the globe that does not load', () => {
+  it('is named, for a browser says nothing of its own', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
+    const nothing = new Event('error') as unknown as Error;
+    const load = vi
+      .spyOn(THREE.TextureLoader.prototype, 'loadAsync')
+      .mockImplementation((url) =>
+        url.includes('light-tall') ? Promise.reject(nothing) : Promise.resolve(new THREE.Texture()),
+      );
+    await expect(loadGlobe('/globe/', ['desk', 'tall'])).rejects.toThrow('light-tall.webp');
+    load.mockRestore();
+    vi.unstubAllGlobals();
   });
 });
 
