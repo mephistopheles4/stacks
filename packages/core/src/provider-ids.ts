@@ -14,7 +14,7 @@ import type { BookRecord } from './types.ts';
  * `stacks enrich` at all. A nested mapping fails the same way.
  *
  * **Every key names the provider's own field**, and for O'Reilly that is the
- * guard: ADR-0038 documents `archive_id` as a trap — for one book it is
+ * guard: ADR-0047 documents `archive_id` as a trap — for one book it is
  * `0642572352530`, which passes an ISBN-13 check digit while starting `064` —
  * and the value recorded here is `ourn`, a different field. A key called
  * `oreilly_id` would invite pasting the wrong one, and the shape check below
