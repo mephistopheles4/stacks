@@ -47,7 +47,8 @@ import { CSS3DObject, CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRe
 import type { LibraryBook } from '@stacks/core';
 import { trackBook } from '../analytics/events.ts';
 import { announceHeld, LAUNCHER_ID } from '../ask/bridge.ts';
-import { dragTurn, isTurnKey, keyTurn, press, SQUARE, type Press, type Turn } from './book-turn.ts';
+import { createBookDrag } from './book-drag.ts';
+import { dragTurn, isTurnKey, keyTurn, SQUARE, type Turn } from './book-turn.ts';
 import { announcement } from './card.ts';
 import {
   buildPages,
@@ -1020,44 +1021,17 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
   };
 
   // A drag on the canvas turns the book; a tap is still the shelf's click.
-  let dragging: { readonly id: number; readonly press: Press; x: number; y: number } | undefined;
-  const onDown = (event: PointerEvent): void => {
-    if (dragging !== undefined || !state.closed()) return;
-    const { pointerId: id, clientX: x, clientY: y } = event;
-    dragging = { id, press: press(x, y), x, y };
-  };
-  const onMove = (event: PointerEvent): void => {
-    if (dragging?.id !== event.pointerId) return;
-    dragging.press.move(event.clientX, event.clientY);
-    // A press inside the tap's slop turns nothing: it may still be a click.
-    if (dragging.press.isTap()) return;
-    const dx = event.clientX - dragging.x;
-    const dy = event.clientY - dragging.y;
-    dragging.x = event.clientX;
-    dragging.y = event.clientY;
-    const shortSide = Math.min(window.innerWidth, window.innerHeight);
-    turnHeld((turn) => dragTurn(turn, dx, dy, shortSide));
-  };
-  const onEnd = (event: PointerEvent): void => {
-    if (dragging?.id === event.pointerId) dragging = undefined;
-  };
-  let draggingOn: HTMLCanvasElement | undefined;
-  /** The canvas the drags are read off: the current one, moved on every install. */
-  const listenForDrags = (canvas: HTMLCanvasElement): void => {
-    if (draggingOn !== undefined) {
-      draggingOn.removeEventListener('pointerdown', onDown);
-      draggingOn.removeEventListener('pointermove', onMove);
-      draggingOn.removeEventListener('pointerup', onEnd);
-      draggingOn.removeEventListener('pointercancel', onEnd);
-    }
-    dragging = undefined;
-    draggingOn = canvas;
-    canvas.addEventListener('pointerdown', onDown);
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerup', onEnd);
-    canvas.addEventListener('pointercancel', onEnd);
-  };
-  listenForDrags(current.canvas);
+  const drag = createBookDrag({
+    canTurn: () => state.closed(),
+    turn: (dx, dy) => {
+      const shortSide = Math.min(window.innerWidth, window.innerHeight);
+      turnHeld((turn) => dragTurn(turn, dx, dy, shortSide));
+    },
+  });
+  addEventListener('blur', () => {
+    drag.end();
+  });
+  drag.listen(current.canvas);
 
   /**
    * Where an arrow key turns the book: the canvas, the document body, or the held
@@ -1166,7 +1140,7 @@ export function createPickup(stage: ShelfStage, elements: PickupElements): Picku
       // The canvas may be a new element: the old one's cursor listener goes first.
       setCursor(false);
       install(next);
-      listenForDrags(next.canvas);
+      drag.listen(next.canvas);
     },
     drop: () => {
       state.drop();

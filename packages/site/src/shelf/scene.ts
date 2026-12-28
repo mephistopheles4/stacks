@@ -3509,8 +3509,9 @@ class Picker {
     canvas.addEventListener('pointerup', this.#handleUp);
   }
 
+  /** The main button only, which is also a finger or a pen's tip: a right click is the browser's. */
   #handleDown = (event: PointerEvent): void => {
-    this.#press = press(event.clientX, event.clientY);
+    this.#press = event.button === 0 ? press(event.clientX, event.clientY) : undefined;
   };
 
   #handleMove = (event: PointerEvent): void => {
