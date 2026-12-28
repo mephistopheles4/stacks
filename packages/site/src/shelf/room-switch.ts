@@ -80,9 +80,10 @@ if (uAnyOut > 0.0) {
   vec3 left = whole;
   vec3 share;
 ${each((i) => `  share = texture2D(uShare${i}, ${uv}).rgb; whole += share; left += share * (1.0 - uOut[${i}]);`)}
-  left += texture2D(uNightShare, ${uv}).rgb * uNightScale * uNight;
-  // where a sheet was clipped, more light fell than it can hold, and the shares add up to more than 1
-  diffuseColor.rgb *= min(left, 1.0) / clamp(whole, 0.001, 1.0);
+  // where a sheet was clipped, more light fell than it can hold, and the shares add up to more than 1.
+  // The night light is not in the sheet, so it may be more than the sheet holds: it is added after.
+  vec3 night = texture2D(uNightShare, ${uv}).rgb * uNightScale * uNight;
+  diffuseColor.rgb *= (min(left, 1.0) + night) / clamp(whole, 0.001, 1.0);
 }
 #endif`,
   };

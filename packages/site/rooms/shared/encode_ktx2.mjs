@@ -70,7 +70,7 @@ for (const dir of dirs) {
       '--height',
       String(up4(height)),
       '--generate-mipmap',
-      ...(set && name.endsWith('-rest.webp') ? FINE : ETC1S),
+      ...(set && /-(rest|night)\.webp$/.test(name) ? FINE : ETC1S),
       png,
       dst,
     ]);
