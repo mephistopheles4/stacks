@@ -639,13 +639,14 @@ function listText(block: Block): string {
 /**
  * The shown text of an inline run: text, escapes, and a link's label only.
  *
- * ⚠️ **A link with a further pair of brackets withholds.** That is a
- * wikilink the parser read as a link, because an address follows it or a
- * definition its label matches sits somewhere in the note: `[[target|alias]]`
- * would then ship `[target|alias]`, the target reading view hides behind the
- * alias, and step 9's flatten would never see the `[[` (round 4 of #411's
- * review). Each bracket of the pair counts on either side of the link's edge, so
- * `[[target|alias]](address)` and `[[target|alias]][ref]` withhold too.
+ * ⚠️ **A link wrapped in a further pair of brackets withholds.** That is a
+ * wikilink the parser read as a reference link, because a definition with the
+ * same label sits somewhere in the note: `[[target|alias]]` would then ship
+ * `[target|alias]`, the target reading view hides behind the alias, and step
+ * 9's flatten would never see the `[[` (round 4 of #411's review).
+ *
+ * Each bracket of that pair counts on either side of the link's edge, whether
+ * an address or a defined name follows.
  *
  * A full, collapsed or shortcut reference link ships its label, as a link
  * with its own address does: whether the private part defines that name shows
