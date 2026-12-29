@@ -128,6 +128,20 @@ describe('a tap on a flame', () => {
     expect(stand.hit(...screen(1))).toBeDefined();
   });
 
+  it('reaches a light past what is not drawn, and past a live thing of the room', () => {
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
+    door.position.set(-1.5, 0, 5);
+    door.visible = false; // gone with its wall, for a visitor outside it
+    const globe = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
+    globe.position.set(0.5, 0, 5);
+    globe.name = 'globe_live';
+    group.add(door, globe);
+    group.updateMatrixWorld(true);
+    const { desk, stand } = mount();
+    expect(desk.hit(...screen(-3))).toBeDefined();
+    expect(stand.hit(...screen(1))).toBeDefined();
+  });
+
   it('does nothing for a light behind the visitor', () => {
     group.getObjectByName('flame_0')!.position.set(-3, 0, 20);
     group.updateMatrixWorld(true);
@@ -452,6 +466,20 @@ describe('the shader', () => {
     expect(shader.uniforms['uNightScale']?.value).toBe(3);
     expect(shader.uniforms['uHere']?.value).toBe(1); // its pictures are here from the start
     expect(shader.uniforms['uShare0']?.value).not.toBe(stand); // a switch with no picture gives nothing
+    lights.dispose();
+  });
+
+  it('dresses a mesh in a room that has no night light', () => {
+    const { lights } = mount();
+    const material = new THREE.MeshBasicMaterial();
+    lights.dress(material, 'lightMap', { rest: new THREE.Texture(), shares: {} });
+    const shader = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      vertexShader: '',
+      fragmentShader: THREE.ShaderLib.basic.fragmentShader,
+    };
+    material.onBeforeCompile(shader as never, undefined as never);
+    expect(shader.uniforms['uNightScale']?.value).toBe(0);
     lights.dispose();
   });
 });

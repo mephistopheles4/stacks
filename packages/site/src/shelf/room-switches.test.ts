@@ -215,6 +215,11 @@ describe('aimAt', () => {
     expect(end.map((v) => Math.round(v * 1e6) / 1e6)).toEqual([5, 0, 0]);
   });
 
+  it('ends on the light wherever the camera looked before', () => {
+    const end = aimAt(eye, [3, 0, 3], [5, 0, 0], 1);
+    expect(end.map((v) => Math.round((v / Math.hypot(3, 3)) * 1e6) / 1e6)).toEqual([1, 0, 0]);
+  });
+
   it('turns the short way round', () => {
     // from 170 degrees to -170 degrees: through 180, never back through 0
     const at = (deg: number) =>

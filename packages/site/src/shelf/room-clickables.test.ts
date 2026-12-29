@@ -261,4 +261,14 @@ describe('dispose', () => {
     expect(buttons()).toEqual([]);
     expect(gone).toHaveBeenCalledOnce();
   });
+
+  it('gets past a thing with nothing to let go of, as a light is', () => {
+    const gone = vi.fn();
+    const list = mountClickables(stage());
+    list.add(thing('candle'));
+    list.add(thing('globe', { dispose: gone }));
+    list.dispose();
+    expect(buttons()).toEqual([]);
+    expect(gone).toHaveBeenCalledOnce();
+  });
 });

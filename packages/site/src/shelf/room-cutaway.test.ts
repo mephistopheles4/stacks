@@ -230,6 +230,28 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
     },
   );
 
+  it('keeps what hangs on every wall of a room that is not centred on the origin, seen from inside', () => {
+    // as the served rooms stand: longer than wide, with the back wall near 0
+    const long: Box = { min: [-10, 0, 0], max: [8, 10, 20] };
+    const walls = [
+      ['z', -0.2],
+      ['x', 8.2],
+      ['x', -10.2],
+      ['z', 20.2],
+    ] as const;
+    const root = new THREE.Group();
+    const pictures = walls.map((on) => {
+      const picture = new THREE.Mesh(geometryOf(wall(0, true)), new THREE.MeshBasicMaterial());
+      picture.userData.on_walls = [on];
+      root.add(picture);
+      return picture;
+    });
+
+    hideWithWall(wallPieces(root, long).pieces, new THREE.Vector3(-1, 5, 10));
+
+    expect(pictures.map(({ visible }) => visible)).toEqual([true, true, true, true]);
+  });
+
   it('splits a mesh into one piece for each wall, on the same material, and says how many it added', () => {
     const { root, frames } = framed(WALLS);
 
@@ -394,7 +416,7 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
       const { version } = toned!;
       draw();
 
-      const shader = { fragmentShader: '#include <map_fragment>' };
+      const shader = { fragmentShader: 'void main() {\n#include <map_fragment>\n}' };
       toned!.onBeforeCompile(shader as never, undefined as never);
       expect(toned!.map).toBe(own.map);
       expect(toned!.version).toBe(version); // a second draw compiles nothing
@@ -402,6 +424,8 @@ describe('what hangs or stands on a wall (STACKS-76, STACKS-80)', () => {
       expect(toned!.customProgramCacheKey()).toMatch(/^switches.*0\.25000, 0\.75000/);
       expect(shader.fragmentShader).toMatch(/vec2\(0\.25000, 0\.75000\)[^]*SWITCHES/);
       expect(shader.fragmentShader.match(/SWITCHES/g)).toHaveLength(1);
+      // ahead of `main` the lines would not compile, and the stonework would not be drawn
+      expect(shader.fragmentShader).toMatch(/^void main\(\) \{\n#include <map_fragment>\n/);
     });
   });
 
