@@ -54,6 +54,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
 import { dockerOutput } from './lib/docker.ts';
+import { syncCoverWords } from './lib/cover-words.ts';
 import {
   coverPaths,
   describeStaleCover,
@@ -555,21 +556,25 @@ interface ShippedBook {
   readonly heldCover?: string;
 }
 
-/** Each cover's bytes in the build that was last published. */
-function builtCovers(): Map<string, Uint8Array> {
+/**
+ * Each cover's bytes in the build that was last published, and how many covers
+ * its library names, in the build or not.
+ */
+function builtCovers(): { covers: Map<string, Uint8Array>; named: number } {
   const covers = new Map<string, Uint8Array>();
   const library = join(DIST, 'library.json');
-  if (!existsSync(library)) return covers;
+  if (!existsSync(library)) return { covers, named: 0 };
 
   // `books` is optional here and not in the builder's own shape: a `dist/` can
   // be anything on disk, and a missing key would throw out of surface D and
   // take the whole sync — import and all — down with it.
   const parsed = JSON.parse(readFileSync(library, 'utf8')) as { books?: ShippedBook[] };
-  for (const cover of coverPaths(parsed.books ?? [])) {
+  const named = coverPaths(parsed.books ?? []);
+  for (const cover of named) {
     const path = join(DIST, cover);
     if (existsSync(path)) covers.set(cover, readFileSync(path));
   }
-  return covers;
+  return { covers, named: named.length };
 }
 
 function sayBuild(origin: string, expected: string, answer: EdgeAnswer): void {
@@ -603,9 +608,8 @@ function sayBuild(origin: string, expected: string, answer: EdgeAnswer): void {
   console.warn(`! could not reach ${origin} at all — recording run_ok 0 and no build number`);
 }
 
-function sayCovers(answer: CoverAnswer): void {
+function sayCovers(answer: CoverAnswer, named: number): void {
   if (answer.kind === 'unreachable' || answer.kind === 'refused') return;
-  if (answer.checked === 0) return;
 
   // Said whether or not anything was stale, because "0 stale of 41" while six
   // were never compared is a green that means nothing.
@@ -621,9 +625,9 @@ function sayCovers(answer: CoverAnswer): void {
     );
   }
 
-  if (answer.stale.length === 0) {
-    const compared = answer.checked - answer.uncomparable.length;
-    console.log(`  ${String(compared)} of ${String(answer.checked)} cover(s) match this build`);
+  const words = syncCoverWords(answer, named);
+  if (words !== undefined) {
+    console[words.level](words.text);
     return;
   }
   console.warn(
@@ -670,11 +674,10 @@ async function probeOrigin(): Promise<void> {
 
   // Only when the origin answered at all. Asking thirty times more of a zone
   // that refused the first request tells nobody anything.
-  const covers =
-    build.kind === 'refused' || build.kind === 'unreachable'
-      ? undefined
-      : await probeCovers(origin, builtCovers());
-  if (covers !== undefined) sayCovers(covers);
+  const built =
+    build.kind === 'refused' || build.kind === 'unreachable' ? undefined : builtCovers();
+  const covers = built === undefined ? undefined : await probeCovers(origin, built.covers);
+  if (built !== undefined && covers !== undefined) sayCovers(covers, built.named);
 
   const timestamp = Math.floor(Date.now() / 1000);
   const name = `${String(timestamp)}-edge.prom`;

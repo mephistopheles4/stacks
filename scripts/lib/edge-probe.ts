@@ -233,19 +233,19 @@ async function download(url: string): Promise<{ status?: number; image?: Uint8Ar
   return { image: new Uint8Array(await response.arrayBuffer()) };
 }
 
+export interface CheckedCovers {
+  kind: 'checked';
+  checked: number;
+  stale: StaleCover[];
+  /**
+   * Covers the origin answered with something that is not an image, so
+   * there was nothing to compare. See `probeCovers`.
+   */
+  uncomparable: string[];
+}
+
 export type CoverAnswer =
-  | {
-      kind: 'checked';
-      checked: number;
-      stale: StaleCover[];
-      /**
-       * Covers the origin answered with something that is not an image, so
-       * there was nothing to compare. See `probeCovers`.
-       */
-      uncomparable: string[];
-    }
-  | { kind: 'refused'; status: number }
-  | { kind: 'unreachable' };
+  CheckedCovers | { kind: 'refused'; status: number } | { kind: 'unreachable' };
 
 /**
  * Whether the origin's covers are this build's covers, byte for byte.

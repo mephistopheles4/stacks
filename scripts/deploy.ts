@@ -40,6 +40,7 @@ import { join } from 'node:path';
 import { loadEnv } from '../packages/cli/src/env.ts';
 import { ObsidianAdapter } from '../packages/core/src/adapters/obsidian-adapter.ts';
 import { readSwitch } from '../packages/site/src/analytics/switch.ts';
+import { deployCoverWords } from './lib/cover-words.ts';
 import {
   PROPAGATION_ATTEMPTS,
   coverPaths,
@@ -1007,8 +1008,11 @@ await verifyLive(siteOrigin);
  * time the zone enabled any edge transform, since those rewrite markup and would
  * fail forever for a reason unconnected to deploying. A meta tag's content
  * survives all of them.
+ *
+ * Returns whether it is this build, so the cover check claims no more than this
+ * found.
  */
-async function verifyBuildLive(origin: string): Promise<void> {
+async function verifyBuildLive(origin: string): Promise<boolean> {
   const answer = await probeBuild(origin, stamp, {
     onRetry: (message, attempt, attempts) =>
       console.log(
@@ -1028,17 +1032,17 @@ async function verifyBuildLive(origin: string): Promise<void> {
       );
     }
     console.log(`live CSP matches the build (analytics ${analyticsBuilt})`);
-    return;
+    return true;
   }
 
   if (answer.kind === 'unreachable') {
     console.warn(`\n! could not reach ${origin} to ask which build it is serving`);
-    return;
+    return false;
   }
 
   if (answer.kind === 'refused') {
     reportUnreadable(origin, answer.status);
-    return;
+    return false;
   }
 
   console.warn(
@@ -1051,6 +1055,7 @@ async function verifyBuildLive(origin: string): Promise<void> {
       '    - If it persists: dash.cloudflare.com → your zone → Caching → Configuration →\n' +
       '      Purge Everything, and set Browser Cache TTL to "Respect Existing Headers".',
   );
+  return false;
 }
 
 /**
@@ -1093,7 +1098,7 @@ function reportUnreadable(origin: string, status: number): void {
 }
 
 async function verifyLive(origin: string): Promise<void> {
-  await verifyBuildLive(origin);
+  const buildIsLive = await verifyBuildLive(origin);
 
   // Every cover, not a sample — the reason is in `probeCovers`, which is where
   // the comparison lives now. What stays here is what to say about its verdict:
@@ -1103,13 +1108,12 @@ async function verifyLive(origin: string): Promise<void> {
   // one is, so reaching here means there is nothing to report. `trend:sync`
   // builds the same map for surface D and needs the skip for real, because its
   // `dist/` can predate a note.
+  const named = coverPaths(library.books);
   const built = new Map(
-    coverPaths(library.books)
+    named
       .filter((cover) => existsSync(join(DIST, cover)))
       .map((cover) => [cover, readFileSync(join(DIST, cover))] as const),
   );
-
-  if (built.size === 0) return;
 
   const answer = await probeCovers(origin, built);
 
@@ -1139,11 +1143,9 @@ async function verifyLive(origin: string): Promise<void> {
     );
   }
 
-  if (answer.stale.length === 0) {
-    const compared = answer.checked - answer.uncomparable.length;
-    console.log(
-      `checked ${String(compared)} of ${String(answer.checked)} cover(s) live — the site is serving this build`,
-    );
+  const words = deployCoverWords(answer, named.length, buildIsLive);
+  if (words !== undefined) {
+    console[words.level](words.text);
     return;
   }
 
