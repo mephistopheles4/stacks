@@ -380,10 +380,11 @@ const OUTPUT_MARKS: readonly { readonly what: string; readonly test: (text: stri
     { what: 'Unicode tag characters', test: (text) => /[\u{E0000}-\u{E007F}]/u.test(text) },
     {
       // Hashes behind or before an invisible character, bare ones included, and
-      // a setext underline carrying one (round 4 of #411's review).
+      // a setext underline carrying one (round 4 of #411's review). Two hashes
+      // straight before text count as well.
       what: 'a line that may read as a heading',
       test: (text) =>
-        /^[\t\p{Zs}\p{Cf}]*#{1,2}(?:[\t\p{Zs}\p{Cf}]|$)/mu.test(text) ||
+        /^[\t\p{Zs}\p{Cf}]*(?:##(?!#)|#(?:[\t\p{Zs}\p{Cf}]|$))/mu.test(text) ||
         /^(?=[^\n]*[\p{Cf}\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000])[\t\p{Zs}\p{Cf}]*(?:-[-\t\p{Zs}\p{Cf}]*|=[=\t\p{Zs}\p{Cf}]*)$/mu.test(
           text,
         ),

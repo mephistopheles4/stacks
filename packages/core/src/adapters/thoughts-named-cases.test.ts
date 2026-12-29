@@ -629,8 +629,28 @@ describe('N55: wikilinks', () => {
     ['[[target|  alias with spaces  ]]', 'alias with spaces'],
     ['[[target#heading]]', 'target'],
     ['[[target#^block]]', 'target'],
+    ['[[folder/sub folder/target]]', 'target'],
+    ['[[folder/target#a/b]]', 'target'],
+    ['[[folder/target|an alias/with a slash]]', 'an alias/with a slash'],
   ])('ships %s as %j', (link, text) => {
     expect(ships(note('## Thoughts', '', `See ${link} now.`))).toEqual([`See ${text} now.`]);
+  });
+
+  it.each([
+    ['an address', '[[target|alias]](2019)'],
+    ['an address, with a heading', '[[target#heading]](2019)'],
+    ['a defined name', '[[target|alias]][ref]'],
+    ['an address, its last bracket escaped', '[[target|alias\\]](2019)'],
+  ])('withholds a wikilink followed by %s', (_, link) => {
+    const source = note('## Thoughts', '', `See ${link} now.`, '', '## Notes', '', '[ref]: x.md');
+    expectWithheld(source, R.wikilink);
+  });
+
+  it.each([
+    ['ends in brackets', 'See [a [b]](x.md) now.', 'See a [b] now.'],
+    ['starts with them', 'See [[a] b](x.md) now.', 'See [a] b now.'],
+  ])('ships a link whose label only %s, which is no wikilink', (_, line, text) => {
+    expect(ships(note('## Thoughts', '', line))).toEqual([text]);
   });
 
   it('withholds a `[[` left over', () => {
@@ -639,6 +659,20 @@ describe('N55: wikilinks', () => {
 });
 
 describe('the strip and the controls', () => {
+  it.each([['##Notes'], ['  ##Notes'], ['##(2019)']])(
+    'withholds two hashes straight before text: %j',
+    (line) => {
+      expectWithheld(note('## Thoughts', '', 'Kept.', '', line, '', CANARY), R.nearMiss);
+    },
+  );
+
+  it('ships one hash or three straight before text', () => {
+    expect(ships(note('## Thoughts', '', '#reread', '', '###reread'))).toEqual([
+      '#reread',
+      '###reread',
+    ]);
+  });
+
   it('N56: removes emphasis, strong, strike and highlight marks and keeps the words', () => {
     const source = note(
       '## Thoughts',

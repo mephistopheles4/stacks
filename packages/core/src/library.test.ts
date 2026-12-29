@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ObsidianAdapter } from './adapters/obsidian-adapter.ts';
 import { buildLibrary } from './library.ts';
+import { compareShelfPosition } from './shelf-order.ts';
 import { FIXTURE_VAULT } from './test-support.ts';
+import type { BookRecord } from './types.ts';
 
 const NOW = new Date('2026-07-31T00:00:00.000Z');
 
@@ -47,6 +49,47 @@ describe('buildLibrary', () => {
       expect(without).not.toHaveProperty('formats');
       expect(listed).toEqual({ ...without, formats: ['kindle'] });
     }
+  });
+
+  it('numbers a public shelf from 1 without gaps, in the order the notes give', () => {
+    const numbered = (title: string, finished: string, shelfOrder?: number): BookRecord => ({
+      sourcePath: `Library/${title}.md`,
+      title,
+      status: 'read',
+      finished,
+      tags: [],
+      ...(shelfOrder === undefined ? {} : { shelfOrder }),
+    });
+    const records = [
+      numbered('Unnumbered', '2026-06-01'),
+      numbered('Last', '2026-05-01', 20.5),
+      { ...numbered('Being read', '2023-01-01', 100), status: 'reading' as const },
+      numbered('Tied, older', '2025-01-01', 0),
+      numbered('First', '2024-01-01', -3),
+      numbered('Tied, newer', '2025-02-01', 0),
+    ];
+    const shelf = (isPublic: boolean) =>
+      [...buildLibrary(records, { isPublic, now: NOW }).books]
+        .sort(compareShelfPosition)
+        .map((book) => [book.title, book.shelfOrder]);
+
+    expect(shelf(true)).toEqual([
+      ['Being read', 4],
+      ['First', 1],
+      ['Tied, newer', 2],
+      ['Tied, older', 2],
+      ['Last', 3],
+      ['Unnumbered', undefined],
+    ]);
+    // A local build keeps the notes' own numbers.
+    expect(shelf(false)).toEqual([
+      ['Being read', 100],
+      ['First', -3],
+      ['Tied, newer', 0],
+      ['Tied, older', 0],
+      ['Last', 20.5],
+      ['Unnumbered', undefined],
+    ]);
   });
 
   it('is deterministic — same vault, same output', async () => {
