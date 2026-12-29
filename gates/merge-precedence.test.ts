@@ -3,7 +3,9 @@ import {
   DEFAULT_ORDER,
   FIELD_ORDER,
   MERGED_FIELDS,
+  mergeFields,
 } from '../packages/core/src/metadata/precedence.ts';
+import type { BookMetadata, MetadataSource } from '../packages/core/src/metadata/types.ts';
 import { SUBJECT_SEPARATOR } from '../packages/core/src/subjects.ts';
 import { readRepoFile } from './repo.ts';
 
@@ -20,6 +22,11 @@ import { readRepoFile } from './repo.ts';
  * implement.
  *
  * The same idiom as G8: read both, compare, and refuse to let either move alone.
+ *
+ * It also runs `mergeFields`, because two tables can agree while the merge reads
+ * neither. The fields and the orders it expects come from the document, never
+ * from the code's own table, and the merged fields must be exactly the ones the
+ * document gives.
  *
  * It also pins the **`; ` subjects separator**, which is a fact two packages
  * hold — core joins with it and the site splits on it — for the reason #91's
@@ -38,14 +45,14 @@ const DOCUMENT = readRepoFile('docs/spec/metadata-merge/02-design-patterns.md');
  * the one shape in that document with a machine-checkable meaning. Provider
  * names are matched by their display names, which is what a human reads.
  */
-const PROVIDER_NAMES: Readonly<Record<string, string>> = {
+const PROVIDER_NAMES: Readonly<Record<string, MetadataSource>> = {
   'Open Library': 'open-library',
   Google: 'google-books',
   "O'Reilly": 'oreilly',
   Apple: 'apple-books',
 };
 
-function documentedOrder(field: string): readonly string[] | undefined {
+function documentedOrder(field: string): readonly MetadataSource[] | undefined {
   const row = new RegExp(`^\\| \`${field}\` \\| ([^|]+) \\|`, 'm').exec(DOCUMENT);
   if (row?.[1] === undefined) return undefined;
 
@@ -53,20 +60,67 @@ function documentedOrder(field: string): readonly string[] | undefined {
     .split('→')
     .map((part) => part.replace(/`[^`]*`/g, '').trim())
     .map((part) => PROVIDER_NAMES[part])
-    .filter((source): source is string => source !== undefined);
+    .filter((source): source is MetadataSource => source !== undefined);
+}
+
+function documentedDefaultOrder(): readonly MetadataSource[] {
+  const stated = /\*\*Default order — ([^*]+)\.\*\*/.exec(DOCUMENT)?.[1] ?? '';
+  return stated
+    .split('→')
+    .map((part) => PROVIDER_NAMES[part.trim()])
+    .filter((source): source is MetadataSource => source !== undefined);
+}
+
+/** The fields the default order decides, then the ones with a row of their own. */
+function documentedFields(): readonly string[] {
+  const section = /^## Precedence is a table$([\s\S]*?)^## /m.exec(DOCUMENT)?.[1] ?? '';
+  const byDefault =
+    /\*\*Default order — [^*]+\*\*\s+It decides\s+([^.]+)\./.exec(section)?.[1] ?? '';
+
+  return [...byDefault.matchAll(/`([^`]+)`/g), ...section.matchAll(/^\| `([^`]+)` \|/gm)].map(
+    (match) => match[1] ?? '',
+  );
+}
+
+/** A value no other provider holds, in the shape the field takes. */
+function valueFrom(source: MetadataSource, field: string): string | readonly string[] {
+  const value = `${field} from ${source}`;
+  return field === 'subjects' ? [value] : value;
+}
+
+function recordFrom(source: MetadataSource, field: string): BookMetadata {
+  return { title: 'A Book', source, [field]: valueFrom(source, field) };
 }
 
 describe('G31 — the precedence table ↔ the merge', () => {
-  it('documents every field the merge actually merges', () => {
-    const undocumented = MERGED_FIELDS.filter(
-      (field) => !new RegExp(`\`${field}\``).test(DOCUMENT),
-    );
-
+  it('merges exactly the fields the document gives', () => {
     expect(
-      undocumented,
-      'the merge fills these fields and the document never mentions them. A field that wins by ' +
-        'a rule nobody wrote down is the drift this row exists for',
-    ).toEqual([]);
+      [...MERGED_FIELDS].sort(),
+      'the merged fields and the ones docs/spec/metadata-merge/02-design-patterns.md gives an ' +
+        'order for are not the same list. One of them moved alone',
+    ).toEqual([...documentedFields()].sort());
+  });
+
+  it('gives each field the value of the first provider the document ranks that has one', () => {
+    for (const field of documentedFields()) {
+      const order = documentedOrder(field) ?? documentedDefaultOrder();
+
+      // Each pass drops the provider that won the one before.
+      for (const [rank, winner] of order.entries()) {
+        const records = order.slice(rank).map((source) => recordFrom(source, field));
+        const contributors = new Map(records.map((record) => [record.source, record]));
+
+        // Every provider takes a turn as the primary, holding its own value: a
+        // primary with nothing to lose cannot show that the order overrules it.
+        for (const primary of records) {
+          expect(
+            mergeFields(primary, contributors),
+            `\`${field}\`: with ${primary.source} as the primary, the document ranks ${winner} ` +
+              `first of ${records.map((record) => record.source).join(', ')}`,
+          ).toMatchObject({ [field]: valueFrom(winner, field) });
+        }
+      }
+    }
   });
 
   it('implements the order each exception row documents', () => {
@@ -99,11 +153,7 @@ describe('G31 — the precedence table ↔ the merge', () => {
   });
 
   it('holds the default order to the one the document states', () => {
-    const stated = /\*\*Default order — ([^*]+)\.\*\*/.exec(DOCUMENT)?.[1] ?? '';
-    const documented = stated
-      .split('→')
-      .map((part) => PROVIDER_NAMES[part.trim()])
-      .filter((source): source is string => source !== undefined);
+    const documented = documentedDefaultOrder();
 
     expect(documented, 'the document states no default provider order').toHaveLength(4);
     expect(DEFAULT_ORDER).toEqual(documented);

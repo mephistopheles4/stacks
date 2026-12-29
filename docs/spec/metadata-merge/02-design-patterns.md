@@ -59,8 +59,10 @@ the value, so a gate can compare the table with the code
 
 **This table and the default order are read by a test.** G31
 (`merge-precedence`) compares them with
-[`precedence.ts`](../../../packages/core/src/metadata/precedence.ts), so change
-both in one commit and keep the form of the rows and of the bold line. The test
+[`precedence.ts`](../../../packages/core/src/metadata/precedence.ts), and runs
+the merge to see that it follows them. Change both in one commit, and keep the
+form of the rows, of the bold line and of the sentence after it, which names the
+fields the default order decides. The test
 also looks for the sentence below that starts "`pages` and `cover` are
 exceptions", and for Apple's `Health, Mind & Body` further down.
 

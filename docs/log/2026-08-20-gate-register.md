@@ -3171,6 +3171,8 @@ no new row.
 bypassing it in the merge, and dropping either `description` or `publisher` from
 `MERGED_FIELDS` all left `gates/merge-precedence.test.ts` at 5 passed of 5.
 
+**2026-12-29 — the remedy is built** (STACKS-85). G31 now runs `mergeFields` for every field the document gives an order for, and holds `MERGED_FIELDS` to that list. The four plants above, and the merge that kept the primary's own value, each turn it red.
+
 ### G32 — `absent-only`
 
 **Gate:** [`gates/absent-only.test.ts`](../../gates/absent-only.test.ts)
