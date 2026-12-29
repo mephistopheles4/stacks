@@ -646,12 +646,33 @@ describe('N55: wikilinks', () => {
     expectWithheld(source, R.wikilink);
   });
 
+  it.each([
+    ['ends in brackets', 'See [a [b]](x.md) now.', 'See a [b] now.'],
+    ['starts with them', 'See [[a] b](x.md) now.', 'See [a] b now.'],
+  ])('ships a link whose label only %s, which is no wikilink', (_, line, text) => {
+    expect(ships(note('## Thoughts', '', line))).toEqual([text]);
+  });
+
   it('withholds a `[[` left over', () => {
     expectWithheld(note('## Thoughts', '', `See [[${CANARY} now.`), R.wikilink);
   });
 });
 
 describe('the strip and the controls', () => {
+  it.each([['##Notes'], ['  ##Notes'], ['##(2019)']])(
+    'withholds two hashes straight before text: %j',
+    (line) => {
+      expectWithheld(note('## Thoughts', '', 'Kept.', '', line, '', CANARY), R.nearMiss);
+    },
+  );
+
+  it('ships one hash or three straight before text', () => {
+    expect(ships(note('## Thoughts', '', '#reread', '', '###reread'))).toEqual([
+      '#reread',
+      '###reread',
+    ]);
+  });
+
   it('N56: removes emphasis, strong, strike and highlight marks and keeps the words', () => {
     const source = note(
       '## Thoughts',
@@ -779,20 +800,6 @@ describe('added by round 4 of move 4 on #415', () => {
     expectWithheld(note('## Thoughts', '', 'Kept.', line, '', CANARY), R.nearMiss);
   });
 
-  it.each([['##Notes'], ['  ##Notes'], ['##2019']])(
-    'withholds two hashes straight before text: %j',
-    (line) => {
-      expectWithheld(note('## Thoughts', '', 'Kept.', '', line, '', CANARY), R.nearMiss);
-    },
-  );
-
-  it('ships one hash or three straight before text', () => {
-    expect(ships(note('## Thoughts', '', '#reread', '', '###reread'))).toEqual([
-      '#reread',
-      '###reread',
-    ]);
-  });
-
   it('N70: still ships a plain thematic break and dashes inside a line', () => {
     expect(ships(note('## Thoughts', '', 'One --', '', '---', '', 'Two.'))).toEqual([
       'One --',
@@ -855,8 +862,6 @@ describe('added by round 5 of move 4 on #415', () => {
     // Round 6, integrity F3: words, then a bracket, after a bracketed link,
     // with a token ending just before the bracket, as an emphasis does.
     ['words and a bracket after a bracketed link', 'See [[a](x.md) *b*] now.', 'See [a b] now.'],
-    ['a link whose label only ends in brackets', 'See [a [b]](x.md) now.', 'See a [b] now.'],
-    ['a link whose label only starts with them', 'See [[a] b](x.md) now.', 'See [a] b now.'],
   ])('ships %s, which is no wikilink', (_, line, text) => {
     // Round 5, integrity F5: the bracketed-link check's edges.
     expect(ships(note('## Thoughts', '', line))).toEqual([text]);

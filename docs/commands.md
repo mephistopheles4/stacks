@@ -337,15 +337,16 @@ folder. Any other shape withholds the **whole** section, and the build warns nam
 note and the shape, never quoting it: a quote or callout, code or a code fence, a nested
 list, a table, HTML, a link whose address is written in angle brackets, `[text](<My
 Note.md>)`, a link definition, an image or embed, a `[[wikilink]]` straight before `(…)`
-or a defined `[name]`, a line with `##` straight before its text, a footnote, a Dataview
-field, a character reference such as `&amp;`, a web address, an `About` heading or a
-lone `About` line, or **two `$` anywhere in the section, escaped or not**, since they
-may be math — write one price as words. A `%%` comment, a code fence, a `$$` or HTML
-anywhere **above** the section withholds it too, because Obsidian may draw those blocks
-differently from the parser. A section over 8,000 characters is withheld, never cut, and
-a note body over 20,000 withholds its section unread, since the parser slows sharply on
-some shapes past that. To publish a withheld section, rewrite the shape the warning
-names. The reasons are [ADR-0106](adr/0106-thoughts-ship-only-plain-prose.md) and
+or a defined `[name]`, a link whose own text sits in square brackets, a line with `##`
+straight before its text, a footnote, a Dataview field, a character reference such as
+`&amp;`, a web address, an `About` heading or a lone `About` line, or **two `$` anywhere
+in the section, escaped or not**, since they may be math — write one price as words. A
+`%%` comment, a code fence, a `$$` or HTML anywhere **above** the section withholds it
+too, because Obsidian may draw those blocks differently from the parser. A section over
+8,000 characters is withheld, never cut, and a note body over 20,000 withholds its
+section unread, since the parser slows sharply on some shapes past that. To publish a
+withheld section, rewrite the shape the warning names. The reasons are
+[ADR-0106](adr/0106-thoughts-ship-only-plain-prose.md) and
 [ADR-0107](adr/0107-thoughts-are-read-by-a-commonmark-parser.md); every rule is in
 `packages/core/src/adapters/thoughts-section.ts`.
 

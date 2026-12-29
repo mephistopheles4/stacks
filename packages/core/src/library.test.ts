@@ -62,10 +62,11 @@ describe('buildLibrary', () => {
     });
     const records = [
       numbered('Unnumbered', '2026-06-01'),
-      numbered('Last', '2026-05-01', 100),
-      numbered('Tied, older', '2025-01-01', 20.5),
+      numbered('Last', '2026-05-01', 20.5),
+      { ...numbered('Being read', '2023-01-01', 100), status: 'reading' as const },
+      numbered('Tied, older', '2025-01-01', 0),
       numbered('First', '2024-01-01', -3),
-      numbered('Tied, newer', '2025-02-01', 20.5),
+      numbered('Tied, newer', '2025-02-01', 0),
     ];
     const shelf = (isPublic: boolean) =>
       [...buildLibrary(records, { isPublic, now: NOW }).books]
@@ -73,6 +74,7 @@ describe('buildLibrary', () => {
         .map((book) => [book.title, book.shelfOrder]);
 
     expect(shelf(true)).toEqual([
+      ['Being read', 4],
       ['First', 1],
       ['Tied, newer', 2],
       ['Tied, older', 2],
@@ -81,10 +83,11 @@ describe('buildLibrary', () => {
     ]);
     // A local build keeps the notes' own numbers.
     expect(shelf(false)).toEqual([
+      ['Being read', 100],
       ['First', -3],
-      ['Tied, newer', 20.5],
-      ['Tied, older', 20.5],
-      ['Last', 100],
+      ['Tied, newer', 0],
+      ['Tied, older', 0],
+      ['Last', 20.5],
       ['Unnumbered', undefined],
     ]);
   });
