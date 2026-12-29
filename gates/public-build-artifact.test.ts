@@ -1032,6 +1032,7 @@ describe('G20 — every rule goes red', () => {
       `First line.\n# an aside`,
       'a line that may read as a heading',
     ],
+    ['two hashes straight before text', '##an aside', 'a line that may read as a heading'],
     [
       'bare hashes behind a zero-width space',
       `an aside\n${String.fromCodePoint(0x200b)}##`,

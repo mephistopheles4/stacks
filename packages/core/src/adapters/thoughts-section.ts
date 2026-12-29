@@ -191,11 +191,11 @@ const TAG_CHARACTER = /[\u{E0000}-\u{E007F}]/u;
  * A line that may read as a heading although CommonMark reads text: one or
  * two `#` after any whitespace or invisible format characters, then
  * whitespace, a format character or the line's end — a no-break space after
- * the hashes, or a zero-width space or byte-order mark before them. A real `##`
- * never reaches it, because it ends the section, and neither a `#tag` nor a
- * `###` matches.
+ * the hashes, or a zero-width space or byte-order mark before them. Two `#`
+ * straight before text, `##Notes`, match as well. A real `##` never reaches it,
+ * because it ends the section, and neither a `#tag` nor a `###` matches.
  */
-const NEAR_MISS_HEADING = /^[\t\p{Zs}\p{Cf}]*#{1,2}(?:[\t\p{Zs}\p{Cf}]|$)/mu;
+const NEAR_MISS_HEADING = /^[\t\p{Zs}\p{Cf}]*(?:##(?!#)|#(?:[\t\p{Zs}\p{Cf}]|$))/mu;
 
 /**
  * A setext underline carrying an invisible character: a line of only `-` or
@@ -639,11 +639,13 @@ function listText(block: Block): string {
 /**
  * The shown text of an inline run: text, escapes, and a link's label only.
  *
- * ⚠️ **A link wrapped in a further pair of brackets withholds.** That is a
- * wikilink the parser read as a reference link, because a definition with the
+ * ⚠️ **A link with a further pair of brackets withholds.** That is a
+ * wikilink the parser read as a link, because a definition with the
  * same label sits somewhere in the note: `[[target|alias]]` would then ship
  * `[target|alias]`, the target reading view hides behind the alias, and step
- * 9's flatten would never see the `[[` (round 4 of #411's review).
+ * 9's flatten would never see the `[[` (round 4 of #411's review). Each
+ * bracket of the pair counts on either side of the link's edge, so
+ * `[[target|alias]](address)` and `[[target|alias]][ref]` withhold too.
  *
  * A full, collapsed or shortcut reference link ships its label, as a link
  * with its own address does: whether the private part defines that name shows
@@ -657,9 +659,9 @@ function listText(block: Block): string {
 function inlineText(events: readonly Event[]): string {
   let text = '';
   let skipping: Token | undefined;
-  /** Where each link that opened just after a `[` ended in `text`. */
-  const bracketedLinkEnds: number[] = [];
-  let linkAfterBracket = false;
+  /** Where each link's label starts and ends in `text`. */
+  const labels: { readonly start: number; readonly end: number }[] = [];
+  let labelStart = 0;
   for (const [kind, token, context] of events) {
     if (skipping !== undefined) {
       if (kind === 'exit' && token === skipping) skipping = undefined;
@@ -671,11 +673,11 @@ function inlineText(events: readonly Event[]): string {
       continue;
     }
     if (kind === 'exit') {
-      if (token.type === 'link' && linkAfterBracket) bracketedLinkEnds.push(text.length);
+      if (token.type === 'link') labels.push({ start: labelStart, end: text.length });
       continue;
     }
     const type: string = token.type;
-    if (type === 'link') linkAfterBracket = text.endsWith('[');
+    if (type === 'link') labelStart = text.length;
     if (SKIPPED.has(type)) skipping = token;
     else if (SHOWN.has(type)) text += context.sliceSerialize(token);
     else if (type === 'lineEnding') text += '\n';
@@ -685,7 +687,12 @@ function inlineText(events: readonly Event[]): string {
       );
     }
   }
-  if (bracketedLinkEnds.some((end) => text[end] === ']')) {
+  const bracketed = labels.some(
+    ({ start, end }) =>
+      (text[start - 1] === '[' || text[start] === '[') &&
+      (text[end] === ']' || text[end - 1] === ']'),
+  );
+  if (bracketed) {
     throw new Withhold('a wikilink did not flatten');
   }
   return text;
@@ -693,8 +700,8 @@ function inlineText(events: readonly Event[]): string {
 
 /**
  * A wikilink: its target, any `#heading` or `^block` part, and an alias. The
- * alias ships, else the target without the part, which names a place in the
- * vault.
+ * alias ships alone, else the target's note name alone: its folder and the part
+ * each name a place in the vault.
  */
 const WIKILINK = /\[\[([^[\]|]*)(?:\|([^[\]]*))?\]\]/g;
 /** A block id at the end of a line, which names a place in the vault. */
@@ -703,7 +710,7 @@ const BLOCK_ID = /(?:^|[ \t]+)\^[A-Za-z0-9-]+[ \t]*$/;
 /** Step 9: Obsidian's marks, which no CommonMark parser knows, on text that ships. */
 function obsidianMarks(text: string): string {
   const flattened = text.replace(WIKILINK, (_, target: string, alias?: string) =>
-    (alias ?? target.split(/[#^]/)[0] ?? '').trim(),
+    (alias ?? target.split(/[#^]/)[0]?.split('/').at(-1) ?? '').trim(),
   );
   if (/\[\[|\]\]/.test(flattened)) throw new Withhold('a wikilink did not flatten');
   return flattened

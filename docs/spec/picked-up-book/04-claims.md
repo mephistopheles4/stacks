@@ -95,6 +95,8 @@ What is true of the picked-up book today, and the test that holds each claim.
 
 **C42.** A section of any shape but plain prose is withheld whole. Test: [`thoughts-named-cases.test.ts`](../../../packages/core/src/adapters/thoughts-named-cases.test.ts), "N32: withholds a nested list" · "N36: withholds a table: %s".
 
+**C54.** A link ships its shown text alone: a wikilink its alias, or its note's name without the folder. A section holding an unclear link, a wikilink straight before an address or a defined name, is withheld, and so is one holding an unclear heading, `##` straight before text. Test: [`thoughts-named-cases.test.ts`](../../../packages/core/src/adapters/thoughts-named-cases.test.ts), "ships %s as %j" · "withholds a wikilink followed by %s" · "withholds two hashes straight before text: %j". The check before upload refuses such a heading too: [`gates/public-build-artifact.test.ts`](../../../gates/public-build-artifact.test.ts), "N60 notes-shape: a notes file carrying %s".
+
 **C29.** A section over 8,000 characters is withheld, and a body over 20,000 is withheld before it is parsed. Test: [`thoughts-named-cases.test.ts`](../../../packages/core/src/adapters/thoughts-named-cases.test.ts), "withholds one over the cap" · "N71: withholds one over, before it is parsed". The test reads the 8,000 from the constant, so nothing fixes that number, and only the warning's reason shows the order.
 
 **C30.** A withheld section warns by the note's path and never quotes it. Test: [`read-public-section.test.ts`](../../../packages/core/src/adapters/read-public-section.test.ts), "warns naming the note, and never quoting it, when a section is withheld".
