@@ -59,7 +59,7 @@ export function deployCoverWords(
   if (answer.uncomparable.length > 0) {
     return {
       level: 'log',
-      text: `${counted} — those ${String(compared)} match this build, and the other ${String(answer.uncomparable.length)} were not compared`,
+      text: `${counted} — ${String(compared)} match this build, ${String(answer.uncomparable.length)} not compared`,
     };
   }
   return {

@@ -39,7 +39,7 @@ describe('deployCoverWords', () => {
   it('counts the matches and claims nothing about the rest when some were not compared', () => {
     expect(deployCoverWords(answer(5, 2), 5, true)).toEqual({
       level: 'log',
-      text: 'checked 3 of 5 cover(s) live — those 3 match this build, and the other 2 were not compared',
+      text: 'checked 3 of 5 cover(s) live — 3 match this build, 2 not compared',
     });
   });
 
