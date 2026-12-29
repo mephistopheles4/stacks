@@ -557,8 +557,8 @@ interface ShippedBook {
 }
 
 /**
- * Each cover's bytes in the build that was last published, and how many covers
- * its library names, in the build or not.
+ * Each cover's bytes in the build that was last published, and how many
+ * different covers its library names, in the build or not.
  */
 function builtCovers(): { covers: Map<string, Uint8Array>; named: number } {
   const covers = new Map<string, Uint8Array>();
@@ -569,12 +569,12 @@ function builtCovers(): { covers: Map<string, Uint8Array>; named: number } {
   // be anything on disk, and a missing key would throw out of surface D and
   // take the whole sync — import and all — down with it.
   const parsed = JSON.parse(readFileSync(library, 'utf8')) as { books?: ShippedBook[] };
-  const named = coverPaths(parsed.books ?? []);
+  const named = new Set(coverPaths(parsed.books ?? []));
   for (const cover of named) {
     const path = join(DIST, cover);
     if (existsSync(path)) covers.set(cover, readFileSync(path));
   }
-  return { covers, named: named.length };
+  return { covers, named: named.size };
 }
 
 function sayBuild(origin: string, expected: string, answer: EdgeAnswer): void {

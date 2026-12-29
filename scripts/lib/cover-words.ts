@@ -18,25 +18,30 @@ function comparedCount(answer: CheckedCovers): number {
   return answer.checked - answer.uncomparable.length;
 }
 
-/**
- * A library that names no cover is an ordinary one, so it gets a plain line. One
- * that names covers of which none is in the build, or none came back as an
- * image, gets a warning.
- */
+/** Why the covers that were not compared were not, one reason each. */
+function leftOut(answer: CheckedCovers, named: number): string[] {
+  const missing = named - answer.checked;
+  return [
+    ...(answer.uncomparable.length > 0
+      ? [`${String(answer.uncomparable.length)} not served as an image`]
+      : []),
+    ...(missing > 0 ? [`${String(missing)} not in the build`] : []),
+  ];
+}
+
+/** A library that names no cover is an ordinary one, so it gets no warning. */
 function nothingCompared(answer: CheckedCovers, named: number): CoverWords {
   if (named === 0) return { level: 'log', text: 'no covers to compare' };
-  const why =
-    answer.checked === 0
-      ? `the library names ${String(named)} cover(s) and none of them is in the build`
-      : `compared 0 of ${String(answer.checked)} cover(s)`;
   return {
     level: 'warn',
-    text: `! ${why}, so this says nothing about the covers the site is serving`,
+    text:
+      `! compared 0 of ${String(named)} cover(s): ${leftOut(answer, named).join(', ')}.\n` +
+      '  This says nothing about the covers the site is serving.',
   };
 }
 
 /**
- * `named` is how many covers the library names, in the build or not.
+ * `named` is how many different covers the library names, in the build or not.
  *
  * `buildIsLive` is whether the page itself answered with this build's stamp.
  * Matching covers cannot stand in for it: most keep their bytes from one build
@@ -55,11 +60,12 @@ export function deployCoverWords(
     return words.level === 'warn' ? { ...words, text: `\n${words.text}` } : words;
   }
 
-  const counted = `checked ${String(compared)} of ${String(answer.checked)} cover(s) live`;
-  if (answer.uncomparable.length > 0) {
+  const counted = `checked ${String(compared)} of ${String(named)} cover(s) live`;
+  const rest = leftOut(answer, named);
+  if (rest.length > 0) {
     return {
       level: 'log',
-      text: `${counted} — ${String(compared)} match this build, ${String(answer.uncomparable.length)} not compared`,
+      text: `${counted} — ${[`${String(compared)} match this build`, ...rest].join(', ')}`,
     };
   }
   return {
@@ -68,6 +74,7 @@ export function deployCoverWords(
   };
 }
 
+/** `named` as in `deployCoverWords`. */
 export function syncCoverWords(answer: CheckedCovers, named: number): CoverWords | undefined {
   if (answer.stale.length > 0) return undefined;
 
@@ -76,8 +83,6 @@ export function syncCoverWords(answer: CheckedCovers, named: number): CoverWords
     const words = nothingCompared(answer, named);
     return words.level === 'log' ? { ...words, text: `  ${words.text}` } : words;
   }
-  return {
-    level: 'log',
-    text: `  ${String(compared)} of ${String(answer.checked)} cover(s) match this build`,
-  };
+  const matched = `${String(compared)} of ${String(named)} cover(s) match this build`;
+  return { level: 'log', text: `  ${[matched, ...leftOut(answer, named)].join(', ')}` };
 }

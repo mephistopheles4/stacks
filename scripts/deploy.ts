@@ -1103,14 +1103,12 @@ async function verifyLive(origin: string): Promise<void> {
   // Every cover, not a sample — the reason is in `probeCovers`, which is where
   // the comparison lives now. What stays here is what to say about its verdict:
   // one probe, two readers, and `trend:sync` prints something else entirely.
-  // A cover named in `library.json` and missing from `dist/` is skipped rather
-  // than thrown on — the pre-flight's orphan rule already refused this build if
-  // one is, so reaching here means there is nothing to report. `trend:sync`
-  // builds the same map for surface D and needs the skip for real, because its
-  // `dist/` can predate a note.
-  const named = coverPaths(library.books);
+  // A cover named in `library.json` and missing from `dist/` is skipped here and
+  // counted in the words below. No earlier rule refuses it: the pre-flight's
+  // orphan rule catches the reverse, a cover file that no book names.
+  const named = new Set(coverPaths(library.books));
   const built = new Map(
-    named
+    [...named]
       .filter((cover) => existsSync(join(DIST, cover)))
       .map((cover) => [cover, readFileSync(join(DIST, cover))] as const),
   );
@@ -1143,7 +1141,7 @@ async function verifyLive(origin: string): Promise<void> {
     );
   }
 
-  const words = deployCoverWords(answer, named.length, buildIsLive);
+  const words = deployCoverWords(answer, named.size, buildIsLive);
   if (words !== undefined) {
     console[words.level](words.text);
     return;

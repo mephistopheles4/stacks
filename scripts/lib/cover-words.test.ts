@@ -36,24 +36,25 @@ describe('deployCoverWords', () => {
     });
   });
 
-  it('counts the matches and claims nothing about the rest when some were not compared', () => {
-    expect(deployCoverWords(answer(5, 2), 5, true)).toEqual({
+  it.each([
+    ['not served as an image', answer(5, 2), '2 not served as an image'],
+    ['not in the build', answer(3, 0), '2 not in the build'],
+    ['either', answer(4, 1), '1 not served as an image, 1 not in the build'],
+  ])('counts the matches and says why the rest were left out: %s', (_, covers, why) => {
+    expect(deployCoverWords(covers, 5, true)).toEqual({
       level: 'log',
-      text: 'checked 3 of 5 cover(s) live — 3 match this build, 2 not compared',
+      text: `checked 3 of 5 cover(s) live — 3 match this build, ${why}`,
     });
   });
 
   it.each([
-    ['none came back as an image', answer(5, 5), 'compared 0 of 5 cover(s)'],
-    [
-      'none of the covers the library names is in the build',
-      answer(0, 0),
-      'the library names 5 cover(s) and none of them is in the build',
-    ],
-  ])('warns that nothing was compared when %s', (_, covers, why) => {
+    ['none came back as an image', answer(5, 5), '5 not served as an image'],
+    ['none is in the build', answer(0, 0), '5 not in the build'],
+    ['neither', answer(2, 2), '2 not served as an image, 3 not in the build'],
+  ])('warns that nothing was compared: %s', (_, covers, why) => {
     expect(deployCoverWords(covers, 5, true)).toEqual({
       level: 'warn',
-      text: `\n! ${why}, so this says nothing about the covers the site is serving`,
+      text: `\n! compared 0 of 5 cover(s): ${why}.\n  This says nothing about the covers the site is serving.`,
     });
   });
 
@@ -70,24 +71,32 @@ describe('deployCoverWords', () => {
 });
 
 describe('syncCoverWords', () => {
-  it.each([
-    [0, '  5 of 5 cover(s) match this build'],
-    [2, '  3 of 5 cover(s) match this build'],
-  ])('counts the matches with %i not compared', (uncomparable, text) => {
-    expect(syncCoverWords(answer(5, uncomparable), 5)).toEqual({ level: 'log', text });
+  it('says every cover matches when all were compared', () => {
+    expect(syncCoverWords(answer(5, 0), 5)).toEqual({
+      level: 'log',
+      text: '  5 of 5 cover(s) match this build',
+    });
   });
 
   it.each([
-    ['none came back as an image', answer(5, 5), 'compared 0 of 5 cover(s)'],
-    [
-      'none of the covers the library names is in the build',
-      answer(0, 0),
-      'the library names 5 cover(s) and none of them is in the build',
-    ],
-  ])('warns that nothing was compared when %s', (_, covers, why) => {
+    ['not served as an image', answer(5, 2), '2 not served as an image'],
+    ['not in the build', answer(3, 0), '2 not in the build'],
+    ['either', answer(4, 1), '1 not served as an image, 1 not in the build'],
+  ])('counts the matches and says why the rest were left out: %s', (_, covers, why) => {
+    expect(syncCoverWords(covers, 5)).toEqual({
+      level: 'log',
+      text: `  3 of 5 cover(s) match this build, ${why}`,
+    });
+  });
+
+  it.each([
+    ['none came back as an image', answer(5, 5), '5 not served as an image'],
+    ['none is in the build', answer(0, 0), '5 not in the build'],
+    ['neither', answer(2, 2), '2 not served as an image, 3 not in the build'],
+  ])('warns that nothing was compared: %s', (_, covers, why) => {
     expect(syncCoverWords(covers, 5)).toEqual({
       level: 'warn',
-      text: `! ${why}, so this says nothing about the covers the site is serving`,
+      text: `! compared 0 of 5 cover(s): ${why}.\n  This says nothing about the covers the site is serving.`,
     });
   });
 
