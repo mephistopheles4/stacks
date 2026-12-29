@@ -52,23 +52,23 @@ const PROVIDER_NAMES: Readonly<Record<string, MetadataSource>> = {
   Apple: 'apple-books',
 };
 
+/** Throws on a name it does not know, since dropping one would shorten the order in silence. */
+function providersIn(text: string): readonly MetadataSource[] {
+  return text.split('→').map((part) => {
+    const name = part.replace(/`[^`]*`/g, '').trim();
+    const source = PROVIDER_NAMES[name];
+    if (source === undefined) throw new Error(`the document ranks an unknown provider: "${name}"`);
+    return source;
+  });
+}
+
 function documentedOrder(field: string): readonly MetadataSource[] | undefined {
   const row = new RegExp(`^\\| \`${field}\` \\| ([^|]+) \\|`, 'm').exec(DOCUMENT);
-  if (row?.[1] === undefined) return undefined;
-
-  return row[1]
-    .split('→')
-    .map((part) => part.replace(/`[^`]*`/g, '').trim())
-    .map((part) => PROVIDER_NAMES[part])
-    .filter((source): source is MetadataSource => source !== undefined);
+  return row?.[1] === undefined ? undefined : providersIn(row[1]);
 }
 
 function documentedDefaultOrder(): readonly MetadataSource[] {
-  const stated = /\*\*Default order — ([^*]+)\.\*\*/.exec(DOCUMENT)?.[1] ?? '';
-  return stated
-    .split('→')
-    .map((part) => PROVIDER_NAMES[part.trim()])
-    .filter((source): source is MetadataSource => source !== undefined);
+  return providersIn(/\*\*Default order — ([^*]+)\.\*\*/.exec(DOCUMENT)?.[1] ?? '');
 }
 
 /** The fields the default order decides, then the ones with a row of their own. */
@@ -108,11 +108,16 @@ describe('G31 — the precedence table ↔ the merge', () => {
       // Each pass drops the provider that won the one before.
       for (const [rank, winner] of order.entries()) {
         const records = order.slice(rank).map((source) => recordFrom(source, field));
-        const contributors = new Map(records.map((record) => [record.source, record]));
 
         // Every provider takes a turn as the primary, holding its own value: a
         // primary with nothing to lose cannot show that the order overrules it.
         for (const primary of records) {
+          // The primary goes in first, as in a lookup, so that the order the
+          // records arrive in is not the order the document ranks them in.
+          const contributors = new Map(
+            [primary, ...records].map((record) => [record.source, record]),
+          );
+
           expect(
             mergeFields(primary, contributors),
             `\`${field}\`: with ${primary.source} as the primary, the document ranks ${winner} ` +
