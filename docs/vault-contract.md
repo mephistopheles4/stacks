@@ -53,6 +53,8 @@ not to be a framework.
 
 **A book you are reading comes ahead of every other book**, numbered or not. `stacks order --renumber` numbers every shelved book, so a rule that only applied to unnumbered books would stop applying after one run and the next book you picked up would sort behind every pin. Pinned by `gates/shelf-order.test.ts`.
 
+**A public build numbers its own books**: `library.json` carries 1, 2, 3 without gaps, in the order the notes' numbers give, and two books with one number still share one. A local build carries the numbers as the notes hold them.
+
 ### `private`
 
 `private: true` keeps a book out of every public build. It still appears in a local build and on your own machine — private means "not published", not "hidden from you". **It is the only control**: a wishlist book not private publishes ([ADR-0170](adr/0170-private-is-the-only-control-on-a-wishlist-book.md)). ⚠️ **Marking a book private after it was published takes it off the next deployment only**: every earlier site Worker version and Pages deployment keeps its cover and held copy at its own address until it is taken down, and the Pages project's production deployment, frozen at the last Pages deploy, can only go with the project ([how to take one down](commands.md#pnpm-deploysite--published-thoughts-and-taking-them-back)).
