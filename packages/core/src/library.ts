@@ -34,6 +34,10 @@ export interface LibraryBook {
   /** The formats owned, when the note lists them. The held book's page names them. */
   readonly formats?: readonly Format[];
   readonly faceOut?: boolean;
+  /**
+   * Its place among the numbered books, lowest first. A local build carries the
+   * note's own number; a public one counts from 1 without gaps.
+   */
   readonly shelfOrder?: number;
   /** Held back from public builds. Only ever present in a local one. */
   readonly private?: boolean;
@@ -118,7 +122,8 @@ export function buildLibrary(
 ): Library {
   const isPublic = options.isPublic ?? false;
   const notesWrittenFor = options.notesWrittenFor ?? new Set<string>();
-  const books = records.map((record) =>
+  const shelved = isPublic ? withDenseShelfOrder(records) : records;
+  const books = shelved.map((record) =>
     toLibraryBook(record, isPublic, notesWrittenFor.has(record.sourcePath)),
   );
 
@@ -128,6 +133,22 @@ export function buildLibrary(
     bookCount: books.length,
     books: [...books].sort(byFinishedThenTitle),
   };
+}
+
+/**
+ * The same books numbered 1, 2, 3 in the order their own numbers give, so a
+ * public shelf is numbered by the books on it alone. Equal numbers stay equal
+ * and an unnumbered book stays unnumbered, so `compareShelfPosition` sorts them
+ * as before.
+ */
+function withDenseShelfOrder(records: readonly BookRecord[]): readonly BookRecord[] {
+  const numbers = new Set(records.flatMap((record) => record.shelfOrder ?? []));
+  const places = [...numbers].sort((a, b) => a - b);
+  return records.map((record) =>
+    record.shelfOrder === undefined
+      ? record
+      : { ...record, shelfOrder: places.indexOf(record.shelfOrder) + 1 },
+  );
 }
 
 function toLibraryBook(

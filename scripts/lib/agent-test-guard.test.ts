@@ -408,7 +408,7 @@ describe('C11: a full mutation run is refused, always', () => {
       'no fallback',
       '--mutate',
       'artifacts/stryker/scoped/',
-      'metrics.yml',
+      '`gh run list --workflow metrics.yml --event schedule`',
       'mutation-report-',
       'owner',
     ]) {

@@ -77,6 +77,23 @@ describe('publish', () => {
     expect(json).not.toContain('.md');
   });
 
+  it('numbers the books it publishes from 1 without gaps', async () => {
+    const books = (await vault.listBooks()).map((book, at) => ({
+      ...book,
+      shelfOrder: (at + 1) * 10,
+      // The third is held back, whatever its note says.
+      ...(at === 2 ? { private: true } : {}),
+    }));
+    const { libraryPath } = await publish(books, vault, out, { isPublic: true });
+
+    const written = JSON.parse(await readFile(libraryPath, 'utf8')) as {
+      books: { shelfOrder: number }[];
+    };
+    const numbers = written.books.map((book) => book.shelfOrder).toSorted((a, b) => a - b);
+    expect(numbers.length).toBeGreaterThan(3);
+    expect(numbers).toEqual(numbers.map((_, at) => at + 1));
+  });
+
   it('measures each cover so the shelf knows the book is not one shape', async () => {
     const books = await vault.listBooks();
     const result = await publish(books, vault, out, { isPublic: true });
