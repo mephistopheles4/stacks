@@ -300,7 +300,13 @@ describe('readRoomData refuses a room that is missing what the page needs', () =
 
   it.each([0, -40, 180, '47'])('with a lens of %j degrees, which no camera has', (fov) => {
     const bad = empties.map((e) =>
-      e.name === 'view_open' ? { ...e, userData: { ...e.userData, fov } } : e,
+      e.name === 'view_open'
+        ? // no narrow lens: its own check would refuse 180 first
+          {
+            ...e,
+            userData: { ...e.userData, fov, narrow_fov: undefined, narrow_target: undefined },
+          }
+        : e,
     );
     expect(() => readRoomData(bad)).toThrow('fov');
   });
@@ -558,6 +564,8 @@ describe('frameRoom', () => {
 
     it('never opens it in a room that names none', () => {
       expect(frameRoom(0.46, view, box).fov).toBe(FOV);
+      // framed wider than its own stand shows, by as little as a rounding
+      expect(frameRoom(0.46, { ...view, span: 30 }, box).fov).toBe(FOV);
     });
   });
 

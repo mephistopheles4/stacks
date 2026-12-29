@@ -22,6 +22,7 @@ const SHARES = {
 };
 
 let canvas: HTMLCanvasElement;
+let camera: THREE.PerspectiveCamera;
 let room: THREE.Group;
 let globe: RoomGlobe;
 let dress: ReturnType<typeof vi.fn<RoomLights['dress']>>;
@@ -62,6 +63,27 @@ function drag(from: number, y = MIDDLE): void {
   send('pointerup', from + 40, 1, y);
 }
 
+function mount(shares: Parameters<typeof mountRoomGlobe>[1]['shares']): RoomGlobe {
+  return mountRoomGlobe(
+    {
+      group: room,
+      scene: room,
+      sheet: 'room_scans',
+      lights: { dress },
+      camera,
+      canvas,
+      free: () => isFree,
+      still: () => isStill,
+    },
+    {
+      ball: { centre: [0, 0, 0], radius: 1, axis: [0, 1, 0], zero: [0, 0, 1], stored: 0.4 },
+      colour: new THREE.Texture(),
+      light: new THREE.Texture(),
+      shares,
+    },
+  );
+}
+
 beforeEach(() => {
   now = 1000;
   isFree = true;
@@ -80,30 +102,13 @@ beforeEach(() => {
       heard.push(`${type} ${String((event as PointerEvent).pointerId)}`);
     });
   }
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
   camera.position.set(0, 0, 6);
   camera.updateMatrixWorld();
   room = new THREE.Group();
   room.add(sheet());
   dress = vi.fn<RoomLights['dress']>();
-  globe = mountRoomGlobe(
-    {
-      group: room,
-      scene: room,
-      sheet: 'room_scans',
-      lights: { dress },
-      camera,
-      canvas,
-      free: () => isFree,
-      still: () => isStill,
-    },
-    {
-      ball: { centre: [0, 0, 0], radius: 1, axis: [0, 1, 0], zero: [0, 0, 1], stored: 0.4 },
-      colour: new THREE.Texture(),
-      light: new THREE.Texture(),
-      shares: SHARES,
-    },
-  );
+  globe = mount(SHARES);
   room.updateMatrixWorld(true);
 });
 
@@ -131,9 +136,42 @@ describe('the light on the globe', () => {
     globe.dispose?.();
     expect(freed).toEqual(['rest', 'desk', 'night']);
   });
+
+  it('lets go of them in a room that has no night light', () => {
+    globe.dispose?.();
+    room.clear();
+    room.add(sheet());
+    const rest = new THREE.Texture();
+    const freed = vi.fn();
+    rest.addEventListener('dispose', freed);
+    mount({ rest, shares: {} }).dispose?.();
+    expect(freed).toHaveBeenCalledOnce();
+  });
 });
 
 describe('the globe’s pictures', () => {
+  it.each([true, false])(
+    'wrap round the ball in true colours, with a night light: %s',
+    async (night) => {
+      vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
+      const come: THREE.Texture[] = [];
+      const load = vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation(() => {
+        const texture = new THREE.Texture<HTMLImageElement>();
+        come.push(texture);
+        return Promise.resolve(texture);
+      });
+      const { shares } = await loadGlobe('/g/', { shares: ['a'], night });
+      load.mockRestore();
+      vi.unstubAllGlobals();
+      expect(shares.night !== undefined).toBe(night);
+      expect(come).toHaveLength(night ? 5 : 4);
+      // a spin slides the picture along its width: one that did not wrap would smear
+      for (const { wrapS, colorSpace } of come) {
+        expect([wrapS, colorSpace]).toEqual([THREE.RepeatWrapping, THREE.SRGBColorSpace]);
+      }
+    },
+  );
+
   it('come back as what each switch gives, what stays, and the night light at its own strength', async () => {
     vi.stubGlobal('fetch', () =>
       Promise.resolve({ ok: true, json: () => Promise.resolve({ night: 3 }) }),

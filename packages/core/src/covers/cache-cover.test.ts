@@ -24,6 +24,20 @@ import { cacheCover } from './cache-cover.ts';
  * No test makes a live call: `fetch` is stubbed throughout.
  */
 
+/** A disk with no room left: a new file is made, and nothing can be put in it. */
+const disk = vi.hoisted(() => ({ full: false, tries: 0 }));
+vi.mock('node:fs/promises', async (importActual) => {
+  const actual = await importActual<typeof import('node:fs/promises')>();
+  const write: typeof actual.writeFile = async (file, data, options) => {
+    if (!disk.full) return actual.writeFile(file, data, options);
+    disk.tries += 1;
+    // the third try makes no file, so code that goes on to the next name ends here
+    if (disk.tries < 3) await actual.writeFile(file, '');
+    throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
+  };
+  return { ...actual, writeFile: write };
+});
+
 const SPREAD = 'https://books.google.com/jacket-spread.jpg';
 const COVER = 'https://covers.openlibrary.org/b/id/1-L.jpg';
 const DEAD = 'https://books.google.com/gone.jpg';
@@ -228,6 +242,17 @@ describe('cacheCover', () => {
       vi.spyOn(vault, 'coverDir').mockReturnValue(join(inTheWay, 'covers'));
 
       expect(await cacheCover([COVER], 'The Tidal Engine', vault)).toBeUndefined();
+    });
+
+    it('is given up on a full disk, and tried under no other name', async () => {
+      serve({ [COVER]: await coverShaped() });
+      Object.assign(disk, { full: true, tries: 0 });
+      try {
+        expect(await cacheCover([COVER], 'The Tidal Engine', vault)).toBeUndefined();
+      } finally {
+        disk.full = false;
+      }
+      expect(disk.tries).toBe(1);
     });
 
     it('is used again when the same picture comes back', async () => {
