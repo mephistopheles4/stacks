@@ -352,9 +352,10 @@ trustPolicy: no-downgrade
 # here. Caret, for the nanoid block's. Remove each when its consumers' own
 # floors reach the fixed version and the lockfile carries it unaided.
 #
-# `ws` 8 is held at `^8.23.0` the same way. It arrives through `miniflare`, which
-# pins it exactly above the floor, and `happy-dom`, which declares `^8.21.0`.
-# Remove it when `happy-dom`'s own floor reaches 8.23.0.
+# `ws` 8 is held at `^8.23.4`, scoped and with a caret like the entries above. It
+# arrives through `miniflare` and `@cloudflare/vite-plugin`, which both pin
+# 8.23.1 exactly, and `happy-dom`, which declares `^8.21.0`. Remove it when all
+# three reach 8.23.4 on their own.
 
 # GHSA-238p-pmpm-9mq7, low: `katex` below 0.18.2 lets an existing prototype
 # pollution bypass its trust restrictions. It arrives only through
@@ -412,7 +413,7 @@ overrides:
   'zod@4': '^4.6.6'
   'undici@7': '^7.30.1'
   'undici@8': '^8.12.2'
-  'ws@8': '^8.23.0'
+  'ws@8': '^8.23.4'
   'css-what@7': '^8.1.0'
   'semver@7': '^7.8.6'
   'semver@6': '^6.3.2'
