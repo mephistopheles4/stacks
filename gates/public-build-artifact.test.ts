@@ -1038,6 +1038,12 @@ describe('G20 — every rule goes red', () => {
       `an aside\n${String.fromCodePoint(0x200b)}##`,
       'a line that may read as a heading',
     ],
+    // One hash, not two: `##` is refused whatever follows it.
+    [
+      'one bare hash behind a zero-width space',
+      `an aside\n${String.fromCodePoint(0x200b)}#`,
+      'a line that may read as a heading',
+    ],
     [
       'a setext underline carrying a no-break space',
       `an aside\n---${String.fromCodePoint(0xa0)}`,
