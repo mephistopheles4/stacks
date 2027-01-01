@@ -2057,8 +2057,8 @@ function disposeOwnGeometry(mesh: THREE.Mesh): void {
  * hardback's case is cloth, in a colour of its own, with a printed paper jacket
  * wrapped round it (`book-jacket.ts`).
  *
- * The cover and the spine are separate planes floating a hair above their
- * boards rather than faces of them. A `BoxGeometry` renders one draw call per
+ * The cover and the spine are separate planes laid on their boards, or on
+ * the jacket, rather than faces of them. A `BoxGeometry` renders one draw call per
  * face group, so six faces of one box and six single-material meshes cost the
  * same; planes just let each printed face be exactly the size of its artwork.
  *
@@ -2114,7 +2114,7 @@ export function buildBook(
    * against its +2 shared and +0.667 MiB.
    *
    * So this is more visible than the layer it replaces, not a compromise version
-   * of it. What was a flat `0.62` on every spine is now cloth against card.
+   * of it. What was a flat `0.62` on every spine is now a number for each binding.
    */
   const spine = new THREE.MeshStandardMaterial({
     color: spineTexture === undefined ? new THREE.Color(entry.colour) : new THREE.Color(0xffffff),
@@ -2408,8 +2408,9 @@ export function buildBook(
    * oversight.** #66 measured this cap slower in 7 of 7 paired passes and found
    * the triangles innocent — 128× them is indistinguishable from the rig's floor
    * — while *one shared material* came back indistinguishable from having no cap
-   * at all. Sharing is not available here: the covering takes the book's own
-   * colour, and 20 caps in one colour is the wrong picture. An `InstancedMesh`
+   * at all. One material for every cap is the wrong picture, because each takes its
+   * own book's cloth. One for each cloth in `cloth.ts` is possible, and nobody has
+   * measured it. An `InstancedMesh`
    * with per-instance colour would share the material *and* collapse 20 draws to
    * 1, and neither #56 nor #66 rendered it. That is where to go if this ever
    * costs enough to matter.

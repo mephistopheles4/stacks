@@ -62,15 +62,15 @@ export function toneOfHex(hex: string): Tone | undefined {
   return toneOf(Number.parseInt(r, 16), Number.parseInt(g, 16), Number.parseInt(b, 16));
 }
 
-/** Whether this colour has no hue worth comparing. Unknown counts as grey. */
-export function isGrey(tone: Tone | undefined): boolean {
-  return tone === undefined || tone.chroma < GREY_CHROMA;
+/** Whether this colour has no hue worth comparing. */
+export function isGrey(tone: Tone): boolean {
+  return tone.chroma < GREY_CHROMA;
 }
 
 /** The cloth for a hue, beside a spine of this tone. */
 export function clothForHue(hue: number, spine: Tone | undefined): string {
   const pale = spine !== undefined && spine.lightness < DARK_SPINE;
-  const row = CLOTHS.findLast(([from]) => hue >= from) ?? CLOTHS[0]!;
+  const row = CLOTHS.findLast(([from]) => hue >= from)!;
   return pale ? row[2] : row[1];
 }
 

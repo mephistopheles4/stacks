@@ -37,17 +37,22 @@ describe('clothColour', () => {
   const YELLOW = '#e0b020';
   const MUSTARD = '#a07a2c';
 
-  it('takes a second colour that fills a tenth of the cover', async () => {
-    expect(await clothColour(await drawn(BLUE, [0.1, YELLOW]), BLUE)).toBe(MUSTARD);
+  // In rows of the 96 the cover is sampled at. The blur at a band's edge costs it
+  // one, so six count as five, which is 5.2%, and five count as four, 4.2%.
+  it('takes a second colour that fills just over 5% of the cover', async () => {
+    expect(await clothColour(await drawn(BLUE, [6 / 96, YELLOW]), BLUE)).toBe(MUSTARD);
   });
 
-  it('passes over a yellow patch of 3%', async () => {
-    expect(await clothColour(await drawn(BLUE, [0.03, YELLOW]), BLUE)).toBeUndefined();
+  it('passes over a yellow patch of just under 5%', async () => {
+    expect(await clothColour(await drawn(BLUE, [5 / 96, YELLOW]), BLUE)).toBeUndefined();
   });
 
-  it('takes the heavier of two second colours', async () => {
-    const path = await drawn(BLUE, [0.1, YELLOW], [0.25, '#c02020']);
-    expect(await clothColour(path, BLUE)).toBe('#7d2330');
+  it('takes the heavier of two second colours, whichever it is', async () => {
+    const RED = '#c02020';
+    const redder = await drawn(BLUE, [0.1, YELLOW], [0.25, RED]);
+    expect(await clothColour(redder, BLUE)).toBe('#7d2330');
+    const yellower = await drawn(BLUE, [0.25, YELLOW], [0.1, RED]);
+    expect(await clothColour(yellower, BLUE)).toBe(MUSTARD);
   });
 
   it('never takes the colour of the spine, across the red end of the circle too', async () => {
@@ -65,8 +70,8 @@ describe('clothColour', () => {
     expect(await clothColour(await drawn('#0a1a40', [0.1, YELLOW]), '#0a1a40')).toBe('#c9a24d');
   });
 
-  it('gives nothing for a grey cover', async () => {
-    expect(await clothColour(await drawn('#808080', [0.3, '#202020']), '#808080')).toBeUndefined();
+  it('gives nothing for a cover in greys and off-white', async () => {
+    expect(await clothColour(await drawn('#e8e0d0', [0.3, '#202020']), '#808080')).toBeUndefined();
   });
 
   it('gives nothing for a file that is not a picture, or is not there', async () => {

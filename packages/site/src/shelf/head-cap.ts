@@ -11,8 +11,8 @@ import { sharedCache } from './shared-cache.ts';
  * `(thickness, height, board)` smears, because those axes differ by two orders
  * of magnitude.
  *
- * So it is real geometry, and what makes that affordable is that it is scaled
- * **uniformly by thickness**. One shared arc is then the right shape on every
+ * So it is real geometry, and what makes that affordable is that its roll is
+ * scaled **by thickness, up and back alike**. One shared arc is then the right shape on every
  * book, and the roll stays the same fraction of the spine it rolls over, which
  * is what a real cap does.
  *
@@ -79,8 +79,9 @@ const built = new Set<THREE.BufferGeometry>();
  * numbers in one geometry. A caller who scales uniformly by the *roll* gets a
  * narrow tab centred on the head rather than a covering, and every counter stays
  * green because the draw calls and the triangles are identical either way. The
- * uniform scale is by **thickness**, and it is uniform precisely because the roll
- * is already in here.
+ * scale is by **thickness**, and the same up and back, precisely because the roll
+ * is already in here. Across, it is the case's own width, which a jacket makes a
+ * little less.
  */
 export function headCapGeometry(roll: number): THREE.BufferGeometry | undefined {
   const geometry = CAPS.get(roll.toFixed(4), () => {

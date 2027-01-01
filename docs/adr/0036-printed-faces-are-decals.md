@@ -25,7 +25,8 @@ is where it was noticed, not where it is.
 
 ## Decision
 
-The printed planes sit **exactly on** the case — `x = thickness / 2`,
+The printed planes sit **exactly on** the book's outside — a paperback's case, or the
+paper jacket over a hardback's ([ADR-0008](./0008-book-geometry.md)) — `x = thickness / 2`,
 `z = depth / 2` — and their materials carry
 
 ```ts
@@ -40,14 +41,14 @@ grows at exactly the grazing angles where the hairline showed; `units` is the
 spec's minimum resolvable step, doubled for margin on the hardware this project
 has history with.
 
-The head cap moved with them, to `z = depth / 2`. It is real volume rather than
-a decal and takes no offset of its own, but its foot has to land *on* the
-printed spine's top edge — a cap left at `+ SKIN` would be a lip across the
-whole head.
+The head cap is real volume rather than a decal and takes no offset of its own. It
+rolls over the cloth case, so its foot lands on the case's spine, one sheet of
+paper behind the printed one. That step is the jacket's top edge and is meant to
+show. A cap in front of the printed spine would be a lip across the whole head.
 
 ## Consequences
 
-No printed face stands outside its case.
+No printed face stands off the surface it lies on.
 
 ⚠️ **Anything laid over a printed face must carry the same offset**, through
 `onPrintedFace` in `cover-shade.ts`. The face's bias grows with its slope and a
@@ -82,3 +83,4 @@ bias in depth, not in space.
 ## How this was decided
 
 - **2026-12-28** — **The rule for overlays is stated here**, and the measurement by the retired `smoke:render` went (STACKS-67).
+- **2026-12-31** — **A hardback's faces lie on its jacket, and its head cap a sheet behind them**, now that the case is cloth with the jacket over it (STACKS-71).

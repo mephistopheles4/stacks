@@ -21,3 +21,5 @@ The companion rule is no logic in `.astro` files. Every mutation scope and every
 - **2026-08-23** — **`.astro` frontmatter is typechecked inside `pnpm build`** (G50), so the entry on `astro check` above no longer describes the files. The rule stayed and its reason changed, from *untypechecked* to *counted by nothing*.
 
 - **2026-12-28** — **The page says only what holds now** (STACKS-67): the second subpath is named, and the note about TypeScript 6 and `@astrojs/check`, both gone, is cut.
+
+- **2026-12-31** — **The third subpath is named**, `@stacks/core/cloth`: the build and the site both pick a hardback's cloth from one table (STACKS-71).

@@ -238,8 +238,8 @@ function toShelfBook(book: LibraryBook, settings: BooksSettings): ShelfBook {
     height,
     binding,
     colour,
-    // No `clothColor` means no cover, a cover with no second colour, or a
-    // `library.json` built before the key existed.
+    // No `clothColor` means the build found no second colour, or never looked:
+    // a plain `stacks build` does not.
     cloth: book.clothColor ?? fallbackCloth(colour),
     faceOut,
     coverWidth,

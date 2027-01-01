@@ -568,7 +568,7 @@ const ROWS: readonly RowDef[] = [
       ),
       slider(
         BOOKS,
-        `${binding} cloth`,
+        `${binding} spine`,
         'rebuild',
         0,
         1,

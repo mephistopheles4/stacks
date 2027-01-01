@@ -1,6 +1,6 @@
 # A hardback's cloth colour is worked out at build time, and never stored in a note
 
-A hardback is drawn as a cloth case with its paper jacket on. We hold only the front cover, which is the jacket, so the cloth under it has no source: it has to be made up. `publish()` makes it up from the cover it staged, as the cover's second colour matched to one of a fixed table of cloths, and writes it to `library.json` as `clothColor`, a derived key like `coverAspect`. A cover with no second colour gets no key, and the shelf picks a cloth from the book's own colour.
+A hardback is drawn as a cloth case with its paper jacket on. We hold only the front cover, which is printed on the jacket, so the cloth under it has no source: it has to be made up. `publish()` makes it up from the cover it staged, as the cover's second colour matched to one of a fixed table of cloths, and writes it to `library.json` as `clothColor`, a derived key like `coverAspect`. A cover with no second colour gets no key, and the shelf picks a cloth from the book's own colour.
 
 **A colour typed into the note was left out.** It would be a new frontmatter key for the owner to fill in for every hardback, for a strip a few pixels high, and a colour the program had written there would read as something the owner had said about their book. Derived, it can be changed for the whole shelf by editing one table and building again. The cost is that one book's cloth cannot be corrected by hand. A typed key that wins over the derived one can still be added later, without undoing this.
 

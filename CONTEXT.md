@@ -257,8 +257,9 @@ board. A paperback has none.
 
 **Cloth**:
 What a hardback's case is covered in, seen at the foot and in the rolled top of the
-spine, where the **jacket** stops. Its colour is made up at build time and is never in
-a note ([ADR-0299](docs/adr/0299-a-hardbacks-cloth-is-worked-out-at-build-time.md)).
+spine, where the **jacket** stops. Its colour is picked from the cover at build time, or by
+the shelf from the book's own colour when the cover gives none, and is never in a
+note ([ADR-0299](docs/adr/0299-a-hardbacks-cloth-is-worked-out-at-build-time.md)).
 *Avoid*: binding (that is hardback or paperback), fabric.
 
 ### Picking a book up

@@ -94,8 +94,9 @@ const NOT_PUBLIC: readonly (keyof BookRecord)[] = ['sourcePath'];
  * duplication is what makes the dangerous edit expensive: adding a key that
  * should never ship is a one-line diff that reads like documentation, and with
  * one shared list it would clear this gate and the deploy pre-flight together.
- * Drift between the copies fails loudly and in the safe direction — this goes
- * red, or the deploy refuses — so move one and move the other.
+ * So move one and move the other. A name missing there fails G20 or the deploy.
+ * A name missing here goes red only if `buildLibrary` itself produces the key: one
+ * that `publish()` adds can go missing from this list and no test notices.
  *
  * Typed against `LibraryBook` rather than left as bare strings, because that is
  * the half of the drift a reader cannot see: a renamed field leaves a stale

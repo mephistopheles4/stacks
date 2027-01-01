@@ -12,10 +12,11 @@ import sharp from './sharp.ts';
 const SAMPLE_WIDTH = 64;
 const SAMPLE_HEIGHT = 96;
 
-/** A pixel under this chroma, or outside these lightnesses, is paper, ink or grey. */
+/**
+ * A pixel under this chroma is paper, ink or grey. It needs no limit on lightness
+ * beside it: nothing darker than 0.09 or lighter than 0.91 can have this much.
+ */
 const MIN_CHROMA = 0.18;
-const MIN_LIGHTNESS = 0.08;
-const MAX_LIGHTNESS = 0.94;
 
 const HUE_BINS = 24;
 
@@ -66,8 +67,8 @@ function hueBins(data: Buffer, stride: number): readonly HueBin[] {
     weightedHue: 0,
   }));
   for (let i = 0; i + 2 < data.length; i += stride) {
-    const { hue, chroma, lightness } = toneOf(data[i]!, data[i + 1]!, data[i + 2]!);
-    if (chroma < MIN_CHROMA || lightness < MIN_LIGHTNESS || lightness > MAX_LIGHTNESS) continue;
+    const { hue, chroma } = toneOf(data[i]!, data[i + 1]!, data[i + 2]!);
+    if (chroma < MIN_CHROMA) continue;
     const bin = bins[Math.floor(hue * HUE_BINS)]!;
     bin.pixels += 1;
     bin.weight += chroma;

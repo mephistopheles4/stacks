@@ -53,6 +53,7 @@ export function bookJacket(
   if (entry.binding !== 'hardback') return undefined;
 
   const { board, cap, frontDepth } = bookCase(entry, depth, headCap);
+  // Capitals are the book's outside; small letters are the case, one sheet in.
   const X = entry.thickness / 2;
   const Z = depth / 2;
   const x = X - JACKET;
