@@ -114,3 +114,32 @@ it('writes a record on a clean run on main, and none on a refusal', () => {
     expect(files(directory)).toEqual([]);
   }
 });
+
+it('turns a usable journal into a report to carry on from, and an unusable one into no file', () => {
+  const resume = (name: string, text: string) => {
+    const journal = join(root, `${name}.jsonl`);
+    const report = join(root, name, 'resume.json');
+    writeFileSync(journal, text);
+    const result = spawnSync(
+      process.execPath,
+      ['--import', TSX, SCRIPT, '--resume-from', journal, '--resume-write', report],
+      { encoding: 'utf8', timeout: 120_000 },
+    );
+    return { status: result.status, out: result.stdout, report };
+  };
+  const line = JSON.stringify({
+    file: 'scripts/mutation-scopes.ts',
+    mutant: { id: '1', status: 'Survived' },
+  });
+
+  const usable = resume('usable', `{"tests":[]}\n${line}\n${line.slice(0, 20)}`);
+  expect(usable).toMatchObject({ status: 0 });
+  expect(usable.out).toContain('carrying on from 1 results; 1 unusable line(s)');
+  expect(readFileSync(usable.report, 'utf8')).toContain('"status":"Survived"');
+
+  // No file is what makes Stryker test everything; an empty one would fail it.
+  const unusable = resume('unusable', line);
+  expect(unusable).toMatchObject({ status: 0 });
+  expect(unusable.out).toContain('every mutant will be tested');
+  expect(files(join(root, 'unusable'))).toEqual([]);
+});

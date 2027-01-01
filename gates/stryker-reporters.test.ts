@@ -34,14 +34,19 @@
  *
  * ## What it asserts, and the limit
  *
- * Two clauses, because the option is worth nothing in a file Stryker does not
- * load:
+ * Three clauses. The first is there because the option is worth nothing in a
+ * file Stryker does not load:
  *
  * 1. `stryker.config.mjs` still points `vitest.configFile` at
  *    `vitest.stryker.config.ts` — the wiring, on G39's idiom (*what the gate
  *    asserts is that the script agrees with the judgement today*).
  * 2. That config declares a **non-empty** `test.reporters`, which is exactly
  *    the condition under which Vitest's `GITHUB_ACTIONS` branch cannot append.
+ *
+ * 3. The nightly's `--reporters` is Stryker's own list plus `journal`. The flag
+ *    **replaces** the config's list, so a reporter added to the config alone
+ *    would never run at night, and one dropped from the flag would cost the
+ *    report (ADR-0306).
  *
  * ⚠️ **It proves the condition, never Vitest's honouring of it.** The append is
  * third-party behaviour in a released package and a version bump could move it;
@@ -59,7 +64,7 @@
 import { describe, expect, it } from 'vitest';
 import strykerConfig from '../stryker.config.mjs';
 import strykerVitestConfig from '../vitest.stryker.config.ts';
-import { expectFound } from './repo.ts';
+import { expectFound, readRepoFile } from './repo.ts';
 
 /** The config file Stryker's Vitest runner is told to load. */
 const STRYKER_VITEST_CONFIG = 'vitest.stryker.config.ts';
@@ -88,5 +93,15 @@ describe('G44 — the mutation run declares its reporters', () => {
       `reporters declared in ${STRYKER_VITEST_CONFIG} — an empty or absent list is what ` +
         'lets Vitest add `github-actions`, whose job summary appends once per mutant',
     );
+  });
+});
+
+describe('G44 — the nightly keeps the reporters the config names', () => {
+  it('passes the config list plus the journal, everywhere it passes one', () => {
+    const lists = [...readRepoFile('.github/workflows/metrics.yml').matchAll(/--reporters (\S+)/g)];
+    expectFound(lists, 'a `--reporters` flag in metrics.yml');
+    for (const [, list] of lists) {
+      expect(list?.split(',')).toEqual([...strykerConfig.reporters, 'journal']);
+    }
   });
 });

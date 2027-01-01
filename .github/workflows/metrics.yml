@@ -277,13 +277,21 @@ jobs:
     timeout-minutes: 360
     permissions:
       contents: write
+    # What `finish` needs from a night that was cut off (ADR-0306).
+    outputs:
+      cut: ${{ steps.mutation.outputs.cut }}
+      mutation-seconds: ${{ steps.mutation.outputs.seconds }}
+      suite-seconds: ${{ steps.suite.outputs.seconds }}
+      suite-status: ${{ steps.suite.outputs.status }}
 
+    # `&name` marks a step that the `finish` job below runs too, as `*name`: one copy of each.
     steps:
       # The credential is *used*: this job runs `pnpm metrics:commit`, which pushes
       # the run's record to the orphan `metrics` branch under `contents: write`.
       # `persist-credentials: false` — right on every checkout in `gates.yml`, none of
       # which pushes — would break the write half of the trend layer here.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Depth 1 here and the history of this one ref in the next step, and not
           # `fetch-depth: 0`: that fetches every branch and tag, and the `survivors`
@@ -300,22 +308,27 @@ jobs:
       # `--no-tags`, so no other branch comes with it; the emitter reads the
       # `metrics` branch by its own anonymous fetch, and the record step fetches
       # `survivors` at depth 1 itself.
-      - name: fetch the history of this ref only
+      - &history
+        name: fetch the history of this ref only
         env:
           REF: ${{ github.ref }}
         run: git fetch --no-tags --unshallow origin "$REF"
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - &install
+        run: pnpm install --frozen-lockfile
 
       # The same commit can take 1.65 times as long from one night to the next, and no
       # log said which machine it had. Reading it must never cost a night, so it exits 0.
-      - name: name the processor
+      - &processor
+        name: name the processor
         run: |
           echo "processor: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs)" || true
           echo "cores: $(nproc)" || true
@@ -330,18 +343,57 @@ jobs:
           echo "seconds=$((SECONDS - start))" >> "$GITHUB_OUTPUT"
           echo "status=$status" >> "$GITHUB_OUTPUT"
 
-      - name: time the mutation run
+      # ⚠️ **Stopped here at 5 h 30, before GitHub stops the whole job at 6 h**, which
+      # keeps nothing: Stryker writes its report after the last mutant. The journal
+      # holds every result so far, and `finish` carries on from it. Exit 124 is
+      # `timeout`'s own, and 137 is a run that had to be killed.
+      #
+      # ⚠️ The journal is named here and not in `stryker.config.mjs`, where it would
+      # move `configHash`. `--reporters` replaces the config's list, so it repeats
+      # it; `gates/stryker-reporters.test.ts` holds the two together.
+      #
+      # `RESUME` and `EARLIER_SECONDS` are set by `finish` alone. `$RESUME` is two
+      # flags, so it is unquoted on purpose.
+      - &mutation
+        name: time the mutation run
         id: mutation
         run: |
           set +e
           start=$SECONDS
-          pnpm mutation:run
+          timeout --kill-after=60 330m pnpm mutation:run \
+            --appendPlugins ./stryker.journal.mjs \
+            --reporters progress,clear-text,html,json,journal \
+            $RESUME
           status=$?
-          echo "seconds=$((SECONDS - start))" >> "$GITHUB_OUTPUT"
+          cut=false
+          if [ "$status" = "124" ] || [ "$status" = "137" ]; then cut=true; fi
+          echo "mutation run: status $status, cut off: $cut"
+          echo "seconds=$((SECONDS - start + ${EARLIER_SECONDS:-0}))" >> "$GITHUB_OUTPUT"
           echo "status=$status" >> "$GITHUB_OUTPUT"
+          echo "cut=$cut" >> "$GITHUB_OUTPUT"
 
-      - name: emit
+      # `error`: a run with no journal after 5 h 30 never got past its first test
+      # run, so there is nothing to carry on and the night is red.
+      - name: keep the journal of a run that was cut off
+        if: steps.mutation.outputs.cut == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-journal-${{ github.run_id }}
+          path: artifacts/stryker/current/journal.jsonl
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: say that the run was cut off
+        if: steps.mutation.outputs.cut == 'true'
+        run: echo "The mutation run was stopped at its time limit. The finish job carries it on and writes tonight's record." >> "$GITHUB_STEP_SUMMARY"
+
+      # ⚠️ Every step from here on skips a cut-off run: its record is written once,
+      # by `finish`, when the result is whole.
+
+      - &emit
+        name: emit
         id: emit
+        if: steps.mutation.outputs.cut != 'true'
         run: |
           set +e
           FAILED=""
@@ -360,7 +412,9 @@ jobs:
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           echo "status=$?" >> "$GITHUB_OUTPUT"
 
-      - name: commit the record
+      - &commit
+        name: commit the record
+        if: steps.mutation.outputs.cut != 'true'
         run: pnpm metrics:commit
 
       # The per-mutant detail behind the ten scores. The runner is torn down at
@@ -373,11 +427,12 @@ jobs:
       # carry no `always()`, so an upload that errored ahead of them — the
       # artifact service down, which `if-no-files-found` does not cover — would
       # skip the night's record, and a gap reads as a dead pipe.
-      - name: upload the mutation report
+      - &report
+        name: upload the mutation report
         id: report
         # `always()`: a failed or partial night is exactly when "why did this
         # move" matters most, and a later step failing must not skip the upload.
-        if: always()
+        if: always() && steps.mutation.outputs.cut != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           # The run id, so two nights' downloads never collide on disk.
@@ -398,8 +453,9 @@ jobs:
       # fails the job — a score is a trend, and the final step below is what
       # fails a bad night. The values travel through `env:` rather than being
       # templated into the script, which is zizmor's template-injection rule.
-      - name: write the mutation report to the job summary
-        if: always()
+      - &summary
+        name: write the mutation report to the job summary
+        if: always() && steps.mutation.outputs.cut != 'true'
         env:
           MUTATION_STATUS: ${{ steps.mutation.outputs.status }}
           ARTIFACT_URL: ${{ steps.report.outputs.artifact-url }}
@@ -442,8 +498,9 @@ jobs:
       # record, fetch the tip and commit, then render the line from both records and
       # the commit's exit status. `pnpm exec tsx`, not a `pnpm` script, so the
       # Commands list in AGENTS.md does not move; the values travel through `env:`.
-      - name: record the survivors
-        if: always()
+      - &survivors
+        name: record the survivors
+        if: always() && steps.mutation.outputs.cut != 'true'
         env:
           MUTATION_STATUS: ${{ steps.mutation.outputs.status }}
           REF: ${{ github.ref }}
@@ -481,9 +538,77 @@ jobs:
           fi
           exit 0
 
-      - name: fail if the run did not compute what it declared
+      - &verdict
+        name: fail if the run did not compute what it declared
+        if: steps.mutation.outputs.cut != 'true'
         run: |
           echo "suite: ${{ steps.suite.outputs.status }}   mutation: ${{ steps.mutation.outputs.status }}   emit: ${{ steps.emit.outputs.status }}"
           test "${{ steps.suite.outputs.status }}" = "0"
           test "${{ steps.mutation.outputs.status }}" = "0"
           test "${{ steps.emit.outputs.status }}" = "0"
+
+  # Carries on a nightly that was cut off, on the same commit, and writes the
+  # night's one record (ADR-0306). It runs after `nightly`, never beside it, and is
+  # skipped on every night that finishes.
+  #
+  # ⚠️ **The one place a score is built from reused results.** Reuse is wrong when
+  # code changed in between; here the commit, the lockfile and the night are the
+  # same. The journal comes from this run alone: by name, with no `run-id`.
+  finish:
+    needs: nightly
+    if: needs.nightly.outputs.cut == 'true'
+    name: finish
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: write
+    env:
+      EARLIER_SECONDS: ${{ needs.nightly.outputs.mutation-seconds }}
+      RESUME: --incremental --incrementalFile artifacts/stryker/resume.json
+
+    steps:
+      - *checkout
+      - *history
+      - *pnpm
+      - *node
+      - *install
+      - *processor
+
+      # The suite was timed once tonight, by `nightly`. Same step id, so the steps
+      # below read it as they do there.
+      - name: take over the suite's result
+        id: suite
+        env:
+          SUITE_SECONDS: ${{ needs.nightly.outputs.suite-seconds }}
+          SUITE_STATUS: ${{ needs.nightly.outputs.suite-status }}
+        run: |
+          echo "seconds=$SUITE_SECONDS" >> "$GITHUB_OUTPUT"
+          echo "status=$SUITE_STATUS" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mutation-journal-${{ github.run_id }}
+          path: artifacts/stryker/cut
+
+      # A journal that can't be used leaves no file, and every mutant is tested.
+      - name: read what the cut-off run finished
+        run: |
+          pnpm exec tsx scripts/mutation-scopes.ts \
+            --resume-from artifacts/stryker/cut/journal.jsonl \
+            --resume-write artifacts/stryker/resume.json
+
+      - *mutation
+      - *emit
+      - *commit
+      - *report
+      - *summary
+      - *survivors
+      - *verdict
+
+      # Two limits in one night is a run that has outgrown this shape. Nothing is
+      # recorded, and there is no third job.
+      - name: fail if this run was cut off too
+        if: steps.mutation.outputs.cut == 'true'
+        run: |
+          echo "The finish job was stopped at its time limit too, so tonight has no record." >> "$GITHUB_STEP_SUMMARY"
+          exit 1

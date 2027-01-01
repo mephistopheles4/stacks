@@ -38,6 +38,7 @@ here**: every session has to know it, and a rule with two homes drifts
 - [`pnpm duplication:report`](#pnpm-duplicationreport)
   - [Suppression blocks](#suppression-blocks)
 - [`pnpm metrics:emit` and the trend layer](#pnpm-metricsemit-and-the-trend-layer)
+  - [A night that is cut off](#a-night-that-is-cut-off)
 - [`pnpm trend:sync` — the reading half, and surface D](#pnpm-trendsync--the-reading-half-and-surface-d)
   - [The page you actually read](#the-page-you-actually-read)
   - [Setup: Docker, and nothing else](#setup-docker-and-nothing-else)
@@ -1008,6 +1009,9 @@ so one changed line re-runs every mutant any test in that file covers — too
 much, never too little. The measurements are in
 [`docs/log/2026-09-22-incremental-is-not-score-neutral.md`](log/2026-09-22-incremental-is-not-score-neutral.md).
 
+The nightly uses it in one case, where nothing changed between the two runs:
+[a night that was cut off](#a-night-that-is-cut-off).
+
 ⚠️ **It overwrites `artifacts/stryker/current/mutation.json`**, the report
 `deploy:site`'s resolution line reads and `pnpm mutation:score` scores by
 default — so either then reports reused verdicts as if they were fresh. **Before
@@ -1172,6 +1176,22 @@ prints both figures every night. A night past 60 seconds also adds a line to the
 job summary; nothing flags a night past 50 MB. A night past either limit goes to
 the owner before anything is changed, because the branch is never pruned and the
 cost only grows.
+
+### A night that is cut off
+
+**The nightly stops its mutation run after 5 h 30, and the `finish` job carries it
+on** ([ADR-0306](adr/0306-a-cut-off-night-is-finished-by-a-second-job.md)). GitHub
+would stop the whole job at 6 hours and keep nothing.
+
+| What you see | What happened |
+| --- | --- |
+| `nightly` green, `finish` skipped | The run finished. This is every normal night |
+| `nightly` green, `finish` green | The run was cut off and carried on. The record is whole, and its report is the run's `mutation-report-<run id>` artifact as usual |
+| `nightly` green, `finish` red | Read `finish`'s summary. Either it was cut off too and there is no record, or a step failed as it would in `nightly` |
+
+The cut-off run's results are in the `mutation-journal-<run id>` artifact for 30
+days: one line for the tests, then one for each mutant. The seconds recorded for
+such a night are both jobs' mutation runs added up.
 
 ## `pnpm trend:sync` — the reading half, and surface D
 
