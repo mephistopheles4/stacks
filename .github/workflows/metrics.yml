@@ -313,6 +313,13 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The same commit can take 1.65 times as long from one night to the next, and no
+      # log said which machine it had. Reading it must never cost a night, so it exits 0.
+      - name: name the processor
+        run: |
+          echo "processor: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | xargs)" || true
+          echo "cores: $(nproc)" || true
+
       - name: time the suite
         id: suite
         run: |
