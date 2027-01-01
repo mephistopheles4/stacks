@@ -20,7 +20,7 @@
    a visit, five in all. The boot and the pickup are waited for on shelf state flags, never on a
    sleep. The steps are in
    [`docs/commands.md`](../commands.md#pnpm-checkdevices--the-three-device-check).
-3. **It runs after merge only**, in `devices.yml` on a push to `main`, and it is no required check.
+3. **CI runs it after merge only**, in `devices.yml` on a push to `main`, and it is no required check.
    A newer merge cancels an older run still going, so that commit gets no device verdict.
    The key is an environment secret of `browserstack`, whose branch policy allows `main` alone; a
    pull request, a fork and a pushed branch never hold it. The fixture is built and judged in a job
@@ -29,7 +29,13 @@
    ([ADR-0243](0243-the-local-binary-is-trusted-by-browserstacks-signature.md)) and one tunnel
    identifier per run. `scripts/lib/key-job.test.ts` holds the import
    graph and the environment.
-4. **Nothing is added before a deploy.** If a deploy-time device check is ever wanted, it is a new
+4. **A change to what the shelf or a room draws, or to how a finger or a tap works there, runs it from
+   its own branch first** (STACKS-87), by hand with the key saved on the owner's computer, before its
+   pull request is marked ready. The pull request names the commit checked and each visit's result, a
+   later commit that changes either needs a new run, and a red run is fixed first. Everything else needs
+   no run. It is a rule and not a gate: the key stays out of every pull request job. The recipe is in
+   [`docs/commands.md`](../commands.md#by-hand-from-a-branch).
+5. **Nothing is added before a deploy.** If a deploy-time device check is ever wanted, it is a new
    issue.
 
 ## Why
@@ -44,10 +50,9 @@ smoke, do something in BrowserStack, and keep it to what code cannot check witho
 
 Coverage against flake and agent time, decided by the owner's direction. Lost for good: the 50-book
 render, the open-spread layout, the CSP-violation check, the keyboard, touch, focus and
-accessibility cells, and any automatic warning before merge. A session can show a change on a real
-phone before then ([ADR-0283](0283-a-session-starts-the-browserstack-bridge.md)), and nothing makes
-it. A broken boot shows on `main` right after the merge, red, and only GitHub's failure email announces
-it. The device screenshots are what a human looks at.
+accessibility cells, and any automatic warning before merge. The run from a branch is the warning
+before then, and nothing but the rule makes a session do it. A broken boot that gets past it shows on
+`main` right after the merge, red, and only GitHub's failure email announces it. The device screenshots are what a human looks at.
 
 ## What else left with it
 
@@ -56,6 +61,9 @@ device check's pickup step, ⬜ until a live run is seen red.
 
 ## How this was decided
 
+- **2027-01-01** — A change to the shelf's drawing or touch runs the check from its branch. The owner
+  asked "why arent we running browserstack locally by default?" and, offered this rule, answered "Yes,
+  make it a rule" (STACKS-87). #840 had reached `main` before any phone saw it.
 - **2026-12-28** — Brought up to date with the second room, the 60-second hold on the Pixel, the
   finger scroll and the signed Local binary. The notes on athanor's browser and on `puppeteer-core` are
   gone, because both are. ADR-0108, on when two of the smoke gate's checks ran, is deleted: this page

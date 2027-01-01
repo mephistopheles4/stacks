@@ -50,6 +50,7 @@ here**: every session has to know it, and a rule with two homes drifts
   - [What it does, on every commit](#what-it-does-on-every-commit)
   - [Reading it](#reading-it)
 - [`pnpm check:devices` — the three-device check](#pnpm-checkdevices--the-three-device-check)
+  - [By hand, from a branch](#by-hand-from-a-branch)
 - [`athanor run` — the suite in a Linux container](#athanor-run--the-suite-in-a-linux-container)
   - [The agent guard — `scripts/agent-test-guard.ts`](#the-agent-guard--scriptsagent-test-guardts)
 - [Analytics](#analytics)
@@ -730,7 +731,7 @@ bridge says so and names the command that checks who signed the program and puts
 `node scripts/check-local-binary.ts --shared`. `--binary <path>` runs another copy. On macOS
 `--shared` refuses, because BrowserStack's signed list names Linux builds only: use `--binary` there.
 
-**To test on a real phone before a merge**: start the bridge in the background, wait for its line
+**To look at a change yourself on a real phone before a merge**, beside [the check](#by-hand-from-a-branch) and never at the same time: start the bridge in the background, wait for its line
 *"the bridge is up"*, open `http://bs-local.com:8766/` on a phone through the owner's
 BrowserStack connector with BrowserStack Local on, then end the phone's session and run `--stop`. The plan allows five devices at once and the check
 after a merge takes three, so open two at most. Keep the default port: a second
@@ -746,9 +747,9 @@ with a hidden Windows reservation over them it dies with `SYS_CONFLICT`, though 
 
 ### A finger on the open book, before a merge — `scripts/ios-swipe-check.ts`
 
-`pnpm check:devices` swipes the open book on an iPhone and a Pixel after every merge. This is the
-same swipe by hand, before one: run it before merging anything that touches `held-flat.ts`, the held
-pages' stacking or `CSS3DRenderer`'s layer. iOS will not start a scroll inside that layer, and only a
+`pnpm check:devices` swipes the open book on an iPhone and a Pixel, and [its run from the
+branch](#by-hand-from-a-branch) covers anything that touches `held-flat.ts`, the held pages' stacking or
+`CSS3DRenderer`'s layer. This is the same swipe alone, on one phone, to diagnose it or to try the live site. iOS will not start a scroll inside that layer, and only a
 real iPhone shows it, since a script that sets `scrollTop` scrolls where a finger cannot
 ([ADR-0151](adr/0151-the-open-book-reads-in-a-flat-layer.md)). It is
 [not a gate](gates.md#not-gated-deliberately): it needs the owner's BrowserStack account.
@@ -1513,7 +1514,7 @@ floor, no threshold, no series, no badge. See
 
 ## `pnpm check:devices` — the three-device check
 
-**The shelf's gate after merge**: a real Pixel in Chrome, a real iPhone in Safari and Chrome on
+**The shelf on real devices**, in CI after every merge and [by hand from a branch](#by-hand-from-a-branch) before a change to it is ready: a real Pixel in Chrome, a real iPhone in Safari and Chrome on
 Windows, in BrowserStack,
 the three in parallel ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
 Each device opens the fixture build at `/` through BrowserStack Local, and the two phones then open
@@ -1536,7 +1537,7 @@ return prints `console: not reported` and is not failed for it.
 90 seconds, and no command is sent during a hold, so a longer one needs its `idleTimeout` raised
 first. The `devices` job stops at 15 minutes.
 
-**It runs after merge only.** `.github/workflows/devices.yml`, on a push to `main` and nothing else:
+**In CI it runs after merge only.** `.github/workflows/devices.yml`, on a push to `main` and nothing else:
 the `build` job (no secret) builds and judges `fixtures/vault-50` and uploads `dist/`; the `devices`
 job, in the `browserstack` environment (branch policy `main` alone, the user and key as environment
 secrets), installs no package and runs `node scripts/check-devices.ts` with the key in that one step's
@@ -1544,14 +1545,44 @@ secrets), installs no package and runs `node scripts/check-devices.ts` with the 
 merge, and GitHub's failure notice is the alarm. The five screenshots are the `device-screenshots`
 artifact, kept seven days.
 
-**By hand** (it needs the owner's BrowserStack account):
+### By hand, from a branch
+
+**When:** the change alters what the shelf or a room draws, or how a finger or a tap works there. Run
+it before the pull request is marked ready, and again after any later commit that changes either. Docs,
+tests, the command line and the build need no run. A session runs it without asking; no gate holds it to
+that ([ADR-0171](adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
+
+Commit first, so the run has a commit to name. Then, on the owner's Windows computer, in Git Bash from
+the worktree's root:
 
 ```sh
+# 1. Is CI's run going? Wait until this says "completed".
+curl -s "https://api.github.com/repos/mephistopheles4/stacks/actions/workflows/devices.yml/runs?per_page=1" | grep -m1 '"status"'
+
+# 2. Build the fixture site and judge it.
 pnpm exec tsx scripts/build-device-fixture.ts --out artifacts/device-fixture
-pnpm check:devices --dist artifacts/device-fixture --out artifacts/devices --binary <path> --key-file
+
+# 3. The five visits, about four minutes.
+main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+pnpm check:devices --dist artifacts/device-fixture --out artifacts/devices --binary "$main/artifacts/browserstack/BrowserStackLocal.exe" --key-file
+
+# 4. Nothing is left running: this prints nothing.
+netstat -ano | grep ':8766 .*LISTENING'; tasklist | grep -i BrowserStackLocal
 ```
 
-`--key-file` reads `~/.config/browserstack.env`; without it the user and key come from
+- **Give step 3 ten minutes, or run it in the background.** A shell that stops it early can leave the
+  tunnel open.
+- **Only one run at a time.** The plan allows five devices at once and a run takes three. Another run or
+  a bridge on this computer holds port 8766, and step 3 then stops with `EADDRINUSE` before it opens a
+  device: wait for it to end, then run again. Never pass another `--port` to get round that, and never
+  stop a program another session started.
+- **In the pull request**, give the commit (`git rev-parse HEAD`) and the line step 3 printed for each of
+  the five visits. A red visit is fixed before the pull request is ready. The screenshots are in
+  `artifacts/devices/`.
+- **If the program is missing**, `node scripts/check-local-binary.ts --shared` fetches it, checks who
+  signed it and puts it there.
+
+**The flags.** `--key-file` reads `~/.config/browserstack.env`; without it the user and key come from
 `BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY`. `--binary <path>` is the
 BrowserStack Local program: by hand, name the main checkout's copy, which
 [the bridge](#pnpm-previewfixture-and-scriptsbrowserstack-localts--the-room-on-a-real-device) runs too. `node scripts/check-local-binary.ts --out <path>` fetches the latest Linux

@@ -308,7 +308,8 @@ the last build ship again.
 
 ## What no check covers
 
-`pnpm check:devices` runs after merge and never before it. It checks on three devices
+`pnpm check:devices` runs in CI after merge, and by hand from the branch of a change to the
+shelf's drawing or touch ([the recipe](../../commands.md#by-hand-from-a-branch)). It checks on three devices
 that the default room is drawn, and on the two phones the scriptorium too. In each it
 taps a book, and checks that the address is unchanged and that the context survives the
 hold: 60 seconds on the Pixel, ten on the other two. On the two phones it then opens the

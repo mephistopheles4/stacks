@@ -78,6 +78,7 @@ explain.
 
 <!--
 If a visual change: attach a screenshot, taken by hand into artifacts/ or from the
-device check's `device-screenshots` artifact after a merge. The shelf is reviewed by
-eye and no gate can do that part.
+device check's run on this branch. The shelf is reviewed by eye and no gate can do that
+part. If it changes what the shelf or a room draws, or how a finger or a tap works there:
+name the commit `pnpm check:devices` ran on and give each visit's result (AGENTS.md).
 -->

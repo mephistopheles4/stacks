@@ -1,6 +1,6 @@
 # The three-device check: the fixture build on a real Pixel, a real iPhone and Chrome on
-# Windows, through BrowserStack Local (#618, ADR-0171). It runs **after merge only**, on a push to
-# `main`, and it is no required check: a broken boot shows here, red, right after the merge, and
+# Windows, through BrowserStack Local (#618, ADR-0171). This workflow runs
+# **after merge only**, on a push to `main`, and it is no required check: a broken boot shows here, red, right after the merge, and
 # GitHub's own failure notice is the alarm. It runs on no pull request, so no pull request, fork or
 # branch ever holds the key.
 #

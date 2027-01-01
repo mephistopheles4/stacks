@@ -64,7 +64,7 @@ the product, and the room is a setting for it.
 - A stand the box cannot hold is brought in on the same line of sight ([ADR-0178](0178-the-room-is-closed-by-its-own-wall-pieces-and-the-camera-comes-in-at-the-box.md)).
 - `slot_bookcase`'s position is not honoured: the main bookcase stands at the origin in every room, and
   the room is built round it.
-- What a real device draws is checked after merge, in the default room on all three devices and in the
+- What a real device draws is checked from the branch of a change to it and after every merge, in the default room on all three devices and in the
   scriptorium on the two phones
   ([ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
 

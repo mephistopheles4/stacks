@@ -26,7 +26,8 @@
  * Every wait before the swipe is on a shelf state flag with a 60-second ceiling, and a room still
  * loading gets up to three of them; the hold and the swipe's settling are measured with a clock.
  *
- * **It runs in CI after merge only**, in the key-holding job of `.github/workflows/devices.yml`,
+ * **CI runs it after merge only**, in the key-holding job of `.github/workflows/devices.yml`
+ * (`docs/commands.md` has the recipe for a run by hand, from a branch),
  * under Node's own type stripping with no installed package. So everything it imports is a Node
  * built-in or a `.ts` file of this repository, and `scripts/lib/key-job.test.ts` holds that.
  *
