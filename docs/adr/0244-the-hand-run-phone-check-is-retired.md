@@ -29,7 +29,7 @@ pixel checks completely now". The run needed one person, one phone and a cable b
 | A notice open over the shelf | on request (site-notices C13, retired with it) | never |
 | Shadow map | counted what read it | does not look |
 | Evidence kept | the phone's log and driver version | five screenshots and the shelf's own reading |
-| When | before a merge, by hand | after a merge, by itself |
+| When | before a merge, by hand | after a merge, by itself; before one, from the branch, when the change alters the shelf's drawing or touch |
 
 The Pixel 10 Pro XL is never tested now. A context lost there, or after the check
 has finished on any device, is caught by nothing before a visitor meets it. That visitor sees the shelf's failure notice, and
@@ -40,5 +40,6 @@ materials, `shadow-receivers.test.ts`, stays.
 
 ## How this was decided
 
+- **2027-01-01** — The table's last row says the device check also runs from a branch (STACKS-87).
 - **2026-12-28** — The device check holds a book for 60 seconds on the Pixel since #710, so the
   table says so and the section that left a longer hold for later is gone (STACKS-67).

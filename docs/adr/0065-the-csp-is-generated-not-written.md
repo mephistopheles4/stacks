@@ -43,7 +43,7 @@ Two consequences, one of them a genuine gain:
   Worker's static assets. ⚠️ **No check looks for a violation by name, though.** The one
   that loaded the built page in Chrome on every pull request is retired
   ([ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)),
-  so a style or a script the policy blocks is left to the device check after a merge:
+  so a style or a script the policy blocks is left to the device check:
   its screenshots may show it, and it fails on a console error, which a browser may
   log for one.
 

@@ -56,11 +56,11 @@ owner reproduced the bug in Edge as well as Safari.
   rectangle, `SKEW_LIMIT_PX`) is refused: the page stays in its slot, in 3D, and
   the shelf says so once on the console. A flat layer that drew a skewed page
   would be wrong and look right.
-- **Nothing before a merge holds iOS touch scrolling**: it needs a real iPhone.
-  After every merge `pnpm check:devices` drags a finger up the longest Thoughts
+- **No gate before a merge holds iOS touch scrolling**: it needs a real iPhone.
+  From the branch of a change to it, and after every merge, `pnpm check:devices` drags a finger up the longest Thoughts
   page on a real iPhone and a real Pixel
   ([ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
-  `scripts/ios-swipe-check.ts` is the same swipe run by hand.
+  `scripts/ios-swipe-check.ts` is the same swipe alone, on one phone.
 
 ## How this was decided
 

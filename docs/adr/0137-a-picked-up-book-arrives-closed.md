@@ -51,8 +51,8 @@ track is stepped from the shelf's frame and a stalled tab jumps.
 
 ## Consequences
 
-- **No check before a merge looks at the closed arrival in a browser.** The device
-  check after one taps a book and holds it, and reads neither its angle nor the
+- **No check looks at the closed arrival in a browser.** The device
+  check taps a book and holds it, and reads neither its angle nor the
   hidden pages
   ([ADR-0171](0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md));
   the state and the track are unit-tested.

@@ -6,7 +6,8 @@
  * The `build` job of `.github/workflows/devices.yml` runs this and uploads the folder. **It holds
  * no secret**: the judgement (`judgeFixtureDist`, which loads sharp) happens here, before the
  * upload, so the key-holding job installs no package and judges nothing. It refuses to leave a
- * folder behind that was not judged ok. Not a `pnpm` script: it exists for that one job.
+ * folder behind that was not judged ok. Not a `pnpm` script: it exists
+ * for that one job and for the check's run by hand.
  */
 import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';

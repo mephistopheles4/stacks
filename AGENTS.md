@@ -97,7 +97,7 @@ Each has its reason in the record or the file it names.
 
 - **Vanilla Three.js, not react-three-fiber.** A plain Astro island, no React on the page.
 - **One `THREE.Group` per book, not `InstancedMesh`** ([ADR-0008](docs/adr/0008-book-geometry.md)). ⚠️ The 200-book target is about 1600 objects and has never been measured: measure first, don't optimise blind.
-- **Real-time shadows are the default, and only the bookcase reads the shadow map, as one mesh in 2 draws** ([ADR-0088](docs/adr/0088-one-program-samples-the-shadow-map-in-two-draws.md), [ADR-0090](docs/adr/0090-real-time-shadows-are-the-default.md)). Give every lit book part `withoutShadowFetch` (`packages/site/src/shelf/shadow-receivers.ts`), and no bookcase member a mesh of its own. ⚠️ With every book reading the map, a Pixel 10 Pro XL lost the WebGL context, and nobody knows why. This shape is the only one measured to survive, and no arithmetic says another would. The only check left is the device check's 60-second hold after merge, on a Pixel 9, so **a green one does not prove the phone that failed is safe** ([ADR-0244](docs/adr/0244-the-hand-run-phone-check-is-retired.md)). Painted shading is the fallback after a lost context ([ADR-0091](docs/adr/0091-a-lost-context-falls-back-to-painted-shadows.md)).
+- **Real-time shadows are the default, and only the bookcase reads the shadow map, as one mesh in 2 draws** ([ADR-0088](docs/adr/0088-one-program-samples-the-shadow-map-in-two-draws.md), [ADR-0090](docs/adr/0090-real-time-shadows-are-the-default.md)). Give every lit book part `withoutShadowFetch` (`packages/site/src/shelf/shadow-receivers.ts`), and no bookcase member a mesh of its own. ⚠️ With every book reading the map, a Pixel 10 Pro XL lost the WebGL context, and nobody knows why. This shape is the only one measured to survive, and no arithmetic says another would. The only check left is the device check's 60-second hold, on a Pixel 9, so **a green one does not prove the phone that failed is safe** ([ADR-0244](docs/adr/0244-the-hand-run-phone-check-is-retired.md)). Painted shading is the fallback after a lost context ([ADR-0091](docs/adr/0091-a-lost-context-falls-back-to-painted-shadows.md)).
 - **A click picks the book up, it arrives closed, and the visitor opens it** ([ADR-0102](docs/adr/0102-pickup-replaces-the-card.md), [ADR-0137](docs/adr/0137-a-picked-up-book-arrives-closed.md)). Its pages are plain DOM, never in-canvas UI and never markup: every text node goes through `textContent`. GSAP (`gsap/gsap-core`) plays the motion ([ADR-0103](docs/adr/0103-gsap-plays-the-pickup-motion.md)).
 - **The site may only `import type` from `@stacks/core`.** A value import drags `node:fs` and sharp into the browser bundle, and the shelf silently never boots. Runtime values the site shares live in a pure subpath that imports nothing: `@stacks/core/shelf-order`, `@stacks/core/subjects`, `@stacks/core/cloth`.
 - **Site code layout: no logic in `.astro` files.** They hold markup, styles, and a `<script>` that imports and calls a `.ts` module — nothing more. Anything with a type or a branch lives in a `.ts` file, because the mutation and complexity counts read only those.
@@ -117,7 +117,7 @@ pnpm lint:md && pnpm format:check && pnpm toc --dryrun
 - **If a gate can't pass after 3 distinct approaches, stop**: write up what you tried in `docs/blockers.md`, commit it, and end the session rather than thrashing.
 - **Tests make no live calls.** They use cached API fixtures, and G21 (`no-live-network`) fails a test that makes a request; `vi.stubGlobal` is the escape hatch.
 - **No third-party copyrighted material in the repository, ever**: no real cover, blurb or note text. What `fixtures/` may hold is in [`fixtures/README.md`](fixtures/README.md), and the few files allowed elsewhere are in [`CONTRIBUTING.md`](CONTRIBUTING.md#never-under-any-circumstances).
-- **`pnpm check:devices` runs in CI after merge only**, on three real devices ([what it checks](docs/commands.md#pnpm-checkdevices--the-three-device-check)). A red there is a red `main`.
+- **A change to what the shelf or a room draws, or to how a finger or a tap works there, runs `pnpm check:devices` from its own branch** before its pull request is marked ready, without asking ([the recipe](docs/commands.md#by-hand-from-a-branch)). The pull request names the commit checked and gives each visit's result. A later commit that changes drawing or touch needs a new run, and a red one is fixed first. Nothing else needs a run. CI runs the same check after every merge, and a red there is a red `main`.
 
 ## Working rules for agents
 
@@ -127,7 +127,7 @@ pnpm lint:md && pnpm format:check && pnpm toc --dryrun
 - **A branch is `<type>/<issue>-<slug>`**, such as `fix/273-gates-in-the-dry-run`: lowercase `a-z`, `0-9` and single hyphens, none leading or trailing ([Conventional Branch](https://conventionalbranch.org/)). Dots are allowed only in a `release/` description, such as `release/v1.2.0`, never doubled, leading, trailing or beside a hyphen. Four prefixes are this repo's own: `docs/`, and `research/`, `prototype/` and `experiment/` for a branch that never becomes a commit. `scripts/worktree.ts` accepts more than this and is not the contract. A branch the harness named (`claude/…`) breaks no rule.
 - **Update `docs/gates.md` in the same commit as the gate it scores.**
 - **Record a decision the docs leave open in the same commit**, when it is hard to reverse, surprising without context, and a real trade-off.
-- **A visual change is reviewed from a screenshot**: the device check's, or one taken by hand into `artifacts/`.
+- **A visual change is reviewed from a screenshot**: one from the device check's run on its branch, or one taken by hand into `artifacts/`.
 - **After changing a heading in a doc that has [a table of contents](docs/commands.md#pnpm-toc--the-tables-of-contents), run `pnpm toc`.**
 - **Prefer zero-dep solutions for small utilities.**
 - Before you rule on anything security, read [`docs/threat-model.md`](docs/threat-model.md), boundaries first. Data loss in a vault with no attacker is no class there, and its gates (G1, G3, G4, G32, the staging-folder rule) stay. Loosening them, adding or widening a class, or changing the scope needs a new spec the owner approves.
@@ -155,7 +155,7 @@ pnpm stacks <cmd>        # run the CLI from source
 pnpm worktree <branch>   # a second checkout, cut from origin/main and installed
 pnpm fixtures:50         # regenerate the 50-book fixture vault   (--books N for vault-N)
 pnpm check:devices       # the fixture build on three real devices, in BrowserStack
-                         #   (--dist <fixture build> --out <folder>; CI runs it after merge only)
+                         #   (--dist <fixture build> --out <folder>; by hand before a shelf change is ready, in CI after merge)
 pnpm gate:public         # the public build leaks nothing
 pnpm deploy:site         # gates, then build from the real vault, then publish
 pnpm deploy:ask          # the Ask the library Worker: main only   (--dry-run, --ai-off, --ai-on, --gateway <id>)

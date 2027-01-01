@@ -31,7 +31,8 @@ pnpm test && pnpm build && pnpm gate:public
 Those three are the contract. What is open is on Linear, team `STACKS`, not in
 a file; see [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
 CI runs all three on Node 24 as a single required check called `gates`; `main` takes no direct pushes. A three-device
-BrowserStack check runs after merge, on `main` only, and no contributor needs it
+BrowserStack check runs in CI after merge, on `main` only. A change to how the shelf looks or answers a
+touch also runs it before merge, from the owner's computer, so a contributor never needs the key
 ([ADR-0171](docs/adr/0171-the-smoke-gate-is-replaced-by-a-three-device-browserstack-check-after-merge.md)).
 
 **Those three are the behavioural contract, and they are not the whole of
