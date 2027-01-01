@@ -1,5 +1,10 @@
 /**
- * `scripts/mutation-scopes.ts --survivors-write`: a skipped night writes no file.
+ * The two modes of `scripts/mutation-scopes.ts` whose point is whether a file is
+ * written: `--survivors-write`, and `--resume-write`, where an unusable journal
+ * must leave no file (ADR-0306; the reading is tested in
+ * `./lib/mutation-journal.test.ts`). The rest of this header is about the first.
+ *
+ * `--survivors-write`: a skipped night writes no file.
  *
  * C8 of `./lib/survivor-record.test.ts`. The decision (`shouldRecord`) is
  * tested in-process in `./lib/survivor-record.test.ts`; this is the half no
@@ -132,7 +137,7 @@ it('turns a usable journal into a report to carry on from, and an unusable one i
     mutant: { id: '1', status: 'Survived' },
   });
 
-  const usable = resume('usable', `{"tests":[]}\n${line}\n${line.slice(0, 20)}`);
+  const usable = resume('usable', `{"tests":[]}\n${line.slice(0, 20)}\n${line}\n`);
   expect(usable).toMatchObject({ status: 0 });
   expect(usable.out).toContain('carrying on from 1 results; 1 unusable line(s)');
   expect(readFileSync(usable.report, 'utf8')).toContain('"status":"Survived"');

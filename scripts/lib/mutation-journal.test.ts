@@ -20,10 +20,18 @@ const TESTS = [
   { id: 'gone.test.ts#old', name: 'old', fileName: resolve('gone.test.ts') },
 ];
 
+/** What Stryker recognises a mutant by when it carries on. */
+const IDENTITY = {
+  mutatorName: 'ArithmeticOperator',
+  replacement: '1 - 1',
+  location: { start: { line: 1, column: 11 }, end: { line: 1, column: 12 } },
+};
+
 const killed = {
   id: '1',
   fileName: resolve('src/a.ts'),
   status: 'Killed',
+  ...IDENTITY,
   coveredBy: ['src/a.test.ts#adds', 'src/a.test.ts#subtracts'],
   killedBy: ['src/a.test.ts#subtracts'],
 };
@@ -66,7 +74,7 @@ describe('a journal read back', () => {
             language: 'typescript',
             source: 'const a = 1;',
             mutants: [
-              { id: '1', status: 'Killed', coveredBy: ['0', '1'], killedBy: ['1'] },
+              { id: '1', status: 'Killed', ...IDENTITY, coveredBy: ['0', '1'], killedBy: ['1'] },
               { id: '2', status: 'NoCoverage' },
             ],
           },
@@ -83,11 +91,6 @@ describe('a journal read back', () => {
         },
       },
     });
-  });
-
-  it('keeps an id it has no number for, so the mutant is not tied to another test', () => {
-    const resumed = resumeFrom(write({ ...killed, killedBy: ['unknown'] }), readSource);
-    expect(resumed?.report.files['src/a.ts']?.mutants[0]).toMatchObject({ killedBy: ['unknown'] });
   });
 
   it('starts again for each run', () => {

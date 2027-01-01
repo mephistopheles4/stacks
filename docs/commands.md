@@ -1009,10 +1009,7 @@ so one changed line re-runs every mutant any test in that file covers — too
 much, never too little. The measurements are in
 [`docs/log/2026-09-22-incremental-is-not-score-neutral.md`](log/2026-09-22-incremental-is-not-score-neutral.md).
 
-The nightly uses it in one case, where nothing changed between the two runs:
-[a night that was cut off](#a-night-that-is-cut-off).
-
-⚠️ **It overwrites `artifacts/stryker/current/mutation.json`**, the report
+⚠️ **An incremental run overwrites `artifacts/stryker/current/mutation.json`**, the report
 `deploy:site`'s resolution line reads and `pnpm mutation:score` scores by
 default — so either then reports reused verdicts as if they were fresh. **Before
 quoting a scope's score, or deploying, run plain `pnpm mutation:run`** — or, as
@@ -1187,8 +1184,10 @@ would stop the whole job at 6 hours and keep nothing.
 | --- | --- |
 | `nightly` green, `finish` skipped | The run finished. This is every normal night |
 | `nightly` green, `finish` green | The run was cut off and carried on. The record is whole, and its report is the run's `mutation-report-<run id>` artifact as usual |
-| `nightly` green, `finish` red | Read `finish`'s summary. Either it was cut off too and there is no record, or a step failed as it would in `nightly` |
+| `nightly` green, `finish` red | The run was cut off, and `finish` was cut off too or failed. The night is recorded as failed (`run_ok 0`), with what could be computed |
+| `nightly` red, `finish` skipped | The run failed without being cut off, and is recorded as failed. Or its journal could not be uploaded, and there is no record |
 
+This is the one nightly use of `--incremental`: nothing changed between the two runs.
 The cut-off run's results are in the `mutation-journal-<run id>` artifact for 30
 days: one line for the tests, then one for each mutant. The seconds recorded for
 such a night are both jobs' mutation runs added up.

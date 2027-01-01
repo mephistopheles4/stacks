@@ -61,7 +61,7 @@
 # for — a clone arrives in one diff.
 #
 # ⚠️ There is no `continue-on-error` here, deliberately, and the repo still has
-# zero. Both jobs need a failing step to keep going — a crashed run writes
+# zero. The jobs that write a record need a failing step to keep going — a crashed run writes
 # `run_ok 0` plus whatever computed and must still exit red — but that is done
 # by capturing the exit status inside the step and failing at the end, so no whole
 # job in this repo is warn-only.
@@ -271,9 +271,10 @@ jobs:
     if: github.event_name != 'push'
     name: nightly
     runs-on: ubuntu-latest
-    # The Stryker run is the long pole: ~5000 mutants against this suite. Set
-    # well above the observed wall-clock, because a timeout here is a gap in the
-    # record and a gap reads as a dead pipe.
+    # The Stryker run is the long pole: about 30,000 mutants against this suite. 360 is
+    # GitHub's own limit, and reaching it is a gap in the record that reads as a dead
+    # pipe. So the mutation step stops itself half an hour earlier, which leaves time to
+    # keep its journal. Change one number and look at the other.
     timeout-minutes: 360
     permissions:
       contents: write
@@ -345,8 +346,12 @@ jobs:
 
       # ⚠️ **Stopped here at 5 h 30, before GitHub stops the whole job at 6 h**, which
       # keeps nothing: Stryker writes its report after the last mutant. The journal
-      # holds every result so far, and `finish` carries on from it. Exit 124 is
-      # `timeout`'s own, and 137 is a run that had to be killed.
+      # holds every result so far, and `finish` carries on from it.
+      #
+      # ⚠️ `cut` is true only when the limit has passed, the journal exists and this is
+      # not `finish` already. 124 is `timeout`'s own exit and 137 a run it had to kill,
+      # but a run killed for memory gives 137 too. That one, like a second cut, takes
+      # the path of any failed night: a record with `run_ok 0`, and red.
       #
       # ⚠️ The journal is named here and not in `stryker.config.mjs`, where it would
       # move `configHash`. `--reporters` replaces the config's list, so it repeats
@@ -359,21 +364,25 @@ jobs:
         id: mutation
         run: |
           set +e
+          limit=19800
           start=$SECONDS
-          timeout --kill-after=60 330m pnpm mutation:run \
+          timeout --kill-after=60 "$limit" pnpm mutation:run \
             --appendPlugins ./stryker.journal.mjs \
             --reporters progress,clear-text,html,json,journal \
             $RESUME
           status=$?
+          elapsed=$((SECONDS - start))
           cut=false
-          if [ "$status" = "124" ] || [ "$status" = "137" ]; then cut=true; fi
-          echo "mutation run: status $status, cut off: $cut"
-          echo "seconds=$((SECONDS - start + ${EARLIER_SECONDS:-0}))" >> "$GITHUB_OUTPUT"
+          if [ "$status" = "124" ] || [ "$status" = "137" ]; then
+            if [ "$elapsed" -ge "$limit" ] && [ -z "$RESUME" ] && [ -s artifacts/stryker/current/journal.jsonl ]; then
+              cut=true
+            fi
+          fi
+          echo "mutation run: status $status after $elapsed s, cut off: $cut"
+          echo "seconds=$((elapsed + ${EARLIER_SECONDS:-0}))" >> "$GITHUB_OUTPUT"
           echo "status=$status" >> "$GITHUB_OUTPUT"
           echo "cut=$cut" >> "$GITHUB_OUTPUT"
 
-      # `error`: a run with no journal after 5 h 30 never got past its first test
-      # run, so there is nothing to carry on and the night is red.
       - name: keep the journal of a run that was cut off
         if: steps.mutation.outputs.cut == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -549,7 +558,8 @@ jobs:
 
   # Carries on a nightly that was cut off, on the same commit, and writes the
   # night's one record (ADR-0306). It runs after `nightly`, never beside it, and is
-  # skipped on every night that finishes.
+  # skipped on every night that finishes. There is no third job: cut off as well, this
+  # one writes the record of a failed night and is red.
   #
   # ⚠️ **The one place a score is built from reused results.** Reuse is wrong when
   # code changed in between; here the commit, the lockfile and the night are the
@@ -567,7 +577,7 @@ jobs:
       RESUME: --incremental --incrementalFile artifacts/stryker/resume.json
 
     steps:
-      - *checkout
+      - *checkout # zizmor: ignore[artipacked]
       - *history
       - *pnpm
       - *node
@@ -604,11 +614,3 @@ jobs:
       - *summary
       - *survivors
       - *verdict
-
-      # Two limits in one night is a run that has outgrown this shape. Nothing is
-      # recorded, and there is no third job.
-      - name: fail if this run was cut off too
-        if: steps.mutation.outputs.cut == 'true'
-        run: |
-          echo "The finish job was stopped at its time limit too, so tonight has no record." >> "$GITHUB_STEP_SUMMARY"
-          exit 1

@@ -73,7 +73,7 @@ one absent answer.
 
 ## What it costs
 
-- **Both jobs in `metrics.yml` fetch the full history of the ref they run on.**
+- **Every job in `metrics.yml` that writes a record fetches the full history of its ref.**
   They check out at depth 1, then run
   `git fetch --no-tags --unshallow origin <ref>`, which leaves the growing
   `survivors` branch behind

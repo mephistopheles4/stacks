@@ -24,7 +24,7 @@ interface ResumeReport {
 export interface Resumed {
   report: ResumeReport;
   results: number;
-  /** Lines that were not whole. Their mutants are tested again. */
+  /** Lines that were cut short, or name a file that can't be read. Their mutants are tested again. */
   broken: number;
 }
 

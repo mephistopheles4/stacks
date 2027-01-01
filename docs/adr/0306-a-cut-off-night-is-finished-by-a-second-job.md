@@ -18,10 +18,13 @@ commit, and writes the night's one record. Every other night skips it.
   --resume-from <journal> --resume-write <report>` builds it, and Stryker reads it
   through `--incrementalFile`. A broken line is dropped, so its mutant is tested
   again. A journal that can't be used leaves no file, and every mutant is tested.
-- **A cut-off `nightly` records nothing and stays green.** It uploads the journal.
-  `finish` is what goes red.
-- **There is no third job.** When `finish` is stopped too, the night has no record
-  and is red.
+- **A cut-off `nightly` uploads the journal, records nothing and stays green.** The
+  night's row is `finish`'s to write.
+- **Only the time limit counts as a cut.** A run killed for another reason, such as
+  memory, is a failed night as before.
+- **There is no third job.** When `finish` is stopped too, it writes the record of a
+  failed night, `run_ok 0`, and is red
+  ([ADR-0055](./0055-ci-writes-a-durable-record.md)).
 
 This is the one exception to the rule that a score is never built from reused
 results ([`docs/gates.md`](../gates.md), *Not gated, deliberately*). Reuse goes
@@ -38,8 +41,9 @@ that normally takes about 3 h 20 has less room than it looks.
 **Shown on a small scale**, in a container, with 300 mutants over 4 files. A run
 stopped by `timeout` and carried on gave each mutant the same status as an uncut
 run, and the same survivor record below its header. So did a journal broken off in
-the middle of a line, and a second run that was killed and carried on. Mutants that
-ran into the real 120-second limit were shown apart, in `ray-bvh.ts`.
+the middle of a line, and a second run that was killed and carried on. A separate
+run on `ray-bvh.ts` reused all 13 results unchanged, 6 of them real 120-second
+timeouts.
 
 ## What was turned down
 

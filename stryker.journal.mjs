@@ -5,8 +5,8 @@ import { dirname, relative } from 'node:path';
  * A Stryker reporter that writes each result down as it arrives.
  *
  * Stryker writes its own report once, after the last mutant, so a night that was
- * cut off kept nothing. `scripts/lib/mutation-journal.ts` turns this file into a
- * report Stryker can carry on from (ADR-0306).
+ * cut off kept nothing. `scripts/lib/mutation-journal.ts` turns that journal into
+ * a report Stryker can carry on from (ADR-0306).
  *
  * ⚠️ **It is loaded from the command line in `metrics.yml`, never from
  * `stryker.config.mjs`.** `plugins` is part of `configHash`, so naming it there

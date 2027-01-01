@@ -48,7 +48,7 @@
  *    would never run at night, and one dropped from the flag would cost the
  *    report (ADR-0306).
  *
- * ⚠️ **It proves the condition, never Vitest's honouring of it.** The append is
+ * ⚠️ **Clauses 1 and 2 prove the condition, never Vitest's honouring of it.** The append is
  * third-party behaviour in a released package and a version bump could move it;
  * this repo has no offline way to observe a reporter list resolved under an
  * environment variable that is unset. `cover_source`'s stated limit and G40's,
@@ -101,7 +101,11 @@ describe('G44 — the nightly keeps the reporters the config names', () => {
     const lists = [...readRepoFile('.github/workflows/metrics.yml').matchAll(/--reporters (\S+)/g)];
     expectFound(lists, 'a `--reporters` flag in metrics.yml');
     for (const [, list] of lists) {
-      expect(list?.split(',')).toEqual([...strykerConfig.reporters, 'journal']);
+      expect(
+        list?.split(','),
+        'the flag in metrics.yml replaces the list in stryker.config.mjs, so give it the same ' +
+          'names, then `journal`',
+      ).toEqual([...strykerConfig.reporters, 'journal']);
     }
   });
 });
