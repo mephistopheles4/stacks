@@ -50,6 +50,13 @@ export interface LibraryBook {
    */
   readonly coverAspect?: number;
   /**
+   * The cloth a hardback's case is drawn in, picked from the cover's second
+   * colour. Absent when the cover has none, and the shelf falls back to the
+   * book's own colour. Derived at build time like `coverAspect`, and never a note
+   * field ([ADR-0299](../../../docs/adr/0299-a-hardbacks-cloth-is-worked-out-at-build-time.md)).
+   */
+  readonly clothColor?: string;
+  /**
    * The held copy, `held-covers/<name>`: the larger cover a picked-up book wears.
    * Present only when the build staged one, which needs a vault cover over the
    * shelf's 512px; absent means the shelf's copy is all there is

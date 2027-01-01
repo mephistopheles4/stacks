@@ -253,3 +253,4 @@ Two other files hold what these deliberately do not:
 | [0278](./0278-a-value-the-parser-cannot-read-is-still-the-owners.md) | A value the parser cannot read is still the owner's, and a note that cannot be edited whole is not edited (STACKS-61) |
 | [0283](./0283-a-session-starts-the-browserstack-bridge.md) | A session starts the BrowserStack bridge itself, and the Windows program is trusted by its code signature (STACKS-64; owner decision) |
 | [0293](./0293-a-rooms-lights-go-out-by-shares-of-the-baked-light.md) | A room's lights go out by shares of the baked light, added up and fetched on the first use of a switch (STACKS-59) |
+| [0299](./0299-a-hardbacks-cloth-is-worked-out-at-build-time.md) | A hardback's cloth colour is worked out at build time, and never stored in a note (STACKS-71) |

@@ -2,7 +2,7 @@
 
 A *value* import from `@stacks/core` drags `node:fs` and sharp into the browser bundle and the shelf silently never boots. The bar is statement-level: inline `import { type X }` is rejected too, because under bundler resolution the statement survives type erasure.
 
-Runtime values the site genuinely shares live in pure subpaths that import nothing: `@stacks/core/shelf-order` and `@stacks/core/subjects`.
+Runtime values the site genuinely shares live in pure subpaths that import nothing: `@stacks/core/shelf-order`, `@stacks/core/subjects` and `@stacks/core/cloth`.
 
 The companion rule is no logic in `.astro` files. Every mutation scope and every complexity population globs `*.ts`, so logic in an `.astro` file is counted by nothing. The frontmatter is typechecked, by TypeScript inside `pnpm build` (G50, `astro-types`; [ADR-0268](./0268-one-compiler-and-one-linter.md)).
 

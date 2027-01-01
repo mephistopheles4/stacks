@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import type { LibraryBook } from '@stacks/core';
 import { wishlistBooks, type ShelfBook } from './books.ts';
+import { buildBook, COVERS } from './scene.ts';
 import { DEFAULT_SETTINGS } from './shelf-settings.ts';
 import type { Slot } from './room-data.ts';
 import { dealWishlist, interiorCell, layWishlist, stackSlots, STACK_CAP } from './room-wishlist.ts';
@@ -133,6 +134,10 @@ describe('interiorCell', () => {
 });
 
 describe('layWishlist', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   const stand = (entry: ShelfBook): THREE.Group => {
     // As `buildBook` makes one: standing, its cover at +x and its height along y.
     const group = new THREE.Group();
@@ -187,6 +192,24 @@ describe('layWishlist', () => {
     // The long side follows each slot's facing: slot 0 is turned most of a quarter, slot 1 most of a half.
     expect(sizeOf(0).size.z).toBeGreaterThan(sizeOf(0).size.x);
     expect(sizeOf(1).size.x).toBeGreaterThan(sizeOf(1).size.z);
+  });
+
+  it('lays a wishlist hardback in its paper jacket', () => {
+    vi.stubGlobal('document', {
+      createElement: () => ({ width: 0, height: 0, getContext: () => null }),
+    });
+    const wished: LibraryBook = {
+      id: 'wished',
+      title: 'Wished',
+      status: 'wishlist',
+      binding: 'hardback',
+      tags: [],
+    };
+    const [laid] = layWishlist(slots, wishlistBooks([wished], DEFAULT_SETTINGS.books), (entry) =>
+      buildBook(entry, entry.coverWidth, COVERS, false, DEFAULT_SETTINGS),
+    );
+
+    expect(laid?.group.getObjectByName('front-jacket')).toBeDefined();
   });
 
   it('lays nothing in a room with no stacks', () => {

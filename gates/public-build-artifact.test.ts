@@ -67,6 +67,8 @@ interface ShippedBook {
   readonly cover?: string;
   /** `held-covers/<name>` when the build staged a held copy; typed wide to plant anything else. */
   readonly heldCover?: unknown;
+  readonly coverAspect?: number;
+  readonly clothColor?: string;
   readonly status?: string;
   readonly private?: boolean;
   readonly sourcePath?: string;
@@ -91,6 +93,10 @@ const CLEAN_BOOK: ShippedBook = {
   title: 'A Book',
   cover: 'covers/a.jpg',
   heldCover: 'held-covers/a.png',
+  // Every other key a build derives, so a name lost from `DERIVED_KEYS` refuses
+  // the clean folder here and not the next deploy.
+  coverAspect: 0.6667,
+  clothColor: '#7d2330',
   status: 'read',
   thoughts: true,
 };

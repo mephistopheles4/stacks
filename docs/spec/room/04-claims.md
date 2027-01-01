@@ -78,7 +78,7 @@ What must stay true of the default page's room and bookcase, each with the test 
 
 **C28.** The planks and uprights are one mesh, and a member without its tint is refused instead of drawn alone. Test: [`packages/site/src/shelf/woodwork.test.ts`](../../../packages/site/src/shelf/woodwork.test.ts), "is one geometry holding every member, with no groups", "refuses a member without its tint, first or later, rather than falling back".
 
-**C29.** The joined woodwork and the backboard are the only two draws that read the shadow map; no book part does. Test: [`packages/site/src/shelf/shadow-receivers.test.ts`](../../../packages/site/src/shelf/shadow-receivers.test.ts), "reads the map nowhere by default: all five materials of a hardback are shielded" (a hardback's parts). No test counts the two draws.
+**C29.** The joined woodwork and the backboard are the only two draws that read the shadow map; no book part does. Test: [`packages/site/src/shelf/shadow-receivers.test.ts`](../../../packages/site/src/shelf/shadow-receivers.test.ts), "reads the map nowhere by default: all six materials of a hardback are shielded" (a hardback's parts). No test counts the two draws.
 
 **C30.** No two faces of the bookcase share a plane where they overlap, at any row count. Test: [`gates/coplanar-faces.test.ts`](../../../gates/coplanar-faces.test.ts), "clears every pair at every row count", "insets the planks and the backboard, and leaves the uprights alone".
 

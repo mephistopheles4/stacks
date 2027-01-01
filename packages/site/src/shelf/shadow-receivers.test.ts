@@ -143,6 +143,7 @@ describe('a built book', () => {
     height: 0.9,
     binding: 'hardback',
     colour: '#7a4a2a',
+    cloth: '#27477a',
     faceOut: false,
     footprint: 0.1,
     coverWidth: 0.6,
@@ -160,14 +161,14 @@ describe('a built book', () => {
         part instanceof THREE.Mesh && part.material instanceof THREE.MeshStandardMaterial,
     );
 
-  it('reads the map nowhere by default: all five materials of a hardback are shielded', () => {
+  it('reads the map nowhere by default: all six materials of a hardback are shielded', () => {
     const parts = litParts(build(DEFAULT_SETTINGS.shadows.receivers));
     const materials = new Set(parts.map((part) => part.material as THREE.Material));
 
-    // spine, pages, boards, cover and the head cap's covering. The covering is
-    // the one a hand-applied list would miss, and a fifth sampling program is
-    // not a configuration anybody has seen survive.
-    expect(materials.size).toBe(5);
+    // spine, pages, boards, cover, the jacket's paper and the head cap's
+    // covering. The last two are the ones a hand-applied list would miss, and
+    // another sampling program is not a configuration anybody has seen survive.
+    expect(materials.size).toBe(6);
     for (const material of materials) expect(isShielded(material)).toBe(true);
     for (const part of parts) expect(part.receiveShadow).toBe(false);
   });

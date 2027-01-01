@@ -188,7 +188,7 @@ Publisher artwork carrying front, spine and back together. It arrives from the
 same field a cover does and is not a cover — on a shelf it renders as a smear of
 three faces — so the downloader judges by shape rather than by which field
 supplied it.
-*Avoid*: wide cover, jacket (a jacket *includes* the front), bad image.
+*Avoid*: wide cover, **jacket** (that is the drawn paper on a hardback), bad image.
 
 **Domain name / contract name**:
 The same frontmatter key has two spellings, and which one is correct depends
@@ -248,6 +248,18 @@ the level itself.
 one empty shelf ahead (a row), `SHELF` names the furniture, and
 `packages/site/src/shelf/` is the whole renderer. Say **row** or **bookcase**
 where the difference matters.
+
+**Jacket**:
+The printed paper wrapped round a hardback's case: the cover, the spine, a plain
+back, and a turn round the fore-edge at each side. Its front swings with the front
+board. A paperback has none.
+*Avoid*: dust cover, wrapper, **cover** (that is the picture on its front).
+
+**Cloth**:
+What a hardback's case is covered in, seen at the foot and in the rolled top of the
+spine, where the **jacket** stops. Its colour is made up at build time and is never in
+a note ([ADR-0299](docs/adr/0299-a-hardbacks-cloth-is-worked-out-at-build-time.md)).
+*Avoid*: binding (that is hardback or paperback), fabric.
 
 ### Picking a book up
 

@@ -299,3 +299,28 @@ describe('binding', () => {
     expect(paperbacks).toBeLessThan(hardbacks);
   });
 });
+
+describe('the cloth on a book', () => {
+  const clothOn = (over: Partial<LibraryBook>): string =>
+    rowsOf([book('cloth', over)])[0]!.books[0]!.cloth;
+
+  it('is the one the build picked from the cover', () => {
+    expect(clothOn({ spineColor: '#2f6d7a', clothColor: '#7d2330' })).toBe('#7d2330');
+  });
+
+  it('follows the spine when the build wrote none, pale beside a dark one', () => {
+    expect(clothOn({ spineColor: '#2f6d7a' })).toBe('#1d5a61');
+    expect(clothOn({ spineColor: '#0a1a40' })).toBe('#6a8fc0');
+  });
+
+  it('is neutral beside a grey spine, pale when that grey is dark', () => {
+    expect(clothOn({ spineColor: '#c8c8c8' })).toBe('#34373d');
+    expect(clothOn({ spineColor: '#303030' })).toBe('#b9a888');
+  });
+
+  it('follows the colour the shelf made up for a book with no cover', () => {
+    const made = rowsOf([book('bare')])[0]!.books[0]!;
+    expect(made.book.spineColor).toBeUndefined();
+    expect(made.cloth).toBe(clothOn({ spineColor: made.colour }));
+  });
+});

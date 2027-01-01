@@ -3,6 +3,7 @@ import type { Binding, LibraryBook } from '@stacks/core';
 // adapter, sharp and the metadata layer; a *value* import of it drags node:fs
 // and sharp into the browser bundle and the shelf never boots. Types are erased
 // at compile time and so are safe from the root; values are not.
+import { fallbackCloth } from '@stacks/core/cloth';
 import { compareShelfPosition, SHELVED_STATUSES } from '@stacks/core/shelf-order';
 import { SHELF, USABLE_WIDTH } from './bookcase.ts';
 import { hashUnit } from './hash.ts';
@@ -39,6 +40,8 @@ export interface ShelfBook {
    */
   readonly binding: Binding;
   readonly colour: string;
+  /** The cloth a hardback's case is covered in. Set on every book, drawn on hardbacks only. */
+  readonly cloth: string;
   /** Face-out books show their cover instead of their spine. */
   readonly faceOut: boolean;
   /** Extra space to the left of this book, opened where a year changes. */
@@ -227,13 +230,17 @@ function toShelfBook(book: LibraryBook, settings: BooksSettings): ShelfBook {
   // art is square and print covers are about 0.65; forcing both onto the same
   // face squashes the square ones by a third.
   const coverWidth = height * (book.coverAspect ?? DEFAULT_COVER_ASPECT);
+  const colour = book.spineColor ?? fallbackColour(book.id);
 
   return {
     book,
     thickness,
     height,
     binding,
-    colour: book.spineColor ?? fallbackColour(book.id),
+    colour,
+    // No `clothColor` means no cover, a cover with no second colour, or a
+    // `library.json` built before the key existed.
+    cloth: book.clothColor ?? fallbackCloth(colour),
     faceOut,
     coverWidth,
     footprint: faceOut ? coverWidth : thickness,

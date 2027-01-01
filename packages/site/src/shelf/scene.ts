@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { LibraryBook } from '@stacks/core';
 import { toRows, wishlistBooks, type ShelfBook } from './books.ts';
 import {
@@ -23,6 +24,7 @@ import {
 import { changedPieces, livePieces, paintedPieces } from './painted-pieces.ts';
 import { BACKBOARD_INSET, mainRowCount, PLANK_INSET, rowsForBookcase, SHELF } from './bookcase.ts';
 import { bookCase, pageBlock } from './binding-case.ts';
+import { bookJacket, FOOT, type Extent } from './book-jacket.ts';
 import { fogOutside, fogRange, FOV, frameBookcase } from './framing.ts';
 import { woodSeed, type RoomView } from './shelf-url.ts';
 import { bookcaseBox, frameRoom, lightsPatch, type RoomData, type Slot } from './room-data.ts';
@@ -227,7 +229,7 @@ export interface ShelfStage {
 }
 
 /** The names `buildBook` gives the parts that swing open with the front board. */
-export const FRONT_PARTS = ['front-board', 'front-board-top', 'cover'] as const;
+export const FRONT_PARTS = ['front-board', 'front-board-top', 'front-jacket', 'cover'] as const;
 
 /** The name of the page block, the one part that casts. */
 export const PAGE_BLOCK = 'page-block';
@@ -1079,6 +1081,7 @@ function assembleShelf(
     const gone = new Set(stacked.map(({ group }) => group));
     for (const { group } of stacked) {
       group.removeFromParent();
+      disposeBookGeometry(group);
       for (const part of group.children) lookup.delete(part);
     }
     picker.remove(gone);
@@ -1119,6 +1122,7 @@ function assembleShelf(
     const gone = new Set(abandonedCase.placed.map(({ group }) => group));
     for (const { group } of abandonedCase.placed) {
       group.removeFromParent();
+      disposeBookGeometry(group);
       for (const part of group.children) lookup.delete(part);
     }
     picker.remove(gone);
@@ -1511,17 +1515,8 @@ function assembleShelf(
         const mesh = asMesh(object);
         if (mesh === undefined) return;
 
-        // Geometries too — but never the shared shapes, which outlive any one
-        // mount. Every book is a scaled `UNIT_BOX`, `UNIT_PLANE` or head cap, so a
-        // blanket dispose here would free them for the whole module and leave a
-        // second shelf drawing nothing at all.
-        if (
-          mesh.geometry !== UNIT_BOX &&
-          mesh.geometry !== UNIT_PLANE &&
-          !isHeadCapGeometry(mesh.geometry)
-        ) {
-          mesh.geometry.dispose();
-        }
+        // Geometries too, but never the shared shapes, which outlive any one mount.
+        disposeOwnGeometry(mesh);
 
         for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
           if (
@@ -2011,6 +2006,46 @@ class Painters {
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 const UNIT_PLANE = new THREE.PlaneGeometry(1, 1);
 
+/** A hardback's two surfaces: woven cloth on the case, smoother paper over it. */
+const CLOTH_ROUGHNESS = 0.92;
+const JACKET_ROUGHNESS = 0.55;
+
+/**
+ * Boxes joined into one geometry, so a whole jacket costs two draw calls.
+ *
+ * Made for each book and owned by it: a jacket's sizes are the book's own, and
+ * no scale of a shared shape keeps the paper one thickness all round.
+ */
+function joinExtents(extents: readonly Extent[]): THREE.BufferGeometry {
+  const boxes = extents.map(([x0, x1, y0, y1, z0, z1]) =>
+    new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate(
+      (x0 + x1) / 2,
+      (y0 + y1) / 2,
+      (z0 + z1) / 2,
+    ),
+  );
+  return mergeGeometries(boxes, false);
+}
+
+/** Frees the jacket of a book taken off the scene while the shelf stays up. */
+function disposeBookGeometry(book: THREE.Object3D): void {
+  book.traverse((object) => {
+    const mesh = asMesh(object);
+    if (mesh !== undefined) disposeOwnGeometry(mesh);
+  });
+}
+
+/**
+ * Frees the geometry a book owns, and never the shapes every book shares: a
+ * blanket dispose would free those for the whole module and leave a second
+ * shelf drawing nothing at all.
+ */
+function disposeOwnGeometry(mesh: THREE.Mesh): void {
+  const { geometry } = mesh;
+  if (geometry === UNIT_BOX || geometry === UNIT_PLANE || isHeadCapGeometry(geometry)) return;
+  geometry.dispose();
+}
+
 /**
  * One book, built at its true size.
  *
@@ -2018,7 +2053,9 @@ const UNIT_PLANE = new THREE.PlaneGeometry(1, 1);
  * boards *and* the page edges with one set of faces, which is why the top and
  * bottom of a book used to be spine-coloured. A real book is a case wrapped
  * around a smaller block of paper, so that is what this builds — two boards and
- * a spine strip in the cover colour, and a page block recessed inside them.
+ * a spine strip in the cover colour, and a page block recessed inside them. A
+ * hardback's case is cloth, in a colour of its own, with a printed paper jacket
+ * wrapped round it (`book-jacket.ts`).
  *
  * The cover and the spine are separate planes floating a hair above their
  * boards rather than faces of them. A `BoxGeometry` renders one draw call per
@@ -2113,10 +2150,11 @@ export function buildBook(
     pages.color.offsetHSL((drift - 0.5) * 0.02, 0, (drift - 0.5) * 0.08);
     pages.roughness = 0.9 + drift * 0.08;
   }
-  const boards = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(entry.colour).multiplyScalar(0.82),
-    roughness: 0.7,
-  });
+  const boards = new THREE.MeshStandardMaterial(
+    entry.binding === 'hardback'
+      ? { color: new THREE.Color(entry.cloth), roughness: CLOTH_ROUGHNESS }
+      : { color: new THREE.Color(entry.colour).multiplyScalar(0.82), roughness: 0.7 },
+  );
 
   const cover = new THREE.MeshStandardMaterial({
     color: new THREE.Color(entry.colour),
@@ -2145,7 +2183,17 @@ export function buildBook(
   // that says what a case is — the cover shade reads the same answer to find
   // the page block, which is the part that casts. See `binding-case.ts` for why
   // binding decides the board and the square together.
-  const { board, cap, frontDepth } = bookCase(entry, depth, settings.books.headCap);
+  const outer = bookCase(entry, depth, settings.books.headCap);
+  const { cap } = outer;
+  // A hardback's case is a sheet of paper smaller than the book on each side the
+  // jacket wraps, and the jacket fills the space back out. A paperback is its case.
+  const jacket = bookJacket(entry, depth, settings.books.headCap);
+  const body = jacket?.case ?? {
+    thickness,
+    depth,
+    board: outer.board,
+    frontDepth: outer.frontDepth,
+  };
 
   /**
    * Parts do not cast — the page block below casts for the whole book. Whether
@@ -2185,12 +2233,12 @@ export function buildBook(
    * notch that started this.
    *
    * There is no third offset, because the covering is not floating above the case
-   * — it *is* the outside of the case, and the case is `thickness` wide. What
+   * — it *is* the outside of the case, and it is the case's own width. What
    * made an offset seem necessary was the tuck's end fans lying in the boards'
    * own plane; the tuck is no longer fanned, so nothing here is coplanar with
    * anything. See `closeTheEnds`.
    */
-  const capScale = thickness;
+  const capWidth = body.thickness;
 
   /**
    * The case, and the one thing to understand about it: **the covering rolls over
@@ -2235,17 +2283,17 @@ export function buildBook(
    * depth at the joint: the cap where there is one, else a board.
    */
   for (const side of [1, -1]) {
-    const x = (side * (thickness - board)) / 2;
+    const x = (side * (body.thickness - body.board)) / 2;
 
     const main = solid(boards);
-    main.scale.set(board, height - cap, depth);
+    main.scale.set(body.board, height - cap, body.depth);
     main.position.set(x, -cap / 2, 0);
     // The front board, on the cover side, is what swings open in the hand.
     if (side === 1) main.name = 'front-board';
 
     if (cap > 0) {
       const top = solid(boards);
-      top.scale.set(board, cap, depth - cap);
+      top.scale.set(body.board, cap, body.depth - cap);
       top.position.set(x, (height - cap) / 2, -cap / 2);
       if (side === 1) top.name = 'front-board-top';
     }
@@ -2259,8 +2307,8 @@ export function buildBook(
    * printed faces belong — which is the third fault above, exactly.
    */
   const spineStrip = solid(boards);
-  spineStrip.scale.set(thickness - board * 2, height - cap, frontDepth);
-  spineStrip.position.set(0, -cap / 2, (depth - frontDepth) / 2);
+  spineStrip.scale.set(body.thickness - body.board * 2, height - cap, body.frontDepth);
+  spineStrip.position.set(0, -cap / 2, (body.depth - body.frontDepth) / 2);
 
   // The page block, recessed inside the case at head, tail and fore-edge — and
   // the one part of a book that casts, standing in for all of it.
@@ -2273,8 +2321,27 @@ export function buildBook(
   block.castShadow = castShadows;
   block.name = PAGE_BLOCK;
 
+  // The jacket: two meshes, because its front swings with the front board. Its
+  // inner faces lie on the case, where nothing can see them.
+  if (jacket !== undefined) {
+    const paper = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(entry.colour),
+      roughness: JACKET_ROUGHNESS,
+    });
+    const front = new THREE.Mesh(joinExtents(jacket.front), paper);
+    front.name = 'front-jacket';
+    group.add(front, new THREE.Mesh(joinExtents(jacket.rest), paper));
+  }
+
+  // The printed faces lie on the jacket, so they stop where its paper does: at
+  // the foot as well as under the roll.
+  const foot = jacket === undefined ? 0 : FOOT;
+  const printHeight = height - cap - foot;
+  const printY = (foot - cap) / 2;
+
   /**
-   * The printed faces, laid **exactly on** their boards and biased in depth.
+   * The printed faces, laid **exactly on** their boards, or on the jacket over
+   * them, and biased in depth.
    *
    * They used to float `SKIN` in front, which is the obvious way to keep two
    * surfaces from fighting over the same pixel — and it costs a step. A step you
@@ -2319,14 +2386,14 @@ export function buildBook(
    * strip narrower than the board is thick.
    */
   const coverFace = printed(cover);
-  coverFace.scale.set(depth, height - cap, 1);
+  coverFace.scale.set(depth, printHeight, 1);
   coverFace.rotation.y = Math.PI / 2;
-  coverFace.position.set(thickness / 2, -cap / 2, 0);
+  coverFace.position.set(thickness / 2, printY, 0);
   coverFace.name = 'cover';
 
   const spineFace = printed(spine);
-  spineFace.scale.set(thickness, height - cap, 1);
-  spineFace.position.set(0, -cap / 2, depth / 2);
+  spineFace.scale.set(thickness, printHeight, 1);
+  spineFace.position.set(0, printY, depth / 2);
 
   /**
    * The covering rolling over the head, on the hardbacks.
@@ -2347,16 +2414,16 @@ export function buildBook(
    * 1, and neither #56 nor #66 rendered it. That is where to go if this ever
    * costs enough to matter.
    *
-   * Its own material rather than `boards`: the covering does not darken where it
-   * turns, and reusing the darkened board colour would put a step at the very
-   * edge this exists to soften. And not `spine` either — that carries the printed
-   * title, which would smear a slice of type across the cap.
+   * Its own material rather than `boards`, which has no normal map: the boards
+   * are boxes, and the spine's cross-section would shade every face of them. And
+   * not `spine` either: that carries the printed title, which would smear a slice
+   * of type across the cap.
    */
   if (cap > 0) {
     const covering = new THREE.MeshStandardMaterial({
-      // The same cloth as the spine below it, which is the point of a cap.
-      color: new THREE.Color(entry.colour),
-      roughness: settings.materials.spineRoughness[entry.binding],
+      // The same cloth as the boards it rolls over: the jacket stops below it.
+      color: new THREE.Color(entry.cloth),
+      roughness: CLOTH_ROUGHNESS,
       ...(profile === undefined ? {} : { normalMap: profile }),
     });
 
@@ -2365,19 +2432,20 @@ export function buildBook(
       const head = new THREE.Mesh(arc, covering);
       head.castShadow = false;
       /**
-       * Uniformly, and by **thickness** — not by the roll.
+       * By **thickness**, and not by the roll.
        *
        * The arc already carries the roll; it spans one *width* unit along `x` and
        * rolls by `headCap` width units. Scaling by the roll instead made the cap
        * a narrow tab centred on the head, ~6× too narrow, with every counter
        * identical — same draw, same twenty triangles, same texture. Only a
        * picture could catch it, and only a near one.
+       *
+       * Across, the case's own width; up and back, the book's, so the roll still
+       * ends where `cap` says the boards and the jacket stop.
        */
-      head.scale.setScalar(capScale);
-      // On the case, like the printed faces it continues — the covering's foot
-      // lands exactly on the printed spine's top edge rather than a hair in
-      // front of it, which would be a lip across the whole head.
-      head.position.set(0, height / 2, depth / 2);
+      head.scale.set(capWidth, thickness, thickness);
+      // On the case, which stands a sheet of paper behind the printed spine.
+      head.position.set(0, height / 2, body.depth / 2);
       group.add(head);
     }
   }
