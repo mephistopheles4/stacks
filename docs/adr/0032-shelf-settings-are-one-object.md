@@ -12,11 +12,13 @@ Everything the shelf's look depends on lives in one total object,
 `ShelfHandle.applySettings` moves the live scene to a new one and **reports what
 it could not move**.
 
-Two things sit beside it on purpose. The pickup's timings are a constant of
+Three things sit beside it on purpose. The pickup's timings are a constant of
 their own, `PICKUP_MOTION`, in the same file. And a room brings its own lights
 and background, which stand in for this object's defaults while the page is in
 that room
 ([ADR-0180](0180-a-theme-is-a-room-and-the-visitor-picks-it-from-a-fixed-list.md)).
+And the fixed roughness of a book's boards, pages, cloth and jacket paper is set
+where each is built, in `scene.ts`, because nobody has needed to dial it.
 
 ## Why one object
 
@@ -127,3 +129,6 @@ a control that lied:
 - **2026-12-28** — Brought up to date (STACKS-67): the names, the five lists, the
   cover cache that outlives a mount, and what sits beside the object. The reason
   probes are separate knobs came from ADR-0016, now deleted.
+- **2026-12-31** — The fixed roughness of a book's parts is named beside the object
+  (STACKS-71). Boards and pages already had theirs in `scene.ts`; a hardback's
+  cloth and jacket paper join them.

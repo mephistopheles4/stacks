@@ -81,6 +81,7 @@ const EXPECTED_CALLERS: readonly string[] = [
   'packages/core/src/metadata/apple-books.ts',
   'packages/core/src/metadata/google-books.ts',
   'packages/core/src/metadata/open-library.ts',
+  'packages/core/src/publish.ts',
 ];
 
 /**

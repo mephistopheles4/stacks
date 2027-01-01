@@ -68,6 +68,14 @@ the text's fade is `FADE_SPAN_DEGREES` in `pickup-motion.ts`. The open angle is 
 setting at all:
 180 degrees is what makes both pages lie flat.
 
+What swings is every part named in `FRONT_PARTS` in
+[`scene.ts`](../../../packages/site/src/shelf/scene.ts): the front board, its top, the
+printed cover and, on a hardback, the front of the paper jacket with its turn round the
+fore-edge and the strip of spine over the board's edge, which would otherwise stand up
+through the left page. The rest of the jacket stays with the spine and the back board. A part that
+should swing and is not in the list stays behind in the air when the book opens.
+[A book is a case wrapped round a page block](../../adr/0008-book-geometry.md)
+
 ## The closed book turns, and a tap opens it
 
 At the closed rest, and only there, a drag on the canvas or the arrow keys turn the

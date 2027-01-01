@@ -112,6 +112,36 @@ describe('publish', () => {
     expect(bare?.coverAspect).toBeUndefined();
   });
 
+  it('writes a cloth colour for a cover with a second colour, and no key for one without', async () => {
+    const drawn = await mkdtemp(join(tmpdir(), 'stacks-cloth-'));
+    try {
+      const field = { width: 200, height: 300, channels: 3, background: '#205080' } as const;
+      await sharp({ create: field }).png().toFile(join(drawn, 'plain.png'));
+      await sharp({ create: field })
+        .composite([{ input: { create: { ...field, height: 60, background: '#c02020' } } }])
+        .png()
+        .toFile(join(drawn, 'banded.png'));
+      const [base] = (await vault.listBooks()).filter((book) => book.private !== true);
+      const books = ['plain', 'banded'].map((name) => ({
+        ...base!,
+        title: name,
+        cover: `covers/${name}.png`,
+        spineColor: '#205080',
+      }));
+      const source = Object.assign(new ObsidianAdapter(FIXTURE_VAULT), { coverDir: () => drawn });
+      const { libraryPath } = await publish(books, source, out, { isPublic: true });
+
+      const written = JSON.parse(await readFile(libraryPath, 'utf8')) as {
+        books: Record<string, unknown>[];
+      };
+      const bookOf = (title: string) => written.books.find((book) => book['title'] === title)!;
+      expect(bookOf('banded')['clothColor']).toBe('#7d2330');
+      expect(bookOf('plain')).not.toHaveProperty('clothColor');
+    } finally {
+      await rm(drawn, { recursive: true, force: true });
+    }
+  });
+
   it('reports a missing cover instead of failing the build', async () => {
     const books = await vault.listBooks();
     // Cloned from a book that actually ships: cloning the `private: true`

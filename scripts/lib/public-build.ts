@@ -624,13 +624,14 @@ const RECORD_KEYS = [
  * text, and `orphan-note` refuses any value but `true`; `heldCover` is the path
  * of the held copy the build staged, `held-covers/<name>` — a path
  * and never text, held to that one-segment shape by `foreign-cover` and to a
- * staged file by `orphan-held`. All four are `library.json`'s own, and G30
- * names the same four.
+ * staged file by `orphan-held`; `clothColor` is one of the cloths in
+ * `packages/core/src/cloth.ts`, picked from the shipped cover. All five are
+ * `library.json`'s own, and G30 names the same five.
  *
  * ⚠️ **This list is the most dangerous line in this file.** A key that should
  * never have shipped is made to ship by adding its name here — red turns green
  * in a one-line diff that reads like documentation, with no rule deleted and no
- * assertion weakened. So: four entries, and anything joining them owes a
+ * assertion weakened. So: five entries, and anything joining them owes a
  * sentence saying what derives it and why it is not a record field.
  *
  * **Which is why `gates/library-seam.test.ts` keeps its own copy and this does
@@ -647,6 +648,7 @@ const DERIVED_KEYS = [
   'coverAspect',
   'thoughts',
   'heldCover',
+  'clothColor',
 ] as const satisfies readonly (keyof LibraryBook)[];
 
 /** The whole vocabulary a shipped book may spell. */

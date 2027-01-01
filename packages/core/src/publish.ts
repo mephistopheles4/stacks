@@ -2,8 +2,10 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path';
 import sharp, { type Sharp } from './covers/sharp.ts';
 import { HELD_COVER_EDGE, MAX_COVER_EDGE, measureCover } from './covers/cover-budget.ts';
+import { clothColour } from './covers/cloth-colour.ts';
 import { NOT_A_COVER_FORMAT, UNREADABLE_STRUCTURE, unlistedContent } from './covers/cover-bytes.ts';
 import { coverFileName, resolveCoverPath } from './covers/cover-path.ts';
+import { keyIfPresent } from './key-if-present.ts';
 import { buildLibrary, idFor, type Library } from './library.ts';
 import type { BookRecord } from './types.ts';
 import type { VaultAdapter } from './adapters/vault-adapter.ts';
@@ -139,7 +141,10 @@ export async function publish(
   );
 
   // Measured after copying, from the files that actually shipped.
-  const measured = withHeldCovers(await withCoverAspects(built, assetsDir), held);
+  const measured = withHeldCovers(
+    await withClothColours(await withCoverAspects(built, assetsDir), assetsDir),
+    held,
+  );
 
   // Every `cover:` in a public build points at the copy beside it and nowhere
   // else. A hand-edited or imported note may carry `//elsewhere.example/x.png`
@@ -276,6 +281,29 @@ async function withCoverAspects(library: Library, assetsDir: string): Promise<Li
       const size = await measureCover(coverPath);
       if (size === undefined || size.height === 0) return book;
       return { ...book, coverAspect: Number((size.width / size.height).toFixed(4)) };
+    }),
+  );
+
+  return { ...library, books };
+}
+
+/**
+ * Stamps each book with the cloth its cover's second colour picks, for the shelf
+ * to draw a hardback's case in. No key when there is no such colour.
+ *
+ * Every book with a cover, whatever its note says of the binding: most notes say
+ * nothing, and then the shelf is what picks the hardbacks.
+ */
+async function withClothColours(library: Library, assetsDir: string): Promise<Library> {
+  const books = await Promise.all(
+    library.books.map(async (book) => {
+      if (book.cover === undefined) return book;
+      const coverPath = resolveCoverPath(join(assetsDir, 'covers'), book.cover);
+      if (coverPath === undefined) return book;
+      return {
+        ...book,
+        ...keyIfPresent('clothColor', await clothColour(coverPath, book.spineColor)),
+      };
     }),
   );
 

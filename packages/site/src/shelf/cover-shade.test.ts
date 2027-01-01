@@ -748,6 +748,7 @@ describe('the material and the mesh', () => {
         height: 0.9,
         binding: 'hardback',
         colour: '#7a4a2a',
+        cloth: '#27477a',
         faceOut: true,
         footprint: 0.6,
         coverWidth: 0.6,

@@ -3,7 +3,7 @@
  *
  * `stacks build` and `stacks build --public` produce the same `library.json`
  * shape by different routes, and the difference between them is deliberate:
- * a public build strips `sourcePath`, stamps `coverAspect` measured off the
+ * a public build strips `sourcePath`, stamps `coverAspect` and `clothColor` from the
  * covers it just staged, marks `thoughts` on each book whose notes file it
  * staged, and names `heldCover` on each book whose held copy it staged, while a
  * plain `stacks build`, which never runs the publisher, "is just the index" and
@@ -37,6 +37,7 @@ import { REPO_ROOT } from './repo.ts';
  */
 const INTENDED_DIFFERENCES = {
   sourcePath: 'a vault path; stripped from public builds (invariant 2)',
+  clothColor: 'picked from the staged covers, which only a public build has',
   coverAspect: 'measured off the staged covers, which only a public build has',
   thoughts:
     "set by publish()'s notes stage; the plain local index stages nothing, so it marks nothing",

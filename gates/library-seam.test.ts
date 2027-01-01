@@ -83,17 +83,20 @@ const NOT_PUBLIC: readonly (keyof BookRecord)[] = ['sourcePath'];
  * print face is squashed; `thoughts` is `true` when the build wrote the book's
  * `notes/<id>.json`, a flag the notes stage sets and never text;
  * `heldCover` is the path of the held copy the held stage staged,
- * `held-covers/<name>`, a path and never text. Like `coverAspect`,
- * `publish()` adds it after `buildLibrary`, so the trace below never sees it
- * produced; it is named here for the parity the next paragraph asks for.
+ * `held-covers/<name>`, a path and never text; `clothColor` is one of the
+ * cloths in `packages/core/src/cloth.ts`, picked from the cover file. Like
+ * `coverAspect`, `publish()` adds both after `buildLibrary`, so the trace below
+ * never sees them produced; they are named here for the parity the next
+ * paragraph asks for.
  *
- * ⚠️ **`scripts/lib/public-build.ts` holds the same four names, deliberately.**
+ * ⚠️ **`scripts/lib/public-build.ts` holds the same five names, deliberately.**
  * Its `unknown-key` rule runs this trace over the bytes in `dist/`, and the
  * duplication is what makes the dangerous edit expensive: adding a key that
  * should never ship is a one-line diff that reads like documentation, and with
  * one shared list it would clear this gate and the deploy pre-flight together.
- * Drift between the copies fails loudly and in the safe direction — this goes
- * red, or the deploy refuses — so move one and move the other.
+ * So move one and move the other. A name missing there fails G20 or the deploy.
+ * A name missing here goes red only if `buildLibrary` itself produces the key: one
+ * that `publish()` adds can go missing from this list and no test notices.
  *
  * Typed against `LibraryBook` rather than left as bare strings, because that is
  * the half of the drift a reader cannot see: a renamed field leaves a stale
@@ -104,6 +107,7 @@ const DERIVED = [
   'coverAspect',
   'thoughts',
   'heldCover',
+  'clothColor',
 ] as const satisfies readonly (keyof LibraryBook)[];
 
 function keysOf(book: LibraryBook): readonly string[] {

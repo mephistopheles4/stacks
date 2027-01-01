@@ -393,8 +393,8 @@ export interface MaterialSettings {
   readonly pageStriation: number;
 
   /**
-   * How rough each binding's covering is — cloth against card, as one number
-   * each.
+   * How rough each binding's printed spine is: a hardback's paper jacket against
+   * a paperback's card, as one number each.
    *
    * This replaced a flat `0.62` on every spine, and it replaced something else
    * too: #58 designed a shared binding-keyed *grain* in `roughnessMap` for this
@@ -476,9 +476,9 @@ export interface BooksSettings {
    * units**. `0` is no cap at all.
    *
    * Thickness units and not world units, and that is the whole reason this
-   * candidate works: a cap scaled `(thickness, thickness, thickness)` is uniform,
-   * so one shared geometry is the right shape on every book — which is exactly
-   * what a bevel on `UNIT_BOX` could not be.
+   * candidate works: the roll is scaled by `thickness` both up and back, so one
+   * shared geometry is the right shape on every book — which is exactly what a
+   * bevel on `UNIT_BOX` could not be.
    *
    * Hardbacks only. A perfect-bound paperback has no covering to roll; its card
    * is cut flush with the block at head and tail.

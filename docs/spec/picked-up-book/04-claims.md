@@ -47,6 +47,8 @@ What is true of the picked-up book today, and the test that holds each claim.
 
 **C16.** The two open pages lie in one plane, are the same size and meet at the gutter. Test: [`open-spread.test.ts`](../../../packages/site/src/shelf/open-spread.test.ts), "lays both pages in one plane, facing the reader" · "makes the left page the page block's height and width" · "meets the two inner edges at the gutter, with no gap".
 
+**C55.** The front of a hardback's jacket swings with its front board, and neither the board nor the jacket left behind covers the left page. Test: [`book-jacket.test.ts`](../../../packages/site/src/shelf/book-jacket.test.ts), "the front of the jacket swings with the front board" · "leaves the inside of the front board on the face of the pages, under the left page" · "leaves nothing standing over the pages once its front has swung away". That the pickup hangs each named part on the hinge is held by no test.
+
 ## The pages
 
 **C17.** At rest both pages stand in the flat layer, and both go back to their slots before the book moves. Test: [`held-flat.test.ts`](../../../packages/site/src/shelf/held-flat.test.ts), "takes both pages out of their slots into the layer, left then right, and places each" · "puts both pages back in their slots, clears each transform, and sets the scroll to the top". That the page calls them at those moments is held by no test.

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./cloth": "./src/cloth.ts",
     "./shelf-order": "./src/shelf-order.ts",
     "./subjects": "./src/subjects.ts"
   },
