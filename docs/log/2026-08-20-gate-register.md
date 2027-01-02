@@ -6836,3 +6836,17 @@ stayed green under both, which is the reason the gate exists.
 - **Routing around** — **exposed.** A timer reached by a name built at run time, a wait in a program written as a string, an alias (`const st = setTimeout` is caught, but `Reflect.get(globalThis, 'setTimeout')` is not), and a loop counting event-loop turns all pass. Disposition `accepted`.
 - **Vacuous green** — **gated.** The tree case requires more than 200 scanned files, and every rule has a planted case that must be refused. Disposition `gated`.
 - **Decay** — **exposed.** A new kind of wait, such as a Vitest API added later, is not on the list until someone adds it. Disposition `accepted`.
+
+### G78 — `renovate`
+
+**Gate:** [`gates/renovate.test.ts`](../../gates/renovate.test.ts)
+**Date:** 2027-01-02
+**Triaged at landing**, per this rollout's standing rule and enforced by G41.
+
+**Observed-red**, on the real files and all restored: with `checks: read` made `checks: write` in the workflow, `automerge` made `true`, GSAP's `dependencyDashboardApproval` made `false` and Dependabot's npm limit made 0, six cases failed. They named the permission line, no updater where there must be one, the `automerge` line, and `gsap (patch) is not held`. With the four restored, all 30 passed. The first review round then found three faults it passed, and each is now red on the real files: a `renovate.json` at the root, a rule with `matchUpdateTypes: ["*"]` that lifts every hold, and a second npm entry in `dependabot.yml`. With those restored, all 47 passed.
+
+- **Weakening** — **exposed.** The approved text and the held table sit in the gate, so a diff that edits both the file and the gate is green. Both are reviewed lines, and the owner approves every pull request (`AGENTS.md`). Disposition `accepted`.
+- **Satisfying the letter** — **exposed.** A hold's harm, check and end must each be there in words, and nothing judges whether they are true. An image pinned an hour after it was published passes too. Disposition `accepted`.
+- **Routing around** — **exposed.** A later rule that lifts a hold is caught because the rules are applied in order. A rule key or a pattern the gate would read differently from Renovate is red, and so are a settings file at the root that Renovate would read first and a second workflow that can open pull requests. A second workflow that gives an outside program only `contents: write` is not seen: `metrics.yml` needs that permission, so a list of allowed workflows would only restate the diff the owner reads. Disposition `declined`.
+- **Vacuous green** — **gated.** Floors on the workflows, direct dependencies, overrides, reasons and rules found. The workflow, switch, hold, group and note rules are planted red on copies; the settings compared whole and the two pins are not. Disposition `gated`.
+- **Decay** — **exposed.** `settle` is this gate's own reading of how Renovate applies its rules. A Renovate that changes that reading is not seen, which is why the image is pinned and moved by hand. Disposition `accepted`.
