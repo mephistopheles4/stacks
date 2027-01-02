@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { LibraryBook } from '@stacks/core';
+import { keepAmbientFlat } from './ambient-reflection.ts';
 import { toRows } from './books.ts';
 import { placeShelf } from './placement.ts';
 import { addLighting, buildBook, COVERS } from './scene.ts';
@@ -104,6 +105,7 @@ export function mountBookInspector(
   const placement = placeShelf(rows)[0]?.[0];
   if (entry === undefined || placement === undefined) return undefined;
 
+  keepAmbientFlat();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: settings.renderer.antialias });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, settings.renderer.maxPixelRatio));
 

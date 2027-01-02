@@ -20,9 +20,9 @@ import * as THREE from 'three';
  * **receiving**: its programs are compiled with no shadow sampler at all.
  *
  * ⚠️ **`mesh.receiveShadow = false` is not this, and it is the obvious thing to
- * try.** three 0.185 sends `receiveShadow` to the GPU only as a uniform
- * (`WebGLRenderer.js:2690`) and keys `USE_SHADOWMAP` on the renderer alone
- * (`WebGLPrograms.js:359`), so the program still declares the sampler, binds
+ * try.** three 0.188 sends `receiveShadow` to the GPU only as a uniform
+ * (`WebGLRenderer.js:2753`) and keys `USE_SHADOWMAP` on the renderer alone
+ * (`WebGLPrograms.js:370`), so the program still declares the sampler, binds
  * the map and may still execute the fetch. That configuration is the table's
  * third row, and it died like the unmodified page. `receiveShadows` does set
  * the flag, so the scene graph says what the programs do — but the flag is the
@@ -58,7 +58,7 @@ import * as THREE from 'three';
  * produce the same key, and calls `onBeforeCompile` only for a key it has not
  * seen — so a shielded material whose key matched an unshielded one would be
  * handed the unshielded program, sampler and all, and nothing would say so.
- * The default key is `onBeforeCompile.toString()` (`Material.js:545`), which
+ * The default key is `onBeforeCompile.toString()` (`Material.js:554`), which
  * happens to differ, but a minifier decides what that string is. A constant
  * says it on purpose.
  */
@@ -69,8 +69,8 @@ export const NO_SHADOW_FETCH_KEY = 'stacks:no-shadow-fetch';
  *
  * It lands **between** three's prefix and the material's own body, which is
  * exactly where it must: `onBeforeCompile` is handed the body before the prefix
- * is prepended (`WebGLProgram.js:833`) and before any `#include` is resolved
- * (`:794`), so it follows the prefix's `#define USE_SHADOWMAP` (`:752`) and
+ * is prepended (`WebGLProgram.js:790`) and before any `#include` is resolved
+ * (`:751`), so it follows the prefix's `#define USE_SHADOWMAP` (`:713`) and
  * precedes `shadowmap_pars_fragment` and `lights_fragment_begin`, the two
  * chunks that declare and read the sampler. Nothing in the prefix after that
  * `#define` tests it. `SHADOWMAP_TYPE_PCF` stays defined and is inert, since
@@ -96,7 +96,7 @@ export const NO_SHADOW_FETCH_LINE = '#undef USE_SHADOWMAP';
  *
  * Does not touch casting. The shadow pass draws through three's own
  * `MeshDepthMaterial`, or an object's `customDepthMaterial`, and never reads
- * this material's `onBeforeCompile` (`WebGLShadowMap.js:418`).
+ * this material's `onBeforeCompile` (`WebGLShadowMap.js:431`).
  *
  * ⚠️ **It replaces `onBeforeCompile` and `customProgramCacheKey`; it does not
  * chain onto them.** No material in the site sets either today. One that later
@@ -125,7 +125,7 @@ export function isShielded(material: THREE.Material): boolean {
  * and shielding one would only file its program under a new key — the painted
  * planes would stop sharing one program and gain a second. And an unlit part's
  * `receiveShadow` is left as it was, because under VSM three draws every
- * receiver *into* the map (`WebGLShadowMap.js:515`), and a painted shadow plane
+ * receiver *into* the map (`WebGLShadowMap.js:528`), and a painted shadow plane
  * casting a shadow is the one thing it must not do.
  *
  * Applied once, last, over the whole group, so a part added to a book later

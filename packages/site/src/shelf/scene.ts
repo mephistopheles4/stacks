@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { LibraryBook } from '@stacks/core';
+import { keepAmbientFlat } from './ambient-reflection.ts';
 import { toRows, wishlistBooks, type ShelfBook } from './books.ts';
 import {
   LIFT,
@@ -558,6 +559,7 @@ export function mountShelf(
  */
 function openRenderer(canvas: HTMLCanvasElement, antialias: boolean): THREE.WebGLRenderer {
   try {
+    keepAmbientFlat();
     return new THREE.WebGLRenderer({ canvas, antialias });
   } catch (error) {
     throw new ContextRefused(error);
@@ -946,7 +948,7 @@ function assembleShelf(
    *
    * ⚠️ **three already does it.** `WebGLRenderer` registers its own listeners in
    * its constructor, before this one, and its handler calls `preventDefault`
-   * itself (`WebGLRenderer.js:387-389` and `:1101-1108`). This call is redundant
+   * itself (`WebGLRenderer.js:408-410` and `:1128-1136`). This call is redundant
    * today and kept on purpose: the restore this page depends on should not rest
    * on a line in somebody else's handler.
    */

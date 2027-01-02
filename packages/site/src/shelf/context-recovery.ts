@@ -11,7 +11,7 @@ import type { FallbackState, Remembered } from './shadow-fallback.ts';
  * ## Why the old restore path could not stay
  *
  * On a restore, three re-runs `initGLContext()` and keeps `shadowMap.enabled`
- * (`WebGLRenderer.js:1111-1131`), so the same sampling programs link again and
+ * (`WebGLRenderer.js:1138-1158`), so the same sampling programs link again and
  * the page resumes exactly what killed it. On the Pixel that is measured: in two
  * runs the context came back about 1.15 s after the loss and died again after
  * 3,088 and 3,474 more sampling draws. So a restore now rebuilds **painted**.
