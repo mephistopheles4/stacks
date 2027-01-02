@@ -1,9 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import { cliResolveConditions } from './vitest.cli-conditions.ts';
+import { ShortestFirst } from './vitest.shortest-first.ts';
 
 /**
  * The repo's `vitest.config.ts` with the specs that cannot run inside Stryker's
- * sandbox removed, and the same resolve conditions, from the module both import.
+ * sandbox removed, the quickest test file first (`vitest.shortest-first.ts`), and
+ * the same resolve conditions, from the module both import.
  * (It said *the three specs* until a fourth arrived: a count in prose goes stale
  * in the file that holds the list. It said *nothing else is changed* until the
  * conditions plugin was found missing here, by a dry run that loaded
@@ -143,5 +145,7 @@ export default defineConfig({
     environment: 'node',
     setupFiles: ['./gates/no-live-network.setup.ts'],
     reporters: ['default'],
+    // Stryker stops at the first failing test, so the quickest file goes first.
+    sequence: { sequencer: ShortestFirst },
   },
 });
