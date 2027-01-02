@@ -284,7 +284,9 @@ owner's machine switches off.
   So it can't push to `main`, give the code owner's approval, write a check or a
   status, change a workflow or read a secret. It can change any branch no ruleset protects,
   tags and releases, add commits to `metrics` and `survivors`, and merge a pull request
-  the owner approved once `gates` is green. The image is pinned by digest, and Node and
+  the owner approved once `gates` is green. While the workflow is
+  enabled, only the owner's review approval counts as their word on GitHub
+  ([the rule](agents/issue-tracker.md#whose-text-counts)). The image is pinned by digest, and Node and
   pnpm by exact version, outside the digest. A new pnpm is the exception: to write the
   lock file of its own update, Renovate runs it beside the token before anyone has read
   it, in the dry run too. G78 (`renovate`) holds the workflow to one

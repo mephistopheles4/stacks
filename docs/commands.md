@@ -1736,7 +1736,9 @@ included.** Before a session pulls, updates, reopens, edits or merges one, or pr
 "Approve workflows to run" on it, its newest
 commit must be the one that session last read or pushed, compared by hash and never by
 author name. If it isn't, read the difference first. An approval survives a later push,
-so this is what stands between a planted commit and `main`.
+so this keeps a session from carrying a planted commit to `main`. It does not stop the
+token from merging an approved pull request by itself, if its newest commit is already
+green.
 
 ### The dashboard, and what is held
 
@@ -1767,7 +1769,8 @@ new pnpm beside its token to write that lock file, before anyone has read it.**
 **If a run did something it should not have:** disable the workflow
 (`gh workflow disable renovate.yml`) and cancel its run. Let no session pull a branch or
 deploy until somebody has looked through the commits on every branch, `metrics` and
-`survivors` included, the merges since the last good run, the tags and the releases.
+`survivors` included, the merges since the last good run, the tags and the releases, and
+the text of open issues and pull requests.
 
 **If a run only fails**, nothing else depends on it, and the next daily run tries again.
 When pnpm refuses a version as too young, wait. When it refuses one for trust, look at

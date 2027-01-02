@@ -36,7 +36,8 @@ const IMAGE = /ghcr\.io\/renovatebot\/renovate:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}
 
 /** The workflow with its comments gone and a well-formed image pin named. */
 function shapeOf(source: string): string[] {
-  const lines = source.replace(/\r\n/g, '\n').trimEnd().split('\n');
+  // YAML ends a line at each of these, so a line can hide behind one in a comment.
+  const lines = source.trimEnd().split(/\r\n|[\n\r\u0085\u2028\u2029]/);
   const command = lines.findIndex((line) => /^\s*run:/.test(line));
   return lines
     .filter((line, at) => {
@@ -96,10 +97,10 @@ function approved(dryRun: boolean): string[] {
 
 const isDryRun = (workflow: string): boolean => /^ {10}RENOVATE_DRY_RUN: full$/m.test(workflow);
 
-/** How many npm version updates each npm entry lets Dependabot open. */
+/** How many npm version updates each npm entry lets Dependabot open. Quotes count, and key order does not. */
 function dependabotLimits(source: string): (number | undefined)[] {
-  return sectionsOf(source, /^ {2}- package-ecosystem: (\S+)$/gm)
-    .filter(({ captures }) => captures[0] === 'npm')
+  return sectionsOf(source, /^ {2}- /gm)
+    .filter(({ body }) => /package-ecosystem: *["']?npm\b/.test(body))
     .map(({ body }) => /^ {4}open-pull-requests-limit: (\d+)(?: +#.*)?$/m.exec(body)?.[1])
     .map((limit) => (limit === undefined ? undefined : Number(limit)));
 }
@@ -138,6 +139,7 @@ describe('G78 — the workflow is the approved one (C3, C4)', () => {
     ['a blank line inside the command', 'docker run --rm\n', 'docker run --rm\n\n'],
     ['an image with no digest', /@sha256:[0-9a-f]{64}/, ''],
     ['an image with a moving tag', /renovate:\d+\.\d+\.\d+@/, 'renovate:45@'],
+    ['a line hidden in a comment', 'permissions: {}', '# x\u2028env: y\npermissions: {}'],
     ['another branch', "    if: github.ref == 'refs/heads/main'\n", ''],
   ])('refuses %s', (_what, from, to) => {
     const planted = source.replace(from, () => to);
@@ -212,7 +214,9 @@ describe('G78 — one bot opens ordinary npm updates (C1)', () => {
     expect(updaters(dry, loud.replace('ecosystem: npm', 'ecosystem: gomod'))).toEqual([
       '0 npm entries',
     ]);
-    expect(updaters(live, `${quiet}\n  - package-ecosystem: npm\n`)).toContain('2 npm entries');
+    expect(updaters(live, `${quiet}\n  - directory: /x\n    package-ecosystem: 'npm'\n`)).toContain(
+      '2 npm entries',
+    );
     expect(updaters(live, quiet.replaceAll('limit: 0', 'limit: 0 # Renovate opens them'))).toEqual([
       'Renovate',
     ]);
@@ -377,7 +381,7 @@ const HELD: readonly Held[] = [
 ];
 
 /** S6's groups, and where S7 puts what has a check. */
-const GROUPED: readonly (readonly [string, string, string?])[] = [
+const GROUPED: readonly (readonly [string, string])[] = [
   ...['typescript', 'oxlint', 'oxlint-tsgolint', 'vitest', '@vitest/coverage-v8', 'tsx'].map(
     (name) => [name, 'dev-tooling'] as const,
   ),
@@ -385,21 +389,21 @@ const GROUPED: readonly (readonly [string, string, string?])[] = [
   ...['sharp', 'cf', '@plausible-analytics/tracker', '@astrojs/ts-content-mapper', 'jscpd'].map(
     (name) => [name, 'with-a-check'] as const,
   ),
-  ['pnpm', 'with-a-check', 'packageManager'],
-  ['qs', 'overrides', OVERRIDE],
-  ['undici@8', 'overrides', OVERRIDE],
+  ['pnpm', 'with-a-check'],
+  ['qs', 'overrides'],
+  ['undici@8', 'overrides'],
   ['astro', 'other-packages'],
 ];
 
 /** S7's note table, by a phrase only that package's note carries. */
-const NOTED: readonly (readonly [string, string, string?])[] = [
+const NOTED: readonly (readonly [string, string])[] = [
   ['sharp', 'spine colour'],
   ['cf', 'which files it reads'],
-  ['pnpm', 'a too-young and a downgraded package', 'packageManager'],
+  ['pnpm', 'a too-young and a downgraded package'],
   ['@plausible-analytics/tracker', 'ADR-0139'],
   ['@astrojs/ts-content-mapper', '`.env` loaded'],
   ['jscpd', 'pnpm duplication:report'],
-  ['qs', "its override's note", OVERRIDE],
+  ['qs', "its override's note"],
   ['typescript', 'the same compiler'],
   ['oxlint', 'the same compiler'],
   ['oxlint-tsgolint', 'the same compiler'],
@@ -411,14 +415,14 @@ const SWITCHED_OFF = ['cross-spawn@7', 'semver@6', 'undici@7'];
 const OPEN_TYPES: readonly UpdateType[] = ['patch', 'minor'];
 
 /** What is wrong with one hold: lifted, or without its own words or its group. */
-function holdFaults(hold: Held, outcome: Rule, name: string, type: UpdateType): string[] {
+function holdFaults(hold: Held, outcome: Rule, label: string): string[] {
   const { dependencyDashboardApproval, dependencyDashboardCategory = '', groupName } = outcome;
-  if (dependencyDashboardApproval !== true) return [`${name} (${type}) is not held`];
+  if (dependencyDashboardApproval !== true) return [`${label} is not held`];
   return [
     ...(dependencyDashboardCategory.startsWith(`${hold.title}\n`)
       ? []
-      : [`${name} (${type}) is not under "${hold.title}"`]),
-    ...(groupName === hold.group ? [] : [`${name} (${type}) does not move with ${hold.group}`]),
+      : [`${label} is not under "${hold.title}"`]),
+    ...(groupName === hold.group ? [] : [`${label} does not move with ${hold.group}`]),
   ];
 }
 
@@ -438,8 +442,14 @@ const KNOWN_KEYS = new Set([
 
 const DEP_TYPES = ['dependencies', 'devDependencies', 'engines', 'packageManager', OVERRIDE];
 
-/** A name Renovate reads as itself: no glob, no regex, no `!`. */
-const PLAIN = /^@?[\w.][\w./@-]*$/;
+/** A name Renovate reads as itself. Lower case, because Renovate ignores case and `settle` does not. */
+const PLAIN = /^(?:@[a-z\d][a-z\d._-]*\/)?[a-z\d][a-z\d._-]*(?:@\d+)?$/;
+
+/** A plain name, or one trailing `*` that stays inside a scope: to Renovate `*` stops at a `/`. */
+const isPackagePattern = (pattern: string): boolean =>
+  PLAIN.test(pattern) ||
+  (pattern.endsWith('*') &&
+    (PLAIN.test(pattern.slice(0, -1)) || /^@[a-z\d][a-z\d._-]*\/\*$/.test(pattern)));
 
 /** Every rule `settle` might read differently from Renovate, or that says no reason. */
 function languageFaults(rules: readonly Rule[]): string[] {
@@ -450,7 +460,7 @@ function languageFaults(rules: readonly Rule[]): string[] {
       ...(rule.matchDepTypes ?? []).filter((type) => !DEP_TYPES.includes(type)),
       ...(rule.matchUpdateTypes ?? []).filter((type) => !UPDATE_TYPES.some((t) => t === type)),
       ...(rule.matchDepNames ?? []).filter((name) => !PLAIN.test(name)),
-      ...(packages ?? []).filter((name) => !PLAIN.test(name.replace(/^!/, '').replace(/\*$/, ''))),
+      ...(packages ?? []).filter((name) => !isPackagePattern(name.replace(/^!/, ''))),
       // Only exceptions means "everything else" to Renovate and nothing to `settle`.
       ...(packages?.every((name) => name.startsWith('!')) === true ? ['no positive name'] : []),
       ...((rule.description ?? '') === '' ? ['no reason'] : []),
@@ -463,6 +473,19 @@ function ruleFaults(rules: readonly Rule[]): string[] {
   const settled = (name: string, type: UpdateType, depType?: string): Rule =>
     settle(rules, dependency(name, type, depType));
   const everything = dependencies();
+  // Under the type each really has, so a rule for `dependencies` alone is seen.
+  const each = (
+    pattern: string,
+    types: readonly UpdateType[],
+  ): { label: string; outcome: Rule }[] =>
+    everything
+      .filter(({ name }) => named([pattern], name))
+      .flatMap(({ name, depType }) =>
+        types.map((type) => ({
+          label: `${name} (${type})`,
+          outcome: settled(name, type, depType),
+        })),
+      );
 
   return [
     ...everything.flatMap(({ name, depType }) =>
@@ -471,27 +494,21 @@ function ruleFaults(rules: readonly Rule[]): string[] {
         return fault === undefined ? [] : [`${name} (${type}) ${fault}`];
       }),
     ),
-    ...HELD.flatMap((hold) => {
-      // Under the type each really has, so a rule for `dependencies` is seen.
-      const found = everything.filter(({ name }) => named([hold.name], name));
-      return found.length === 0
-        ? [`${hold.name} is held, and nothing here has that name`]
-        : found.flatMap(({ name, depType }) =>
-            hold.types.flatMap((type) =>
-              holdFaults(hold, settled(name, type, depType), name, type),
-            ),
-          );
-    }),
-    ...GROUPED.flatMap(([name, group, depType]) =>
-      OPEN_TYPES.filter((type) => settled(name, type, depType).groupName !== group).map(
-        (type) => `${name} (${type}) is not in ${group}`,
-      ),
+    ...HELD.flatMap((hold) =>
+      each(hold.name, hold.types).flatMap(({ label, outcome }) => holdFaults(hold, outcome, label)),
     ),
-    ...NOTED.flatMap(([name, phrase, depType]) =>
-      OPEN_TYPES.filter(
-        (type) =>
-          settled(name, type, depType).prBodyNotes?.some((note) => note.includes(phrase)) !== true,
-      ).map((type) => `${name} (${type}) does not carry its note`),
+    ...[...HELD.map(({ name }) => name), ...[...GROUPED, ...NOTED].map(([name]) => name)]
+      .filter((name) => each(name, OPEN_TYPES).length === 0)
+      .map((name) => `${name} is listed here, and this repository does not have it`),
+    ...GROUPED.flatMap(([name, group]) =>
+      each(name, OPEN_TYPES)
+        .filter(({ outcome }) => outcome.groupName !== group)
+        .map(({ label }) => `${label} is not in ${group}`),
+    ),
+    ...NOTED.flatMap(([name, phrase]) =>
+      each(name, OPEN_TYPES)
+        .filter(({ outcome }) => !outcome.prBodyNotes?.some((note) => note.includes(phrase)))
+        .map(({ label }) => `${label} does not carry its note`),
     ),
     ...UPDATE_TYPES.filter((type) => settled('node', type, 'engines').enabled !== false).map(
       (type) => `engines (${type}) is not switched off`,
@@ -588,6 +605,12 @@ describe('G78 — the settings keep every rule (C2, C4, C5, C7)', () => {
     ['a glob for a dependency type', { matchDepTypes: ['{dependencies,x}'] }, '{dependencies,x}'],
     ['a glob for an update type', { matchUpdateTypes: ['*'] }, '*'],
     ['an update type it does not know', { matchUpdateTypes: ['bump'] }, 'bump'],
+    [
+      'a star that would have to cross a slash',
+      { matchPackageNames: ['@tweakpane*'] },
+      '@tweakpane*',
+    ],
+    ['a name in upper case', { matchPackageNames: ['GSAP'] }, 'GSAP'],
     ['a one-letter glob', { matchPackageNames: ['gsa?'] }, 'gsa?'],
     ['braces in a package name', { matchPackageNames: ['{gsap,three}'] }, '{gsap,three}'],
     ['only an exception', { matchPackageNames: ['!astro'] }, 'no positive name'],
@@ -672,6 +695,15 @@ describe('G78 — what is held, grouped and noted (C6)', () => {
         rule.matchPackageNames?.[0] === 'sharp' ? { ...rule, matchUpdateTypes: ['minor'] } : rule,
       ),
       'sharp (patch) does not carry its note',
+    ],
+    [
+      'a note kept for one dependency type',
+      rules.map((rule) =>
+        rule.matchPackageNames?.[0] === '@plausible-analytics/tracker'
+          ? { ...rule, matchDepTypes: ['devDependencies'] }
+          : rule,
+      ),
+      '@plausible-analytics/tracker (patch) does not carry its note',
     ],
     [
       'the Node range switched back on',
