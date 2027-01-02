@@ -44,7 +44,7 @@ Both tools are pinned exact, and the rule options are read back from `oxlint --p
 
 ## The lint verdict still moves with the compiler
 
-[ADR-0076](0076-the-linter-is-type-aware-and-pinned.md) accepts that. The compiler in question is the one inside `oxlint-tsgolint`, not the `typescript` package. The two are at the same version and Dependabot raises them in one group. Four rules did not come over. Oxlint still calls `no-undef` and `no-useless-assignment` unfinished, and the compiler reports an undefined name anyway. `no-dupe-args` and `no-octal` are errors in strict mode without a linter.
+[ADR-0076](0076-the-linter-is-type-aware-and-pinned.md) accepts that. The compiler in question is the one inside `oxlint-tsgolint`, not the `typescript` package. The two are at the same version and Renovate raises them in one group. Four rules did not come over. Oxlint still calls `no-undef` and `no-useless-assignment` unfinished, and the compiler reports an undefined name anyway. `no-dupe-args` and `no-octal` are errors in strict mode without a linter.
 
 ## Stryker
 

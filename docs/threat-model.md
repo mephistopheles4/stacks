@@ -261,8 +261,8 @@ owner's machine switches off.
   switched off.
 - *Repo.* pnpm runs install scripts for `esbuild` and `sharp` only; a release
   must be seven days old, trust downgrades are refused, each lockfile entry is
-  integrity-pinned, and each exception names one exact version (G67). Dependabot's
-  own seven-day cooldown does not apply to security updates.
+  integrity-pinned, and each exception names one exact version (G67). Renovate waits the
+  same seven days. Dependabot's own cooldown does not apply to security updates.
 - *Repo.* The site's build script, which `pnpm build`, `gate:public` and
   `deploy:site` all run (the deploy with `.env` loaded), passes TypeScript
   `--runExternalCode`. So `tsc` starts `@astrojs/ts-content-mapper`, and that
@@ -289,8 +289,7 @@ owner's machine switches off.
   ([the rule](agents/issue-tracker.md#whose-text-counts)). The image is pinned by digest, and Node and
   pnpm by exact version, outside the digest. A new pnpm is the exception: to write the
   lock file of its own update, Renovate runs it beside the token before anyone has read
-  it, in the dry run too. G78 (`renovate`) holds the workflow to one
-  exact text. ⚠️ The dry run is Renovate's own setting, so it does not limit a bad release.
+  it. G78 (`renovate`) holds the workflow to one exact text.
 - *Repo.* Renovate writes the lock file with install scripts and the pnpmfile off, so no
   package's code runs. It leaves the token out of pnpm's environment, but the clone pnpm
   runs in holds it in `.git/config`, so this does not keep it from a bad pnpm. That is
@@ -304,7 +303,7 @@ owner's machine switches off.
   newest commit by hash with the one it last read or pushed ([the steps](commands.md#renovate--the-npm-updates)).
   Nothing checks that it did.
 - *GitHub.* The setting "Allow GitHub Actions to create and approve pull requests"
-  decides whether any workflow here can open one. Renovate needs it on to go live. An
+  decides whether any workflow here can open one. Renovate needs it on. An
   approval from a workflow is not the code owner's, so it merges nothing. No gate reads
   the setting.
 - *GitHub.* Ruleset `record-branches` blocks deletion and force-push on the

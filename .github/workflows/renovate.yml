@@ -6,9 +6,8 @@
 # (`gates/renovate.test.ts`) holds this file to one exact shape: a new trigger,
 # permission, step, secret or setting is red there first.
 #
-# ⚠️ **It is in full dry run.** Renovate logs what it would do and writes
-# nothing. Going live is one commit: this dry run ends and Dependabot's npm limit
-# goes to 0 together, and G78 refuses one without the other.
+# ⚠️ **Dependabot's npm limit of 0 is the other half of this file.** Exactly one of
+# the two bots opens the npm updates, and G78 refuses both or neither.
 
 name: renovate
 
@@ -63,7 +62,6 @@ jobs:
       - name: renovate
         env:
           LOG_LEVEL: debug
-          RENOVATE_DRY_RUN: full
           RENOVATE_ONBOARDING: 'false'
           RENOVATE_PLATFORM: github
           RENOVATE_REPOSITORIES: ${{ github.repository }}
@@ -71,7 +69,6 @@ jobs:
         run: >-
           docker run --rm
           --env LOG_LEVEL
-          --env RENOVATE_DRY_RUN
           --env RENOVATE_ONBOARDING
           --env RENOVATE_PLATFORM
           --env RENOVATE_REPOSITORIES

@@ -18,7 +18,7 @@
  * ⚠️ **It cannot see Renovate.** `settle` knows the four matchers used here.
  * Renovate reads each of them as a glob or a regex, so a rule with any other key,
  * or a pattern `settle` would read differently, is red. That Renovate honours its settings was seen
- * in a lookup run and is checked again in the dry run. Nor does it see GitHub's
+ * in a lookup run and in a full dry run on `main`. Nor does it see GitHub's
  * own settings, or whether a pin is seven days old: that is the mover's to check.
  *
  * S and C marks are the sections and claims of the spec on STACKS-92. See

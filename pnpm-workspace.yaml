@@ -46,8 +46,8 @@ verifyDepsBeforeRun: warn
 # seven days old. Never a pattern: pnpm takes `'*'` there as every package and a
 # bare name as every version, so G67 refuses anything but one exact version. It
 # refuses `minimumReleaseAgeStrict: false` and `trustLockfile: true` too, since
-# each switches the window off with this key still at 10080. Dependabot's `cooldown` holds its version bumps to the same
-# seven days, but **security updates ignore cooldown**, so a security bump inside
+# each switches the window off with this key still at 10080. Renovate holds its version bumps to the same
+# seven days, but **Dependabot's security updates do not wait**, so a security bump inside
 # the window fails CI until someone adds that exclude entry.
 #
 # ⚠️ **Before using the hatch above, check how the version was published.** A token publish
