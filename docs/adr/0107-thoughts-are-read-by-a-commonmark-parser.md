@@ -118,6 +118,13 @@ keeps that preference as far as a parser allows:
   extractor's tests and G2 (`public-build`) must pass.
 - **Dependabot is kept off the family**: `.github/dependabot.yml` ignores
   `micromark` and `micromark-*`. Its alerts still report an advisory.
+- **The security route is one reading of the published difference, and a security
+  review only when that reading shows a reason.** The reasons are an install
+  script, a new dependency or a new publisher, new network, file or `eval` use, a
+  looser page policy (CSP), or a change to how a private note is parsed or cleaned.
+  Without one, whoever takes the bump says on the pull request what the difference
+  showed. The same holds for `gsap` and `tweakpane`, which Dependabot is also kept
+  off. Until 2027-01-02 every such bump had the review (STACKS-93).
 - **Licences:** all MIT.
 
 **Two builds of one package.** `micromark` ships a `development` build,

@@ -357,6 +357,7 @@ describe('the pickup state on the real track: put back and caught within a frame
   /** The state machine with the real timeline under it, and nothing else real. */
   function pickup() {
     const stages: Stages = { s: 0, u: 0, o: 0 };
+    const motion = { reduced: false };
     let pushed = false;
     const log: string[] = [];
     const state: PickupState<string> = createPickupState<string>({
@@ -369,7 +370,7 @@ describe('the pickup state on the real track: put back and caught within a frame
       settled: () => log.push('settled'),
       announce: () => undefined,
       closing: () => log.push('closing'),
-      reduced: () => false,
+      reduced: () => motion.reduced,
       returnSpeed: () => PICKUP_MOTION.returnSpeed,
       history: {
         held: () => pushed,
@@ -387,7 +388,7 @@ describe('the pickup state on the real track: put back and caught within a frame
       step(0);
       for (let elapsed = 0; elapsed < seconds; elapsed += 1 / 60) step(1 / 60);
     };
-    return { state, stages, log, frames };
+    return { state, stages, motion, log, frames };
   }
 
   it('lands closed each time, however often it is caught, and never opens by itself', () => {
@@ -431,5 +432,29 @@ describe('the pickup state on the real track: put back and caught within a frame
     frames(3);
     expect(state.holding()).toBeUndefined();
     expect(log.at(-1)).toBe('settled');
+  });
+
+  it('opens again after closing a book that reduced motion had opened in one jump', () => {
+    const { state, stages, motion, frames } = pickup();
+    state.select('a');
+    frames(3);
+    // A close with motion first: without it GSAP 3.15.1 does not report the end twice.
+    state.open();
+    frames(3);
+    state.close();
+    frames(3);
+
+    motion.reduced = true;
+    state.open();
+    motion.reduced = false;
+    state.close();
+    frames(3);
+    expect(state.holding()).toEqual({ book: 'a', phase: 'held', opened: false });
+    expect(stages.o).toBeCloseTo(0, 3);
+
+    state.open();
+    frames(3);
+    expect(state.holding()).toEqual({ book: 'a', phase: 'held', opened: true });
+    expect(stages.o).toBeCloseTo(1, 3);
   });
 });

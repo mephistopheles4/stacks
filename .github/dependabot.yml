@@ -92,9 +92,10 @@ updates:
       - dependency-name: 'micromark'
       - dependency-name: 'micromark-*'
       # GSAP runs on every visitor's page and Tweakpane on every `?debug` one,
-      # so a bump of either is its own change on the security route, never a
-      # routine dependency PR (#413). Every update type; alerts still report an
-      # advisory.
+      # so a bump of either is its own change, never a routine dependency PR
+      # (#413): someone reads the published difference and says what it showed.
+      # A security review is for the cases ADR-0107 lists. Every update type;
+      # alerts still report an advisory.
       - dependency-name: 'gsap'
       - dependency-name: 'tweakpane'
       - dependency-name: '@tweakpane/plugin-essentials'
