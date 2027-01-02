@@ -23,16 +23,21 @@
  * about it. This file is excluded from mutation and runs no `git`, so no Stryker
  * mutant can push; every decision they make is in `lib/survivor-record.ts`.
  *
+ * **A third mode carries a cut-off night on** (ADR-0306): `--resume-from <journal>`
+ * with `--resume-write <report>` turns the journal `stryker.journal.mjs` kept into
+ * the file Stryker's `--incrementalFile` reads.
+ *
  * ⚠️ **Nothing here is a gate and nothing here goes red.** A mutation score is a
  * trend: its failure is a movement a person reads, not an exit code. This prints
  * and exits 0 unless it cannot find its inputs.
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import strykerConfig from '../stryker.config.mjs';
 import { configHashOf } from './lib/floors.ts';
+import { resumeFrom } from './lib/mutation-journal.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
 import {
   parseReport,
@@ -73,6 +78,8 @@ const { values, positionals } = parseArgs({
     previous: { type: 'string', default: '' },
     // The exit status of the step that committed the record, not of any code commit.
     'commit-status': { type: 'string', default: '' },
+    'resume-from': { type: 'string', default: '' },
+    'resume-write': { type: 'string' },
   },
 });
 
@@ -86,6 +93,26 @@ function strykerVersion(): string {
   );
   const parsed = text === undefined ? undefined : (JSON.parse(text) as { version?: unknown });
   return typeof parsed?.version === 'string' ? parsed.version : 'unknown';
+}
+
+/**
+ * ⚠️ Exits 0 with no file written when the journal can't be used: Stryker then
+ * finds no incremental file and tests every mutant, which is slower and right.
+ */
+if (values['resume-write'] !== undefined) {
+  const resumed = resumeFrom(readReportText(values['resume-from']) ?? '', (file) =>
+    readReportText(join(REPO_ROOT, file)),
+  );
+  if (resumed === undefined) {
+    console.log(`no usable journal at ${values['resume-from']}: every mutant will be tested`);
+    process.exit(0);
+  }
+  mkdirSync(dirname(values['resume-write']), { recursive: true });
+  writeFileSync(values['resume-write'], JSON.stringify(resumed.report), 'utf8');
+  console.log(
+    `carrying on from ${resumed.results} results; ${resumed.broken} unusable line(s), tested again`,
+  );
+  process.exit(0);
 }
 
 /**

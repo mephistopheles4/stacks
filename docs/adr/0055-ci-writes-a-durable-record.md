@@ -89,7 +89,9 @@ different commit is reporting about code that is not there.**
   zero. In `scripts/emit-metrics.ts` the record is written **before** the exit
   code is decided, and `run_ok` is **derived** from what the run declared it would
   compute rather than passed in, so nothing can report health after computing
-  nothing.
+  nothing. A nightly that is cut off leaves its row to the `finish` job, which writes
+  it whether or not the run then completes
+  ([ADR-0306](./0306-a-cut-off-night-is-finished-by-a-second-job.md)).
 - **No laptop cron, no daemon.** A second scheduled thing that can silently stop
   is the exact failure class this design spends its budget containing — **and this
   one would have no Actions history to inspect afterwards.**
@@ -108,6 +110,9 @@ different commit is reporting about code that is not there.**
   deletion of it.**
 
 ## How this was decided
+
+**Edited on 2027-01-01 (STACKS-88):** a nightly that is cut off leaves its row to a
+second job, [ADR-0306](./0306-a-cut-off-night-is-finished-by-a-second-job.md).
 
 **Edited on 2026-12-28 ([STACKS-66](https://linear.app/mephistopheles4/issue/STACKS-66)):** the line on how two
 runs at once are settled now says what `scripts/commit-metrics.ts` does. A sync that
