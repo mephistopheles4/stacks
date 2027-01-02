@@ -295,6 +295,11 @@ export function samplesOf(record: ParsedRecord, trend: TrendName): Map<string, n
   return found;
 }
 
+/** The one value a record carries for a trend that has no scopes, such as a runtime. */
+export function trendValueOf(record: ParsedRecord, trend: TrendName): number | undefined {
+  return record.samples.find((sample) => trendOfMetric(sample.metric) === trend)?.value;
+}
+
 /**
  * Each declared scope's score in one record, by scope name.
  *

@@ -74,8 +74,9 @@ non-determinism.
 be checkable. The series is never red; its absence is.**
 
 That threads both standing constraints without a fudge. Nothing acts on a metric
-movement, because movement is structurally incapable of being red — there is no
-threshold anywhere for it to breach. And it refuses *"a trend has no teeth"*,
+movement, because movement is structurally incapable of being red — no
+threshold anywhere refuses anything. The one limit, on the length of a full mutation
+run, only warns. And it refuses *"a trend has no teeth"*,
 which this repo cannot afford: *a rule nothing can fail on is a comment* applies
 to the instrument as much as to the rule. **An unread dashboard and a deleted one
 are the same artifact.**
@@ -133,5 +134,7 @@ this repo's rules.
 
 ## How this was decided
 
+- **2027-01-02** — The length of a full mutation run got a limit that warns
+  (STACKS-91). The rule is unchanged.
 - **2026-12-28** — Counts that had gone stale were taken out: rows, series and
   required checks (STACKS-67). The rule is unchanged.

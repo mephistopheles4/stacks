@@ -40,6 +40,7 @@ here**: every session has to know it, and a rule with two homes drifts
 - [`pnpm metrics:emit` and the trend layer](#pnpm-metricsemit-and-the-trend-layer)
   - [A night that is skipped](#a-night-that-is-skipped)
   - [A night that is cut off](#a-night-that-is-cut-off)
+  - [When a full run takes too long](#when-a-full-run-takes-too-long)
 - [`pnpm trend:sync` — the reading half, and surface D](#pnpm-trendsync--the-reading-half-and-surface-d)
   - [The page you actually read](#the-page-you-actually-read)
   - [Setup: Docker, and nothing else](#setup-docker-and-nothing-else)
@@ -1211,6 +1212,24 @@ This is the one nightly use of `--incremental`: nothing changed between the two 
 The cut-off run's results are in the `mutation-journal-<run id>` artifact for 30
 days: one line for the tests, then one for each mutant. The seconds recorded for
 such a night are both jobs' mutation runs added up.
+
+### When a full run takes too long
+
+**The limit is a typical full run of 200 minutes**, and it only warns. CI stops a
+run after 330 minutes, and one commit has taken 1.65 times as long on one machine as
+on another. So past 200 minutes, a night on a slow machine can be cut off, and the
+`finish` job has to carry it on.
+
+*Typical* is the median of the last 7 days' full runs, so one slow machine doesn't
+move it. It needs at least three. It shows in two places:
+
+- **On the trend page**, as *Typical full mutation run*, which turns orange.
+- **In the `pnpm deploy:site` print**, as a line that starts with `!`.
+
+It never refuses a deploy, never turns a night red and never stops its record. To
+bring it down, find the files that take the time: in the nightly's log, the count of
+mutants tested stands still while a slow one runs. Then make their tests cheaper.
+Don't drop a test that holds a behaviour, and don't exclude a file to save time.
 
 ## `pnpm trend:sync` — the reading half, and surface D
 
