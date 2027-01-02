@@ -485,6 +485,26 @@ describe('G39 — one fetch, two messages', { timeout: SPAWN_BUDGET_MS }, () => 
   });
 });
 
+describe('G39 — the window between two scored runs', { timeout: SPAWN_BUDGET_MS }, () => {
+  it.each([
+    ['a commit hash', (repo: string) => refAt(repo, 'main'), 'window   []'],
+    ['a name that is not a commit hash', () => 'main', 'window   unknown'],
+  ])('reads %s in the commit label', (_what, labelIn, printed) => {
+    const repo = repoWith([nightly(3 * DAY, 'cccccccc')]);
+    const commit = labelIn(repo);
+    for (const record of [
+      nightly(3600, 'aaaaaaaa', { commit }),
+      nightly(DAY, 'bbbbbbbb', { commit }),
+    ])
+      writeFileSync(join(repo, RECORD_DIR, record.name), record.document, 'utf8');
+    gitIn(repo, 'add', RECORD_DIR);
+    gitIn(repo, 'commit', '--quiet', '-m', 'records');
+    plantState(repo, refAt(repo, 'HEAD'));
+
+    expect(gate(repo).output).toContain(printed);
+  });
+});
+
 describe('G39 — an empty record', { timeout: SPAWN_BUDGET_MS }, () => {
   it('refuses a store that has never held one, and says so', () => {
     const { kind, output } = gate(repoWith(undefined));
