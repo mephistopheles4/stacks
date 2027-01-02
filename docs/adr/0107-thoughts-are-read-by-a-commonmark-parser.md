@@ -18,10 +18,10 @@ the [design patterns](../spec/picked-up-book/02-design-patterns.md).
 
 | Package | Version | Published |
 | --- | --- | --- |
-| `micromark` | 4.0.2 | 2025-02-27 |
-| `micromark-extension-gfm-table` | 2.1.1 | 2025-01-20 |
+| `micromark` | 4.0.3 | 2026-09-26 |
+| `micromark-extension-gfm-table` | 2.1.2 | 2026-09-11 |
 | `micromark-extension-gfm-footnote` | 2.1.0 | 2024-07-05 |
-| `micromark-util-types`, type-only | 2.0.2 | 2025-02-27 |
+| `micromark-util-types`, type-only | 2.0.3 | 2026-09-26 |
 
 The fourth names the event and token types the extractor reads, since
 `micromark`'s own types re-export none of them.
@@ -86,7 +86,7 @@ The owner prefers fewer dependencies, for a smaller security surface. This recor
 keeps that preference as far as a parser allows:
 
 - **The closure is small and listed.** The four packages and everything under them
-  are 31 packages, a few of them types only, named with their versions in
+  are 32 packages, a few of them types only, named with their versions in
   `packages/core/src/adapters/micromark-build.test.ts`. When this was decided every
   one was already in `pnpm-lock.yaml`, through `markdownlint` as a dev dependency.
   What changed is where the code runs: at build time, in the CLI process, over the
@@ -108,14 +108,12 @@ keeps that preference as far as a parser allows:
 - **Release age is held by pnpm.** `minimumReleaseAge` in `pnpm-workspace.yaml` is
   seven days, and G67 (`release-age`) keeps it there. A frozen install fails on any
   younger entry in the lockfile, an exact pin included.
-- **Not the newest versions, on purpose.** When this was decided, `micromark` 4.0.3
-  (2026-09-26) and `micromark-extension-gfm-table` 2.1.2 (2026-09-11) were out. The
-  prototype measured the versions pinned here.
 - **A bump of any package in the closure is its own change, on the security
   route**, not only a bump of a pin. The CommonMark rules live in
   `micromark-core-commonmark` and its siblings, which `micromark` reaches by
-  caret ranges, so a lockfile refresh could move them with no pin changing. (The
-  lockfile also holds newer copies of some, for other tools.) A unit test in `core` compares every closure
+  caret ranges, so a lockfile refresh could move them with no pin changing. The
+  footnote extension reaches the same siblings by its own ranges, so a bump moves
+  both to one copy. A unit test in `core` compares every closure
   package's resolved version with a committed list, so any move is red. The
   extractor's tests and G2 (`public-build`) must pass.
 - **Dependabot is kept off the family**: `.github/dependabot.yml` ignores
@@ -190,3 +188,17 @@ session's (`plan-411`), confirmed at the owner's sign-off.
 extension to the owner as an open choice, said pnpm's release-age window was not set
 and did not reach an exact pin, and said the lockfile held no other version of these
 packages.
+
+**2027-01-02** — The pins moved to `micromark` 4.0.3, `micromark-extension-gfm-table`
+2.1.2 and `micromark-util-types` 2.0.3 (STACKS-93), which brings
+`micromark-core-commonmark` 2.0.4, `micromark-factory-space` 2.1.0 and one new
+package, `micromark-util-edit-map` 1.0.0. The published code between the versions was
+read, and the old and new parsers were run through the extractor on random note bodies.
+No text from below the section shipped. One rule reads differently: a `*` or `_` beside
+the other mark no longer opens or closes emphasis for that reason alone, so which marks
+are dropped can change. A guard that reads the text after the marks are dropped can then
+change its answer: `mailto*_:x_*` was withheld as an address and now ships as
+`mailto*:x*`. The text involved is always plain to see in the section.
+Many short setext headings or nested containers also parse more slowly: 20,000 code points
+of `a` over `=` takes 1.8 s for the extractor and the `## Notes` lookup together, against
+0.2 s before, and still less than a run of `*_`.
