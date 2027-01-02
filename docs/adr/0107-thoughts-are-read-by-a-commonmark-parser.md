@@ -186,7 +186,12 @@ packages.
 2.1.2 and `micromark-util-types` 2.0.3 (STACKS-93), which brings
 `micromark-core-commonmark` 2.0.4, `micromark-factory-space` 2.1.0 and one new
 package, `micromark-util-edit-map` 1.0.0. The published code between the versions was
-read. The old and new parsers were then run through the extractor on about 79,000
-random note bodies: no section went from withheld to shipped or back, and `## Notes`
-was found at the same place every time. In 16 of them the shipped text differs, always in
-which `*` and `_` marks are dropped where the two stand side by side, as in `a*_b_*`.
+read, and the old and new parsers were run through the extractor on random note bodies.
+No text from below the section shipped. One rule reads differently: a `*` or `_` beside
+the other mark no longer opens or closes emphasis for that reason alone, so which marks
+are dropped can change. A guard that reads the text after the marks are dropped can then
+change its answer: `mailto*_:x_*` was withheld as an address and now ships as
+`mailto*:x*`. The text involved is always plain to see in the section.
+Many short setext headings or nested containers also parse more slowly: 20,000 code points
+of `a` over `=` takes 1.8 s for the extractor and the `## Notes` lookup together, against
+0.2 s before, and still less than a run of `*_`.
