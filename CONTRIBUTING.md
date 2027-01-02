@@ -44,8 +44,8 @@ pnpm lint && pnpm format:check && pnpm toc --dryrun
 ```
 
 `pnpm format` rewrites the tree and is the whole remedy for the second;
-`pnpm lint --fix` repairs about a quarter of what the first reports and the
-rest is read. `pnpm toc` is the remedy for the third. All are in
+`pnpm exec oxlint --fix` repairs about a quarter of what the first reports and
+the rest is read. `pnpm toc` is the remedy for the third. All are in
 [`docs/commands.md`](docs/commands.md).
 
 ## Git hooks arrive with `pnpm install`

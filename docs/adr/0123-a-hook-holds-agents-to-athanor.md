@@ -1,8 +1,8 @@
-# ADR-0123 — A hook holds agents to athanor, silent on failure, with a comment as the fallback
+# ADR-0123 — A hook holds agents to athanor, silent on failure, and no agent's run falls back to the host
 
 **Date:** 2026-10-24
 **Status:** accepted. Issue [#513](https://github.com/mephistopheles4/stacks/issues/513);
-the fallback's shape and the mutation rules are the owner's choices, relayed
+the comment's shape and the mutation rules are the owner's choices, relayed
 on 2026-10-24.
 
 ## Decision
@@ -15,9 +15,19 @@ runs that have an `athanor run` equivalent — `pnpm test`, `typecheck`, `lint`,
 — and names the athanor form. A full mutation run from an agent is refused
 whatever athanor's state, and inside `athanor run --` too, with no fallback.
 Everything else is silence, a fault
-in the hook included. The fallback is the shell comment
-`# --host-fallback=<reason>` on the command's own line. The hook is TypeScript
+in the hook included. The hook is TypeScript
 run by Node's type stripping, with `node:` built-ins only.
+
+**When athanor can't run the tests, an agent's run doesn't move to the host.**
+With Docker down, the session starts Docker; if it won't start, CI runs the
+suite. After exit 124 or 137 it runs a smaller part, or raises the limit in the
+root `package.json`. After 125 it does what athanor's message says, and
+leaves the run to CI if that doesn't help. The refusal says so.
+
+The hook still lets a guarded run through for the shell comment
+`# --host-fallback=<reason>` on the command's own line. The comment is for a
+machine where nothing else holds test runs to athanor, and the refusal doesn't
+offer it.
 
 A scoped mutation run goes through `athanor run --`, printing its report on
 standard output into `artifacts/stryker/scoped/`, never `current/`; there is no
@@ -34,6 +44,12 @@ that one's tokeniser and probe; the command table is this repo's.
 owner's permission prompt for the call. **Silence on a fault**, because a guard
 that failed closed would stop all work in the repo, and the hook is a nudge
 that shows a skip, not a control.
+
+**No host run for an agent**, because several suites at once can bring the
+machine down. The owner's own hook, in [the pact](https://github.com/mephistopheles4/the-pact/pull/1170),
+refuses every test run on the machine while Docker answers, whatever reason it
+gives, so a refusal here that offered the comment would send a session into a
+second refusal. The cost, accepted: with Docker broken, a session waits for CI.
 
 **A comment rather than grimoire's `--host-fallback=<reason>` flag**, measured
 against the tools: `tsc` rejects an unknown option (TS5023), and `oxlint` and
@@ -73,7 +89,8 @@ partial report there would refuse the deploy.
 - `--incremental` counts as scoped, so it is refused on the host while athanor
   works, and in athanor it has no results file to reuse and runs everything.
 - Rollback is deleting the `PreToolUse` entry; the written rule stands without
-  it.
+  it. To let agents fall back to the host again, restore the refusal's wording
+  and the rule in `AGENTS.md`; the hook still reads the comment.
 
 ## Alternatives rejected
 
@@ -92,3 +109,6 @@ partial report there would refuse the deploy.
 
 - **2026-12-28** — The linter is Oxlint, and the limits given as athanor 0.1.0's
   are described as this repo's choices, since 0.6.0 lifted them (STACKS-67).
+- **2027-01-01** — An agent's run no longer falls back to the host after exit
+  124, 125 or 137. The refusal named the comment as the way out, and the pact's
+  hook now refuses that run whatever its reason (STACKS-90).
