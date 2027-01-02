@@ -26,7 +26,7 @@ import {
   type FetchedRecord,
 } from './metrics-record.ts';
 import { scoreRun, type Tally } from './mutation-score.ts';
-import { numbersFrom } from './pr-window.ts';
+import { isCommitHash, numbersFrom } from './pr-window.ts';
 import type { MutationRun } from './ratchet-inputs.ts';
 import {
   asDate,
@@ -86,9 +86,6 @@ function trendRecords(store: FetchedRecord, cwd: string): ParsedRecord[] {
   return parsed;
 }
 
-/** What CI writes as a record's commit. `unknown`, or any other text, is no answer. */
-const COMMIT = /^[0-9a-f]{40}$/;
-
 /**
  * The pull requests merged between the two runs the panel compares.
  *
@@ -105,7 +102,7 @@ function prWindow(records: readonly ParsedRecord[], cwd: string): PrWindow {
   const [latest, previous] = scoredRecords(records);
   const to = latest === undefined ? undefined : runInfoOf(latest)?.['commit'];
   const from = previous === undefined ? undefined : runInfoOf(previous)?.['commit'];
-  if (to === undefined || from === undefined || !COMMIT.test(to) || !COMMIT.test(from))
+  if (to === undefined || from === undefined || !isCommitHash(to) || !isCommitHash(from))
     return undefined;
 
   const subjects = gitOutput(['log', '--format=%s', `${from}..${to}`], cwd);

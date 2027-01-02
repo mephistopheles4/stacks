@@ -41,6 +41,7 @@ import {
   renderMetrics,
   type RunFacts,
 } from '../scripts/lib/metrics.ts';
+import { subjectsBetween } from '../scripts/lib/pr-window.ts';
 import { trendGate } from '../scripts/lib/trend-gate.ts';
 import { serializeState } from '../scripts/lib/trend-state.ts';
 import { expectFound, REPO_ROOT } from './repo.ts';
@@ -486,15 +487,21 @@ describe('G39 — one fetch, two messages', { timeout: SPAWN_BUDGET_MS }, () => 
 });
 
 describe('G39 — the window between two scored runs', { timeout: SPAWN_BUDGET_MS }, () => {
+  const same = (hash: string) => hash;
+  // Every label below names the same commit, so only the check on the label can
+  // make the window unknown.
   it.each([
-    ['a commit hash', (repo: string) => refAt(repo, 'main'), 'window   []'],
-    ['a name that is not a commit hash', () => 'main', 'window   unknown'],
-  ])('reads %s in the commit label', (_what, labelIn, printed) => {
+    ['two commit hashes', same, same, 'window   []'],
+    ['a name in the newer record', () => 'main', same, 'window   unknown'],
+    ['a name in the older record', same, () => 'main', 'window   unknown'],
+    ['a hash with text after it', same, (hash: string) => `${hash}~0`, 'window   unknown'],
+    ['a hash with text before it', same, (hash: string) => `x-0-g${hash}`, 'window   unknown'],
+  ])('reads %s', (_what, newer, older, printed) => {
     const repo = repoWith([nightly(3 * DAY, 'cccccccc')]);
-    const commit = labelIn(repo);
+    const hash = refAt(repo, 'main');
     for (const record of [
-      nightly(3600, 'aaaaaaaa', { commit }),
-      nightly(DAY, 'bbbbbbbb', { commit }),
+      nightly(3600, 'aaaaaaaa', { commit: newer(hash) }),
+      nightly(DAY, 'bbbbbbbb', { commit: older(hash) }),
     ])
       writeFileSync(join(repo, RECORD_DIR, record.name), record.document, 'utf8');
     gitIn(repo, 'add', RECORD_DIR);
@@ -502,6 +509,22 @@ describe('G39 — the window between two scored runs', { timeout: SPAWN_BUDGET_M
     plantState(repo, refAt(repo, 'HEAD'));
 
     expect(gate(repo).output).toContain(printed);
+  });
+});
+
+describe('G39 — the window a record carries', { timeout: SPAWN_BUDGET_MS }, () => {
+  const same = (hash: string) => hash;
+  it.each([
+    ['two commit hashes', same, same, ['']],
+    ['a name as the earlier commit', () => 'main', same, undefined],
+    ['a name as the later commit', same, () => 'main', undefined],
+    ['a short hash', (hash: string) => hash.slice(0, 39), same, undefined],
+    ['a hash with one more character', (hash: string) => `${hash}\0`, same, undefined],
+  ])('reads %s', (_what, previous, head, subjects) => {
+    const repo = repoWith([nightly(DAY, 'aaaaaaaa')]);
+    const hash = refAt(repo, 'main');
+
+    expect(subjectsBetween(previous(hash), head(hash), repo)).toEqual(subjects);
   });
 });
 
