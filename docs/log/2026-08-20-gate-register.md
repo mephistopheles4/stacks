@@ -5895,10 +5895,12 @@ worth avoiding rather than the gap it replaces.
   drifting in *meaning* rather than in wording** — the rule protects the headings
   that end in a question mark, and a question reworded to ask something else
   passes as long as the count stays at two and the checker's expected pair is
-  updated with it. ⚠️ **And the `dependabot[bot]` body exemption is a standing
-  permission**: it is closed to one login and reverse-asserted against a bot body
-  in the unit tests, but nothing notices the day Dependabot starts writing a
-  conforming body and the exemption stops earning its place.
+  updated with it. ⚠️ **And the body exemption is a standing
+  permission**: the unit tests state its two logins whole, `dependabot[bot]` and,
+  since STACKS-95, `github-actions[bot]`, but nothing notices the day a bot starts
+  writing a conforming body and its entry stops earning its place. The second
+  login is every workflow here, so a new workflow that opens pull requests skips
+  the body rule too.
 
 ### G56 — `config-hash`
 

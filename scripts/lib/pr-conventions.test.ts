@@ -344,18 +344,21 @@ describe('pullRequestFaults — the two rules together', () => {
     expect(pullRequestFaults({ ...pull, body: null }).length).toBe(2);
   });
 
-  it('exempts a Dependabot body and still checks its title', () => {
-    const bot = {
-      ...pull,
-      author: BODY_EXEMPT_AUTHORS[0],
-      body: 'Bumps astro from 7.2.3 to 7.2.7.',
-    };
+  it.each(['dependabot[bot]', 'github-actions[bot]'])(
+    'exempts the body of %s and still checks its title',
+    (author) => {
+      const bot = { ...pull, author, body: 'Bumps astro from 7.2.3 to 7.2.7.' };
 
-    expect(pullRequestFaults({ ...bot, title: 'ci: bump astro from 7.2.3 to 7.2.7' })).toEqual([]);
-    expect(pullRequestFaults({ ...bot, title: 'Bump astro' })[0]?.kind).toBe('shape');
-  });
+      expect(pullRequestFaults({ ...bot, title: 'ci: bump astro from 7.2.3 to 7.2.7' })).toEqual(
+        [],
+      );
+      expect(pullRequestFaults({ ...bot, title: 'Bump astro' })[0]?.kind).toBe('shape');
+    },
+  );
 
-  it('does not exempt anybody else', () => {
+  it('does not exempt anybody else, another bot included', () => {
     expect(pullRequestFaults({ ...pull, body: '' }).length).toBe(2);
+    expect(pullRequestFaults({ ...pull, author: 'renovate[bot]', body: '' }).length).toBe(2);
+    expect(BODY_EXEMPT_AUTHORS).toEqual(['dependabot[bot]', 'github-actions[bot]']);
   });
 });
