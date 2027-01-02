@@ -1,7 +1,7 @@
 # The metrics record.
 #
 # CI writes a durable record; the machine pulls it. This is the writing half:
-# one `metrics/<timestamp>-<sha>.prom` per run, committed to the orphan
+# one `metrics/<timestamp>-<sha>.prom` per run on `main`, committed to the orphan
 # `metrics` branch in the OpenMetrics text `promtool` ingests. `pnpm trend:sync`
 # is the reading half, on the maintainer's machine, by hand.
 #
@@ -90,6 +90,12 @@ on:
     # 03:17 UTC. Off the hour because GitHub's scheduler queues everything
     # written at :00 together and the delay can run to tens of minutes.
     - cron: '17 3 * * *'
+    # The second slot, half a day later. It runs only when the newest healthy full
+    # record is getting old, so that one failed night doesn't reach the 3-day limits
+    # (ADR-0312). Otherwise `decide` skips it. ⚠️ `CATCH_UP` in that job is this
+    # same text: change both, or a slot that should only catch up runs every time
+    # `main` has moved.
+    - cron: '17 15 * * *'
   workflow_dispatch:
 
 # Read by default. Only the jobs that commit ask for more, and they ask at job
@@ -102,15 +108,14 @@ concurrency:
   # loses nothing, but cancelling one mid-Stryker throws away an hour of CI and
   # leaves a gap in the record that reads exactly like a dead pipe.
   #
-  # ⚠️ Two groups per ref, not one (#580). GitHub keeps one *pending* run per
-  # group and cancels an older pending run when a newer one queues, so with a
-  # shared group the full run a merge dispatches would sit pending behind that
-  # merge's own run and a second push could silently replace it with a cheap
-  # merge run. Split, a pending full run is replaced only by another full run,
-  # which does the same work. Both values are non-empty, so the falsy-empty-string
-  # trap above does not apply. `scripts/commit-metrics.ts` fetches and retries a
-  # rejected push, so the two kinds running at once is safe.
-  group: metrics-${{ github.ref }}-${{ github.event_name == 'push' && 'merge' || 'full' }}
+  # ⚠️ One group per ref and event, so three (#580). GitHub keeps one *pending* run
+  # per group and cancels an older pending run when a newer one queues. In a shared
+  # group, a pending full run that was asked for could be replaced by a cheap merge
+  # run, or by a scheduled one that `decide` then skips. Split, a pending run is
+  # replaced only by one of its own kind. `scripts/commit-metrics.ts` fetches and
+  # retries a rejected push, so the kinds running at once is safe. What it costs: a
+  # night that starts beside a dispatched run can measure the same commit twice.
+  group: metrics-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -262,13 +267,62 @@ jobs:
           echo "the hash moved; dispatching the full mutation run"
           gh workflow run metrics.yml --repo "$REPO" --ref main
 
+  # Whether a scheduled night is worth running: not when `main` has stood still since
+  # the newest healthy full record, until that record is 36 hours old (ADR-0312). A
+  # run asked for by hand always runs.
+  #
+  # A skipped night writes no record, and never a copy of the last one. The reason is
+  # in the run's summary.
+  #
+  # ⚠️ It fails open: only the word `skip` skips, so an error here costs a run and
+  # never a record. `nightly` runs even when this whole job fails.
+  decide:
+    if: github.event_name != 'push'
+    name: decide
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.plan.outputs.skip }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      # `node` and no install: the script imports nothing from a package.
+      - name: decide whether this night runs
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          COMMIT: ${{ github.sha }}
+          SLOT: ${{ github.event.schedule }}
+          CATCH_UP: '17 15 * * *'
+        run: |
+          set +e
+          late=""
+          [ "$SLOT" = "$CATCH_UP" ] && late="--catch-up"
+          plan=$(node scripts/night-plan.ts --event "$EVENT" --commit "$COMMIT" $late)
+          echo "${plan:-run: the plan could not be made; see the error above.}"
+          case "$plan" in
+            "skip: "*)
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "No full run this time, and no record. ${plan#skip: }" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
+          exit 0
+
   # The nightly half: the whole record, on a schedule or by hand.
   #
-  # A nightly runs whether or not `main` moved, which is what makes a movement
-  # with an empty PR window a direct measurement of the tool disagreeing with
-  # itself at a fixed commit — the noise band the ratchet's floor must sit below.
+  # A commit can still be measured twice, which is what makes a movement with an
+  # empty PR window a direct measurement of the tool disagreeing with itself at a
+  # fixed commit — the noise band the ratchet's floor must sit below.
   nightly:
-    if: github.event_name != 'push'
+    needs: decide
+    # `!cancelled()` because a job whose `needs` failed is skipped without it.
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.decide.outputs.skip != 'true' }}
     name: nightly
     runs-on: ubuntu-latest
     # The Stryker run is the long pole: about 30,000 mutants against this suite. 360 is
@@ -423,7 +477,9 @@ jobs:
 
       - &commit
         name: commit the record
-        if: steps.mutation.outputs.cut != 'true'
+        # From `main` alone: a run dispatched on a branch measures that branch, and its
+        # score is in the run's summary and artifact.
+        if: steps.mutation.outputs.cut != 'true' && github.ref == 'refs/heads/main'
         run: pnpm metrics:commit
 
       # The per-mutant detail behind the ten scores. The runner is torn down at
@@ -566,7 +622,8 @@ jobs:
   # same. The journal comes from this run alone: by name, with no `run-id`.
   finish:
     needs: nightly
-    if: needs.nightly.outputs.cut == 'true'
+    # Spelled out because a failed `decide`, two jobs back, would skip this one too.
+    if: ${{ !cancelled() && needs.nightly.result == 'success' && needs.nightly.outputs.cut == 'true' }}
     name: finish
     runs-on: ubuntu-latest
     timeout-minutes: 360

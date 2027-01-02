@@ -61,6 +61,11 @@ panel's field config; `live-exclusions` is a bare count with `colorMode: none`,
 because *"exclusion entry N is now false"* would be a verdict and trends carry no
 verdicts.
 
+**One number has a limit: the length of a typical full mutation run**, which turns
+orange past 200 minutes. It is a cost and says nothing about the code, and the limit
+comes from the time at which CI stops a run
+([how](../commands.md#when-a-full-run-takes-too-long)).
+
 **Surface D's series are not on this page.** They are in the store and no panel reads
 them.
 
@@ -94,6 +99,9 @@ them.
   steps.
 
 ## How this was decided
+
+**Edited on 2027-01-02 (STACKS-91):** the owner asked to see it when the nightly grows,
+so the length of a full run has a limit. No score or count has one.
 
 Implementing [#159](https://github.com/mephistopheles4/stacks/issues/159). The
 spec's *"What lands where"* table names no dashboard artifact; the ticket says so

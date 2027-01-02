@@ -1852,7 +1852,7 @@ function padded(text: string, width: number): string {
  * trees** ([#341](https://github.com/mephistopheles4/stacks/issues/341)). While
  * each build was a sample, `100 days and 12 runs` could only mean the nightly
  * had not run. Counting trees, a branch that stands still produces the same
- * pair with the nightly running every night. The 3-day gap clause is what still
+ * pair with the nightly working as it should. The 3-day gap clause is what still
  * reads *did CI keep running*, and it reads run timestamps to do it.
  */
 export function renderFloorLines(input: PrintInput): string[] {

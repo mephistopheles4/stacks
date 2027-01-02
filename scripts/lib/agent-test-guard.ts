@@ -62,7 +62,7 @@ export const REFUSAL = [
 export const FULL_MUTATION_REFUSAL = [
   'A full mutation run is not for an agent — on the host, whether or not athanor works, or inside `athanor run` — and no fallback covers it.',
   'Run a scoped one through athanor instead — Stryker with `--mutate <files>`, its report written to `artifacts/stryker/scoped/` and never to `current/` — by the recipe in docs/commands.md, "A scoped run through athanor".',
-  'A full report comes from the nightly: find the latest scheduled run of `metrics.yml` with `gh run list --workflow metrics.yml --event schedule` and download its `mutation-report-<run id>` artifact, or ask the owner to run one.',
+  'A full report comes from the nightly: find the latest scheduled run of `metrics.yml` whose `nightly` job ran (a skipped night has no report) with `gh run list --workflow metrics.yml --event schedule` and download its `mutation-report-<run id>` artifact, or ask the owner to run one.',
 ].join(' ');
 
 interface Segment {
