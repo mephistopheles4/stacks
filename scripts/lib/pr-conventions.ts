@@ -66,32 +66,33 @@ export const TYPES = [
 export const SCOPES = ['core', 'cli', 'site', 'gates', 'docs', 'ci'] as const;
 
 /**
- * Authors whose **body** is not checked. Closed, one entry, and reverse-asserted
- * in `gates/pr-conventions.test.ts`.
+ * Authors whose **body** is not checked. Closed, two entries, and the whole list
+ * is asserted in `pr-conventions.test.ts`.
  *
- * ⚠️ **The title half is not exempted, and does not need to be.**
- * `.github/dependabot.yml` sets `commit-message.prefix: 'ci'` for both
- * ecosystems, so a bot title conforms by construction — measured on the nine
- * Dependabot pull requests this repository has merged, the eight most recent of
- * which read `ci: bump …`.
+ * ⚠️ **The title half is not exempted, and does not need to be.** Each bot's own
+ * settings write a `ci:` title: `.github/dependabot.yml` sets
+ * `commit-message.prefix: 'ci'` for both ecosystems, and Renovate takes the
+ * same prefix from its settings.
  *
- * The body is a different question. A Dependabot body is a changelog and a
- * compatibility score; it has never carried the template's two questions and it
- * never will, because the bot does not read the template. Reddening a weekly
- * dependency bump on a body only a human can write is the *tax* half of Clause A
- * — the remedy exists (edit the body) but it recurs forever and teaches you to
- * click through a red. So the exemption is named here rather than left to be
- * discovered as a permanently red required check.
+ * The body is a different question. A bot's body is a changelog; it has never
+ * carried the template's two questions and it never will, because the bot does
+ * not read the template. Reddening a weekly dependency bump on a body only a
+ * human can write is the *tax* half of Clause A — the remedy exists (edit the
+ * body) but it recurs forever and teaches you to click through a red. So the
+ * exemption is named here rather than left to be discovered as a permanently red
+ * required check.
  *
- * ⚠️ **The brief did not ask for this and the owner has not ruled on it.** #289
- * says flatly *"A body missing either protected question fails"*, with no
- * exception, and never mentions Dependabot — this list is the implementer's
- * judgement about a case the brief did not reach, flagged so it can be struck
- * rather than inherited. **Deleting the array is the whole of striking it**: the
- * bot's own pull requests then go red weekly on their bodies, which is exactly
- * the behaviour the brief's sentence describes.
+ * ⚠️ **`github-actions[bot]` is every workflow here, not Renovate alone.** It is
+ * who GitHub names when a workflow opens a pull request with its own token,
+ * which is how the Renovate trial opens its pull requests (STACKS-92). A second
+ * workflow that opened pull requests would get the same exemption.
+ *
+ * ⚠️ **The `dependabot[bot]` entry is the implementer's judgement.** #289 says
+ * flatly *"A body missing either protected question fails"*, with no exception,
+ * and never mentions Dependabot. Removing an entry is the whole of striking it:
+ * that bot's pull requests then go red on their bodies.
  */
-export const BODY_EXEMPT_AUTHORS = ['dependabot[bot]'] as const;
+export const BODY_EXEMPT_AUTHORS = ['dependabot[bot]', 'github-actions[bot]'] as const;
 
 /** Which of the rules a title or body broke. */
 export type FaultKind = 'shape' | 'type' | 'scope' | 'body';
