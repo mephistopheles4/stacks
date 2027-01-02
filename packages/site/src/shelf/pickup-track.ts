@@ -104,7 +104,11 @@ export function buildTrack(stages: Stages, motion: PickupMotion, events: TrackEv
       tl.resume();
     }
   });
-  tl.eventCallback('onComplete', events.opened);
+  // Since GSAP 3.15.1 a reverse from a jump to the end can complete first. That is a
+  // close or a put-back starting, and read as `opened` it would leave the book unopenable.
+  tl.eventCallback('onComplete', () => {
+    if (!tl.reversed()) events.opened();
+  });
   tl.eventCallback('onReverseComplete', events.returned);
   return trackOf(tl, at.closed, hold);
 }
