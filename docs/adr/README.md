@@ -255,3 +255,4 @@ Two other files hold what these deliberately do not:
 | [0293](./0293-a-rooms-lights-go-out-by-shares-of-the-baked-light.md) | A room's lights go out by shares of the baked light, added up and fetched on the first use of a switch (STACKS-59) |
 | [0299](./0299-a-hardbacks-cloth-is-worked-out-at-build-time.md) | A hardback's cloth colour is worked out at build time, and never stored in a note (STACKS-71) |
 | [0306](./0306-a-cut-off-night-is-finished-by-a-second-job.md) | A cut-off nightly mutation run is finished by a second job, on the same commit (STACKS-88) |
+| [0312](./0312-a-night-with-nothing-new-is-skipped.md) | A scheduled night is skipped while `main` stands still, until the newest healthy full record is 36 hours old (STACKS-91) |
