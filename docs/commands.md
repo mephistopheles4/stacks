@@ -38,6 +38,7 @@ here**: every session has to know it, and a rule with two homes drifts
 - [`pnpm duplication:report`](#pnpm-duplicationreport)
   - [Suppression blocks](#suppression-blocks)
 - [`pnpm metrics:emit` and the trend layer](#pnpm-metricsemit-and-the-trend-layer)
+  - [A night that is skipped](#a-night-that-is-skipped)
   - [A night that is cut off](#a-night-that-is-cut-off)
 - [`pnpm trend:sync` — the reading half, and surface D](#pnpm-trendsync--the-reading-half-and-surface-d)
   - [The page you actually read](#the-page-you-actually-read)
@@ -1151,8 +1152,8 @@ table, and what is numbered is the gate that watches that table.
 
 **`pnpm metrics:emit` is the writing half of that layer.**
 [`.github/workflows/metrics.yml`](../.github/workflows/metrics.yml) calls it and
-commits one `metrics/<timestamp>-<sha>.prom` per run to the orphan **`metrics`**
-branch; `pnpm trend:sync` below is the reading half. No secret exists anywhere in
+commits one `metrics/<timestamp>-<sha>.prom` per run on `main` to the orphan
+**`metrics`** branch, and none for a night that is skipped; `pnpm trend:sync` below is the reading half. No secret exists anywhere in
 that design, and `gates.yml` is untouched, because a required check whose verdict
 came from a different commit is reporting about code that is not there.
 ⚠️ **The record is *durable*, never *immutable*:** the branch is unprotected and
@@ -1175,6 +1176,23 @@ job summary; nothing flags a night past 50 MB. A night past either limit goes to
 the owner before anything is changed, because the branch is never pruned and the
 cost only grows.
 
+### A night that is skipped
+
+**A scheduled night is skipped when `main` has not moved since the newest healthy
+full record**, until that record is 36 hours old
+([ADR-0312](adr/0312-a-night-with-nothing-new-is-skipped.md)). So an unchanged
+`main` is measured about every second day, inside the two 3-day limits that read
+the record. A run asked for by hand always runs.
+
+There are two slots a day, 03:17 and 15:17 UTC, and GitHub often starts them hours
+late. The second one only catches up, after a night that failed. A skipped slot is
+green with `nightly` skipped, and its job summary says why. It writes no record. To
+ask the rule yourself:
+
+```sh
+node scripts/night-plan.ts --event schedule --commit "$(git rev-parse origin/main)"
+```
+
 ### A night that is cut off
 
 **The nightly stops its mutation run after 5 h 30, and the `finish` job carries it
@@ -1183,6 +1201,7 @@ would stop the whole job at 6 hours and keep nothing.
 
 | What you see | What happened |
 | --- | --- |
+| `nightly` and `finish` skipped | Nothing ran: [the night was skipped](#a-night-that-is-skipped) |
 | `nightly` green, `finish` skipped | The run finished. This is every normal night |
 | `nightly` green, `finish` green | The run was cut off and carried on. The record is whole, and its report is the run's `mutation-report-<run id>` artifact as usual |
 | `nightly` green, `finish` red | The run was cut off, and `finish` was cut off too or failed. The night is recorded as failed (`run_ok 0`), with what could be computed |
@@ -1718,8 +1737,9 @@ or after `athanor run --` — where only `--mutate` makes it scoped, because the
 container never holds a results file, so an `--incremental` run there runs
 everything. A full report
 comes from the nightly: `gh run list --workflow metrics.yml --event schedule`
-finds the latest scheduled run, and `gh run download <run id>` fetches its
-`mutation-report-<run id>` artifact. Or the owner runs one.
+lists the scheduled runs, and `gh run download <run id>` fetches the
+`mutation-report-<run id>` artifact of the newest whose `nightly` job ran; a skipped
+night has none. Or the owner runs one.
 
 **Never refused**: `pnpm check:devices`, `gate:public`,
 `deploy:site`, `lint:md`, `format`, `install`, `dev`, `worktree`,

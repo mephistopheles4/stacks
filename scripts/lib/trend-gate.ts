@@ -92,7 +92,7 @@ function trendRecords(store: FetchedRecord, cwd: string): ParsedRecord[] {
  * ⚠️ **`undefined` and `[]` are different answers, and the distinction is the
  * whole of panel 1.** An empty window beside a non-zero delta is a direct
  * measurement of the tool disagreeing with itself at a fixed commit — the
- * nightly runs whether or not `main` moved — while *the commits this record
+ * nightly can measure one commit twice — while *the commits this record
  * names are not in this checkout* is nobody having measured anything.
  */
 function prWindow(records: readonly ParsedRecord[], cwd: string): PrWindow {
