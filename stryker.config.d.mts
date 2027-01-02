@@ -1,11 +1,12 @@
 /**
- * `import config from '../stryker.config.mjs'` — the two fields a gate reads.
+ * `import config from '../stryker.config.mjs'` — the three fields a gate reads.
  *
  * G38 (`mutation-scope`) compares the config's derived `mutate` against the
  * declaration in `stryker.scopes.json`, because Stryker is driven by that array
  * and not by the file the rest of the gate checks. G44 (`stryker-reporters`)
  * reads `vitest.configFile`, because the reporter list it asserts is worth
- * nothing in a config file Stryker does not load. The config is `.mjs` — its
+ * nothing in a config file Stryker does not load, and `reporters`, which the
+ * nightly's own flag has to repeat. The config is `.mjs` — its
  * own header says why: Stryker's loader cannot read a `.ts` one — so `pnpm
  * typecheck`, which compiles only `.ts`, has nothing to go on and reports the
  * import as an implicit `any`. This is that gap closed, and it is the same
@@ -22,6 +23,7 @@
  */
 declare const config: {
   readonly mutate: readonly string[];
+  readonly reporters: readonly string[];
   readonly vitest?: { readonly configFile?: string };
 };
 export default config;
