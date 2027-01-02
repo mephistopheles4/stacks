@@ -21,8 +21,8 @@ run by Node's type stripping, with `node:` built-ins only.
 **When athanor can't run the tests, an agent's run doesn't move to the host.**
 With Docker down, the session starts Docker; if it won't start, CI runs the
 suite. After exit 124 or 137 it runs a smaller part, or raises the limit in the
-root `package.json`. After 125 it does what athanor's message says, and then
-leaves the run to CI. The refusal says so.
+root `package.json`. After 125 it does what athanor's message says, and
+leaves the run to CI if that doesn't help. The refusal says so.
 
 The hook still lets a guarded run through for the shell comment
 `# --host-fallback=<reason>` on the command's own line. The comment is for a
