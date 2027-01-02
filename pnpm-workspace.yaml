@@ -405,7 +405,7 @@ trustPolicy: no-downgrade
 # reaches a fixed domutils.
 overrides:
   'cross-spawn@7': '^7.1.2'
-  minimatch: '^11.0.10'
+  minimatch: '^11.0.25'
   qs: '6.16.1'
   fast-uri: '^3.1.9'
   source-map-js: '^1.2.2'
