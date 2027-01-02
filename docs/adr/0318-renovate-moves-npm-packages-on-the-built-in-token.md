@@ -10,9 +10,9 @@
 Dependabot keeps the GitHub Actions, the security updates and the alerts. The trial
 runs for three weekly rounds, and then the owner keeps it or goes back.
 
-- **Until the trial goes live, Renovate is in full dry run** and Dependabot still opens
-  the npm updates. One commit switches both, and G78 (`renovate`) refuses one without
-  the other.
+- **Exactly one of the two opens the npm updates.** Dependabot's npm limit is 0 while
+  Renovate is live, its rules stay in place for the way back, and G78 (`renovate`) is red
+  when both open them or neither does.
 - **The token is the workflow's own `GITHUB_TOKEN`.** It ends with the job, so there is
   no app, key or secret to keep.
 - **A session starts `gates` on each pull request, once, when its turn to merge comes.**

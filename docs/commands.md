@@ -55,7 +55,6 @@ here**: every session has to know it, and a rule with two homes drifts
 - [`pnpm check:devices` — the three-device check](#pnpm-checkdevices--the-three-device-check)
   - [By hand, from a branch](#by-hand-from-a-branch)
 - [Renovate — the npm updates](#renovate--the-npm-updates)
-  - [Judging the dry run](#judging-the-dry-run)
   - [Starting `gates` on a Renovate pull request](#starting-gates-on-a-renovate-pull-request)
   - [The dashboard, and what is held](#the-dashboard-and-what-is-held)
   - [Moving the image and Node](#moving-the-image-and-node)
@@ -84,7 +83,7 @@ two complexity counters, each loaded by name with `--config`, which *replaces* t
 lookup that finds `.oxlintrc.json`. So a lint rule added here moves no count.
 
 ⚠️ **The type-aware rules run on a TypeScript of their own**, built into
-`oxlint-tsgolint`, whose version names it: 7.1.2000 is TypeScript 7.1.2. Dependabot
+`oxlint-tsgolint`, whose version names it: 7.1.2000 is TypeScript 7.1.2. Renovate
 moves it with `typescript`, in one group
 ([ADR-0268](adr/0268-one-compiler-and-one-linter.md)).
 
@@ -1680,23 +1679,8 @@ Renovate opens the npm updates from
 [`.github/workflows/renovate.yml`](../.github/workflows/renovate.yml), under the rules
 in [`.github/renovate.json`](../.github/renovate.json)
 ([ADR-0318](adr/0318-renovate-moves-npm-packages-on-the-built-in-token.md)). It is a
-trial. ⚠️ **While the workflow sets `RENOVATE_DRY_RUN`, Renovate writes nothing and
-Dependabot still opens the npm updates.** It runs daily at 11:23 UTC, after a merge that
+trial. Dependabot's npm limit is 0 meanwhile, and its security updates still come. It runs daily at 11:23 UTC, after a merge that
 moves the lock file or `renovate.json`, and by hand. New pull requests start only on Saturdays and Sundays.
-
-### Judging the dry run
-
-Start it on a Saturday or Sunday with `gh workflow run renovate.yml --ref main`, and
-read the run's log. It passes when the log shows all of this, and a miss stops the
-go-live:
-
-- only the four groups as branches: `dev-tooling`, `overrides`, `other-packages` and
-  `with-a-check`;
-- titles that G55 (`pr-conventions`) passes;
-- every held item as `needs-approval`, or `pending` while its version is under seven
-  days old;
-- no version under seven days old outside `pending`;
-- no token, sign-in header or encoded credential left unmasked.
 
 ### Starting `gates` on a Renovate pull request
 

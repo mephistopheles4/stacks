@@ -33,10 +33,11 @@ updates:
     # whose remedy is hand-writing a bot's body is the tax half of Clause A.
     commit-message:
       prefix: 'ci'
-    # One PR per week at most. This is a personal project with one maintainer
-    # and a review budget to match; a flood of dependency PRs is how a merge
-    # gate becomes something you click through without reading.
-    open-pull-requests-limit: 3
+    # ⚠️ **0 stops the version updates here: Renovate opens them, for a trial**
+    # (ADR-0318). Security updates still come from Dependabot. Everything else in
+    # this entry is kept for the way back, which sets this to 3 again. G78
+    # (`renovate`) is red when both bots open npm updates, or neither does.
+    open-pull-requests-limit: 0
     # pnpm-workspace.yaml sets `minimumReleaseAge` to seven days, and a frozen
     # install fails on any lockfile entry younger than that. A bump to a release
     # under seven days old would sit red until it aged, so Dependabot waits the
