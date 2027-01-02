@@ -762,7 +762,7 @@ describe('renderFloorLines', () => {
   // window's own span, so the pair says how much calendar the evidence covers.
   // ⚠️ It stopped reading as a skipping-nightly diagnostic when the unit became
   // trees (#341) — a branch that stands still produces the same pair with the
-  // nightly running nightly. The 3-day gap clause is what still reads that.
+  // nightly working as it should. The 3-day gap clause is what still reads that.
   it('counts the window in trees, with the day count beside it', () => {
     const line = lineFor(
       'scripts',

@@ -2,7 +2,7 @@
 
 **Neither push nor pull — both, split at a durable record.**
 [`.github/workflows/metrics.yml`](../../.github/workflows/metrics.yml) commits one
-`metrics/<timestamp>-<sha>.prom` per run to an **orphan `metrics` branch**, in the
+`metrics/<timestamp>-<sha>.prom` per run on `main` to an **orphan `metrics` branch**, in the
 OpenMetrics text `promtool` ingests. `pnpm trend:sync` fetches that branch,
 backfills a local Prometheus, and restarts it — **run by hand, when you want to
 look.** The reading half landed with
@@ -91,7 +91,9 @@ different commit is reporting about code that is not there.**
   compute rather than passed in, so nothing can report health after computing
   nothing. A nightly that is cut off leaves its row to the `finish` job, which writes
   it whether or not the run then completes
-  ([ADR-0306](./0306-a-cut-off-night-is-finished-by-a-second-job.md)).
+  ([ADR-0306](./0306-a-cut-off-night-is-finished-by-a-second-job.md)). A scheduled
+  night that is skipped writes none, because nothing was measured: its run is green
+  and its summary says why ([ADR-0312](./0312-a-night-with-nothing-new-is-skipped.md)).
 - **No laptop cron, no daemon.** A second scheduled thing that can silently stop
   is the exact failure class this design spends its budget containing — **and this
   one would have no Actions history to inspect afterwards.**
@@ -110,6 +112,9 @@ different commit is reporting about code that is not there.**
   deletion of it.**
 
 ## How this was decided
+
+**Edited on 2027-01-02 (STACKS-91):** a skipped night and a run on a branch write no
+row, [ADR-0312](./0312-a-night-with-nothing-new-is-skipped.md).
 
 **Edited on 2027-01-01 (STACKS-88):** a nightly that is cut off leaves its row to a
 second job, [ADR-0306](./0306-a-cut-off-night-is-finished-by-a-second-job.md).

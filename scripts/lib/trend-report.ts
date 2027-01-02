@@ -49,8 +49,8 @@ export function asDate(timestamp: number): string {
  *
  * `undefined` means *nobody could say*: the commits a record names are not in
  * this checkout. That is deliberately not the same as `[]`, which is a real
- * measurement — **a nightly runs whether or not `main` moved**, so an empty
- * window beside a non-zero delta is the tool disagreeing with itself.
+ * measurement — **a nightly can measure one commit twice**, so an empty window
+ * beside a non-zero delta is the tool disagreeing with itself.
  */
 export type PrWindow = readonly string[] | undefined;
 
