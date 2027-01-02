@@ -141,7 +141,7 @@ pnpm install
 pnpm prepare             # husky, run for you by `pnpm install` — installs .husky/ as the hooks path
 pnpm typecheck           # tsc --noEmit across every .ts in the repo
 pnpm lint                # G46: the tuned type-checked rule set over every .ts
-                         #   file, tests included   (--fix repairs about a quarter)
+                         #   file, tests included   (`pnpm exec oxlint --fix` repairs about a quarter)
 pnpm test                # vitest: packages/**/src and gates/
 pnpm format              # Prettier over code — Markdown and fixtures/ excluded
 pnpm format:check        # the same check, reporting instead of writing (.astro reaches neither)
@@ -174,7 +174,7 @@ pnpm trend:sync          # pull that record into the local store, put the page u
 
 **`pnpm deploy:site` prints the trend record, runs its gates, and builds from the real vault last**, because `gate:public` stages a *fixture* vault into `packages/site/public/`: run it after the real build and you publish eight invented books. It then re-checks the actual `dist/`. It publishes `main` and refuses any other branch, unless the owner asks for `--any-branch` by name. It also refuses a stale trend record, and no flag clears that one. `--dry-run` stops before the upload; `--check-only` builds and uploads nothing, and asks the live site which build it is serving.
 
-**Run the suite through `athanor run`** — `test`, `typecheck`, `lint` and `build` — rather than `pnpm` on the host, so parallel sessions never meet in the file system or on a port ([how](docs/commands.md#athanor-run--the-suite-in-a-linux-container)). It is a default where it is installed and **not a gate**: without it, run the same commands with `pnpm` and lose nothing. In a Claude Code session a hook refuses the host form while athanor works; every other agent follows the same order unheld. When an athanor run produced no result — exit 124, 125 or 137 — rerun the host command with the comment `# --host-fallback=<reason>` at the end of its line, naming the reason and the exit code in your own words with no path, token or pasted error text, and say in your report that you used it.
+**Run the suite through `athanor run`** — `test`, `typecheck`, `lint` and `build` — rather than `pnpm` on the host, so parallel sessions never meet in the file system or on a port ([how](docs/commands.md#athanor-run--the-suite-in-a-linux-container)). It is a default where it is installed and **not a gate**: without it, run the same commands with `pnpm` and lose nothing. In a Claude Code session a hook refuses the host form while athanor works; every other agent follows the same order unheld. When athanor can't run it, **an agent's run doesn't move to the host**. With Docker down, start Docker; if it won't start, push and leave the run to CI. After exit 124 (time) or 137 (memory), run a smaller part, or raise `timeoutMinutes` or `memory` under `athanor` in the root `package.json` and say so. After 125, do what athanor's message says; if that doesn't help, leave the run to CI.
 
 **Agents run only scoped mutation runs**, through athanor by [the recipe](docs/commands.md#a-scoped-run-through-athanor--the-only-mutation-run-for-an-agent), with the report in `artifacts/stryker/scoped/` and never in `current/`. A full `pnpm mutation:run` is refused to an agent everywhere; a full report comes from the `mutation-report-<run id>` artifact of the latest scheduled `metrics.yml` run, or from the owner ([ADR-0123](docs/adr/0123-a-hook-holds-agents-to-athanor.md)).
 

@@ -79,8 +79,9 @@ lookup that finds `.oxlintrc.json`. So a lint rule added here moves no count.
 moves it with `typescript`, in one group
 ([ADR-0268](adr/0268-one-compiler-and-one-linter.md)).
 
-**`pnpm lint --fix` repairs about a quarter of what this can report**: the rest has
-no fix, or only an editor suggestion. Run it, then read the rest.
+**`pnpm exec oxlint --fix` repairs about a quarter of what this can report**: the rest
+has no fix, or only an editor suggestion. Run it, then read the rest. It does what
+`pnpm lint --fix` does, and a hook that holds `pnpm lint` to athanor lets it through.
 
 **Four rule options are tuned, and each one is in the config with its reason.**
 `require-await` is left out, `no-unused-vars` honours the `_` prefix,
@@ -920,8 +921,8 @@ behind: read the score only after athanor exits 0.
 zero-mutant check reads `artifacts/stryker/current/mutation.json`, and a scoped
 report there makes every scope it did not name read as empty, which refuses the
 deploy. The `current/` in the recipe is the container's own folder, which is
-thrown away with it. ⚠️ **A scoped run on the host, under the fallback, writes
-`current/` as it always has**, so delete `artifacts/stryker/current/` after
+thrown away with it. ⚠️ **A scoped run on the host writes `current/`
+as it always has**, so delete `artifacts/stryker/current/` after
 one, or `deploy:site` reads the partial report as the last run.
 
 ### A red dry run on a pull request (G70)
@@ -1704,20 +1705,30 @@ finds the latest scheduled run, and `gh run download <run id>` fetches its
 **Never refused**: `pnpm check:devices`, `gate:public`,
 `deploy:site`, `lint:md`, `format`, `install`, `dev`, `worktree`,
 `pnpm stacks <cmd>`; the forms that write to the tree or keep running, which a
-container run cannot keep (`lint --fix`, `test -u`, `vitest -u`, watch mode);
+container run cannot keep (`oxlint --fix`, `lint --fix`, `test -u`, `vitest -u`,
+watch mode);
 vitest's `list`, `bench` and `init`; package-scoped forms (`--filter`, `-F`,
 `-C`, `--dir`, `-r`, `--recursive`); `athanor run` itself, unless it names a
 full mutation run after `--`, directly or in `sh -c '…'`; and anything inside
 quotes, a heredoc or a comment.
 
-**The fallback is a comment**, because `tsc`, `oxlint` and `vitest` all reject
-an option they do not know: when an athanor run produced no result — exit 124
-(time limit), 125 (athanor could not run it) or 137 (memory limit) — rerun the
-host command with `# --host-fallback=<reason>` at the end of its line, naming
-the reason and the exit code in your own words with no path, token or pasted
-error text, and say in your report that you used it. A fallback covers the guarded runs on its own
-line only. **When athanor is missing the hook is silent**, and needs no
-fallback.
+**When athanor can't run it, an agent's run doesn't move to the host**, where
+several at once can bring the machine down:
+
+- **Docker is down:** start it. If it won't start, push and leave the run to CI.
+- **Exit 124 (time limit) or 137 (memory limit):** run a smaller part, or raise
+  `timeoutMinutes` or `memory` under `athanor` in the root `package.json`, and
+  say so.
+- **Exit 125 (athanor could not run it):** do what its message says. If that
+  doesn't help, leave the run to CI.
+
+CI runs no scoped mutation run: that one waits for the nightly's report.
+
+**The hook still reads a comment**, `# --host-fallback=<reason>` at the end of a
+command's line, and lets the guarded runs on that line through. It is for a
+person's own choice on a machine where nothing else holds test runs to athanor;
+the refusal doesn't offer it, and no agent adds it unasked. **When athanor is
+missing the hook is silent.**
 
 **Everything that is not a refusal is silence** — exit 0, nothing on either
 stream, never an explicit allow, so the owner's permission prompts stay in

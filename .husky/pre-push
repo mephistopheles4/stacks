@@ -16,7 +16,7 @@ if ! pnpm lint; then
   printf '\n'
   printf 'lint: the findings above would fail the `style` job in CI.\n'
   printf '\n'
-  printf '  Fix them:      pnpm lint --fix   (repairs about a quarter; the rest are by hand)\n'
+  printf '  Fix them:      pnpm exec oxlint --fix   (repairs about a quarter; the rest are by hand)\n'
   printf '  See them all:  pnpm lint\n'
   printf '  Push anyway:   git push --no-verify   (CI will still refuse the merge)\n'
   printf '\n'

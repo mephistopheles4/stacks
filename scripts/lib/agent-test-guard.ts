@@ -3,14 +3,16 @@
  * `scripts/agent-test-guard.ts` before every Bash and PowerShell call, with the
  * call as JSON on standard input, and that file hands it to `decide()` here.
  *
- * `AGENTS.md` makes `athanor run` the default way to run the suite, and the
- * host the fallback for a run that produced no result. Two sessions skipped
- * that order in one day and nothing showed it, so this refuses the host runs
- * that have an `athanor run` equivalent while athanor is on the machine, and
- * says how to name the fallback: the comment `# --host-fallback=<reason>` on
- * the command's own line. A comment, not grimoire's flag, because `tsc`,
- * `oxlint` and `vitest` all reject an option they do not know, so a flag would
- * fail the very run it permits. **A full mutation run is refused whatever
+ * `AGENTS.md` makes `athanor run` the default way to run the suite, and sends
+ * what athanor can't run to CI, never to the host. Two sessions skipped athanor
+ * in one day and nothing showed it, so this refuses the host runs that have an
+ * `athanor run` equivalent while athanor is on the machine, and says what to do
+ * when athanor can't run one. It still lets a run through for the comment
+ * `# --host-fallback=<reason>` on the command's own line, which the refusal
+ * does not offer: it is for a machine where nothing else holds test runs to
+ * athanor. A comment, not grimoire's flag, because `tsc`, `oxlint` and `vitest`
+ * all reject an option they do not know, so a flag would fail the very run it
+ * permits. **A full mutation run is refused whatever
  * athanor's state, and inside `athanor run --` too, with no fallback**
  * (`FULL_MUTATION_REFUSAL`): agents run only scoped ones.
  *
@@ -46,9 +48,10 @@ import { delimiter, join, posix } from 'node:path';
 export const REFUSAL = [
   'Run this through athanor, not on the host: `athanor run` for `pnpm test`, and `athanor run typecheck`, `athanor run lint` or `athanor run build` for the others; one test file is `athanor run -- pnpm vitest run <file>`.',
   'A run tests tracked files only, so `git add` a new file first, or pass `--untracked` to `athanor run`, before any `--`.',
-  'The host run is the fallback only when athanor produced no result (exit 124, 125 or 137): then rerun the same command with the comment `# --host-fallback=<reason>` at the end of its line, name the reason and the exit code in your own words (no path, token or pasted error text), and say in your report that you used the fallback.',
+  'When athanor cannot run it, the run does not move to the host. With Docker down, start Docker; if it will not start, push and leave the run to CI.',
+  'After exit 124 or 137, run a smaller part, or raise `timeoutMinutes` or `memory` under `athanor` in the root package.json and say so; after 125, do what the message says, and if that does not help, leave the run to CI.',
   'A scoped mutation run (Stryker with `--mutate`) goes through athanor too: docs/commands.md, "A scoped run through athanor".',
-  'The forms that write to the tree or keep running (`--fix`, `-u`, watch mode) stay on the host. docs/commands.md, "The agent guard", has the rest.',
+  'To apply lint fixes, run `pnpm exec oxlint --fix` on the host; this hook also lets `-u` and watch mode through. docs/commands.md, "The agent guard", has the rest.',
 ].join(' ');
 
 /**
