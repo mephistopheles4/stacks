@@ -204,3 +204,6 @@ change its answer: `mailto*_:x_*` was withheld as an address and now ships as
 Many short setext headings or nested containers also parse more slowly: 20,000 code points
 of `a` over `=` takes 1.8 s for the extractor and the `## Notes` lookup together, against
 0.2 s before, and still less than a run of `*_`.
+
+**2027-01-02** — Renovate joined Dependabot for a trial (STACKS-96, ADR-0318), so this
+page names how each bot is kept off the family. Nothing about the pins changed.

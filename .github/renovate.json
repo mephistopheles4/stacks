@@ -5,9 +5,9 @@
     "It extends no preset, so no rule arrives from outside this repository.",
     "Only npm: Dependabot keeps the GitHub Actions, the security updates and the alerts. Vulnerability pull requests are off here because they skip the seven days.",
     "Seven days of age, and a version with no publish date waits: a stolen release is usually caught in that window. pnpm-workspace.yaml holds the packages only the lock file names to the same window.",
-    "At most three pull requests, started at weekends: one maintainer reviews them. A tick on the dashboard passes the limit.",
+    "At most three pull requests, started at weekends: one maintainer reviews them. A tick on the dashboard passes the limit. Renovate's own limit of two an hour is off, so all three can open in one run.",
     "Nothing merges by itself: the owner approves each one.",
-    "A branch is rebuilt only when it conflicts, so a green one is not started again for nothing.",
+    "A branch is rebuilt when it conflicts or a newer version is ready, and not when main merely moves, so a green one is not started again for nothing.",
     "The ci: prefix makes the title one G55 (pr-conventions) passes.",
     "The four status checks are off because the token can only read statuses.",
     "constraints.node is the exact Node Renovate downloads to write the lock file. Moved by hand, to one at least seven days old."
@@ -118,7 +118,7 @@
       "description": "pnpm: what to do before its checks are started.",
       "matchPackageNames": ["pnpm"],
       "prBodyNotes": [
-        "**pnpm:** read the published difference. Repeat the two measurements in `docs/log/` (2026-10-16 and 2026-10-17): a too-young and a downgraded package are both refused."
+        "**pnpm:** read the published difference. Repeat the measurements in `docs/log/2026-10-16-the-window-that-was-not-set.md` and `docs/log/2026-10-17-release-age-side-doors.md` (door 2): a too-young and a downgraded package are both refused."
       ]
     },
     {
@@ -165,7 +165,7 @@
       "dependencyDashboardCategory": "Override majors\n\n- **Harm:** a package gets a major it never asked for.\n- **Check:** the note on that override in `pnpm-workspace.yaml`.\n- **The hold ends when** the override goes."
     },
     {
-      "description": "The next major of these would undo the fix the override exists for.",
+      "description": "Each override keeps one old major line for the packages that ask for it, and the next major would break them (the notes in pnpm-workspace.yaml).",
       "matchDepTypes": ["pnpm-workspace.overrides"],
       "matchDepNames": ["cross-spawn@7", "undici@7", "semver@6"],
       "matchUpdateTypes": ["major"],

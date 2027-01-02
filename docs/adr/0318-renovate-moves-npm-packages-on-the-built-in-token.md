@@ -29,12 +29,12 @@ runs for three weekly rounds, and then the owner keeps it or goes back.
 
 Dependabot opened pull requests that conflicted with each other in the lock file, never
 moved the `overrides` or pnpm itself, and left what it ignores with nobody to look at
-it. Renovate groups the updates, rebuilds a conflicted branch without a hand, moves the
+it. Renovate groups the updates, rebuilds a conflicted branch by itself, moves the
 overrides, and lists what is held.
 
 **What the token can do is the price.** At each run an outside program holds a token
-that can write to this repository for at most 30 minutes. It can't push to `main`, turn
-`gates` green, change a workflow or read a secret.
+that can write to this repository for at most 30 minutes. It can't push to `main`, write
+a check or a status, change a workflow or read a secret.
 [`docs/threat-model.md`](../threat-model.md#updates-and-ci) says what is left, and the
 owner accepted it.
 

@@ -18,7 +18,8 @@ on:
   # branch and act on a tick.
   schedule:
     - cron: '23 11 * * *'
-  # After a merge that moved the lock file, the other branches may conflict.
+  # After a merge that moved the lock file, the other branches may conflict. And new
+  # settings count at once.
   push:
     branches: [main]
     paths:
@@ -52,6 +53,9 @@ jobs:
       # Renovate makes its own clone. The image is pinned by version and digest,
       # and moved by hand to one at least seven days old (45.53.0 was pushed on
       # 2026-12-25). It is GitHub's own registry, so it adds no other host.
+      #
+      # With onboarding off, a missing settings file stops Renovate. It would
+      # otherwise open a setup pull request with settings of its own.
       #
       # `--env NAME` with no value passes the variable through, so the token is
       # never on a command line. The log is public, and `debug` is the level the

@@ -15,12 +15,14 @@
  * applies the rules in order, as Renovate does, to every dependency this
  * repository has, and the claims are made about the outcome.
  *
- * ⚠️ **It cannot see Renovate.** `settle` knows the four matchers used here and
- * refuses a rule with any other key. That Renovate honours its settings was seen
+ * ⚠️ **It cannot see Renovate.** `settle` knows the four matchers used here.
+ * Renovate reads each of them as a glob or a regex, so a rule with any other key,
+ * or a pattern `settle` would read differently, is red. That Renovate honours its settings was seen
  * in a lookup run and is checked again in the dry run. Nor does it see GitHub's
  * own settings, or whether a pin is seven days old: that is the mover's to check.
  *
- * See docs/gates.md, row G78 (renovate), and ADR-0318.
+ * S and C marks are the sections and claims of the spec on STACKS-92. See
+ * docs/gates.md, row G78 (renovate), and ADR-0318.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -30,19 +32,17 @@ const WORKFLOW = '.github/workflows/renovate.yml';
 const SETTINGS = '.github/renovate.json';
 const DEPENDABOT = '.github/dependabot.yml';
 
-// ---------------------------------------------------------------- the workflow
-
 const IMAGE = /ghcr\.io\/renovatebot\/renovate:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/;
 
 /** The workflow with its comments gone and a well-formed image pin named. */
 function shapeOf(source: string): string[] {
-  const lines = source.replace(/\r\n/g, '\n').split('\n');
+  const lines = source.replace(/\r\n/g, '\n').trimEnd().split('\n');
   const command = lines.findIndex((line) => /^\s*run:/.test(line));
   return lines
     .filter((line, at) => {
-      // Under `run:` a `#` line is part of the command, not a comment.
+      // Under `run:` a `#` line is part of the command, and a blank one splits it.
       const inCommand = command >= 0 && at > command;
-      return line.trim() !== '' && (inCommand || !line.trim().startsWith('#'));
+      return inCommand || (line.trim() !== '' && !line.trim().startsWith('#'));
     })
     .map((line) => line.replace(IMAGE, '<pinned image>'));
 }
@@ -96,20 +96,21 @@ function approved(dryRun: boolean): string[] {
 
 const isDryRun = (workflow: string): boolean => /^ {10}RENOVATE_DRY_RUN: full$/m.test(workflow);
 
-/** How many npm version updates Dependabot may open, or undefined when unsaid. */
-function dependabotLimit(source: string): number | undefined {
-  const npm = sectionsOf(source, /^ {2}- package-ecosystem: (\S+)$/gm).find(
-    ({ captures }) => captures[0] === 'npm',
-  );
-  const limit = /^ {4}open-pull-requests-limit: (\d+)$/m.exec(npm?.body ?? '')?.[1];
-  return limit === undefined ? undefined : Number(limit);
+/** How many npm version updates each npm entry lets Dependabot open. */
+function dependabotLimits(source: string): (number | undefined)[] {
+  return sectionsOf(source, /^ {2}- package-ecosystem: (\S+)$/gm)
+    .filter(({ captures }) => captures[0] === 'npm')
+    .map(({ body }) => /^ {4}open-pull-requests-limit: (\d+)(?: +#.*)?$/m.exec(body)?.[1])
+    .map((limit) => (limit === undefined ? undefined : Number(limit)));
 }
 
 /** Who opens ordinary npm updates: it must be exactly one of the two. */
 function updaters(workflow: string, dependabot: string): string[] {
+  const limits = dependabotLimits(dependabot);
   return [
     ...(isDryRun(workflow) ? [] : ['Renovate']),
-    ...(dependabotLimit(dependabot) === 0 ? [] : ['Dependabot']),
+    ...(limits.length === 1 ? [] : [`${limits.length} npm entries`]),
+    ...limits.filter((limit) => limit !== 0).map(() => 'Dependabot'),
   ];
 }
 
@@ -134,6 +135,7 @@ describe('G78 — the workflow is the approved one (C3, C4)', () => {
     ['a Docker socket', 'run --rm', 'run --rm -v /var/run/docker.sock:/var/run/docker.sock'],
     ['scripts allowed', '--env LOG_LEVEL', '--env LOG_LEVEL --env RENOVATE_ALLOW_SCRIPTS=true'],
     ['a comment inside the command', '--env LOG_LEVEL', '# --env LOG_LEVEL'],
+    ['a blank line inside the command', 'docker run --rm\n', 'docker run --rm\n\n'],
     ['an image with no digest', /@sha256:[0-9a-f]{64}/, ''],
     ['an image with a moving tag', /renovate:\d+\.\d+\.\d+@/, 'renovate:45@'],
     ['another branch', "    if: github.ref == 'refs/heads/main'\n", ''],
@@ -185,10 +187,10 @@ describe('G78 — one bot opens ordinary npm updates (C1)', () => {
 
   it('is either Renovate or Dependabot, never both and never neither', () => {
     expect(
-      updaters(workflow, dependabot),
+      [['Renovate'], ['Dependabot']],
       `${WORKFLOW}'s dry run and the npm \`open-pull-requests-limit: 0\` in ${DEPENDABOT} ` +
         'are one switch: move both in one commit',
-    ).toHaveLength(1);
+    ).toContainEqual(updaters(workflow, dependabot));
   });
 
   it('reads both halves of the switch', () => {
@@ -207,11 +209,16 @@ describe('G78 — one bot opens ordinary npm updates (C1)', () => {
     expect(updaters(live, quiet)).toEqual(['Renovate']);
     expect(updaters(dry, loud)).toEqual(['Dependabot']);
     expect(updaters(dry, quiet)).toEqual([]);
+    expect(updaters(dry, loud.replace('ecosystem: npm', 'ecosystem: gomod'))).toEqual([
+      '0 npm entries',
+    ]);
+    expect(updaters(live, `${quiet}\n  - package-ecosystem: npm\n`)).toContain('2 npm entries');
+    expect(updaters(live, quiet.replaceAll('limit: 0', 'limit: 0 # Renovate opens them'))).toEqual([
+      'Renovate',
+    ]);
     expect(shapeOf(live)).toEqual(approved(false));
   });
 });
-
-// ---------------------------------------------------------------- the settings
 
 type UpdateType = 'patch' | 'minor' | 'major';
 const UPDATE_TYPES: readonly UpdateType[] = ['patch', 'minor', 'major'];
@@ -334,25 +341,39 @@ function outcomeFault(rules: readonly Rule[], update: Update): string | undefine
   return GROUPS.includes(groupName ?? '') ? undefined : `is in no group (${String(groupName)})`;
 }
 
+interface Held {
+  /** One package, or a family ending in `*`, looked up in what this repository has. */
+  readonly name: string;
+  readonly types: readonly UpdateType[];
+  /** The dashboard heading that carries this hold's own harm, check and end. */
+  readonly title: string;
+  /** What moves as one, or null for a pull request of its own. */
+  readonly group: string | null;
+}
+
+const held = (
+  names: readonly string[],
+  types: readonly UpdateType[],
+  title: string,
+  group: string | null,
+): Held[] => names.map((name) => ({ name, types, title, group }));
+
 /** S7's held table: every one needs a tick. */
-const HELD: readonly (readonly [string, readonly UpdateType[], string?])[] = [
-  ['three', ['minor', 'major']],
-  ['@types/three', ['minor', 'major']],
-  ['micromark', UPDATE_TYPES],
-  ['micromark-extension-gfm-table', UPDATE_TYPES],
-  ['micromark-util-types', UPDATE_TYPES],
-  ['gsap', UPDATE_TYPES],
-  ['tweakpane', UPDATE_TYPES],
-  ['@tweakpane/plugin-essentials', UPDATE_TYPES],
-  ['typescript', ['major']],
-  ['oxlint', ['major']],
-  ['oxlint-tsgolint', ['major']],
-  ['@stryker-mutator/core', ['major']],
-  ['@stryker-mutator/vitest-runner', ['major']],
-  ['vitest', ['major']],
-  ['@vitest/coverage-v8', ['major']],
-  ['fast-uri', ['major'], OVERRIDE],
-  ['astro', ['major']],
+const HELD: readonly Held[] = [
+  ...held(['three', '@types/three'], ['minor', 'major'], 'three.js', 'three'),
+  ...held(['micromark*'], UPDATE_TYPES, 'micromark', 'micromark'),
+  ...held(['gsap'], UPDATE_TYPES, 'GSAP', 'gsap'),
+  ...held(['tweakpane', '@tweakpane/*'], UPDATE_TYPES, 'Tweakpane', 'tweakpane'),
+  ...held(
+    ['typescript', 'oxlint', 'oxlint-tsgolint'],
+    ['major'],
+    'TypeScript and Oxlint majors',
+    'compiler-and-linter',
+  ),
+  ...held(['@stryker-mutator/*'], ['major'], 'Stryker majors', 'stryker'),
+  ...held(['vitest', '@vitest/coverage-v8'], ['major'], 'Vitest majors', 'vitest'),
+  ...held(['fast-uri'], ['major'], 'Override majors', null),
+  ...held(['astro'], ['major'], 'Other majors', null),
 ];
 
 /** S6's groups, and where S7 puts what has a check. */
@@ -386,6 +407,57 @@ const NOTED: readonly (readonly [string, string, string?])[] = [
 
 const SWITCHED_OFF = ['cross-spawn@7', 'semver@6', 'undici@7'];
 
+/** The updates that open by themselves, unless something holds them. */
+const OPEN_TYPES: readonly UpdateType[] = ['patch', 'minor'];
+
+/** What is wrong with one hold: lifted, or without its own words or its group. */
+function holdFaults(hold: Held, outcome: Rule, name: string, type: UpdateType): string[] {
+  const { dependencyDashboardApproval, dependencyDashboardCategory = '', groupName } = outcome;
+  if (dependencyDashboardApproval !== true) return [`${name} (${type}) is not held`];
+  return [
+    ...(dependencyDashboardCategory.startsWith(`${hold.title}\n`)
+      ? []
+      : [`${name} (${type}) is not under "${hold.title}"`]),
+    ...(groupName === hold.group ? [] : [`${name} (${type}) does not move with ${hold.group}`]),
+  ];
+}
+
+const KNOWN_KEYS = new Set([
+  'description',
+  'matchDepTypes',
+  'matchDepNames',
+  'matchPackageNames',
+  'matchUpdateTypes',
+  'enabled',
+  'groupName',
+  'prPriority',
+  'prBodyNotes',
+  'dependencyDashboardApproval',
+  'dependencyDashboardCategory',
+]);
+
+const DEP_TYPES = ['dependencies', 'devDependencies', 'engines', 'packageManager', OVERRIDE];
+
+/** A name Renovate reads as itself: no glob, no regex, no `!`. */
+const PLAIN = /^@?[\w.][\w./@-]*$/;
+
+/** Every rule `settle` might read differently from Renovate, or that says no reason. */
+function languageFaults(rules: readonly Rule[]): string[] {
+  return rules.flatMap((rule, at) => {
+    const packages = rule.matchPackageNames;
+    return [
+      ...Object.keys(rule).filter((key) => !KNOWN_KEYS.has(key)),
+      ...(rule.matchDepTypes ?? []).filter((type) => !DEP_TYPES.includes(type)),
+      ...(rule.matchUpdateTypes ?? []).filter((type) => !UPDATE_TYPES.some((t) => t === type)),
+      ...(rule.matchDepNames ?? []).filter((name) => !PLAIN.test(name)),
+      ...(packages ?? []).filter((name) => !PLAIN.test(name.replace(/^!/, '').replace(/\*$/, ''))),
+      // Only exceptions means "everything else" to Renovate and nothing to `settle`.
+      ...(packages?.every((name) => name.startsWith('!')) === true ? ['no positive name'] : []),
+      ...((rule.description ?? '') === '' ? ['no reason'] : []),
+    ].map((fault) => `rule ${at}: ${fault}`);
+  });
+}
+
 /** Everything wrong with a set of package rules. */
 function ruleFaults(rules: readonly Rule[]): string[] {
   const settled = (name: string, type: UpdateType, depType?: string): Rule =>
@@ -399,18 +471,30 @@ function ruleFaults(rules: readonly Rule[]): string[] {
         return fault === undefined ? [] : [`${name} (${type}) ${fault}`];
       }),
     ),
-    ...HELD.flatMap(([name, types, depType]) =>
-      types
-        .filter((type) => settled(name, type, depType).dependencyDashboardApproval !== true)
-        .map((type) => `${name} (${type}) is not held`),
-    ),
+    ...HELD.flatMap((hold) => {
+      // Under the type each really has, so a rule for `dependencies` is seen.
+      const found = everything.filter(({ name }) => named([hold.name], name));
+      return found.length === 0
+        ? [`${hold.name} is held, and nothing here has that name`]
+        : found.flatMap(({ name, depType }) =>
+            hold.types.flatMap((type) =>
+              holdFaults(hold, settled(name, type, depType), name, type),
+            ),
+          );
+    }),
     ...GROUPED.flatMap(([name, group, depType]) =>
-      settled(name, 'minor', depType).groupName === group ? [] : [`${name} is not in ${group}`],
+      OPEN_TYPES.filter((type) => settled(name, type, depType).groupName !== group).map(
+        (type) => `${name} (${type}) is not in ${group}`,
+      ),
     ),
     ...NOTED.flatMap(([name, phrase, depType]) =>
-      settled(name, 'minor', depType).prBodyNotes?.some((note) => note.includes(phrase)) === true
-        ? []
-        : [`${name} does not carry its note`],
+      OPEN_TYPES.filter(
+        (type) =>
+          settled(name, type, depType).prBodyNotes?.some((note) => note.includes(phrase)) !== true,
+      ).map((type) => `${name} (${type}) does not carry its note`),
+    ),
+    ...UPDATE_TYPES.filter((type) => settled('node', type, 'engines').enabled !== false).map(
+      (type) => `engines (${type}) is not switched off`,
     ),
     ...everything
       .flatMap(({ name, depType }) => UPDATE_TYPES.map((type) => ({ name, type, depType })))
@@ -423,7 +507,23 @@ function ruleFaults(rules: readonly Rule[]): string[] {
   ];
 }
 
+/** Settings files Renovate would read in place of the gated one. */
+const overruling = (paths: readonly string[]): string[] =>
+  paths.filter((path) => /^renovate\.json[c5]?$/.test(path));
+
 describe('G78 — the settings keep every rule (C2, C4, C5, C7)', () => {
+  it('reads the settings file Renovate reads', () => {
+    expect(
+      overruling(trackedFiles()),
+      `Renovate takes the first settings file it finds, and looks for this one before ${SETTINGS}, ` +
+        'so every rule there would stop counting',
+    ).toEqual([]);
+    expect(overruling(['renovate.json', 'renovate.json5', SETTINGS])).toEqual([
+      'renovate.json',
+      'renovate.json5',
+    ]);
+  });
+
   it('has exactly the approved settings beside its rules', () => {
     const { description, constraints, dependencyDashboard, prBodyNotes, packageRules, ...rest } =
       settings;
@@ -459,7 +559,13 @@ describe('G78 — the settings keep every rule (C2, C4, C5, C7)', () => {
     expect(Object.keys(constraints)).toEqual(['node']);
     expect(Object.keys(dependencyDashboard)).toEqual(['enabled', 'header']);
     expect(dependencyDashboard.enabled).toBe(true);
-    expect(dependencyDashboard.header).toContain('An agent ticks a box only on the word of');
+    for (const words of [
+      'An agent ticks a box only on the word of',
+      'never "Create all pending approval PRs at once"',
+      '"Pending Status Checks"',
+    ]) {
+      expect(dependencyDashboard.header).toContain(words);
+    }
     expect(prBodyNotes.join()).toContain('install script first');
     expectFound(description, 'reasons', 5);
     expectFound(packageRules, 'package rules', 10);
@@ -473,32 +579,25 @@ describe('G78 — the settings keep every rule (C2, C4, C5, C7)', () => {
     expect(packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+(?:\+sha\d+\.[0-9a-f]+)?$/);
   });
 
-  it('gives every rule a reason, and only keys this gate understands', () => {
-    const known = new Set([
-      'description',
-      'matchDepTypes',
-      'matchDepNames',
-      'matchPackageNames',
-      'matchUpdateTypes',
-      'enabled',
-      'groupName',
-      'prPriority',
-      'prBodyNotes',
-      'dependencyDashboardApproval',
-      'dependencyDashboardCategory',
-    ]);
+  it('gives every rule a reason, in a form this gate reads as Renovate does', () => {
+    expect(languageFaults(settings.packageRules)).toEqual([]);
+  });
 
-    expect(
-      settings.packageRules.flatMap((rule) => Object.keys(rule).filter((key) => !known.has(key))),
-      'a package rule carries a key this gate does not apply, so its outcome is not checked',
-    ).toEqual([]);
-    expect(
-      settings.packageRules
-        .flatMap((rule) => rule.matchPackageNames ?? [])
-        .filter((pattern) => pattern.startsWith('/') || /\*./.test(pattern)),
-      'this gate reads an exact name, a trailing `*` and a leading `!`',
-    ).toEqual([]);
-    expect(settings.packageRules.filter((rule) => (rule.description ?? '') === '')).toEqual([]);
+  it.each<[string, Rule, string]>([
+    ['a glob for a dependency name', { matchDepNames: ['*'] }, '*'],
+    ['a glob for a dependency type', { matchDepTypes: ['{dependencies,x}'] }, '{dependencies,x}'],
+    ['a glob for an update type', { matchUpdateTypes: ['*'] }, '*'],
+    ['an update type it does not know', { matchUpdateTypes: ['bump'] }, 'bump'],
+    ['a one-letter glob', { matchPackageNames: ['gsa?'] }, 'gsa?'],
+    ['braces in a package name', { matchPackageNames: ['{gsap,three}'] }, '{gsap,three}'],
+    ['only an exception', { matchPackageNames: ['!astro'] }, 'no positive name'],
+    ['a key it does not apply', { matchManagers: ['npm'] } as Rule, 'matchManagers'],
+  ])('refuses %s', (_what, rule, fault) => {
+    expect(languageFaults([{ description: 'x', ...rule }])).toEqual([`rule 0: ${fault}`]);
+  });
+
+  it('refuses a rule with no reason', () => {
+    expect(languageFaults([{ matchPackageNames: ['gsap'] }])).toEqual(['rule 0: no reason']);
   });
 });
 
@@ -531,12 +630,12 @@ describe('G78 — what is held, grouped and noted (C6)', () => {
     [
       'a note gone',
       without((rule) => rule.prBodyNotes?.[0]?.startsWith('**cf:**') ?? false),
-      'cf does not carry its note',
+      'cf (minor) does not carry its note',
     ],
     [
       'the compiler split from the linter',
       [...rules, { matchPackageNames: ['oxlint-tsgolint'], groupName: 'other-packages' }],
-      'oxlint-tsgolint is not in dev-tooling',
+      'oxlint-tsgolint (minor) is not in dev-tooling',
     ],
     [
       'a package switched off',
@@ -544,7 +643,48 @@ describe('G78 — what is held, grouped and noted (C6)', () => {
       'astro (patch) is switched off, or should be and is not',
     ],
     [
-      'an undone security floor',
+      'a hold lifted for the type a package really has',
+      [
+        ...rules,
+        {
+          matchDepTypes: ['dependencies'],
+          groupName: 'other-packages',
+          dependencyDashboardApproval: false,
+        },
+      ],
+      'three (minor) is not held',
+    ],
+    [
+      'a family that lost a member',
+      rules.map((rule) =>
+        rule.groupName === 'micromark' ? { ...rule, matchPackageNames: ['micromark'] } : rule,
+      ),
+      'micromark-extension-gfm-footnote (patch) is not held',
+    ],
+    [
+      'a hold that fell back to the general one',
+      without((rule) => rule.groupName === 'stryker'),
+      '@stryker-mutator/core (major) is not under "Stryker majors"',
+    ],
+    [
+      'a note kept for minors only',
+      rules.map((rule) =>
+        rule.matchPackageNames?.[0] === 'sharp' ? { ...rule, matchUpdateTypes: ['minor'] } : rule,
+      ),
+      'sharp (patch) does not carry its note',
+    ],
+    [
+      'the Node range switched back on',
+      without((rule) => rule.matchDepTypes?.includes('engines') ?? false),
+      'engines (minor) is not switched off',
+    ],
+    [
+      'a check that stopped waiting its turn',
+      rules.map((rule) => ({ ...rule, prPriority: 0 })),
+      'with-a-check is not last',
+    ],
+    [
+      'a forced major',
       without((rule) => rule.matchDepNames !== undefined),
       'undici@7 (major) is switched off, or should be and is not',
     ],

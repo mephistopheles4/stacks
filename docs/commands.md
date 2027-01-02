@@ -1682,7 +1682,7 @@ in [`.github/renovate.json`](../.github/renovate.json)
 ([ADR-0318](adr/0318-renovate-moves-npm-packages-on-the-built-in-token.md)). It is a
 trial. ⚠️ **While the workflow sets `RENOVATE_DRY_RUN`, Renovate writes nothing and
 Dependabot still opens the npm updates.** It runs daily at 11:23 UTC, after a merge that
-moves the lock file, and by hand. New pull requests start only on Saturdays and Sundays.
+moves the lock file or `renovate.json`, and by hand. New pull requests start only on Saturdays and Sundays.
 
 ### Judging the dry run
 
@@ -1693,7 +1693,8 @@ go-live:
 - only the four groups as branches: `dev-tooling`, `overrides`, `other-packages` and
   `with-a-check`;
 - titles that G55 (`pr-conventions`) passes;
-- every held item as `needs-approval`;
+- every held item as `needs-approval`, or `pending` while its version is under seven
+  days old;
 - no version under seven days old outside `pending`;
 - no token, sign-in header or encoded credential left unmasked.
 
@@ -1711,21 +1712,28 @@ session starts each one, **once, when its turn to merge comes**:
      the branch has moved since.
 
      ```sh
-     gh api -X PUT repos/mephistopheles4/stacks/pulls/<n>/update-branch -f expected_head_sha=<hash>
+     gh api -X PUT repos/mephistopheles4/stacks/pulls/<n>/update-branch -f expected_head_sha=<read hash>
      ```
+
+     This adds a merge commit. Check that its two parents are the commit you read and
+     the tip of `main`, and use its hash in step 3.
 
    - **Not behind:** check that the newest commit is still that hash, then close and
      reopen the pull request.
 3. **`gates` and CodeQL run, and the owner approves.** A session that merges names the
-   commit: `gh pr merge <n> --squash --match-head-commit <hash>`. Start the next pull
-   request after this one has merged.
+   commit in `sha`, [as every merge here does](agents/issue-tracker.md#merge-it): the
+   hash from step 2, never whatever is newest by then. Start the next pull request after
+   this one has merged.
 
-Renovate rebuilds a conflicted branch by itself before that turn. After the update it
-leaves the branch alone, because somebody else's commit is on it. If the branch
+Renovate rebuilds a branch by itself when it conflicts or a newer version is ready. After
+the update in step 2 it leaves the branch alone, because somebody else's commit is on
+it. ⚠️ A pull request you closed and reopened has no such commit, so a later run can
+still replace its branch: then start again from step 1. If the branch
 conflicts then, tick its rebuild box and start it again.
 
 ⚠️ **During the trial, one rule covers every open pull request here, the sessions' own
-included.** Before a session pulls, updates, reopens, edits or merges one, its newest
+included.** Before a session pulls, updates, reopens, edits or merges one, or presses
+"Approve workflows to run" on it, its newest
 commit must be the one that session last read or pushed, compared by hash and never by
 author name. If it isn't, read the difference first. An approval survives a later push,
 so this is what stands between a planted commit and `main`.
@@ -1739,17 +1747,20 @@ harm, its check and the end of the hold.
   all pending approval PRs at once" or a box under "Pending Status Checks". A tick
   passes the limit of three.
 - **No held version waits more than four weeks without a look**, counted from its first
-  appearance. A look ends with the update taken, or with a comment on the Linear issue
-  naming the harm and the next date. "No time yet" is not a look.
+  appearance. The post after each weekly round on STACKS-92 lists the ages. A look ends
+  with the update taken, or with a comment there naming the harm and the next date. "No
+  time yet" is not a look.
 - **When a check finds harm**, say so on the pull request and add the package to the
-  held list in `renovate.json`, with its harm, check and end. G78 (`renovate`) has the
-  same list.
+  held list in `renovate.json`, with its harm, check and end. Add it to `HELD` in
+  `gates/renovate.test.ts` in the same commit, or G78 (`renovate`) won't notice when the
+  hold is lifted.
 
 ### Moving the image and Node
 
 Both are moved by hand, to a version at least seven days old: the image's version and
-digest in `renovate.yml`, and `constraints.node` in `renovate.json`. Renovate moves pnpm
-itself, through `packageManager`.
+digest in `renovate.yml`, with the date in the comment above it, and `constraints.node`
+in `renovate.json`. Renovate moves pnpm itself, through `packageManager`. ⚠️ **It runs the
+new pnpm beside its token to write that lock file, before anyone has read it.**
 
 ### If something looks wrong, and going back
 

@@ -140,10 +140,10 @@ stops that check; npm is already a third party here (Updates and CI).
   `CLOUDFLARE_*` and `CF_*` names, so the Google key and the vault path do not
   reach `cf` (`uploadEnv`), and run it from `packages/site` or `packages/ask`, so
   it reads no root `.env` file itself. The pinned copy is the one that runs
-  because every script also sets `CF_DELEGATION=1`: without it, `cf` 1.2.0's bin
+  because every script also sets `CF_DELEGATION=1`: without it, `cf` 1.4.0's bin
   hands the run to whichever `cf` the folder it runs in resolves, a package's own
   `node_modules/cf` first (`dist/delegate-*.mjs`), and the pin check reads only
-  the root copy. What `cf` 1.2.0 reads from disk is measured in its dist
+  the root copy. What `cf` 1.4.0 reads from disk is measured in its dist
   (`dotenv-*.mjs`): `.env` and `.env.local` in the folder it runs in, and
   `.env.<mode>` and `.env.<mode>.local` under `--mode`, nothing above it; of
   those it takes only `CLOUDFLARE_ACCESS_CLIENT_ID`,
@@ -281,19 +281,25 @@ owner's machine switches off.
 - *Repo.* Renovate runs in one job of `renovate.yml`, only on `main`, for at most 30
   minutes, with no checkout and no secret. Its token is the run's own `GITHUB_TOKEN`:
   `contents`, `pull-requests` and `issues` at write, `checks` and `statuses` at read.
-  So it can't push to `main`, give the code owner's approval, turn `gates` green,
-  change a workflow or read a secret. It can change any branch no ruleset protects,
+  So it can't push to `main`, give the code owner's approval, write a check or a
+  status, change a workflow or read a secret. It can change any branch no ruleset protects,
   tags and releases, add commits to `metrics` and `survivors`, and merge a pull request
   the owner approved once `gates` is green. The image is pinned by digest, and Node and
-  pnpm by exact version, outside the digest. G78 (`renovate`) holds the workflow to one
+  pnpm by exact version, outside the digest. A new pnpm is the exception: to write the
+  lock file of its own update, Renovate runs it beside the token before anyone has read
+  it, in the dry run too. G78 (`renovate`) holds the workflow to one
   exact text. ⚠️ The dry run is Renovate's own setting, so it does not limit a bad release.
-- *Repo.* Renovate writes the lock file with install scripts and the pnpmfile off, and
-  gives pnpm no token. That is Renovate's behaviour, read in its source.
+- *Repo.* Renovate writes the lock file with install scripts and the pnpmfile off, so no
+  package's code runs. It leaves the token out of pnpm's environment, but the clone pnpm
+  runs in holds it in `.git/config`, so this does not keep it from a bad pnpm. That is
+  Renovate's behaviour, read in its source.
+- *GitHub.* GitHub and Renovate each mask the token in the public run log, raw and in
+  base64. A form neither knows gets through, and works only until the job ends.
 - *GitHub.* The runs of a pull request this token opened or updated are held until
   somebody with write access starts them, and a session does that only after reading the
   difference. An approval survives a later push, so before a session pulls, updates,
-  reopens, edits or merges any pull request, it compares the newest commit by hash with
-  the one it last read or pushed ([the steps](commands.md#renovate--the-npm-updates)).
+  reopens, edits or merges any pull request, or approves its held runs, it compares the
+  newest commit by hash with the one it last read or pushed ([the steps](commands.md#renovate--the-npm-updates)).
   Nothing checks that it did.
 - *GitHub.* The setting "Allow GitHub Actions to create and approve pull requests"
   decides whether any workflow here can open one. Renovate needs it on to go live. An
