@@ -13,7 +13,7 @@
     "@stacks/core": "workspace:*",
     "@tweakpane/plugin-essentials": "0.2.1",
     "astro": "^7.5.3",
-    "gsap": "3.15.0",
+    "gsap": "3.15.1",
     "three": "^0.188.0",
     "tweakpane": "4.0.5"
   },

@@ -1241,6 +1241,9 @@ are the same artifact.
 | `cognitive-mass-over-15` | Σ cognitive complexity over functions scoring above 15 | merge and nightly | ” | ” |
 | `cognitive-max` | the largest single function's cognitive complexity | merge and nightly | ” | ” |
 
+*Nightly* means every night that `main` has moved, and about every second day when it
+hasn't ([ADR-0312](adr/0312-a-night-with-nothing-new-is-skipped.md)).
+
 ⚠️ **The cognitive four are published *beside* the cyclomatic four and never
 instead of them.** The two measures agree broadly and diverge really, and
 `optionalChain` in `fixtures/complexity/inventory.ts` scores cyclomatic 4 and
@@ -1362,7 +1365,7 @@ is written when the row lands and never pre-allocated, and a Trends cell names
 the mechanism until then.
 
 **Where the numbers come from.** `.github/workflows/metrics.yml` writes one
-`metrics/<timestamp>-<sha>.prom` per run to the orphan `metrics` branch, in the
+`metrics/<timestamp>-<sha>.prom` per run on `main` to the orphan `metrics` branch, in the
 OpenMetrics text `promtool` ingests. `pnpm trend:sync` pulls it into a local
 Prometheus, by hand, when you want to look. No secret exists anywhere in that
 design — the mechanism is stated once, in
@@ -1381,7 +1384,9 @@ and never refused. See
 `run_ok 0` **plus whatever computed** and still exits red, so *never ran* — a gap
 in the branch — stays distinguishable from *ran and broke*, an explicit zero.
 A nightly that is cut off leaves its row to the `finish` job, which writes it either
-way ([ADR-0306](adr/0306-a-cut-off-night-is-finished-by-a-second-job.md)).
+way ([ADR-0306](adr/0306-a-cut-off-night-is-finished-by-a-second-job.md)). A night
+that is skipped writes none, and its run says so
+([ADR-0312](adr/0312-a-night-with-nothing-new-is-skipped.md)).
 `run_ok` is not a trend and takes no row here: it lives under a different metric
 prefix, which is what makes its exclusion structural rather than a list G36 would
 have to maintain.

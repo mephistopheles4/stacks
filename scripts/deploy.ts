@@ -82,6 +82,7 @@ import { inspectPublicBuild, type PublicBuildRule } from './lib/public-build.ts'
 import { keyProblem, siteKeyProblem, withOverrides } from './lib/ask-deploy.ts';
 import { identityEnv, identityFromProcess, siteRoutes } from './lib/deploy-identity.ts';
 import { REPO_ROOT } from './lib/repo-root.ts';
+import { renderRunLength } from './lib/run-length.ts';
 import { runShell } from './lib/run.ts';
 import { emptyScopes, sourceFiles } from './lib/scope-check.ts';
 import { INSTALLED_MANIFEST, pinIn, pinMismatch, uploadEnv, versionIn } from './lib/upload.ts';
@@ -501,7 +502,8 @@ function reportFloors(): void {
   // Whatever the last sync left in the object store. This fetches nothing: a
   // deploy asks a question the store can answer offline, and how fresh that
   // answer is has its own refusal rather than a second opinion here.
-  const rows = runRowsFrom(windowRecords(storedRecords(), stamps));
+  const records = windowRecords(storedRecords(), stamps);
+  const rows = runRowsFrom(records);
 
   // ⚠️ **The newest run that *scored*, never the newest record**, and the newest
   // that *counted*, which is a different row. Both judgements, and the
@@ -559,6 +561,9 @@ function reportFloors(): void {
     tighten: asked.caps,
   });
   for (const line of capLines) console.log(`  ${line}`);
+
+  console.log('');
+  console.log(renderRunLength(records, Math.floor(Date.now() / 1000)));
 
   const refusals = floorRefusals({
     floors,
