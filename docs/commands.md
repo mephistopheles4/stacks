@@ -38,6 +38,7 @@ here**: every session has to know it, and a rule with two homes drifts
 - [`pnpm duplication:report`](#pnpm-duplicationreport)
   - [Suppression blocks](#suppression-blocks)
 - [`pnpm metrics:emit` and the trend layer](#pnpm-metricsemit-and-the-trend-layer)
+  - [A night that is cut off](#a-night-that-is-cut-off)
 - [`pnpm trend:sync` — the reading half, and surface D](#pnpm-trendsync--the-reading-half-and-surface-d)
   - [The page you actually read](#the-page-you-actually-read)
   - [Setup: Docker, and nothing else](#setup-docker-and-nothing-else)
@@ -79,8 +80,9 @@ lookup that finds `.oxlintrc.json`. So a lint rule added here moves no count.
 moves it with `typescript`, in one group
 ([ADR-0268](adr/0268-one-compiler-and-one-linter.md)).
 
-**`pnpm lint --fix` repairs about a quarter of what this can report**: the rest has
-no fix, or only an editor suggestion. Run it, then read the rest.
+**`pnpm exec oxlint --fix` repairs about a quarter of what this can report**: the rest
+has no fix, or only an editor suggestion. Run it, then read the rest. It does what
+`pnpm lint --fix` does, and a hook that holds `pnpm lint` to athanor lets it through.
 
 **Four rule options are tuned, and each one is in the config with its reason.**
 `require-await` is left out, `no-unused-vars` honours the `_` prefix,
@@ -920,8 +922,8 @@ behind: read the score only after athanor exits 0.
 zero-mutant check reads `artifacts/stryker/current/mutation.json`, and a scoped
 report there makes every scope it did not name read as empty, which refuses the
 deploy. The `current/` in the recipe is the container's own folder, which is
-thrown away with it. ⚠️ **A scoped run on the host, under the fallback, writes
-`current/` as it always has**, so delete `artifacts/stryker/current/` after
+thrown away with it. ⚠️ **A scoped run on the host writes `current/`
+as it always has**, so delete `artifacts/stryker/current/` after
 one, or `deploy:site` reads the partial report as the last run.
 
 ### A red dry run on a pull request (G70)
@@ -1008,7 +1010,7 @@ so one changed line re-runs every mutant any test in that file covers — too
 much, never too little. The measurements are in
 [`docs/log/2026-09-22-incremental-is-not-score-neutral.md`](log/2026-09-22-incremental-is-not-score-neutral.md).
 
-⚠️ **It overwrites `artifacts/stryker/current/mutation.json`**, the report
+⚠️ **An incremental run overwrites `artifacts/stryker/current/mutation.json`**, the report
 `deploy:site`'s resolution line reads and `pnpm mutation:score` scores by
 default — so either then reports reused verdicts as if they were fresh. **Before
 quoting a scope's score, or deploying, run plain `pnpm mutation:run`** — or, as
@@ -1172,6 +1174,24 @@ prints both figures every night. A night past 60 seconds also adds a line to the
 job summary; nothing flags a night past 50 MB. A night past either limit goes to
 the owner before anything is changed, because the branch is never pruned and the
 cost only grows.
+
+### A night that is cut off
+
+**The nightly stops its mutation run after 5 h 30, and the `finish` job carries it
+on** ([ADR-0306](adr/0306-a-cut-off-night-is-finished-by-a-second-job.md)). GitHub
+would stop the whole job at 6 hours and keep nothing.
+
+| What you see | What happened |
+| --- | --- |
+| `nightly` green, `finish` skipped | The run finished. This is every normal night |
+| `nightly` green, `finish` green | The run was cut off and carried on. The record is whole, and its report is the run's `mutation-report-<run id>` artifact as usual |
+| `nightly` green, `finish` red | The run was cut off, and `finish` was cut off too or failed. The night is recorded as failed (`run_ok 0`), with what could be computed |
+| `nightly` red, `finish` skipped | The run failed without being cut off, and is recorded as failed. Or its journal could not be uploaded, and there is no record |
+
+This is the one nightly use of `--incremental`: nothing changed between the two runs.
+The cut-off run's results are in the `mutation-journal-<run id>` artifact for 30
+days: one line for the tests, then one for each mutant. The seconds recorded for
+such a night are both jobs' mutation runs added up.
 
 ## `pnpm trend:sync` — the reading half, and surface D
 
@@ -1704,20 +1724,30 @@ finds the latest scheduled run, and `gh run download <run id>` fetches its
 **Never refused**: `pnpm check:devices`, `gate:public`,
 `deploy:site`, `lint:md`, `format`, `install`, `dev`, `worktree`,
 `pnpm stacks <cmd>`; the forms that write to the tree or keep running, which a
-container run cannot keep (`lint --fix`, `test -u`, `vitest -u`, watch mode);
+container run cannot keep (`oxlint --fix`, `lint --fix`, `test -u`, `vitest -u`,
+watch mode);
 vitest's `list`, `bench` and `init`; package-scoped forms (`--filter`, `-F`,
 `-C`, `--dir`, `-r`, `--recursive`); `athanor run` itself, unless it names a
 full mutation run after `--`, directly or in `sh -c '…'`; and anything inside
 quotes, a heredoc or a comment.
 
-**The fallback is a comment**, because `tsc`, `oxlint` and `vitest` all reject
-an option they do not know: when an athanor run produced no result — exit 124
-(time limit), 125 (athanor could not run it) or 137 (memory limit) — rerun the
-host command with `# --host-fallback=<reason>` at the end of its line, naming
-the reason and the exit code in your own words with no path, token or pasted
-error text, and say in your report that you used it. A fallback covers the guarded runs on its own
-line only. **When athanor is missing the hook is silent**, and needs no
-fallback.
+**When athanor can't run it, an agent's run doesn't move to the host**, where
+several at once can bring the machine down:
+
+- **Docker is down:** start it. If it won't start, push and leave the run to CI.
+- **Exit 124 (time limit) or 137 (memory limit):** run a smaller part, or raise
+  `timeoutMinutes` or `memory` under `athanor` in the root `package.json`, and
+  say so.
+- **Exit 125 (athanor could not run it):** do what its message says. If that
+  doesn't help, leave the run to CI.
+
+CI runs no scoped mutation run: that one waits for the nightly's report.
+
+**The hook still reads a comment**, `# --host-fallback=<reason>` at the end of a
+command's line, and lets the guarded runs on that line through. It is for a
+person's own choice on a machine where nothing else holds test runs to athanor;
+the refusal doesn't offer it, and no agent adds it unasked. **When athanor is
+missing the hook is silent.**
 
 **Everything that is not a refusal is silence** — exit 0, nothing on either
 stream, never an explicit allow, so the owner's permission prompts stay in

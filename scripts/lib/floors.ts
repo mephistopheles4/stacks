@@ -381,7 +381,8 @@ export function countDisableDirectives(
  * **This list cannot see a command-line flag.** `configHashOf` reads the object
  * `stryker.config.mjs` exports and nothing else, so `stryker run --incremental`
  * is stamped exactly like a full run. What keeps reuse out of the trend store is
- * the nightly's fresh checkout — see `docs/gates.md`, *Not gated, deliberately*.
+ * the nightly's fresh checkout, with one exception: a night that was cut off and
+ * carried on (ADR-0306). See `docs/gates.md`, *Not gated, deliberately*.
  */
 export const SCORE_NEUTRAL_OPTIONS: readonly string[] = [
   '$schema',

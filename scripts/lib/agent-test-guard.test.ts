@@ -367,22 +367,26 @@ describe('C5: anything that is not a shell command is silence', () => {
 });
 
 describe('C6: the refusal is fixed text', () => {
-  it('names the athanor runs, untracked files and the fallback', () => {
+  it('names the athanor runs, untracked files and what to do when athanor cannot run it', () => {
     for (const part of [
       'athanor run typecheck',
       'athanor run -- pnpm vitest run <file>',
       'mutation',
       'git add',
       '--untracked',
-      '# --host-fallback=<reason>',
+      'start Docker',
       '124',
       '125',
       '137',
-      'own words',
-      'stay on the host',
+      'leave the run to CI',
+      '`pnpm exec oxlint --fix`',
     ]) {
       expect(REFUSAL).toContain(part);
     }
+  });
+
+  it('does not offer the comment that lets a host run through', () => {
+    expect(REFUSAL).not.toContain('host-fallback');
   });
 });
 
