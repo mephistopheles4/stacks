@@ -1,0 +1,75 @@
+# The npm updates: Renovate, run here and not as a hosted app (STACKS-92, ADR-0318).
+#
+# ⚠️ **This is the one workflow whose token can open pull requests and push to
+# unprotected branches while an outside program holds it.** `docs/threat-model.md`
+# says what a bad release of Renovate, Node or pnpm could do with it. So G78
+# (`gates/renovate.test.ts`) holds this file to one exact shape: a new trigger,
+# permission, step, secret or setting is red there first.
+#
+# ⚠️ **It is in full dry run.** Renovate logs what it would do and writes
+# nothing. Going live is one commit: this dry run ends and Dependabot's npm limit
+# goes to 0 together, and G78 refuses one without the other.
+
+name: renovate
+
+on:
+  # Daily, off the hour. New pull requests start only at weekends
+  # (`schedule` in `.github/renovate.json`); the other runs rebuild a conflicted
+  # branch and act on a tick.
+  schedule:
+    - cron: '23 11 * * *'
+  # After a merge that moved the lock file, the other branches may conflict.
+  push:
+    branches: [main]
+    paths:
+      - pnpm-lock.yaml
+      - .github/renovate.json
+  workflow_dispatch:
+
+permissions: {}
+
+# Never cancelled midway: a run cut off between a push and its pull request
+# leaves a branch with no pull request.
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    name: renovate
+    # A run by hand can name any branch, and would run that branch's copy.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      checks: read
+      statuses: read
+    steps:
+      # No checkout, so no code from this repository runs beside the token:
+      # Renovate makes its own clone. The image is pinned by version and digest,
+      # and moved by hand to one at least seven days old (45.53.0 was pushed on
+      # 2026-12-25). It is GitHub's own registry, so it adds no other host.
+      #
+      # `--env NAME` with no value passes the variable through, so the token is
+      # never on a command line. The log is public, and `debug` is the level the
+      # checks after each round read; GitHub and Renovate both mask the token.
+      - name: renovate
+        env:
+          LOG_LEVEL: debug
+          RENOVATE_DRY_RUN: full
+          RENOVATE_ONBOARDING: 'false'
+          RENOVATE_PLATFORM: github
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_TOKEN: ${{ github.token }}
+        run: >-
+          docker run --rm
+          --env LOG_LEVEL
+          --env RENOVATE_DRY_RUN
+          --env RENOVATE_ONBOARDING
+          --env RENOVATE_PLATFORM
+          --env RENOVATE_REPOSITORIES
+          --env RENOVATE_TOKEN
+          ghcr.io/renovatebot/renovate:45.53.0@sha256:f547723781f99f299128c8797ac3fb903648c98892f0e69e34c04c6c73a4b872

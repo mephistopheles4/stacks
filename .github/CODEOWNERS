@@ -18,6 +18,7 @@
 # The merge gate itself, and anything that runs with the workflow token.
 /.github/workflows/         @mephistopheles4
 /.github/dependabot.yml     @mephistopheles4
+/.github/renovate.json      @mephistopheles4
 
 # The rule that keeps somebody else's copyrighted material out of the repo.
 /fixtures/README.md         @mephistopheles4

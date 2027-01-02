@@ -256,3 +256,4 @@ Two other files hold what these deliberately do not:
 | [0299](./0299-a-hardbacks-cloth-is-worked-out-at-build-time.md) | A hardback's cloth colour is worked out at build time, and never stored in a note (STACKS-71) |
 | [0306](./0306-a-cut-off-night-is-finished-by-a-second-job.md) | A cut-off nightly mutation run is finished by a second job, on the same commit (STACKS-88) |
 | [0312](./0312-a-night-with-nothing-new-is-skipped.md) | A scheduled night is skipped while `main` stands still, until the newest healthy full record is 36 hours old (STACKS-91) |
+| [0318](./0318-renovate-moves-npm-packages-on-the-built-in-token.md) | Renovate moves the npm packages, on the token GitHub gives every run (STACKS-92, trial; owner decision) |

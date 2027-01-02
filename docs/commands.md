@@ -54,6 +54,12 @@ here**: every session has to know it, and a rule with two homes drifts
   - [Reading it](#reading-it)
 - [`pnpm check:devices` — the three-device check](#pnpm-checkdevices--the-three-device-check)
   - [By hand, from a branch](#by-hand-from-a-branch)
+- [Renovate — the npm updates](#renovate--the-npm-updates)
+  - [Judging the dry run](#judging-the-dry-run)
+  - [Starting `gates` on a Renovate pull request](#starting-gates-on-a-renovate-pull-request)
+  - [The dashboard, and what is held](#the-dashboard-and-what-is-held)
+  - [Moving the image and Node](#moving-the-image-and-node)
+  - [If something looks wrong, and going back](#if-something-looks-wrong-and-going-back)
 - [`athanor run` — the suite in a Linux container](#athanor-run--the-suite-in-a-linux-container)
   - [The agent guard — `scripts/agent-test-guard.ts`](#the-agent-guard--scriptsagent-test-guardts)
 - [Analytics](#analytics)
@@ -1667,6 +1673,100 @@ screenshots: what the page looked like when it did.
 violations, and the keyboard, touch, focus, accessibility-tree and reduced-motion cases. A new inline
 style the CSP blocks shows only on the device screenshots. The README image
 (`scripts/make-readme-image.ts <screenshot>`) is cropped from the desktop one.
+
+## Renovate — the npm updates
+
+Renovate opens the npm updates from
+[`.github/workflows/renovate.yml`](../.github/workflows/renovate.yml), under the rules
+in [`.github/renovate.json`](../.github/renovate.json)
+([ADR-0318](adr/0318-renovate-moves-npm-packages-on-the-built-in-token.md)). It is a
+trial. ⚠️ **While the workflow sets `RENOVATE_DRY_RUN`, Renovate writes nothing and
+Dependabot still opens the npm updates.** It runs daily at 11:23 UTC, after a merge that
+moves the lock file, and by hand. New pull requests start only on Saturdays and Sundays.
+
+### Judging the dry run
+
+Start it on a Saturday or Sunday with `gh workflow run renovate.yml --ref main`, and
+read the run's log. It passes when the log shows all of this, and a miss stops the
+go-live:
+
+- only the four groups as branches: `dev-tooling`, `overrides`, `other-packages` and
+  `with-a-check`;
+- titles that G55 (`pr-conventions`) passes;
+- every held item as `needs-approval`;
+- no version under seven days old outside `pending`;
+- no token, sign-in header or encoded credential left unmasked.
+
+### Starting `gates` on a Renovate pull request
+
+GitHub holds the runs of a pull request the workflow's token opened or updated. So a
+session starts each one, **once, when its turn to merge comes**:
+
+1. **Read the whole difference**, and do the checks its notes name. Note the newest
+   commit's hash. The read comes first, because a check runs the new code on the
+   machine.
+2. **Start the runs**, with no Renovate run going on: it deletes the branch of a pull
+   request it finds closed.
+   - **Behind `main`:** update the branch, naming the commit you read. GitHub refuses if
+     the branch has moved since.
+
+     ```sh
+     gh api -X PUT repos/mephistopheles4/stacks/pulls/<n>/update-branch -f expected_head_sha=<hash>
+     ```
+
+   - **Not behind:** check that the newest commit is still that hash, then close and
+     reopen the pull request.
+3. **`gates` and CodeQL run, and the owner approves.** A session that merges names the
+   commit: `gh pr merge <n> --squash --match-head-commit <hash>`. Start the next pull
+   request after this one has merged.
+
+Renovate rebuilds a conflicted branch by itself before that turn. After the update it
+leaves the branch alone, because somebody else's commit is on it. If the branch
+conflicts then, tick its rebuild box and start it again.
+
+⚠️ **During the trial, one rule covers every open pull request here, the sessions' own
+included.** Before a session pulls, updates, reopens, edits or merges one, its newest
+commit must be the one that session last read or pushed, compared by hash and never by
+author name. If it isn't, read the difference first. An approval survives a later push,
+so this is what stands between a planted commit and `main`.
+
+### The dashboard, and what is held
+
+The dashboard is a GitHub issue that Renovate writes. What is held waits there with its
+harm, its check and the end of the hold.
+
+- **An agent ticks a box only on the word of the owner or its lead**, and never "Create
+  all pending approval PRs at once" or a box under "Pending Status Checks". A tick
+  passes the limit of three.
+- **No held version waits more than four weeks without a look**, counted from its first
+  appearance. A look ends with the update taken, or with a comment on the Linear issue
+  naming the harm and the next date. "No time yet" is not a look.
+- **When a check finds harm**, say so on the pull request and add the package to the
+  held list in `renovate.json`, with its harm, check and end. G78 (`renovate`) has the
+  same list.
+
+### Moving the image and Node
+
+Both are moved by hand, to a version at least seven days old: the image's version and
+digest in `renovate.yml`, and `constraints.node` in `renovate.json`. Renovate moves pnpm
+itself, through `packageManager`.
+
+### If something looks wrong, and going back
+
+**If a run did something it should not have:** disable the workflow
+(`gh workflow disable renovate.yml`) and cancel its run. Let no session pull a branch or
+deploy until somebody has looked through the commits on every branch, `metrics` and
+`survivors` included, the merges since the last good run, the tags and the releases.
+
+**If a run only fails**, nothing else depends on it, and the next daily run tries again.
+When pnpm refuses a version as too young, wait. When it refuses one for trust, look at
+how it was published, and never add an exclude by reflex.
+
+**To go back to Dependabot:** disable the workflow, and close Renovate's pull requests,
+branches and dashboard. One pull request puts Dependabot's npm limit back to 3 and
+removes the trial's files and edits. A second removes `github-actions[bot]` from
+`BODY_EXEMPT_AUTHORS` in `scripts/lib/pr-conventions.ts`. The owner switches off "Allow
+GitHub Actions to create and approve pull requests". Merged updates stay.
 
 ## `athanor run` — the suite in a Linux container
 

@@ -35,7 +35,7 @@ flowchart LR
     gh[Issues, PRs, comments, posts]
   end
   subgraph updates[Updates and CI]
-    reg[Packages, actions, Dependabot]
+    reg[Packages, actions, Dependabot, Renovate]
   end
   prov --> vault
   vault --> prov
@@ -245,8 +245,13 @@ pact's posting rules) and read back after (a person's read is the only check).
 ### Updates and CI
 
 **Crosses:** in: npm packages and their install scripts, GitHub Actions and
-Dependabot pull requests, run on the machine and on a runner. Out: Astro's
-build telemetry from CI, which the owner's machine switches off.
+Dependabot pull requests, run on the machine and on a runner. Also in: Renovate's
+image from GitHub's container registry, with the Node (from containerbase's GitHub
+releases) and pnpm (from npm) it downloads at each run, run on a runner with a token
+that can write here ([ADR-0318](adr/0318-renovate-moves-npm-packages-on-the-built-in-token.md)).
+Its pull requests, dashboard issue and run log are public, and carry text from package
+authors to the sessions that read them. Out: Astro's build telemetry from CI, which the
+owner's machine switches off.
 
 **Controls:**
 
@@ -273,11 +278,32 @@ build telemetry from CI, which the owner's machine switches off.
   reaches the network (G21).
 - *Repo.* `gates` holds `contents: read`, but the commit jobs in `metrics.yml`
   hold `contents: write` with credentials kept.
+- *Repo.* Renovate runs in one job of `renovate.yml`, only on `main`, for at most 30
+  minutes, with no checkout and no secret. Its token is the run's own `GITHUB_TOKEN`:
+  `contents`, `pull-requests` and `issues` at write, `checks` and `statuses` at read.
+  So it can't push to `main`, give the code owner's approval, turn `gates` green,
+  change a workflow or read a secret. It can change any branch no ruleset protects,
+  tags and releases, add commits to `metrics` and `survivors`, and merge a pull request
+  the owner approved once `gates` is green. The image is pinned by digest, and Node and
+  pnpm by exact version, outside the digest. G78 (`renovate`) holds the workflow to one
+  exact text. ⚠️ The dry run is Renovate's own setting, so it does not limit a bad release.
+- *Repo.* Renovate writes the lock file with install scripts and the pnpmfile off, and
+  gives pnpm no token. That is Renovate's behaviour, read in its source.
+- *GitHub.* The runs of a pull request this token opened or updated are held until
+  somebody with write access starts them, and a session does that only after reading the
+  difference. An approval survives a later push, so before a session pulls, updates,
+  reopens, edits or merges any pull request, it compares the newest commit by hash with
+  the one it last read or pushed ([the steps](commands.md#renovate--the-npm-updates)).
+  Nothing checks that it did.
+- *GitHub.* The setting "Allow GitHub Actions to create and approve pull requests"
+  decides whether any workflow here can open one. Renovate needs it on to go live. An
+  approval from a workflow is not the code owner's, so it merges nothing. No gate reads
+  the setting.
 - *GitHub.* Ruleset `record-branches` blocks deletion and force-push on the
   `metrics` and `survivors` branches, and no other branch has one but `main`. No
   gate reads it, and it lapses silently when switched off.
 
-**Residual:** What you install and CI run.
+**Residual:** What you install and CI run; An update bot holds a write token; Text steers a session.
 
 ### The Ask the library Worker
 
@@ -354,7 +380,7 @@ binary: on Linux with its signed checksum list, on Windows with its code signatu
   isolation, disk encryption and antivirus. None is a control on a boundary above.
 - **Third parties relied on:** Open Library, Google Books, Apple Books, Cloudflare
   (Pages, Workers, Workers AI, AI Gateway, Turnstile, Web Analytics, the WAF),
-  Plausible, GitHub, BrowserStack, the npm registry, Amazon's image CDN, Obsidian, and wherever a generated site is
+  Plausible, GitHub (its container registry too), Renovate's publisher, BrowserStack, the npm registry, Amazon's image CDN, Obsidian, and wherever a generated site is
   hosted.
 - **Root of trust:** the owner's machine and their GitHub and Cloudflare accounts.
   One maintainer.
@@ -373,6 +399,7 @@ quadrantChart
   What you publish: [0.5, 0.35]
   Provider bytes are trusted: [0.3, 0.4]
   What you install and CI run: [0.3, 0.8]
+  An update bot holds a write token: [0.15, 0.85]
   Review rests on gates: [0.4, 0.6]
   Text steers a session: [0.6, 0.5]
   Posts are public: [0.35, 0.45]
@@ -386,6 +413,7 @@ quadrantChart
 - **What you publish:** a public build ships titles, authors, reading dates, ratings, covers and each book's Thoughts as plain text, which is the product; a deploy sends that and the Worker from the owner's machine; earlier deployments, each site Worker version's preview URL and the retained Pages project keep what they held until deleted.
 - **Provider bytes are trusted:** a provider's reply or an import file's fields are taken as facts, and the bytes at a cover URL as an image wherever it leads, so a decoder flaw, a wrong fact or text that steers the Ask model gets through.
 - **What you install and CI run:** dependencies, actions and the two packages allowed install scripts run with the maintainer's or the runner's reach, and neither a pin's version comment nor an advisory below high stops a merge.
+- **An update bot holds a write token:** At each run, once a day or more, an outside program (Renovate, with the Node and pnpm it downloads) holds a token that can write to this repository for at most 30 minutes; nothing lasting is left to steal. If a bad release of one of them got in, it could add a commit to any open branch, and that code could run on your machine when a session pulls it, or reach `main`, and from there your deploys and the BrowserStack key, under an approval you already gave.
 - **Review rests on gates:** one maintainer gives the only approving review `main` requires, and no second person reads a change, so the required check and CodeQL catch what that maintainer misses, and the gates do too, except a change to the gates themselves.
 - **Text steers a session:** an agent session reading tracker text, pull requests, fetched pages or cloned files can be steered by them; only the harness's prompts, where on, hold what it then does, and a post is public before anyone reads it back.
 - **Posts are public:** an issue, comment or pull request is public the moment it posts and may be cached or indexed after deletion; the posting rules and the read before posting are the only check.
