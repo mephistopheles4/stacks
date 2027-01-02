@@ -21,6 +21,7 @@
     "scripts/**/*.ts",
     "gates/**/*.ts",
     "vitest.config.ts",
+    "vitest.shortest-first.ts",
     "vitest.stryker.config.ts"
   ],
   "exclude": ["node_modules", "**/dist", "**/.astro"]

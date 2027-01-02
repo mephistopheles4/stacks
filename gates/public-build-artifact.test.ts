@@ -102,6 +102,18 @@ const CLEAN_BOOK: ShippedBook = {
 };
 
 /**
+ * The clean build's two images, made once for the file: making them was most of the
+ * time of every test here, and a mutation run repeats these tests for each mutant.
+ * Made with sharp alone, so that no code under test runs outside a test.
+ */
+const plainPng = (width: number, height: number): Promise<Buffer> =>
+  sharp({ create: { width, height, channels: 3, background: '#2f6d7a' } })
+    .png()
+    .toBuffer();
+const CLEAN_COVER = await plainPng(200, 300);
+const CLEAN_HELD_COVER = await plainPng(600, 900);
+
+/**
  * The smallest folder that passes every rule.
  *
  * Deliberately hand-written rather than copied from a real build: a real one
@@ -113,9 +125,9 @@ async function writeCleanBuild(): Promise<void> {
   await writeLibrary([CLEAN_BOOK]);
   await writeIndex(indexHtml());
   await mkdir(join(dist, 'covers'), { recursive: true });
-  await writeFile(join(dist, 'covers', 'a.jpg'), await image(200, 300));
+  await writeFile(join(dist, 'covers', 'a.jpg'), CLEAN_COVER);
   await writeNotes(`${CLEAN_ID}.json`, { paragraphs: ['A paragraph the owner chose to share.'] });
-  await writeHeld('a.png', await image(600, 900));
+  await writeHeld('a.png', CLEAN_HELD_COVER);
   await writeFile(join(dist, 'og.png'), 'x'.repeat(4096));
   await writeFile(join(dist, '_headers'), headersFile());
   await writeFile(join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\n');
