@@ -92,6 +92,14 @@ export function numbersFrom(subjects: readonly string[]): string[] {
   return numbers;
 }
 
+/** What CI writes as a record's commit. `unknown`, or any other text, is no answer. */
+const COMMIT = /^[0-9a-f]{40}$/;
+
+/** Whether a record's commit label is a full commit hash. */
+export function isCommitHash(label: string): boolean {
+  return COMMIT.test(label);
+}
+
 /**
  * The subjects of everything reachable from `head` and not from `previous`, or
  * `undefined` when git cannot answer.
@@ -99,13 +107,15 @@ export function numbersFrom(subjects: readonly string[]): string[] {
  * `--reverse` because a window reads oldest merge first, and `gitOutput` because
  * *"that object is not here"* is an answer rather than a failure — a shallow
  * checkout is the ordinary case in CI and it must reach `unknown`, not a crash
- * that costs the whole record.
+ * that costs the whole record. A commit that is not a full hash is no answer
+ * either, whichever of the two it is.
  */
 export function subjectsBetween(
   previous: string,
   head: string,
   cwd: string,
 ): readonly string[] | undefined {
+  if (!isCommitHash(previous) || !isCommitHash(head)) return undefined;
   if (gitOutput(['cat-file', '-e', `${previous}^{commit}`], cwd) === undefined) return undefined;
 
   const log = gitOutput(['log', '--reverse', '--format=%s', `${previous}..${head}`], cwd);
