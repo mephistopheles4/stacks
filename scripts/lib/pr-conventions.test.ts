@@ -356,8 +356,9 @@ describe('pullRequestFaults — the two rules together', () => {
     },
   );
 
-  it('does not exempt anybody else', () => {
+  it('does not exempt anybody else, another bot included', () => {
     expect(pullRequestFaults({ ...pull, body: '' }).length).toBe(2);
+    expect(pullRequestFaults({ ...pull, author: 'renovate[bot]', body: '' }).length).toBe(2);
     expect(BODY_EXEMPT_AUTHORS).toEqual(['dependabot[bot]', 'github-actions[bot]']);
   });
 });
